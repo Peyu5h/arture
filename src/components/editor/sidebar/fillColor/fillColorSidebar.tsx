@@ -16,7 +16,8 @@ export const FillColorSidebar = ({
   activeTool,
   onChangeActiveTool,
 }: FillColorSidebarProps) => {
-  const value = editor?.fillColor ?? FILL_COLOR;
+  const value = editor?.getActiveFillColor?.();
+  const backgroundColorValue = typeof value === "string" ? value : "#000000";
 
   const onClose = () => {
     onChangeActiveTool("select");
@@ -37,9 +38,16 @@ export const FillColorSidebar = ({
         title="Fill color"
         description="Add fill color to your element"
       />
+      <div className="flex items-center gap-2 border-b px-4 py-2">
+        <div
+          className="size-6 rounded-sm"
+          style={{ backgroundColor: backgroundColorValue }}
+        />
+        <span className="text-sm">{backgroundColorValue}</span>
+      </div>
       <ScrollArea>
         <div className="space-y-6 p-4">
-          <ColorPicker value={value} onChange={onChange} />
+          <ColorPicker value={backgroundColorValue} onChange={onChange} />
         </div>
       </ScrollArea>
       <ToolSidebarClose onClick={onClose} />
