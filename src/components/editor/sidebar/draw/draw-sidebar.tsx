@@ -13,9 +13,9 @@ import { ColorPicker } from "../fillColor/colorPicker";
 import { Label } from "~/components/ui/label";
 
 interface DrawSidebarProps {
-  activeTool: ActiveTool;
   onChangeActiveTool: (tool: ActiveTool) => void;
-  editor: Editor | undefined;
+  editor: any;
+  activeTool: ActiveTool;
 }
 
 export const DrawSidebar = ({
