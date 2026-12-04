@@ -1,0 +1,27 @@
+#!/bin/sh
+f="$1"
+sed -i.bak -E '/^[Cc]o-[Aa]uthored-[Bb]y:/d; /[Gg]enerated (with|by)/d; /claude\.(ai|com)/d; /anthropic\.com/d' "$f" && rm -f "$f.bak"
+
+for ident in "$(git var GIT_AUTHOR_IDENT)" "$(git var GIT_COMMITTER_IDENT)"; do
+  case "$ident" in
+    "Piyush Bagul <"*) ;;
+    *) echo "commit-msg: author and committer must be the owner, see CLAUDE.md" >&2; exit 1 ;;
+  esac
+done
+
+body=$(grep -v '^#' "$f" | sed '/^[[:space:]]*$/d')
+lines=$(printf '%s\n' "$body" | grep -c .)
+subject=$(printf '%s\n' "$body" | head -n 1)
+
+if [ "$lines" -ne 1 ]; then
+  echo "commit-msg: one subject line only, no body" >&2
+  exit 1
+fi
+if [ "${#subject}" -gt 50 ]; then
+  echo "commit-msg: subject over 50 chars" >&2
+  exit 1
+fi
+if printf '%s' "$subject" | grep -qiE 'claude|anthropic|co-authored'; then
+  echo "commit-msg: no ai attribution in subject" >&2
+  exit 1
+fi
