@@ -4,7 +4,7 @@ sed -i.bak -E '/^[Cc]o-[Aa]uthored-[Bb]y:/d; /[Gg]enerated (with|by)/d; /claude\
 
 for ident in "$(git var GIT_AUTHOR_IDENT)" "$(git var GIT_COMMITTER_IDENT)"; do
   case "$ident" in
-    "Piyush Bagul <"*) ;;
+    "Piyush Bagul <piyushvbagul916@gmail.com>"*) ;;
     *) echo "commit-msg: author and committer must be the owner, see CLAUDE.md" >&2; exit 1 ;;
   esac
 done
