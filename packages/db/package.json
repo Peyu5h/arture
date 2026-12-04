@@ -1,0 +1,27 @@
+{
+  "name": "@arture/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./schema": "./src/schema.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run",
+    "generate": "drizzle-kit generate"
+  },
+  "dependencies": {
+    "@better-auth/passkey": "1.7.29",
+    "@electric-sql/pglite": "0.6.1",
+    "@neondatabase/serverless": "1.2.2",
+    "better-auth": "1.7.29",
+    "drizzle-orm": "0.45.4"
+  },
+  "devDependencies": {
+    "drizzle-kit": "0.31.11",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

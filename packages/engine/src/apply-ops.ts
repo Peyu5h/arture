@@ -1,0 +1,131 @@
+import { isTmpId, newId, type Node, Node as NodeSchema, type Op, OpBatch } from "@arture/schema";
+import type { Engine, Origin } from "./engine";
+import { backgroundOf, DEFAULT_STYLE, resolveColor, roleRun, type StyleContext } from "./resolve";
+
+export interface OpError {
+  index: number;
+  message: string;
+}
+
+export interface ApplyResult {
+  applied: number;
+  errors: OpError[];
+  ids: Record<string, string>;
+}
+
+const CONTAINERS = new Set(["page", "frame", "group"]);
+const FROZEN_KEYS = new Set(["id", "type", "parentId", "index"]);
+
+type Step = { ok: true } | { ok: false; error: string };
+
+export function applyOps(
+  engine: Engine,
+  input: unknown,
+  opts: { origin?: Origin; style?: StyleContext } = {},
+): ApplyResult {
+  const parsed = OpBatch.safeParse(input);
+  if (!parsed.success) {
+    return { applied: 0, errors: [{ index: -1, message: parsed.error.message }], ids: {} };
+  }
+  const style = opts.style ?? DEFAULT_STYLE;
+  const ids: Record<string, string> = {};
+  const errors: OpError[] = [];
+  let applied = 0;
+  const resolveId = (id: string) => (isTmpId(id) ? ids[id] : id);
+
+  engine.transact(() => {
+    parsed.data.ops.forEach((op, index) => {
+      const r = applyOne(engine, op, style, ids, resolveId);
+      if (r.ok) applied++;
+      else errors.push({ index, message: r.error });
+    });
+  }, opts.origin ?? "ai");
+
+  return { applied, errors, ids };
+}
+
+function applyOne(
+  engine: Engine,
+  op: Op,
+  style: StyleContext,
+  ids: Record<string, string>,
+  resolveId: (id: string) => string | undefined,
+): Step {
+  const store = engine.store;
+  if (op.op === "create") {
+    const parentId = resolveId(op.parentId);
+    const parent = parentId ? store.get(parentId) : undefined;
+    if (!parent || !CONTAINERS.has(parent.type)) return { ok: false, error: `parent ${op.parentId} is not an existing page, frame or group` };
+    if (isTmpId(op.id) && ids[op.id]) return { ok: false, error: `${op.id} already created in this batch` };
+    if (!isTmpId(op.id) && store.has(op.id)) return { ok: false, error: `id ${op.id} exists; use tmp_ ids for new nodes` };
+    const id = isTmpId(op.id) ? newId() : op.id;
+    const draft: Record<string, unknown> = { x: 0, y: 0, w: 200, h: 100, ...op.props, id, type: op.type, parentId: parent.id, index: engine.indexFor(parent.id, op.at) };
+    if (op.type === "text") {
+      const color = resolveColor(String(op.props.color ?? "auto"), style, backgroundOf(parent));
+      if (!color.ok) return { ok: false, error: color.error };
+      delete draft.color;
+      draft.runs ??= [roleRun(op.textRole ?? "body", op.text ?? "Text", color.color, style)];
+    }
+    const node = NodeSchema.safeParse(draft);
+    if (!node.success) return { ok: false, error: `invalid ${op.type}: ${node.error.issues.map((i) => `${i.path.join(".")} ${i.message}`).join("; ")}` };
+    engine.writeNode(node.data);
+    if (isTmpId(op.id)) ids[op.id] = id;
+    return { ok: true };
+  }
+
+  const id = resolveId(op.id);
+  const node = id ? store.get(id) : undefined;
+  if (!node) return { ok: false, error: `node ${op.id} does not exist` };
+  if (node.locked && !(op.op === "update" && Object.keys(op.props).every((k) => k === "locked"))) {
+    return { ok: false, error: `node ${op.id} is locked` };
+  }
+
+  switch (op.op) {
+    case "update": {
+      const bad = Object.keys(op.props).filter((k) => FROZEN_KEYS.has(k));
+      if (bad.length) return { ok: false, error: `cannot update ${bad.join(", ")}; use move or reorder` };
+      const merged = NodeSchema.safeParse({ ...node, ...op.props });
+      if (!merged.success) return { ok: false, error: merged.error.issues.map((i) => `${i.path.join(".")} ${i.message}`).join("; ") };
+      engine.patchNode(node.id, op.props);
+      return { ok: true };
+    }
+    case "delete":
+      if (node.type === "page") return { ok: false, error: "pages cannot be deleted by ops" };
+      engine.removeNode(node.id);
+      return { ok: true };
+    case "move": {
+      const parentId = resolveId(op.parentId);
+      const parent = parentId ? store.get(parentId) : undefined;
+      if (!parent || !CONTAINERS.has(parent.type)) return { ok: false, error: `parent ${op.parentId} is not a container` };
+      if (parent.id === node.id || store.isAncestor(node.id, parent.id)) return { ok: false, error: "move would create a cycle" };
+      engine.patchNode(node.id, { parentId: parent.id, index: engine.indexFor(parent.id, op.at) });
+      return { ok: true };
+    }
+    case "reorder":
+      engine.patchNode(node.id, { index: reorderIndex(engine, node, op.to) });
+      return { ok: true };
+    case "text": {
+      if (node.type !== "text") return { ok: false, error: `${op.id} is ${node.type}, not text` };
+      const parent = node.parentId ? store.get(node.parentId) : undefined;
+      const color = resolveColor(op.color ?? node.runs[0]!.color, style, backgroundOf(parent));
+      if (!color.ok) return { ok: false, error: color.error };
+      const run = op.role ? roleRun(op.role, op.text, color.color, style) : { ...node.runs[0]!, text: op.text, color: color.color };
+      engine.patchNode(node.id, { runs: [run] });
+      return { ok: true };
+    }
+  }
+}
+
+function reorderIndex(engine: Engine, node: Node, to: Extract<Op, { op: "reorder" }>["to"]) {
+  if (typeof to === "object") return engine.indexFor(node.parentId, to);
+  const siblings = engine.store.childIds(node.parentId).filter((s) => s !== node.id);
+  const pos = engine.store.childIds(node.parentId).indexOf(node.id);
+  if (to === "front") return engine.indexFor(node.parentId, "last");
+  if (to === "back") return engine.indexFor(node.parentId, "first");
+  if (to === "forward") {
+    const next = siblings[pos];
+    return next ? engine.indexFor(node.parentId, { after: next }) : node.index;
+  }
+  const prev = siblings[pos - 2];
+  return prev ? engine.indexFor(node.parentId, { after: prev }) : engine.indexFor(node.parentId, "first");
+}

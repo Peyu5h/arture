@@ -1,0 +1,129 @@
+import { z } from "zod";
+
+export const Color = z.string().regex(/^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/);
+
+export const Paint = z.discriminatedUnion("t", [
+  z.object({ t: z.literal("solid"), color: Color }),
+  z.object({
+    t: z.enum(["linear", "radial"]),
+    stops: z.array(z.object({ o: z.number().min(0).max(1), c: Color })).min(2),
+    angle: z.number().optional(),
+  }),
+  z.object({
+    t: z.literal("image"),
+    asset: z.string(),
+    fit: z.enum(["fill", "fit", "crop", "tile"]),
+  }),
+]);
+
+export const Stroke = z.object({
+  paint: Paint,
+  width: z.number().min(0),
+  align: z.enum(["inside", "center", "outside"]).default("inside"),
+  dash: z.array(z.number()).optional(),
+});
+
+export const Effect = z.discriminatedUnion("t", [
+  z.object({
+    t: z.literal("shadow"),
+    x: z.number(),
+    y: z.number(),
+    blur: z.number().min(0),
+    spread: z.number().optional(),
+    color: Color,
+  }),
+  z.object({ t: z.literal("blur"), r: z.number().min(0) }),
+]);
+
+export const TextRun = z.object({
+  text: z.string(),
+  font: z.string(),
+  weight: z.number().int().min(100).max(900),
+  size: z.number().positive(),
+  color: Color,
+  italic: z.boolean().optional(),
+  underline: z.boolean().optional(),
+  spacing: z.number().optional(),
+});
+
+export const Radius = z.union([z.number().min(0), z.tuple([z.number(), z.number(), z.number(), z.number()])]);
+
+export const Layout = z.object({
+  mode: z.enum(["none", "row", "col", "grid", "stack"]),
+  gap: z.number().min(0).default(0),
+  padding: z.tuple([z.number(), z.number(), z.number(), z.number()]).default([0, 0, 0, 0]),
+  align: z.enum(["start", "center", "end", "stretch"]).default("start"),
+  justify: z.enum(["start", "center", "end", "between"]).default("start"),
+  cols: z.number().int().positive().optional(),
+});
+
+export const Sizing = z.enum(["fixed", "hug", "fill"]);
+
+const base = {
+  id: z.string(),
+  parentId: z.string().nullable(),
+  index: z.string(),
+  name: z.string().optional(),
+  x: z.number(),
+  y: z.number(),
+  w: z.number().min(0),
+  h: z.number().min(0),
+  rotation: z.number().default(0),
+  opacity: z.number().min(0).max(1).default(1),
+  visible: z.boolean().default(true),
+  locked: z.boolean().default(false),
+  sizingW: Sizing.default("fixed"),
+  sizingH: Sizing.default("fixed"),
+  effects: z.array(Effect).optional(),
+  role: z.string().optional(),
+  bind: z.string().optional(),
+};
+
+const shape = { fills: z.array(Paint).default([]), strokes: z.array(Stroke).default([]) };
+
+export const PageNode = z.object({ ...base, type: z.literal("page"), background: Color.default("#ffffff") });
+export const FrameNode = z.object({ ...base, ...shape, type: z.literal("frame"), radius: Radius.default(0), clip: z.boolean().default(true), layout: Layout.optional() });
+export const RectNode = z.object({ ...base, ...shape, type: z.literal("rect"), radius: Radius.default(0) });
+export const EllipseNode = z.object({ ...base, ...shape, type: z.literal("ellipse") });
+export const LineNode = z.object({ ...base, type: z.literal("line"), strokes: z.array(Stroke).default([]) });
+export const PathNode = z.object({ ...base, ...shape, type: z.literal("path"), d: z.string(), fillRule: z.enum(["nonzero", "evenodd"]).default("nonzero") });
+export const TextNode = z.object({
+  ...base,
+  type: z.literal("text"),
+  runs: z.array(TextRun).min(1),
+  align: z.enum(["left", "center", "right", "justify"]).default("left"),
+  valign: z.enum(["top", "middle", "bottom"]).default("top"),
+  lineHeight: z.number().positive().default(1.2),
+  autoSize: z.enum(["fixed", "width", "height"]).default("height"),
+});
+export const ImageNode = z.object({
+  ...base,
+  type: z.literal("image"),
+  asset: z.string(),
+  fit: z.enum(["fill", "fit", "crop"]).default("fill"),
+  radius: Radius.default(0),
+});
+export const GroupNode = z.object({ ...base, type: z.literal("group") });
+
+export const Node = z.discriminatedUnion("type", [
+  PageNode,
+  FrameNode,
+  RectNode,
+  EllipseNode,
+  LineNode,
+  PathNode,
+  TextNode,
+  ImageNode,
+  GroupNode,
+]);
+
+export type Paint = z.infer<typeof Paint>;
+export type Stroke = z.infer<typeof Stroke>;
+export type Effect = z.infer<typeof Effect>;
+export type TextRun = z.infer<typeof TextRun>;
+export type Layout = z.infer<typeof Layout>;
+export type Node = z.infer<typeof Node>;
+export type NodeType = Node["type"];
+export type NodeOf<T extends NodeType> = Extract<Node, { type: T }>;
+
+export const NODE_TYPES = Node.options.map((o) => o.shape.type.value) as NodeType[];
