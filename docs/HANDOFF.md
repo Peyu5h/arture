@@ -18,7 +18,7 @@ Everything runs on free tiers: Vercel Hobby, Cloudflare Workers Free (Durable Ob
 
 ```bash
 git config user.name "Piyush Bagul"
-git config user.email "$(git log --author='Piyush Bagul' -1 --format=%ae main)"
+git config user.email "piyushvbagul916@gmail.com"
 git config core.hooksPath .githooks
 git switch rebuild || git switch -c rebuild
 ```

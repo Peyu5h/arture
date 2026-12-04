@@ -8,7 +8,7 @@ AI-native creative suite: design canvas first, then slides, docs, sheets, image/
 2. Every commit is authored and committed as the owner, never as Claude. Once per clone:
    ```bash
    git config user.name "Piyush Bagul"
-   git config user.email "$(git log --author='Piyush Bagul' -1 --format=%ae main)"
+   git config user.email "piyushvbagul916@gmail.com"
    git config core.hooksPath .githooks
    ```
 3. Commit message = one subject line, 2 to 6 words, lowercase, `area: what`. Examples: `engine: op history`, `web: landing hero`, `api: presigned uploads`, `agent: apply_ops tool`. No body, no description, no trailers, no `Co-Authored-By`, no "Generated with", no mention of Claude or AI, no emoji, no em dashes. Use `git commit -m "<subject>"` only. The `.githooks/commit-msg` hook rejects anything else.
