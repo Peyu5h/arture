@@ -4,7 +4,13 @@ Written 2026-12-05. You are rebuilding Arture from scratch into an AI-native cre
 
 ## State right now
 
-- `main` holds the old Next 15 + Fabric 5 + Mongo app (do not fix it; it is being replaced) plus the new docs. Nothing of v2 is built yet.
+- `main` holds the old Next 15 + Fabric 5 + Mongo app (do not fix it; it is being replaced) plus the new docs. v2 lives on `rebuild`.
+- Phase 0 is mostly built (2026-12-05): `packages/schema`, `packages/engine` core, `packages/ui` tokens and themes. In progress: `apps/web` (Next.js 16 shell, Hono API, Better Auth), `packages/db`, `apps/sync` and `apps/agent` Workers.
+- Layout: `apps/web` (Next UI + API + Better Auth), `apps/sync` (Worker, DocRoom DO), `apps/agent` (Worker, chat agent), `packages/schema`, `packages/engine`, `packages/ui`, `packages/db`. Later packages are created when needed. There is no `apps/api`.
+
+## Zero-cost rule
+
+Everything runs on free tiers: Vercel Hobby, Cloudflare Workers Free (Durable Objects with SQLite storage only), Neon free Postgres (Vercel Marketplace) in production, PGlite locally. Do not enable anything paid (no Queues, Containers or paid R2 unless confirmed free in `docs/research/12-cloudflare-free-tier.md`). AI uses Gemini and Groq free tiers first; the Vercel AI Gateway key is the paid fallback with a team budget of 5 USD per month. Never raise budgets.
 - Research is done: 11 reports in `docs/research/` plus reference screenshots of rxresu.me in `docs/research/shots/` (desktop full page, hero, two scenes, mobile).
 - The plan is `docs/PLAN.md`. The task queue is `docs/PROGRESS.md`. The rules are `CLAUDE.md`.
 
@@ -23,13 +29,30 @@ git switch rebuild || git switch -c rebuild
 ## Secrets and env
 
 - The root `.env` is committed on purpose (private repo). Never print values or copy them anywhere except gitignored per-app files.
-- Add `pnpm env:sync` in Phase 0. It writes the needed keys into `apps/api/.dev.vars`, `apps/agent/.dev.vars` and `apps/web/.env.local`.
-- Present: Gemini (4 keys), OpenRouter (3), Groq, Cloudflare account id and AI token, Google OAuth, Unsplash, Pexels and Pixabay, Cloudinary (old assets only), and the generated `WS_TICKET_SECRET` and `BYOK_ENCRYPTION_KEY`. Pinecone and Pusher are present but unused in v2.
-- Empty until the owner fills them: the Azure OpenAI keys and `VERCEL_TOKEN`.
-- Model roles in `.env` default to cheap OpenRouter and Gemini flash-lite class models until Azure is set. AI spend rules are in `CLAUDE.md`:
+- `pnpm env:sync` writes the needed keys from the root `.env` into `apps/sync/.dev.vars`, `apps/agent/.dev.vars` and `apps/web/.env.local` (all gitignored).
+- Present: Gemini (4 keys, free tier), OpenRouter (3), Groq (free tier), `AI_GATEWAY_API_KEY`, Cloudflare account id and AI token, Google OAuth, Unsplash, Pexels and Pixabay, Cloudinary (old assets only), and the generated `WS_TICKET_SECRET` and `BYOK_ENCRYPTION_KEY`. Pinecone and Pusher are present but unused in v2.
+- Optional or empty until the owner fills them: the Azure OpenAI keys and `VERCEL_TOKEN`.
+- Model roles are strings like `google:gemini-2.5-flash-lite`, `gateway:openai/gpt-5-nano`, `groq:<model>` or `mock`. Defaults use free tiers first. AI spend rules are in `CLAUDE.md`:
   - mocks in tests
   - `AI_LIVE=1` for live runs
   - a cap of 0.50 USD per command and 2 USD per day
+
+## Run locally
+
+```bash
+pnpm install
+pnpm env:sync     # copies keys from the root .env into gitignored per-app files
+pnpm dev          # web (with API), sync and agent via turbo
+pnpm check        # lint, dependency rules, typecheck, tests
+```
+
+## Vercel project setup
+
+- Root directory: `apps/web`. Framework preset: Next.js.
+- Install command: `pnpm install --frozen-lockfile` (runs from the repo root; keep "include files outside the root directory" enabled).
+- Build command: the default (`next build`); Turborepo builds workspace dependencies.
+- Env vars: set in the Vercel project (Neon `DATABASE_URL` comes from the Marketplace integration). Hobby plan only.
+- Once the project is connected to the repo, pushes to `rebuild` produce preview deploys automatically.
 
 ## Deploy and verify
 
@@ -42,8 +65,15 @@ npx vercel@latest deploy --prebuilt --token "$VERCEL_TOKEN"    # never --prod un
 ```
 
 - Without a token, use the Vercel MCP tools if your session has them: `list_deployments`, `get_deployment`, `get_runtime_logs`, `get_runtime_errors`, and `get_access_to_vercel_url` or `web_fetch_vercel_url` for protected previews.
-- The Vercel project is still configured for the old Next app. When `apps/web` exists, set the root directory to `apps/web` and use the build settings from the TanStack Start Vercel hosting guide for the installed version. This only affects new deployments; production stays on the old build until the owner promotes.
-- Workers (`apps/api`, `apps/agent`) run locally with `wrangler dev` (Miniflare covers DO, R2 and KV). Deploy them to Cloudflare only with a Workers-scoped token from the owner. Until then the web preview points at local or mock APIs, behind a `VITE_PUBLIC_API_ORIGIN` flag.
+- The Vercel project is still configured for the old Next app. Switch the root directory to `apps/web` as above. This only affects new deployments; production stays on the old build until the owner promotes.
+- Workers (`apps/sync`, `apps/agent`) run locally with `wrangler dev` (Miniflare covers Durable Objects). Deploy only when the owner allows, on the free plan:
+
+```bash
+pnpm --filter @arture/sync exec wrangler deploy
+pnpm --filter @arture/agent exec wrangler deploy
+```
+
+Until deployed, the web preview points at local or mock Worker origins via `SYNC_ORIGIN` and `AGENT_ORIGIN`.
 
 Verification loop for every milestone:
 1. `pnpm check` green.
@@ -71,6 +101,6 @@ Verification loop for every milestone:
 
 ## Owner to-dos
 
-- Fill `AZURE_OPENAI_*` and `VERCEL_TOKEN` in `.env`.
+- Fill `VERCEL_TOKEN` in `.env` (and `AZURE_OPENAI_*` only if Azure is wanted).
 - Rotate the Cloudinary, Pexels, Pixabay and Unsplash keys that were exposed through `NEXT_PUBLIC_` variables in the old app.
-- Provide a Workers-scoped Cloudflare token when Worker previews are wanted.
+- Provide a Workers-scoped Cloudflare token when Worker deploys are wanted (free plan).

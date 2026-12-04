@@ -1,30 +1,39 @@
 # Progress
 
-Current phase: 0 (not started). Branch: `rebuild`.
+Current phase: 0 (mostly built; web, API, db and Workers in progress 2026-12-05). Branch: `rebuild`.
 Tick items as they land, in the same commit as the work. Add one dated line to the log per working session.
 
 ## Owner actions (not for the agent)
 
-- [ ] Set cloud agent environment secrets when Phase 2 live runs are needed: `AZURE_OPENAI_API_KEY`, `AZURE_OPENAI_RESOURCE`, deployment names for `AI_ROLE_ROUTER` (nano class) and `AI_ROLE_WORKER` (mini class). Optional: Unsplash, Pexels, Google and GitHub OAuth.
+- [ ] Set cloud agent environment secrets when Phase 2 live runs are needed. Free tiers first: Gemini and Groq keys are already in `.env`; `AI_GATEWAY_API_KEY` is the paid fallback (budget 5 USD per month). Azure is optional. Optional: Unsplash, Pexels, Google and GitHub OAuth.
 - [ ] Rotate the Cloudinary secret and any Pexels, Pixabay or Unsplash keys that were exposed through `NEXT_PUBLIC_` variables in the old app.
 - [ ] Confirm or override the defaults in PLAN.md section 19 (landing look, accent, domain, old data).
-- [ ] Later: Cloudflare account and Neon project for preview deploys; code-signing certificates for desktop.
+- [ ] Later: connect the Vercel project (root `apps/web`), add Neon via the Marketplace, Cloudflare Workers Free account for sync and agent deploys; code-signing certificates for desktop.
 
 ## Phase 0. Foundation
 
-- [ ] Create `rebuild` from `main`; set git identity and `core.hooksPath .githooks` (HANDOFF.md); push
+Done
+- [x] Create `rebuild` from `main`; git identity and `core.hooksPath .githooks`; commit-msg hook
+- [x] Agent definitions in `.claude/agents` and skills in `.claude/skills`
+- [x] Salvage per PLAN 18.1 into `docs/legacy-salvage.md`
+- [x] Remove the old app files; new `.gitignore`
+- [x] `packages/schema`: Doc and Node types, zod schemas, Op union, `tmp_` id rules, fractional index helpers
+- [x] `packages/engine` core: doc store over Yjs, single write path, `applyOps` with tmp ids and readable errors, history (one AI run is one undo step), outline, lint, Canvas2D renderer, hit test; 9 tests including a perf budget
+- [x] `packages/ui`: `tokens.css`, `themes.css` (themes, light and dark), fonts
+
+In progress 2026-12-05
+- [ ] pnpm workspace, Turborepo, Biome, `tsconfig.base.json` (strict), Vitest workspace, Playwright config; root scripts (`dev`, `check`, `test:e2e`, `bench:engine`, `env:sync`, `db:generate` exist; `eval`, `ai:live`, `ai:record`, `shots` pending)
 - [ ] `pnpm env:sync` copying keys from the committed root `.env` into per-app gitignored files
-- [ ] Salvage per PLAN 18.1 into `docs/legacy-salvage.md` (presets, taxonomy, filter catalogue, demo content, stock route notes)
-- [ ] Remove the old app files listed in PLAN 18.1; new `.gitignore` (node_modules, .dev.vars, .wrangler, dist, .turbo, playwright output, `.ai-spend.json`, `.claude/settings.local.json`)
-- [ ] pnpm workspace, Turborepo, Biome, `tsconfig.base.json` (strict), Vitest workspace, Playwright config; root scripts `dev`, `check`, `test:e2e`, `bench:engine`, `eval`, `ai:live`, `ai:record`, `shots`
 - [ ] Package dependency-rule lint script (PLAN 5.2)
-- [ ] `packages/schema`: Doc and Node types, zod schemas, Op union with layout primitives, `tmp_` id rules, fractional index helpers, JSON Schema export, test vectors
-- [ ] `packages/ui`: `tokens.css`, `themes.css` (six themes, light and dark), fonts (Geist, Geist Mono, Instrument Serif for marketing), theme cookie and no-flash script, base primitives re-skinned (button, input, select, tabs, menu, tooltip, dialog, toast, command, resizable)
-- [ ] `apps/web`: TanStack Start with Cloudflare Vite plugin; marketing placeholder route prerendered; `/app` shell `ssr: false`; `/app/_design` gallery
-- [ ] `apps/api`: Hono Worker, Better Auth (guest, magic link to console, Google and GitHub when configured, passkeys, organizations), Drizzle schema and migrations, PGlite for tests, typed RPC client exported
-- [ ] `apps/agent`: Agents SDK Worker skeleton, pinned versions, `runtime.ts` wrapper, `model.ts` with mock provider, hello turn over WebSocket
-- [ ] `.dev.vars.example` per app; README with setup in under ten commands; `NOTICE.md`
-- [ ] GitHub Actions: check, e2e smoke, size-limit, gitleaks
+- [ ] `apps/web`: Next.js 16 App Router; landing (server components, prerendered), dashboard, basic editor as a client component via `next/dynamic` `ssr:false`; `/app/_design` gallery
+- [ ] API in `apps/web/src/app/api/[[...route]]/route.ts`: Hono (Node runtime), Better Auth (guest, magic link to console, Google and GitHub when configured, passkeys, organizations), typed RPC client
+- [ ] `packages/db`: Drizzle schema and migrations, PGlite locally, Neon free tier in production
+- [ ] `apps/sync`: Cloudflare Worker, DocRoom DO (y-partyserver), SQLite storage only
+- [ ] `apps/agent`: Agents SDK Worker skeleton, pinned versions, `runtime.ts` wrapper, `model.ts` with mock provider and role strings, hello turn over WebSocket
+- [ ] `ui` primitives re-skinned (button, input, select, tabs, menu, tooltip, dialog, toast, command, resizable)
+- [ ] `.dev.vars.example` per app; README quick start; `NOTICE.md`
+- [ ] GitHub Actions: `.github/workflows/ci.yml` lint, typecheck, test, web build; later e2e smoke, size-limit, gitleaks
+- [ ] Vercel project connected (root `apps/web`) and first preview deploy
 - [ ] Exit check: fresh clone, `pnpm i && pnpm dev`, guest sign-in, theme switch, CI green
 
 ## Phase 1. Engine and design editor
@@ -157,6 +166,11 @@ Assets, templates, export
 
 (date, decision, reason, PLAN section updated)
 
+- 2026-12-05 Next.js 16 App Router replaces TanStack Start. Reason: owner preference; fast and Vercel-native. Marketing pages are server components, the editor is a client component via `next/dynamic` `ssr:false`, the engine runs outside React. PLAN sections 4, 5.1, 5.2, 11 updated.
+- 2026-12-05 Zero-cost hosting. `apps/web` (UI and API, Hono in a Next route handler) on Vercel Hobby; `apps/api` removed; `apps/sync` and `apps/agent` on Cloudflare Workers Free with Durable Object SQLite storage only; Neon free Postgres in production, PGlite locally. No Queues, Containers or paid R2. AI roles use Gemini and Groq free tiers first, AI Gateway (5 USD per month cap) as paid fallback. PLAN sections 4, 5, 17, 19 updated.
+
 ## Log
 
 - 2026-12-05 research (11 reports in `docs/research/`), PLAN.md, CLAUDE.md, commit hook and attribution settings written. No code yet.
+- 2026-12-05 docs and CI updated for Next.js 16, zero-cost hosting and the new monorepo layout (PLAN, HANDOFF, PROGRESS, CLAUDE checks, README, `.github/workflows/ci.yml`).
+- 2026-12-05 session ended early (usage limit). Committed: monorepo root (pnpm 10, turbo, biome, tsconfig), packages/schema (types, ops, tests green), packages/engine (doc store, single write path, applyOps, history with one-step AI undo, outline, lint, Canvas2D renderer, hit test; 9 tests green incl. perf budget), packages/ui (tokens, six themes, Button, Kbd), manifests for packages/db, apps/web, apps/sync, apps/agent (deps installed, little or no source yet), .claude/agents and .claude/skills, docs/legacy-salvage.md, CI workflow. Parallel agents for apps/web, api/auth/db and Workers were stopped while still reading docs: redo those three workstreams first (prompts in this session's plan: web shell with landing, dashboard and engine-backed editor; Hono API + Better Auth + Drizzle with PGlite locally and Neon on Vercel; sync DocRoom and Agents SDK worker on Cloudflare free plan with docs/research/12-cloudflare-free-tier.md). Vercel project arture-v2 (root apps/web) is connected to this repo with auth, ticket, BYOK and Google env vars set; previews will fail until apps/web has source. AI Gateway team budget capped at 5 USD per month; default model roles use Gemini and Groq free tiers.

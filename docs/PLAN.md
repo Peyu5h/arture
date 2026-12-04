@@ -31,7 +31,7 @@ Contents
 ## 0. How to use this plan
 
 - Reading order: `CLAUDE.md`, this file, `docs/PROGRESS.md`, then the research file named in the section you are working on.
-- Versions in the research files were checked with `npm view` on 2026-12-05. At install time run `npm view <pkg> version` again and pin exact versions. For any fast-moving API (Cloudflare Agents/Think, AI SDK 7, TanStack Start, Better Auth, Tailwind 4, Yjs providers) read the installed version's docs before writing code.
+- Versions in the research files were checked with `npm view` on 2026-12-05. At install time run `npm view <pkg> version` again and pin exact versions. For any fast-moving API (Cloudflare Agents/Think, AI SDK 7, Next.js 16, Better Auth, Tailwind 4, Yjs providers) read the installed version's docs before writing code.
 - Reference repositories are not vendored. Clone read-only when a task needs them, never run their scripts, and attribute any ported code in `NOTICE.md`:
   ```bash
   mkdir -p /tmp/refs && cd /tmp/refs
@@ -93,7 +93,7 @@ These are acceptance criteria, not slogans. Every PR is judged against them.
 IDs are referenced from PROGRESS.md and tests. "Verify" is the acceptance check.
 
 ### 3.1 Platform (PLAT)
-- PLAT-1 pnpm + Turborepo monorepo (layout in 5.2). `pnpm dev` starts web, api and agent locally with no cloud account: Miniflare for Workers/DO/R2/KV, Postgres via PGlite or a local container. Verify: fresh clone, `pnpm i && pnpm dev`, sign in as guest, open editor.
+- PLAT-1 pnpm + Turborepo monorepo (layout in 5.2). `pnpm dev` starts web (with its API), sync and agent locally with no cloud account: Miniflare for Workers and DO, Postgres via PGlite or a local container. Verify: fresh clone, `pnpm i && pnpm dev`, sign in as guest, open editor.
 - PLAT-2 GitHub Actions: `pnpm check`, Playwright smoke, engine bench budgets, size-limit per route, Lighthouse CI on marketing. Verify: CI green on `rebuild`.
 - PLAT-3 Environments dev, preview, prod via wrangler envs. All config parsed by zod at startup; missing required config fails fast with a clear message.
 - PLAT-4 Observability: request id and turn id on every log line; Sentry (browser lazy, Workers SDK); PostHog lazy after idle. Off when keys absent.
@@ -131,7 +131,7 @@ IDs are referenced from PROGRESS.md and tests. "Verify" is the acceptance check.
 - SAVE-2 Save indicator states: Saved, Saving, Offline (n changes kept locally), Error (retrying). Never blocks editing.
 - SAVE-3 Flush on `visibilitychange` and `pagehide`; retry with backoff; Yjs merge on reconnect.
 - SAVE-4 Zero data loss on reload, crash, offline editing and two tabs. Verify: Playwright tests that close the context mid-edit, toggle offline, and edit in two tabs, then reopen and compare documents.
-- SAVE-5 Server snapshots: compaction to R2 on idle and on last disconnect; auto version every 10 minutes of active editing.
+- SAVE-5 Server snapshots: compaction to DO SQLite on idle and on last disconnect; auto version every 10 minutes of active editing.
 
 ### 3.6 History (HIST)
 - HIST-1 Undo/redo covers every document change. Drag, resize, rotate, slider scrub and typing bursts are each one step. An AI run is one step.
@@ -179,17 +179,17 @@ Research references: 08 engine, 09 agents, 11 platform, 06 landing, 07 design sy
 
 | Area | Decision | Rejected, and why | Ref |
 |---|---|---|---|
-| Web framework | TanStack Start on Vite, one app `apps/web`. Marketing routes SSR and prerendered; `/app/**` routes `ssr: false` (pure client); module code split by route and document kind | Next 16: RSC adds nothing inside a canvas editor, needs the OpenNext layer on Workers and a separate static export for desktop. Astro + separate SPA: two toolchains | 11, 06 |
-| Hosting | `apps/web` on Vercel (owner's existing linked project; preview deploy per pushed milestone via Vercel CLI or MCP, follow the TanStack Start hosting guide for Vercel). `apps/api` and `apps/agent` on Cloudflare: Workers, Durable Objects, R2, Hyperdrive, KV, Queues, AI Gateway. If Vercel hosting of Start blocks, fall back to Cloudflare static assets for web and record it | All-Vercel: no Durable Objects for sync and agent | 11 |
-| API | Hono on Workers (`apps/api`) with the typed `hono/client` RPC | Hono inside a Next catch-all (current, cold and untyped) | 11 |
-| Database | Neon Postgres, Drizzle ORM, pgvector, via Hyperdrive. PGlite for tests and local | MongoDB + Prisma: whole-document blobs, no joins or transactions for billing and orgs | 11 |
+| Web framework | Next.js 16 App Router, one app `apps/web`. Marketing pages are server components (static, prerendered). The editor is a client component loaded with `next/dynamic` and `ssr: false`; the engine runs outside React. Desktop later loads the deployed app or a static export of the app routes | TanStack Start (owner prefers Next; Next is fast and Vercel-native). Astro + separate SPA: two toolchains | 11, 06 |
+| Hosting | Zero cost. `apps/web` (UI and API) on Vercel Hobby, preview deploy per pushed milestone via Vercel CLI or MCP. `apps/sync` and `apps/agent` on Cloudflare Workers Free plan using Durable Objects with SQLite storage only; snapshots live in DO SQLite for now. No Queues, Containers, paid R2 or Hyperdrive unless confirmed free (see `research/12-cloudflare-free-tier.md`) | All-Vercel: no Durable Objects for sync and agent. Any paid product | 11, 12 |
+| API | Hono mounted in a Next route handler at `apps/web/src/app/api/[[...route]]/route.ts` (Node runtime), typed `hono/client` RPC. No separate API Worker | Separate Worker (extra deploy and CORS for no gain at this scale); Hono inside a Next catch-all with untyped controllers (old app) | 11 |
+| Database | Neon free tier Postgres via the Vercel Marketplace for production, Drizzle ORM, pgvector. PGlite for tests and local | MongoDB + Prisma: whole-document blobs, no joins or transactions for billing and orgs | 11 |
 | Auth | Better Auth with organization, passkey, anonymous, magic link, Google, GitHub | Clerk (per-MAU cost, extra hop), WorkOS (enterprise only) | 11 |
 | Document model | Own schema in `packages/schema`: flat node map, `parentId` + fractional index, zod-validated, `schemaVersion` with migrations | Fabric JSON (unversioned, engine-owned) | 08 |
 | Canvas engine | Own Canvas2D scene-graph renderer, worker-ready, rbush hit testing, DOM overlay for text editing. Fallback A: vanilla Konva (not react-konva). Upgrade path: CanvasKit behind the same `Renderer` interface | Fabric 5/7 (owns state, snapshot undo), tldraw (production licence key), Pixi (weak design text), Polotno (commercial lock-in) | 08 |
-| CRDT and sync | Yjs; `y-indexeddb` local durability; `y-partyserver` Durable Object per document; DO SQLite update log, R2 snapshots, Postgres metadata | Hocuspocus (needs long-running Node), Liveblocks (per-MAU, couples agent), Pusher (delete), Loro (keep as option if tree-move matters) | 08, 10, 11 |
+| CRDT and sync | Yjs; `y-indexeddb` local durability; `y-partyserver` Durable Object per document; DO SQLite update log and snapshots (R2 only if confirmed free), Postgres metadata | Hocuspocus (needs long-running Node), Liveblocks (per-MAU, couples agent), Pusher (delete), Loro (keep as option if tree-move matters) | 08, 10, 11 |
 | Undo | `Y.UndoManager`, explicit transaction grouping, selection in stack item meta | Whole-document snapshots (current bug source) | 08 |
 | Agent runtime | Cloudflare Agents SDK + `@cloudflare/think` (pinned, wrapped) on AI SDK 7, one Durable Object per thread, WebSocket, resumable streams, approvals, scheduling, MCP | Mastra, LangGraph, OpenAI Agents SDK, Claude Agent SDK, eve: heavier or wrong runtime for a per-document realtime agent | 09, 02 |
-| Models | Role map in config: router nano class, worker mini class, critic Gemini Flash-Lite class (optional), pro large (escalation only), image gpt-image-1-mini or FLUX schnell class, embed text-embedding-3-small or Workers AI bge. Azure OpenAI through Cloudflare AI Gateway | One model for everything (old app and Presenton) | 09 |
+| Models | Role map in config, free tiers first. Router, worker and critic default to Google Gemini API free tier (`google:gemini-2.5-flash-lite`); fast role on Groq free tier. Paid fallback is the Vercel AI Gateway key (team budget capped at 5 USD per month) with cheap models: `gateway:openai/gpt-5-nano`, `gateway:openai/gpt-5-mini`, `gateway:google/gemini-2.5-flash-lite`, images `gateway:bfl/flux-3-image-klein`, embeddings `gateway:openai/text-embedding-3-small`. Azure OpenAI is optional. Role strings: `google:<model>`, `gateway:<provider>/<model>`, `groq:<model>`, `mock` | One model for everything (old app and Presenton) | 09 |
 | Chat UI | AI SDK UI message parts rendered with AI Elements components, fully re-skinned to our tokens | CopilotKit (own runtime), assistant-ui (second abstraction) | 09 |
 | Client state | zustand vanilla store for editor UI state; tiny node store with per-id listeners for the document read model; TanStack Query with IndexedDB persistence for server data | Redux, MobX, React state mirroring canvas state | 08 |
 | Styling | Tailwind 4 with `@theme`, shadcn (Radix) primitives re-skinned, OKLCH tokens | Untouched shadcn defaults | 07 |
@@ -213,55 +213,54 @@ Research references: 08 engine, 09 agents, 11 platform, 06 landing, 07 design sy
 
 ```
 Browser or Tauri webview
-  apps/web (TanStack Start)
-    marketing routes: prerendered HTML, small client islands
-    /app shell (ssr:false), lazy chunk per module
+  apps/web (Next.js 16 App Router, Vercel Hobby)
+    marketing pages: server components, prerendered, small client islands
+    editor route: client component via next/dynamic ssr:false, lazy chunk per module
       packages/engine: doc store, commands, layout, renderer, tools
         Y.Doc  <->  y-indexeddb (local durability)
-        sync provider  ==WSS==>  DocRoom DO
-      packages/ai-client: chat dock, client tools  ==WSS==>  Agent DO
-      TanStack Query (IDB persisted)  ==HTTPS RPC==>  apps/api
+        sync provider  ==WSS==>  DocRoom DO (apps/sync)
+      chat dock, client tools  ==WSS==>  Agent DO (apps/agent)
+      TanStack Query (IDB persisted)  ==HTTPS RPC==>  /api on the same origin
 
-Cloudflare
-  apps/api Worker (Hono)
-    auth (Better Auth), workspaces, documents meta, uploads presign, templates,
+Vercel (apps/web, Node runtime)
+  Hono at src/app/api/[[...route]]/route.ts
+    auth (Better Auth), workspaces, documents meta, uploads, templates,
     search, share links, ws tickets, webhooks
-    DO DocRoom (y-partyserver): one per document. SQLite update log, compaction alarm,
-       R2 snapshot, presence (awareness), role check per message
-    DO WorkspaceHub: pushes invalidations (lists, thumbnails, usage)
+  Neon free Postgres (Drizzle) | PGlite locally
+
+Cloudflare Workers Free plan (Durable Objects with SQLite storage only)
+  apps/sync Worker
+    DO DocRoom (y-partyserver): one per document. SQLite update log,
+       compaction alarm, snapshot in DO SQLite, presence (awareness), role check per message
   apps/agent Worker (Agents SDK)
     DO ArtureAgent (Think): one per thread (thread belongs to a document).
-       model calls via AI Gateway, server tools, skills, usage meter, approvals
+       model calls via role map (Gemini and Groq free tiers, AI Gateway fallback),
+       server tools, skills, usage meter, approvals
     McpAgent at /mcp: our tools for external agents (OAuth)
-  Neon Postgres (Hyperdrive) | R2: assets, snapshots, exports, fonts, thumbs
-  KV: template index cache, flags | Queues: thumbnails, embeddings, exports
 ```
 
 ### 5.2 Monorepo
 
 ```
 apps/
-  web/          TanStack Start: marketing, auth pages, /app shell, module routes
-  api/          Hono Worker, DocRoom and WorkspaceHub Durable Objects
-  agent/        Agents SDK Worker: ArtureAgent DO, tools, skills, model.ts, MCP server
+  web/          Next.js 16: marketing, auth pages, editor shell, module routes, Hono API, Better Auth
+  sync/         Cloudflare Worker: DocRoom Durable Object (y-partyserver)
+  agent/        Cloudflare Worker (Agents SDK): ArtureAgent DO, tools, skills, model.ts, MCP server
   desktop/      Tauri v2 shell (Phase 9)
 packages/
   schema/       document types, zod schemas, Op union, ids, fractional index, migrations (no runtime deps besides zod)
   engine/       doc store, commands, layout, renderer (Canvas2D), interaction tools, text, history, export
-  sync/         Yjs binding, IndexedDB persistence, partyserver client, save-state machine
-  editor/       React editor shell for design and slides: rail, panels, layers, inspector, page strip
-  ai-client/    chat dock, message part renderers, client tools (apply_ops, read_doc, snapshot, ask_user)
   ui/           tokens.css, themes.css, re-skinned primitives, icons, app chrome pieces
-  templates/    templates as code, fonts/icons manifests, thumbnail build script, LICENSES.md
   db/           Drizzle schema, migrations, query functions
-  auth/         Better Auth config shared by api and web
-  config/       tsconfig and biome presets
+  (created when needed: sync client, editor shell, ai-client, templates, auth, config)
 evals/          golden briefs, scorers, runner, results
 fixtures/ai/    recorded model responses for replay tests
 tools/promo/    optional Remotion project for marketing videos (dev-time only, never shipped)
 ```
 
-Dependency rules (enforced by a lint script): `schema` imports nothing internal. `engine` imports only `schema`. `sync` imports `schema` and `engine`. `editor` and `ai-client` import `engine`, `sync`, `ui`, `schema`. `ui` imports nothing internal. Apps import packages; packages never import apps. `engine/ops` and `engine/layout` stay DOM-free so they run in Workers (headless agent edits, evals, thumbnails).
+Planned later packages: `sync` (Yjs binding, IndexedDB persistence, partyserver client, save-state machine), `editor` (React shell for design and slides), `ai-client` (chat dock, part renderers, client tools), `templates` (templates as code, manifests, thumbnail script), `auth` (Better Auth config if shared beyond web), `config` (tsconfig and biome presets).
+
+Dependency rules (enforced by a lint script): `schema` imports nothing internal. `engine` imports only `schema`. `db` imports only `schema`. `sync` imports `schema` and `engine`. `editor` and `ai-client` import `engine`, `sync`, `ui`, `schema`. `ui` imports nothing internal. Apps import packages; packages never import apps. `engine/ops` and `engine/layout` stay DOM-free so they run in Workers (headless agent edits, evals, thumbnails).
 
 ### 5.3 Data model (Postgres)
 
@@ -286,9 +285,9 @@ Every query is scoped by workspace membership. Indexes as in research 11; FTS vi
 
 ### 5.4 Document lifecycle
 
-Open: route loads document meta from the persisted query cache, the engine opens the Y.Doc from IndexedDB and paints immediately, then the sync provider connects to DocRoom and merges. With no local copy, the client fetches the latest R2 snapshot through the CDN and then tails updates.
+Open: route loads document meta from the persisted query cache, the engine opens the Y.Doc from IndexedDB and paints immediately, then the sync provider connects to DocRoom and merges. With no local copy, the client fetches the latest snapshot from DocRoom and then tails updates.
 
-Edit: tool interaction writes to a preview overlay only; on pointer-up a single `transact(label, fn, 'local')` runs through `engine/commands`; the Yjs update is batched to IndexedDB (50 ms) and sent over the socket; DocRoom appends to SQLite; an alarm compacts and writes `snapshots/{docId}/{rev}.bin` to R2 and updates `documents.head_rev`; the client renders a 480 px WebP thumbnail in a worker on idle and uploads it.
+Edit: tool interaction writes to a preview overlay only; on pointer-up a single `transact(label, fn, 'local')` runs through `engine/commands`; the Yjs update is batched to IndexedDB (50 ms) and sent over the socket; DocRoom appends to SQLite; an alarm compacts and writes the snapshot to DO SQLite (R2 only if confirmed free) and updates `documents.head_rev`; the client renders a 480 px WebP thumbnail in a worker on idle and uploads it.
 
 AI edit with the editor open: the Agent DO streams a `tool-apply_ops` call; the client parses partial input incrementally and applies each complete op on arrival with origin `ai:<runId>` inside one open undo capture window; it returns `{ txId, applied, errors, lint, outline }`; the loop continues; run end closes the window, giving one undo step.
 
@@ -300,7 +299,7 @@ Browser mints a turn id, sends the message with context (selection ids, attachme
 
 ### 5.6 Auth on sockets
 
-Cookie session on the app domain. For DocRoom and Agent sockets the client requests a ticket from `POST /api/ws-ticket` (HMAC-signed, 60 s, user id, document id, role). The Worker verifies the ticket on upgrade and forwards to the DO with verified headers. The DO checks role on every message (viewers cannot send updates) and re-validates after hibernation wake using the stored expiry.
+Cookie session on the app domain. For DocRoom and Agent sockets the client requests a ticket from `POST /api/ws-ticket`, minted by the Next API (Hono route in `apps/web`; HMAC-signed with `WS_TICKET_SECRET`, 60 s, user id, document id, role). The `sync` or `agent` Worker verifies the ticket on upgrade and forwards to the DO with verified headers. The DO checks role on every message (viewers cannot send updates) and re-validates after hibernation wake using the stored expiry.
 
 ---
 
@@ -536,8 +535,8 @@ Share (role, link, expiry, members), Export (format, scale, pages, transparent b
 Agent-day sizes are rough, for ordering only. Detailed task checkboxes live in PROGRESS.md.
 
 ### Phase 0. Foundation (about 1 to 2 agent-days)
-Deliverables: branch `rebuild`; old app removed after the salvage in section 18; pnpm + Turborepo + Biome + strict TS + Vitest + Playwright; `packages/schema` contract (types, zod, Op union, test vectors); `packages/ui` tokens, themes and fonts; `apps/web` TanStack Start skeleton on the Cloudflare Vite plugin with a marketing placeholder and an `ssr: false` `/app` shell; `apps/api` with Better Auth, Drizzle and migrations on PGlite/Postgres; `apps/agent` skeleton answering with the mock model; `.dev.vars.example` per app; CI; README; NOTICE.md.
-Exit: `pnpm dev` works from a fresh clone; guest and email sign-in work locally (magic links printed to the console); theme and mode switch on `/app`; CI green.
+Deliverables: branch `rebuild`; old app removed after the salvage in section 18; pnpm + Turborepo + Biome + strict TS + Vitest + Playwright; `packages/schema` contract (types, zod, Op union, test vectors); `packages/engine` core (doc store over Yjs, single write path, `applyOps` with tmp ids and readable errors, history with one AI run as one undo step, outline, lint, Canvas2D renderer, hit test, 9 tests including a perf budget); `packages/ui` tokens, themes and fonts; `apps/web` Next.js 16 shell with landing, dashboard and a basic editor (client component, `ssr: false`) and the Hono API with Better Auth in a route handler; `packages/db` (Drizzle, PGlite locally, Neon in production); `apps/sync` and `apps/agent` Worker skeletons (agent answers with the mock model); `.dev.vars.example` per app; CI; README; NOTICE.md. Status: schema, engine core and ui tokens are built (2026-12-05); web, API, db and Workers are in progress.
+Exit: `pnpm dev` works from a fresh clone; guest and email sign-in work locally (magic links printed to the console); theme and mode switch in the editor shell; CI green.
 
 ### Phase 1. Engine and design editor (about 6 to 9 agent-days, critical path)
 Order: spike gate (6.9), then schema, commands and ops, then renderer and interaction, then sync and persistence, then editor chrome, then assets and export, then templates v1.
@@ -587,10 +586,10 @@ Contract first: on day one the main session writes `packages/schema` (types, zod
 
 | WS | Owns | Starts | Delivers | Talks to others through |
 |---|---|---|---|---|
-| WS1 Platform | `apps/api` (except rooms), `packages/db`, `packages/auth`, `packages/config`, CI, root files | day 1 | auth, workspace API, uploads, tickets, search, CI | Hono RPC types |
+| WS1 Platform | `apps/web/src/app/api`, `packages/db`, `packages/auth`, `packages/config`, CI, root files | day 1 | auth, workspace API, uploads, tickets, search, CI | Hono RPC types |
 | WS2 UI system and shell | `packages/ui`, `apps/web` app shell, dashboard, settings | day 1 after tokens | primitives, chrome, dashboard, `/app/_design` | tokens, component props |
 | WS3 Engine | `packages/schema` (owner after day 1), `packages/engine` | day 1 | spikes, commands, ops, renderer, interaction, export | schema and engine public API |
-| WS4 Sync | `packages/sync`, `apps/api/src/rooms` | after WS3 commands | IDB persistence, DocRoom DO, save state, snapshots | `DocSync` interface |
+| WS4 Sync | `packages/sync`, `apps/sync` | after WS3 commands | IDB persistence, DocRoom DO, save state, snapshots | `DocSync` interface |
 | WS5 Agent | `apps/agent`, `packages/ai-client` | after schema contract | agent runtime, tools, skills, chat UI, evals, MCP | Op schema, client tool interface |
 | WS6 Marketing | `apps/web/src/routes/(marketing)`, `apps/web/src/marketing` | after tokens | landing and marketing pages | tokens only |
 | WS7 Content | `packages/templates`, `evals/briefs`, asset ingest scripts | after schema contract | templates as code, fonts and icons manifests, eval briefs | schema, layout primitives |
@@ -662,26 +661,30 @@ Checklist from `research/11-platform-stack.md` section 6, plus fixes for every i
 
 ## 17. Environment and secrets
 
-The repo is private and the owner committed the root `.env` as the single source of secrets (old app keys plus the v2 additions at its end). A script `pnpm env:sync` copies the needed keys into each app's gitignored `.dev.vars` (Workers) and `.env.local` (web). `.dev.vars.example` files list names only. Everything runs locally without the optional ones (mocks and local emulators). Keys available today: Gemini (4), OpenRouter (3), Groq, Cloudflare account and AI token, Google OAuth, Unsplash/Pexels/Pixabay, Pinecone and Pusher (unused in v2), Cloudinary (migrate assets then drop). Azure keys are empty until the owner fills them; until then live runs use the OpenRouter and Gemini roles preset in `.env` (cheap flash-lite class).
+The repo is private and the owner committed the root `.env` as the single source of secrets (old app keys plus the v2 additions at its end). A script `pnpm env:sync` copies the needed keys into each app's gitignored `.dev.vars` (Workers) and `.env.local` (web). `.dev.vars.example` files list names only. Everything runs locally without the optional ones (mocks and local emulators). Keys available today: Gemini (4, free tier), OpenRouter (3), Groq (free tier), Vercel AI Gateway, Cloudflare account and AI token, Google OAuth, Unsplash/Pexels/Pixabay, Pinecone and Pusher (unused in v2), Cloudinary (migrate assets then drop). Azure is optional and empty. Live runs use the Gemini and Groq free tiers first, with the AI Gateway key as the paid fallback (team budget capped at 5 USD per month). Production hosting is zero cost (see section 4 Hosting).
 
 | Variable | App | Phase | Required | Local default |
 |---|---|---|---|---|
-| `BETTER_AUTH_SECRET` | api | 0 | yes | random string |
-| `DATABASE_URL` | api | 0 | yes | PGlite file or local Postgres |
-| `WS_TICKET_SECRET` | api, agent | 1 | yes | random string |
-| `APP_ORIGIN`, `API_ORIGIN` | all | 0 | yes | localhost ports |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | api | 0 | optional | providers hidden when unset |
-| `RESEND_API_KEY` | api | 10 | optional | magic links logged to console |
-| `UNSPLASH_ACCESS_KEY`, `PEXELS_API_KEY` | api | 1 | optional | stock tab hidden when unset |
-| `AZURE_OPENAI_API_KEY`, `AZURE_OPENAI_RESOURCE` | agent | 2 | for live runs only | mock model |
+| `BETTER_AUTH_SECRET` | web | 0 | yes | random string |
+| `DATABASE_URL` | web | 0 | yes | PGlite file or local Postgres; Neon free tier Postgres (Vercel Marketplace) in production |
+| `WS_TICKET_SECRET` | web, sync, agent | 1 | yes | random string |
+| `APP_ORIGIN`, `SYNC_ORIGIN`, `AGENT_ORIGIN` | all | 0 | yes | localhost ports (the API shares `APP_ORIGIN`) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | web | 0 | optional | providers hidden when unset |
+| `RESEND_API_KEY` | web | 10 | optional | magic links logged to console |
+| `UNSPLASH_ACCESS_KEY`, `PEXELS_API_KEY` | web | 1 | optional | stock tab hidden when unset |
+| `AI_GATEWAY_API_KEY` | agent, web | 2 | for paid fallback | mock model; team budget capped at 5 USD per month |
+| `GEMINI_API_KEY`, `GEMINI_API_KEY_2` .. (free tier) | agent | 2 | for live runs only | mock model |
+| `GROQ_API_KEY` | agent | 2 | optional | fast role falls back to worker role |
+| `VERCEL_TOKEN` | dev only | 0 | for CLI deploys | Vercel MCP or no deploys |
+| `AZURE_OPENAI_API_KEY`, `AZURE_OPENAI_RESOURCE` | agent | 2 | optional | mock model |
 | `AI_ROLE_ROUTER`, `AI_ROLE_WORKER`, `AI_ROLE_CRITIC`, `AI_ROLE_PRO`, `AI_ROLE_IMAGE`, `AI_ROLE_EMBED` | agent | 2 | for live runs only | mock |
 | `CF_ACCOUNT_ID`, `CF_AI_GATEWAY_ID` | agent | 2 | optional | direct provider calls |
-| `GOOGLE_GENERATIVE_AI_API_KEY` | agent | 2 | optional | critic falls back to worker role |
-| `OPENROUTER_CLIENT_ID` | api | 2 | optional | OpenRouter OAuth hidden |
-| `BYOK_ENCRYPTION_KEY` | api, agent | 2 | yes when BYOK on | random 32 bytes |
-| `SENTRY_DSN`, `POSTHOG_KEY` | web, api, agent | 10 | optional | off |
+| `GOOGLE_GENERATIVE_AI_API_KEY` | agent | 2 | optional | alias for the Gemini key when the SDK expects it |
+| `OPENROUTER_CLIENT_ID` | web | 2 | optional | OpenRouter OAuth hidden |
+| `BYOK_ENCRYPTION_KEY` | web, agent | 2 | yes when BYOK on | random 32 bytes |
+| `SENTRY_DSN`, `POSTHOG_KEY` | web, agent | 10 | optional | off |
 
-R2, KV, Queues and Durable Objects are bindings (Miniflare locally), not secrets.
+Durable Objects are bindings (Miniflare locally), not secrets. `DATABASE_URL` for production comes from the Neon integration on Vercel.
 
 ---
 
@@ -692,7 +695,7 @@ Port before deleting:
 - Asset taxonomy and ingest idea (types, categories, tags, themes) into `packages/templates` and the `assets` model.
 - `src/lib/design/*` design helpers worth keeping (palette and typography logic) into engine or templates after review.
 - Filter catalogue (names and parameter ranges) from the WASM module as metadata for the future image editor; not the WASM code itself.
-- Stock image route logic (Pexels, Pixabay, Unsplash) re-written server-side in `apps/api`.
+- Stock image route logic (Pexels, Pixabay, Unsplash) re-written server-side in the `apps/web` API.
 - Size presets.
 - Indian-market content from the old demos (festivals, local business types, copy tone) as eval briefs and template themes.
 - Any rows in the old Mongo `Template` and `Asset` collections, exported once by a script if the owner provides a connection (optional).
@@ -731,6 +734,8 @@ Do not take: Onlook Central Icons, name, logo or Astryx (licence unverified); Op
 | Subscription terms for BYO | MCP and API keys only on web; desktop ACP gated on a terms check |
 | WebGPU/WebCodecs gaps in system webviews | capability matrix before desktop ships; WebGL2 and ffmpeg fallbacks |
 | Template volume | templates as code plus batch-assisted drafting with human curation |
+| Free-tier quotas (Vercel Hobby function limits, Workers Free request and DO limits, Neon free storage and compute hours, Gemini and Groq rate limits) | track usage in PROGRESS; role map falls back across providers; degrade features instead of enabling paid plans; see `research/12-cloudflare-free-tier.md` |
+| Gemini API free tier terms allow Google to use prompts and outputs to improve products | never send real user documents or personal data through free-tier keys in production; use them for development, evals on synthetic briefs and demos, and route user traffic through the paid gateway fallback once real users exist |
 | Cloudflare coupling | interfaces at `DocSync`, `runtime.ts`, `model.ts`; Postgres stays portable |
 
 Owner decisions, with the default the agent proceeds on:

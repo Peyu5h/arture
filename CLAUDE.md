@@ -14,12 +14,12 @@ AI-native creative suite: design canvas first, then slides, docs, sheets, image/
 3. Commit message = one subject line, 2 to 6 words, lowercase, `area: what`. Examples: `engine: op history`, `web: landing hero`, `api: presigned uploads`, `agent: apply_ops tool`. No body, no description, no trailers, no `Co-Authored-By`, no "Generated with", no mention of Claude or AI, no emoji, no em dashes. Use `git commit -m "<subject>"` only. The `.githooks/commit-msg` hook rejects anything else.
 4. One logical change per commit. Commit early and often (every passing slice), not one giant commit per day.
 5. This repo is private. The root `.env` is committed on purpose by the owner and is the source of every secret. Read values from it (copy into each app's gitignored `.dev.vars` / `.env.local` with a script), never print them, never paste them into code, logs, docs, commits or any external request, never add new secrets anywhere else, and never push this repo to a public remote. No other secret files and no large binaries (>1 MB) outside `docs/research/shots` and test fixtures.
-6. Deploys: preview deploys of `apps/web` to Vercel are allowed and expected for verification (section "Deploy and verify" in `docs/HANDOFF.md`), via the Vercel CLI (`vercel deploy --token $VERCEL_TOKEN`) or the Vercel MCP. Production deploys (`--prod`), Cloudflare `wrangler deploy` to production, DNS and billing changes only when the owner asks.
+6. Deploys: preview deploys of `apps/web` to Vercel are allowed and expected for verification (section "Deploy and verify" in `docs/HANDOFF.md`), via the Vercel CLI (`vercel deploy --token $VERCEL_TOKEN`) or the Vercel MCP. Once the Vercel project is connected, preview deploys also happen automatically from pushes to `rebuild`. Production deploys (`--prod`), Cloudflare `wrangler deploy` to production, DNS and billing changes only when the owner asks.
 
 ## Working loop
 
 1. Pick the next unchecked item in `docs/PROGRESS.md` (respect phase order and the dependency notes in PLAN.md section 11).
-2. Read the PLAN section and the research file it points to. Check the installed library version's docs (Context7 or `node_modules/<pkg>/docs`) before writing code against any library. Do not code from memory for fast-moving APIs (Cloudflare Agents/Think, AI SDK 7, TanStack Start, Tailwind 4, Better Auth, Yjs providers).
+2. Read the PLAN section and the research file it points to. Check the installed library version's docs (Context7 or `node_modules/<pkg>/docs`) before writing code against any library. Do not code from memory for fast-moving APIs (Cloudflare Agents/Think, AI SDK 7, Next.js 16, Tailwind 4, Better Auth, Yjs providers).
 3. Name the check before building: `step -> verify: command or observable result`.
 4. Build the smallest slice that passes. Run `pnpm check` (typecheck + lint + unit) and the relevant e2e/visual check.
 5. Commit, push, tick the item in `docs/PROGRESS.md` and add one dated line to its log (what changed, files, any follow-up). PROGRESS updates go in the same commit as the work.
@@ -49,17 +49,24 @@ AI-native creative suite: design canvas first, then slides, docs, sheets, image/
 
 Follow `docs/research/07-design-system.md`. Banned in product and marketing: purple or rainbow gradients, gradient text, glow, glassmorphism panels, emoji, icons inside coloured circles, three equal feature cards, meteors/sparkles/particles/aurora, bouncing dots, oversized rounded cards (radius above 12px in app chrome), drop shadows on panels, Lorem ipsum, fake logos or testimonials, generic stock illustrations. Monochrome first; colour only for meaning (selection, status, the one signal accent). Hairlines over shadows. 13px UI body, Geist, Lucide at 1.5 stroke. Every interaction has hover, active, focus-visible and disabled states. Every screen has designed empty, loading (skeleton, never a centered spinner for content) and error states.
 
-## AI cost rules (owner's Azure keys)
+## AI cost rules (free tiers first)
 
 - Tests and CI never call a real model. Use the AI SDK mock model and recorded fixtures (`fixtures/ai/`).
 - Live calls only through `pnpm ai:live <script>` with `AI_LIVE=1`, only the `router`/`worker` roles (nano/mini class), and a hard spend cap printed at the end. Target under 2 USD per working day. Never loop live calls, never run evals live more than once per change.
-- Log tokens in/out/cached per step. A test asserts the static prompt prefix (system + tool schemas + skill index) stays under its ceiling.
+- Log tokens in/out/cached per step.
+- Zero cost:
+  - Free tiers first: Gemini and Groq keys for roles; the Vercel AI Gateway key (team budget 5 USD per month) is only the fallback.
+  - Never enable paid Cloudflare products (Queues, Containers, paid R2, Workers Paid) and never raise budgets or plans.
+  - Vercel Hobby, Cloudflare Workers Free (Durable Objects with SQLite), Neon free tier only. A test asserts the static prompt prefix (system + tool schemas + skill index) stays under its ceiling.
 
 ## Checks
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm check            # typecheck + biome + unit tests (all packages)
+pnpm env:sync         # copy keys from root .env into gitignored per-app files
+pnpm check            # biome + dependency rules + typecheck + unit tests (all packages)
+pnpm lint && pnpm typecheck && pnpm test
+pnpm --filter @arture/web build
 pnpm test:e2e         # playwright, needs pnpm dev running
 pnpm bench:engine     # render and op benchmarks, must stay within budgets in PLAN.md section 15
 ```

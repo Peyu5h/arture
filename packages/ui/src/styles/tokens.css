@@ -1,0 +1,215 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark, .dark *));
+
+/* ---------- 3.1 static tokens (generate real CSS vars) ---------- */
+@theme {
+  /* fonts (next/font injects --font-geist-sans / --font-geist-mono) */
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
+  --font-display: var(--font-sans);
+
+  /* type scale: app-native (overrides Tailwind defaults so stock shadcn goes dense) */
+  --text-2xs: 0.6875rem;  --text-2xs--line-height: 1rem;      /* 11/16 captions, kbd, tabs */
+  --text-xs:  0.75rem;    --text-xs--line-height: 1rem;       /* 12/16 labels, panel controls */
+  --text-sm:  0.8125rem;  --text-sm--line-height: 1.25rem;    /* 13/20 BODY (editor default) */
+  --text-base:0.875rem;   --text-base--line-height: 1.25rem;  /* 14/20 dialogs, docs/sheets content */
+  --text-lg:  1rem;       --text-lg--line-height: 1.5rem;     /* 16/24 lead */
+  --text-xl:  1.25rem;    --text-xl--line-height: 1.75rem;    /* 20/28 panel/page title */
+  --text-2xl: 1.5rem;     --text-2xl--line-height: 2rem;      --text-2xl--letter-spacing: -0.015em;
+  --text-3xl: 2rem;       --text-3xl--line-height: 2.25rem;   --text-3xl--letter-spacing: -0.02em;
+  --text-4xl: 2.5rem;     --text-4xl--line-height: 2.75rem;   --text-4xl--letter-spacing: -0.03em;  /* marketing */
+  --text-5xl: 3.5rem;     --text-5xl--line-height: 3.625rem;  --text-5xl--letter-spacing: -0.035em;
+  --text-6xl: 4.5rem;     --text-6xl--line-height: 4.5rem;    --text-6xl--letter-spacing: -0.04em;
+
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;     /* no 700 inside the app */
+
+  /* spacing: 4px grid; add 2px half-step as spacing-0.5 (default in Tailwind) */
+  --spacing: 0.25rem;
+  --size-ctl-xs: 1.5rem;   /* 24 */
+  --size-ctl-sm: 1.75rem;  /* 28 default in editor */
+  --size-ctl-md: 2rem;     /* 32 */
+  --size-ctl-lg: 2.5rem;   /* 40 forms/marketing */
+  --size-row: 1.75rem;     /* 28 list/tree row */
+  --size-row-dense: 1.5rem;/* 24 layers panel */
+  --size-rail: 3rem;       /* 48 icon rail */
+  --size-bar: 2.5rem;      /* 40 top bar / toolbar */
+  --size-status: 1.5rem;   /* 24 status bar */
+  --size-panel-left: 15rem;/* 240 */
+  --size-panel-right: 17.5rem; /* 280 */
+
+  /* radius */
+  --radius-xs: 2px;   /* checkbox, kbd, tiny chips */
+  --radius-sm: 4px;   /* controls: buttons, inputs, tabs, menu items */
+  --radius-md: 6px;   /* menus, popovers, tooltips, cards in panels */
+  --radius-lg: 8px;   /* dialogs, floating toolbars, command palette */
+  --radius-xl: 12px;  /* marketing cards only */
+  --radius-full: 9999px;
+
+  /* shadows (light values; dark overridden in .dark below) */
+  --shadow-xs: 0 1px 0 0 oklch(0 0 0 / 0.04);
+  --shadow-sm: 0 1px 2px 0 oklch(0 0 0 / 0.06);
+  --shadow-md: 0 0 0 1px oklch(0 0 0 / 0.07), 0 4px 12px -2px oklch(0 0 0 / 0.08), 0 2px 4px -2px oklch(0 0 0 / 0.06);  /* menus, popovers, tooltips */
+  --shadow-lg: 0 0 0 1px oklch(0 0 0 / 0.07), 0 12px 32px -6px oklch(0 0 0 / 0.14), 0 4px 8px -4px oklch(0 0 0 / 0.08); /* dialogs, command palette */
+  --shadow-float: 0 0 0 1px oklch(0 0 0 / 0.07), 0 2px 8px oklch(0 0 0 / 0.08); /* floating canvas toolbar */
+
+  /* motion */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --duration-instant: 80ms;   /* press, toggle feedback */
+  --duration-fast: 120ms;     /* hover, color, popover exit */
+  --duration-base: 180ms;     /* popover/tooltip enter, tabs, accordion */
+  --duration-slow: 260ms;     /* panel slide, dialog */
+  --duration-slower: 400ms;   /* page / marketing */
+
+  /* z */
+  --z-canvas: 0; --z-panel: 10; --z-float: 20; --z-menu: 50; --z-dialog: 60; --z-toast: 70; --z-tooltip: 80;
+}
+
+/* ---------- 3.2 semantic roles (once; mode-agnostic) ---------- */
+:root {
+  color-scheme: light;
+  --bg: var(--n-1);
+  --bg-subtle: var(--n-2);
+  --surface: var(--n-1);              /* panels, sidebars */
+  --surface-raised: var(--white);     /* menus, popovers, dialogs */
+  --surface-hover: var(--a-3);
+  --surface-active: var(--a-4);
+  --surface-selected: var(--a-5);
+  --border: var(--n-6);               /* hairline between panels/rows */
+  --border-strong: var(--n-7);        /* card/input edges */
+  --border-control: var(--n-8);       /* interactive control edge (>= 1.9:1 light / adequate with fill) */
+  --fg: var(--n-12);
+  --fg-muted: var(--n-11);
+  --fg-subtle: var(--n-9);            /* placeholder, icons, disabled fg; never body text */
+  --fg-disabled: var(--n-8);
+  --canvas-bg: var(--n-3);
+  --canvas-grid: var(--a-4);
+  --canvas-page: var(--white);        /* artboard / slide / doc page */
+  --overlay: oklch(0 0 0 / 0.40);
+  --focus-ring: var(--ring);
+
+  /* status: light */
+  --danger: oklch(0.55 0.21 27);       --danger-fg: oklch(0.99 0 0);
+  --danger-subtle: oklch(0.965 0.02 25); --danger-border: oklch(0.86 0.07 25); --danger-text: oklch(0.50 0.19 27);
+  --warning: oklch(0.80 0.16 80);      --warning-fg: oklch(0.22 0.04 70);
+  --warning-subtle: oklch(0.97 0.04 90); --warning-border: oklch(0.87 0.10 85); --warning-text: oklch(0.50 0.11 70);
+  --success: oklch(0.58 0.15 150);     --success-fg: oklch(0.99 0 0);
+  --success-subtle: oklch(0.97 0.03 150); --success-border: oklch(0.86 0.08 150); --success-text: oklch(0.46 0.13 150);
+
+  /* alpha overlay ramp, black-based in light */
+  --a-1: oklch(0 0 0 / 0.015); --a-2: oklch(0 0 0 / 0.03);  --a-3: oklch(0 0 0 / 0.05);
+  --a-4: oklch(0 0 0 / 0.075); --a-5: oklch(0 0 0 / 0.10);  --a-6: oklch(0 0 0 / 0.13);
+  --a-7: oklch(0 0 0 / 0.18);  --a-8: oklch(0 0 0 / 0.27);  --a-9: oklch(0 0 0 / 0.45);
+  --a-10: oklch(0 0 0 / 0.52); --a-11: oklch(0 0 0 / 0.62); --a-12: oklch(0 0 0 / 0.88);
+}
+
+.dark {
+  color-scheme: dark;
+  --surface: var(--n-2);
+  --surface-raised: var(--n-3);
+  --canvas-bg: var(--n-1);
+  --canvas-page: oklch(0.99 0 0);     /* pages stay light unless the document is dark */
+  --overlay: oklch(0 0 0 / 0.60);
+  --white: oklch(1 0 0);
+
+  --danger: oklch(0.64 0.21 25);       --danger-fg: oklch(0.99 0 0);
+  --danger-subtle: oklch(0.25 0.06 25); --danger-border: oklch(0.40 0.10 25); --danger-text: oklch(0.78 0.13 25);
+  --warning: oklch(0.82 0.15 85);      --warning-fg: oklch(0.22 0.04 70);
+  --warning-subtle: oklch(0.26 0.05 80); --warning-border: oklch(0.42 0.08 80); --warning-text: oklch(0.84 0.13 85);
+  --success: oklch(0.70 0.17 150);     --success-fg: oklch(0.18 0.04 150);
+  --success-subtle: oklch(0.25 0.05 150); --success-border: oklch(0.40 0.09 150); --success-text: oklch(0.80 0.15 150);
+
+  --a-1: oklch(1 0 0 / 0.02);  --a-2: oklch(1 0 0 / 0.035); --a-3: oklch(1 0 0 / 0.06);
+  --a-4: oklch(1 0 0 / 0.09);  --a-5: oklch(1 0 0 / 0.12);  --a-6: oklch(1 0 0 / 0.16);
+  --a-7: oklch(1 0 0 / 0.22);  --a-8: oklch(1 0 0 / 0.32);  --a-9: oklch(1 0 0 / 0.50);
+  --a-10: oklch(1 0 0 / 0.58); --a-11: oklch(1 0 0 / 0.72); --a-12: oklch(1 0 0 / 0.93);
+
+  /* dark: depth from hairline + 1px top highlight, shadows are deeper but quieter */
+  --shadow-md: 0 0 0 1px oklch(1 0 0 / 0.08), 0 8px 20px -4px oklch(0 0 0 / 0.55);
+  --shadow-lg: 0 0 0 1px oklch(1 0 0 / 0.09), 0 16px 40px -8px oklch(0 0 0 / 0.65), inset 0 1px 0 oklch(1 0 0 / 0.04);
+  --shadow-float: 0 0 0 1px oklch(1 0 0 / 0.08), 0 4px 12px oklch(0 0 0 / 0.5);
+}
+
+/* --border-control in dark needs a lighter step: */
+.dark { --border-control: var(--n-8); --border: var(--n-6); --border-strong: var(--n-7); }
+
+/* ---------- 3.3 Tailwind mapping ---------- */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-subtle: var(--bg-subtle);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-hover: var(--surface-hover);
+  --color-surface-active: var(--surface-active);
+  --color-surface-selected: var(--surface-selected);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-border-control: var(--border-control);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-fg-disabled: var(--fg-disabled);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-fg: var(--accent-fg);
+  --color-highlight: var(--highlight);
+  --color-highlight-fg: var(--highlight-fg);
+  --color-ring: var(--ring);
+  --color-selection: var(--selection);
+  --color-link: var(--link);
+  --color-canvas: var(--canvas-bg);
+  --color-canvas-grid: var(--canvas-grid);
+  --color-canvas-page: var(--canvas-page);
+  --color-overlay: var(--overlay);
+  --color-danger: var(--danger);   --color-danger-fg: var(--danger-fg);
+  --color-danger-subtle: var(--danger-subtle); --color-danger-border: var(--danger-border); --color-danger-text: var(--danger-text);
+  --color-warning: var(--warning); --color-warning-fg: var(--warning-fg);
+  --color-warning-subtle: var(--warning-subtle); --color-warning-border: var(--warning-border); --color-warning-text: var(--warning-text);
+  --color-success: var(--success); --color-success-fg: var(--success-fg);
+  --color-success-subtle: var(--success-subtle); --color-success-border: var(--success-border); --color-success-text: var(--success-text);
+  /* raw ramps for rare direct use: bg-n-3, bg-a-4 */
+  --color-n-1: var(--n-1); --color-n-2: var(--n-2); --color-n-3: var(--n-3); --color-n-4: var(--n-4);
+  --color-n-5: var(--n-5); --color-n-6: var(--n-6); --color-n-7: var(--n-7); --color-n-8: var(--n-8);
+  --color-n-9: var(--n-9); --color-n-10: var(--n-10); --color-n-11: var(--n-11); --color-n-12: var(--n-12);
+  --color-a-3: var(--a-3); --color-a-4: var(--a-4); --color-a-5: var(--a-5);
+
+  /* shadcn aliases (stock components work unchanged) */
+  --color-background: var(--bg);        --color-foreground: var(--fg);
+  --color-card: var(--surface);         --color-card-foreground: var(--fg);
+  --color-popover: var(--surface-raised); --color-popover-foreground: var(--fg);
+  --color-primary: var(--accent);       --color-primary-foreground: var(--accent-fg);
+  --color-secondary: var(--surface-hover); --color-secondary-foreground: var(--fg);
+  --color-muted: var(--bg-subtle);      --color-muted-foreground: var(--fg-muted);
+  --color-destructive: var(--danger);   --color-destructive-foreground: var(--danger-fg);
+  --color-input: var(--border-strong);
+  --color-sidebar: var(--surface);      --color-sidebar-foreground: var(--fg);
+  --color-sidebar-accent: var(--surface-selected); --color-sidebar-accent-foreground: var(--fg);
+  --color-sidebar-border: var(--border); --color-sidebar-ring: var(--ring);
+  --radius-ctl: var(--radius-sm);
+}
+
+/* ---------- 3.4 base layer ---------- */
+@layer base {
+  * { border-color: var(--border); outline-color: var(--ring); }
+  html { font-family: var(--font-sans); font-size: 16px; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+  body { background: var(--bg); color: var(--fg); font-size: var(--text-sm); line-height: 1.25rem; font-feature-settings: "calt", "kern"; }
+  ::selection { background: color-mix(in oklch, var(--selection) 28%, transparent); }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+  :focus:not(:focus-visible) { outline: none; }
+  .tabular, [data-tabular] { font-variant-numeric: tabular-nums; }
+  code, kbd, pre, samp { font-family: var(--font-mono); font-feature-settings: "calt" 0; }
+  button { cursor: default; }                         /* app chrome: default cursor; links/pointer only for hyperlinks */
+}
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+@media (prefers-contrast: more) {
+  :root { --border: var(--n-8); --border-strong: var(--n-10); --fg-muted: var(--n-12); --fg-subtle: var(--n-11); }
+}
+@media (forced-colors: active) { :focus-visible { outline: 2px solid Highlight; } }

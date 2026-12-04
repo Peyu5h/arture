@@ -1,0 +1,20 @@
+{
+  "name": "@arture/engine",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run",
+    "bench": "vitest run tests/perf.test.ts"
+  },
+  "dependencies": {
+    "@arture/schema": "workspace:*",
+    "yjs": "13.6.33"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}
