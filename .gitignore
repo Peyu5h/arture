@@ -58,3 +58,6 @@ ASSET_MANAGEMENT.md
 /src/lib/wasm/pkg/*.wasm
 /src/lib/wasm/pkg/arture_wasm_bg.js
 /src/lib/wasm/pkg/arture_wasm_bg.wasm.d.ts
+
+.playwright-mcp/
+.claude/settings.local.json
