@@ -9,7 +9,8 @@
     "start": "next start",
     "typecheck": "tsc -p .",
     "test:e2e": "playwright test",
-    "test": "vitest run"
+    "test": "vitest run",
+    "shots": "node scripts/shots.mjs"
   },
   "dependencies": {
     "@arture/db": "workspace:*",

@@ -16,7 +16,8 @@
     "test:e2e": "pnpm --filter @arture/web test:e2e",
     "bench:engine": "pnpm --filter @arture/engine bench",
     "env:sync": "node scripts/env-sync.mjs",
-    "db:generate": "pnpm --filter @arture/db generate"
+    "db:generate": "pnpm --filter @arture/db generate",
+    "shots": "pnpm --filter @arture/web shots"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
