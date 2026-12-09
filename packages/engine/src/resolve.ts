@@ -8,7 +8,13 @@ export interface StyleContext {
 }
 
 export const DEFAULT_STYLE: StyleContext = {
-  brand: { primary: "#111111", secondary: "#f2f2f2", accent: "#2f6fed", text: "#111111", background: "#ffffff" },
+  brand: {
+    primary: "#111111",
+    secondary: "#f2f2f2",
+    accent: "#2f6fed",
+    text: "#111111",
+    background: "#ffffff",
+  },
   headingFont: "Geist",
   bodyFont: "Geist",
   scale: 1,
@@ -37,7 +43,11 @@ export function roleRun(role: TextRole, text: string, color: string, ctx: StyleC
 
 function luminance(hex: string) {
   const c = [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255);
-  const [r, g, b] = c.map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)) as [number, number, number];
+  const [r, g, b] = c.map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)) as [
+    number,
+    number,
+    number,
+  ];
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
@@ -49,14 +59,25 @@ export function contrast(a: string, b: string) {
 export function backgroundOf(node: Node | undefined) {
   if (!node) return "#ffffff";
   if (node.type === "page") return node.background;
-  if ((node.type === "frame" || node.type === "rect") && node.fills[0]?.t === "solid") return node.fills[0].color;
+  if ((node.type === "frame" || node.type === "rect") && node.fills[0]?.t === "solid")
+    return node.fills[0].color;
   return undefined;
 }
 
 export function resolveColor(ref: string, ctx: StyleContext, background = "#ffffff") {
   if (ref.startsWith("#")) return { ok: true as const, color: ref };
-  if (ref === "auto") return { ok: true as const, color: contrast("#111111", background) >= contrast("#ffffff", background) ? "#111111" : "#ffffff" };
+  if (ref === "auto")
+    return {
+      ok: true as const,
+      color:
+        contrast("#111111", background) >= contrast("#ffffff", background) ? "#111111" : "#ffffff",
+    };
   const token = ref.slice("brand.".length);
   const color = ctx.brand[token];
-  return color ? { ok: true as const, color } : { ok: false as const, error: `unknown brand token ${ref}; known: ${Object.keys(ctx.brand).join(", ")}` };
+  return color
+    ? { ok: true as const, color }
+    : {
+        ok: false as const,
+        error: `unknown brand token ${ref}; known: ${Object.keys(ctx.brand).join(", ")}`,
+      };
 }

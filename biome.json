@@ -1,18 +1,38 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
-  "files": { "includes": ["**", "!**/docs/**", "!**/.next/**", "!**/dist/**", "!**/.wrangler/**", "!**/drizzle/**", "!**/*.gen.ts", "!**/worker-configuration.d.ts"] },
+  "files": {
+    "includes": [
+      "**",
+      "!**/docs",
+      "!**/.next",
+      "!**/dist",
+      "!**/.wrangler",
+      "!**/drizzle",
+      "!**/*.gen.ts",
+      "!**/worker-configuration.d.ts",
+      "!**/*.md"
+    ]
+  },
   "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },
-  "javascript": { "formatter": { "quoteStyle": "double", "semicolons": "always", "trailingCommas": "all" } },
+  "javascript": {
+    "formatter": { "quoteStyle": "double", "semicolons": "always", "trailingCommas": "all" }
+  },
   "css": { "parser": { "tailwindDirectives": true } },
   "linter": {
     "enabled": true,
     "rules": {
-      "recommended": true,
+      "preset": "recommended",
       "style": { "noNonNullAssertion": "off" },
       "suspicious": { "noExplicitAny": "error" },
       "a11y": { "noSvgWithoutTitle": "off" }
     }
   },
+  "overrides": [
+    {
+      "includes": ["packages/ui/src/styles/tokens.css"],
+      "linter": { "rules": { "complexity": { "noImportantStyles": "off" } } }
+    }
+  ],
   "assist": { "actions": { "source": { "organizeImports": "on" } } }
 }

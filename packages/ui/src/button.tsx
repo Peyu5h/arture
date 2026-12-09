@@ -9,7 +9,8 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         primary: "bg-accent text-accent-fg hover:bg-accent-hover",
-        secondary: "border border-border-strong bg-surface text-fg hover:bg-surface-hover active:bg-surface-active",
+        secondary:
+          "border border-border-strong bg-surface text-fg hover:bg-surface-hover active:bg-surface-active",
         ghost: "text-fg-muted hover:bg-surface-hover hover:text-fg active:bg-surface-active",
         subtle: "bg-surface-hover text-fg hover:bg-surface-active",
         danger: "bg-danger text-danger-fg hover:opacity-90",
@@ -35,5 +36,11 @@ export function Button({
   ...props
 }: ComponentProps<"button"> & VariantProps<typeof buttonVariants> & { asChild?: boolean }) {
   const Comp = asChild ? Slot.Root : "button";
-  return <Comp data-slot="button" className={cn(buttonVariants({ variant, size }), className)} {...props} />;
+  return (
+    <Comp
+      data-slot="button"
+      className={cn(buttonVariants({ variant, size }), className)}
+      {...props}
+    />
+  );
 }

@@ -23,8 +23,8 @@ Done
 
 In progress 2026-12-05
 - [ ] pnpm workspace, Turborepo, Biome, `tsconfig.base.json` (strict), Vitest workspace, Playwright config; root scripts (`dev`, `check`, `test:e2e`, `bench:engine`, `env:sync`, `db:generate` exist; `eval`, `ai:live`, `ai:record`, `shots` pending)
-- [ ] `pnpm env:sync` copying keys from the committed root `.env` into per-app gitignored files
-- [ ] Package dependency-rule lint script (PLAN 5.2)
+- [x] `pnpm env:sync` copying keys from the committed root `.env` into per-app gitignored files
+- [x] Package dependency-rule lint script (PLAN 5.2)
 - [ ] `apps/web`: Next.js 16 App Router; landing (server components, prerendered), dashboard, basic editor as a client component via `next/dynamic` `ssr:false`; `/app/_design` gallery
 - [ ] API in `apps/web/src/app/api/[[...route]]/route.ts`: Hono (Node runtime), Better Auth (guest, magic link to console, Google and GitHub when configured, passkeys, organizations), typed RPC client
 - [ ] `packages/db`: Drizzle schema and migrations, PGlite locally, Neon free tier in production
@@ -174,3 +174,4 @@ Assets, templates, export
 - 2026-12-05 research (11 reports in `docs/research/`), PLAN.md, CLAUDE.md, commit hook and attribution settings written. No code yet.
 - 2026-12-05 docs and CI updated for Next.js 16, zero-cost hosting and the new monorepo layout (PLAN, HANDOFF, PROGRESS, CLAUDE checks, README, `.github/workflows/ci.yml`).
 - 2026-12-05 session ended early (usage limit). Committed: monorepo root (pnpm 10, turbo, biome, tsconfig), packages/schema (types, ops, tests green), packages/engine (doc store, single write path, applyOps, history with one-step AI undo, outline, lint, Canvas2D renderer, hit test; 9 tests green incl. perf budget), packages/ui (tokens, six themes, Button, Kbd), manifests for packages/db, apps/web, apps/sync, apps/agent (deps installed, little or no source yet), .claude/agents and .claude/skills, docs/legacy-salvage.md, CI workflow. Parallel agents for apps/web, api/auth/db and Workers were stopped while still reading docs: redo those three workstreams first (prompts in this session's plan: web shell with landing, dashboard and engine-backed editor; Hono API + Better Auth + Drizzle with PGlite locally and Neon on Vercel; sync DocRoom and Agents SDK worker on Cloudflare free plan with docs/research/12-cloudflare-free-tier.md). Vercel project arture-v2 (root apps/web) is connected to this repo with auth, ticket, BYOK and Google env vars set; previews will fail until apps/web has source. AI Gateway team budget capped at 5 USD per month; default model roles use Gemini and Groq free tiers.
+- 2026-12-09 biome migrated to 2.6 config (`preset`, md excluded, `!important` allowed only in tokens.css), engine renderer lint cleanups; `scripts/check-deps.mjs` (PLAN 5.2 rules) and `scripts/env-sync.mjs` (root `.env` to per-app gitignored files, values never printed).

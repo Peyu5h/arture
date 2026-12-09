@@ -21,7 +21,9 @@ export class History {
       trackedOrigins: new Set([LOCAL, AI]),
       captureTimeout: 0,
     });
-    this.manager.on("stack-item-added", (e) => e.stackItem.meta.set("selection", this.getSelection()));
+    this.manager.on("stack-item-added", (e) =>
+      e.stackItem.meta.set("selection", this.getSelection()),
+    );
     this.manager.on("stack-item-popped", (e) => {
       const sel = (e.stackItem.meta.get("selection") as Selection | undefined) ?? [];
       this.setSelection(sel.filter(this.exists));

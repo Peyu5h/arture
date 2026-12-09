@@ -46,7 +46,10 @@ export const TextRun = z.object({
   spacing: z.number().optional(),
 });
 
-export const Radius = z.union([z.number().min(0), z.tuple([z.number(), z.number(), z.number(), z.number()])]);
+export const Radius = z.union([
+  z.number().min(0),
+  z.tuple([z.number(), z.number(), z.number(), z.number()]),
+]);
 
 export const Layout = z.object({
   mode: z.enum(["none", "row", "col", "grid", "stack"]),
@@ -81,12 +84,38 @@ const base = {
 
 const shape = { fills: z.array(Paint).default([]), strokes: z.array(Stroke).default([]) };
 
-export const PageNode = z.object({ ...base, type: z.literal("page"), background: Color.default("#ffffff") });
-export const FrameNode = z.object({ ...base, ...shape, type: z.literal("frame"), radius: Radius.default(0), clip: z.boolean().default(true), layout: Layout.optional() });
-export const RectNode = z.object({ ...base, ...shape, type: z.literal("rect"), radius: Radius.default(0) });
+export const PageNode = z.object({
+  ...base,
+  type: z.literal("page"),
+  background: Color.default("#ffffff"),
+});
+export const FrameNode = z.object({
+  ...base,
+  ...shape,
+  type: z.literal("frame"),
+  radius: Radius.default(0),
+  clip: z.boolean().default(true),
+  layout: Layout.optional(),
+});
+export const RectNode = z.object({
+  ...base,
+  ...shape,
+  type: z.literal("rect"),
+  radius: Radius.default(0),
+});
 export const EllipseNode = z.object({ ...base, ...shape, type: z.literal("ellipse") });
-export const LineNode = z.object({ ...base, type: z.literal("line"), strokes: z.array(Stroke).default([]) });
-export const PathNode = z.object({ ...base, ...shape, type: z.literal("path"), d: z.string(), fillRule: z.enum(["nonzero", "evenodd"]).default("nonzero") });
+export const LineNode = z.object({
+  ...base,
+  type: z.literal("line"),
+  strokes: z.array(Stroke).default([]),
+});
+export const PathNode = z.object({
+  ...base,
+  ...shape,
+  type: z.literal("path"),
+  d: z.string(),
+  fillRule: z.enum(["nonzero", "evenodd"]).default("nonzero"),
+});
 export const TextNode = z.object({
   ...base,
   type: z.literal("text"),

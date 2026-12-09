@@ -1,4 +1,4 @@
-import { isTmpId, newId, type Node, Node as NodeSchema, type Op, OpBatch } from "@arture/schema";
+import { isTmpId, type Node, Node as NodeSchema, newId, type Op, OpBatch } from "@arture/schema";
 import type { Engine, Origin } from "./engine";
 import { backgroundOf, DEFAULT_STYLE, resolveColor, roleRun, type StyleContext } from "./resolve";
 
@@ -55,11 +55,24 @@ function applyOne(
   if (op.op === "create") {
     const parentId = resolveId(op.parentId);
     const parent = parentId ? store.get(parentId) : undefined;
-    if (!parent || !CONTAINERS.has(parent.type)) return { ok: false, error: `parent ${op.parentId} is not an existing page, frame or group` };
-    if (isTmpId(op.id) && ids[op.id]) return { ok: false, error: `${op.id} already created in this batch` };
-    if (!isTmpId(op.id) && store.has(op.id)) return { ok: false, error: `id ${op.id} exists; use tmp_ ids for new nodes` };
+    if (!parent || !CONTAINERS.has(parent.type))
+      return { ok: false, error: `parent ${op.parentId} is not an existing page, frame or group` };
+    if (isTmpId(op.id) && ids[op.id])
+      return { ok: false, error: `${op.id} already created in this batch` };
+    if (!isTmpId(op.id) && store.has(op.id))
+      return { ok: false, error: `id ${op.id} exists; use tmp_ ids for new nodes` };
     const id = isTmpId(op.id) ? newId() : op.id;
-    const draft: Record<string, unknown> = { x: 0, y: 0, w: 200, h: 100, ...op.props, id, type: op.type, parentId: parent.id, index: engine.indexFor(parent.id, op.at) };
+    const draft: Record<string, unknown> = {
+      x: 0,
+      y: 0,
+      w: 200,
+      h: 100,
+      ...op.props,
+      id,
+      type: op.type,
+      parentId: parent.id,
+      index: engine.indexFor(parent.id, op.at),
+    };
     if (op.type === "text") {
       const color = resolveColor(String(op.props.color ?? "auto"), style, backgroundOf(parent));
       if (!color.ok) return { ok: false, error: color.error };
@@ -67,7 +80,11 @@ function applyOne(
       draft.runs ??= [roleRun(op.textRole ?? "body", op.text ?? "Text", color.color, style)];
     }
     const node = NodeSchema.safeParse(draft);
-    if (!node.success) return { ok: false, error: `invalid ${op.type}: ${node.error.issues.map((i) => `${i.path.join(".")} ${i.message}`).join("; ")}` };
+    if (!node.success)
+      return {
+        ok: false,
+        error: `invalid ${op.type}: ${node.error.issues.map((i) => `${i.path.join(".")} ${i.message}`).join("; ")}`,
+      };
     engine.writeNode(node.data);
     if (isTmpId(op.id)) ids[op.id] = id;
     return { ok: true };
@@ -83,9 +100,14 @@ function applyOne(
   switch (op.op) {
     case "update": {
       const bad = Object.keys(op.props).filter((k) => FROZEN_KEYS.has(k));
-      if (bad.length) return { ok: false, error: `cannot update ${bad.join(", ")}; use move or reorder` };
+      if (bad.length)
+        return { ok: false, error: `cannot update ${bad.join(", ")}; use move or reorder` };
       const merged = NodeSchema.safeParse({ ...node, ...op.props });
-      if (!merged.success) return { ok: false, error: merged.error.issues.map((i) => `${i.path.join(".")} ${i.message}`).join("; ") };
+      if (!merged.success)
+        return {
+          ok: false,
+          error: merged.error.issues.map((i) => `${i.path.join(".")} ${i.message}`).join("; "),
+        };
       engine.patchNode(node.id, op.props);
       return { ok: true };
     }
@@ -96,8 +118,10 @@ function applyOne(
     case "move": {
       const parentId = resolveId(op.parentId);
       const parent = parentId ? store.get(parentId) : undefined;
-      if (!parent || !CONTAINERS.has(parent.type)) return { ok: false, error: `parent ${op.parentId} is not a container` };
-      if (parent.id === node.id || store.isAncestor(node.id, parent.id)) return { ok: false, error: "move would create a cycle" };
+      if (!parent || !CONTAINERS.has(parent.type))
+        return { ok: false, error: `parent ${op.parentId} is not a container` };
+      if (parent.id === node.id || store.isAncestor(node.id, parent.id))
+        return { ok: false, error: "move would create a cycle" };
       engine.patchNode(node.id, { parentId: parent.id, index: engine.indexFor(parent.id, op.at) });
       return { ok: true };
     }
@@ -109,7 +133,9 @@ function applyOne(
       const parent = node.parentId ? store.get(node.parentId) : undefined;
       const color = resolveColor(op.color ?? node.runs[0]!.color, style, backgroundOf(parent));
       if (!color.ok) return { ok: false, error: color.error };
-      const run = op.role ? roleRun(op.role, op.text, color.color, style) : { ...node.runs[0]!, text: op.text, color: color.color };
+      const run = op.role
+        ? roleRun(op.role, op.text, color.color, style)
+        : { ...node.runs[0]!, text: op.text, color: color.color };
       engine.patchNode(node.id, { runs: [run] });
       return { ok: true };
     }
@@ -127,5 +153,7 @@ function reorderIndex(engine: Engine, node: Node, to: Extract<Op, { op: "reorder
     return next ? engine.indexFor(node.parentId, { after: next }) : node.index;
   }
   const prev = siblings[pos - 2];
-  return prev ? engine.indexFor(node.parentId, { after: prev }) : engine.indexFor(node.parentId, "first");
+  return prev
+    ? engine.indexFor(node.parentId, { after: prev })
+    : engine.indexFor(node.parentId, "first");
 }
