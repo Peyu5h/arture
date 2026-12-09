@@ -36,6 +36,17 @@ In progress 2026-12-05
 - [x] Vercel project connected (root `apps/web`) and first preview deploy
 - [x] Exit check: fresh clone, `pnpm i && pnpm dev`, guest sign-in, theme switch, CI green
 
+## Now. Professional bar (owner review 2026-12-09, PLAN 2.1)
+
+Runs next, alongside the Phase 1 spikes. Each item is ticked only after the PLAN 2.1 review gate.
+- [ ] Dashboard home rebuilt to PLAN 10.2: top bar with search, import, new and account menu; prompt box; continue-editing card; capability tiles with drawn previews; recent grid/list with sort, filter and context menu; full sidebar; theme moved to the account menu
+- [ ] Settings > Appearance (theme and mode) and the account menu
+- [ ] Import by drop (images first; other kinds show an honest "soon")
+- [ ] Editor chrome pass: file menu, layers panel, context toolbar, page strip, share and export entry points, against Figma and Canva
+- [ ] Landing rebuilt to PLAN 9.2 with real product visuals and motion: MiniCanvas hero, module loops, scroll scenes, product shots from `pnpm shots`
+- [ ] Glitch sweep: layout shift, theme or font flash, overlaps, clipped text, missing states, at 1280, 1440, 1920 and mobile
+- [ ] Visual-reviewer subagent pass on dashboard, editor and landing against references; findings fixed
+
 ## Phase 1. Engine and design editor
 
 Spike gate (PLAN 6.9), results recorded below
@@ -164,6 +175,8 @@ Assets, templates, export
 - Spike 4 (2026-12-09): pass. 40 ops streamed with an async gap between each, plus a peer edit applied as a Yjs update with the remote origin at op 20, undo in exactly one step; the remote edit survives and selection is restored (`packages/engine/tests/history.test.ts`). Kept as a regression test rather than a throwaway spike.
 
 ## Decision changes
+
+- 2026-12-09 Professional bar. The owner judged the Phase 0 landing, dashboard and editor to be AI slop. PLAN 2.1 adds reference parity, show-never-tell visuals, density, capabilities up front, resume-first home, settings out of the chrome, no glitches and a review gate. PLAN 10.2 dashboard spec rewritten. A new "Now" section in PROGRESS puts the dashboard, editor chrome and landing rebuild next, alongside the Phase 1 spikes.
 
 (date, decision, reason, PLAN section updated)
 

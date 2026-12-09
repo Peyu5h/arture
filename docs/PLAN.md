@@ -86,6 +86,26 @@ These are acceptance criteria, not slogans. Every PR is judged against them.
 6. Sharp, monochrome, dense, calm. Colour carries meaning (selection, status, one signal accent). Nothing looks generated.
 7. Honest. No fake metrics, logos or testimonials. The AI says what it cannot do.
 
+### 2.1 Owner review, 2026-12-09: the professional bar
+
+The owner reviewed the Phase 0 screens and called them AI slop: they work, but they read like a generated template, not like Canva, Figma, Linear, Framer or Pitch. These rules come from that review and apply to every UI item from now on.
+
+What was wrong (from the Phase 0 screenshots):
+- Dashboard: large dead areas; a sidebar holding only "Home"; preset tiles are empty grey outlines; no prompt box; nothing shows what the product can do; the theme switch sits loose at the bottom of the sidebar; no "continue where you left off".
+- Landing: a text-only hero, no product imagery, no motion, a static list of giant serif words. Nothing shows the real product.
+- Editor: works, but bare. No layers panel, context toolbar, page strip, file menu, share or export.
+
+The bar:
+1. **Reference parity.** Every screen is built against a named reference (dashboard: Canva home and Figma file browser; editor: Figma and Canva; landing: Framer, Linear, Pitch, rxresu.me). Before a UI item is ticked, a screenshot of ours and of the reference sit side by side at 1440 and 1280 wide, and the gap list is empty or recorded.
+2. **Show, never tell.** No section, tile or card is text only. Each one carries a real visual: an engine-rendered thumbnail, a live mini UI, a screen capture or a short motion loop of the real app. Empty grey boxes are banned.
+3. **Density with purpose.** No unexplained empty region bigger than a quarter of the viewport at 1280, 1440 or 1920. Layouts use a max content width (1440) and fill it deliberately. Sidebars carry real navigation, not one link.
+4. **Capabilities up front.** Home shows everything the product can make or open (design, slides, doc, sheet, whiteboard, image edit, video, site, import a file, custom size), each with a visual. Planned modules are shown honestly as "Soon", but still drawn properly.
+5. **Resume first.** Home opens with the last edited draft as a large card with Open, beside the prompt box.
+6. **Settings live in settings.** Theme and mode go in the account menu and Settings > Appearance, not as loose controls in the chrome.
+7. **Motion is product, not decoration.** The landing page shows the product working: scripted MiniCanvas, module loops, scroll-driven scenes (section 9). App motion stays short and functional (section 9.3 and research 07).
+8. **No glitches.** Zero layout shift, no flash of the wrong theme or font, no overlapping chrome (including dev overlays), no clipped or overflowing text, every control with hover, active, focus-visible and disabled states, and correct states at every breakpoint. A glitch found in review is a failing check.
+9. **Review gate.** Each UI item passes `pnpm shots` in light and dark plus a visual-reviewer subagent pass against the reference and research 07 before it is ticked. Findings are fixed, not filed.
+
 ---
 
 ## 3. Requirements
@@ -519,8 +539,15 @@ Sentence case, plain and confident, concrete verbs. Hero 8 words or fewer. Banne
 | `/app/_design` | client, dev and preview only | design system gallery |
 | `/s/$token` | data-only SSR | shared view with OG image |
 
-### 10.2 Dashboard
-Top: prompt box "Describe what to make" with a kind switch (Design, Slides, Doc, Sheet) and size presets; submitting creates a document and starts the agent run there. Then recent documents (virtualized thumbnail grid, inline rename, context menu), template rail by format, and empty states with one primary action. Sidebar: workspace switcher, Home, Starred, folders tree, Trash, Settings, usage meter.
+### 10.2 Dashboard (rewritten after the 2026-12-09 review, see 2.1)
+References: Canva home, Figma file browser. Max content width 1440, 32 px gutters, no dead zones.
+1. **Top bar**: search field (opens the command palette, Mod+K), Import button, New button (menu of every kind), account avatar menu (profile, theme and mode, settings, sign out).
+2. **Hero row**, two columns: left, a greeting and the prompt box "Describe what to make" with kind chips (Design, Slides, Doc, Sheet, Image, Video, Site) and size presets; submitting creates the document and starts the agent run there. Right, **Continue editing**: the last edited draft as a large engine-rendered thumbnail with title, size, edited time and Open.
+3. **Create** row: one tile per capability (design, slides, doc, sheet, whiteboard, image edit, video, site, import a file, custom size), each with a drawn mini preview of that format, not an empty outline. Tiles for modules not yet built show "Soon" and open a short explainer.
+4. **Templates** rail by format with real thumbnails rendered by our engine.
+5. **Recent**: grid or list toggle, sort (edited, created, name), kind filter, context menu (open, rename, duplicate, star, delete), multi-select, virtualized.
+6. **Import**: drop a file anywhere on the page (image, PDF, PPTX, DOCX, XLSX, MP4); unsupported kinds get a clear message.
+7. **Sidebar** (240): workspace switcher, Home, Recent, Starred, Templates, Brand kit, Trash, then folders; bottom: usage meter and Settings. Theme controls are not in the sidebar.
 
 ### 10.3 Editor chrome
 Top bar 40 px: menu, inline title, save state, presence, Share, Export, AI toggle. Left rail 48 px (Layers, Templates, Elements, Text, Uploads, Photos, Brand) with a 240 px panel. Canvas centre with a floating context toolbar above the selection and a zoom pill. Right: inspector 280 px, with the AI dock as a second tab or a split (Mod+J toggles). Bottom: page strip. Command palette Mod+K, Ask AI Mod+I, shortcuts `?`. Guest users can do everything; saving to an account is offered after the first meaningful edit.
