@@ -455,7 +455,7 @@ Order: static system prompt, static tool schemas (sorted, never reordered), skil
 
 Spec with copy-ready CSS: `research/07-design-system.md`. Decisions:
 - Token layers: primitives (12-step neutral and alpha ramps per theme and mode), semantic roles (`--bg`, `--bg-subtle`, `--surface`, `--surface-raised`, `--border`, `--border-strong`, `--fg`, `--fg-muted`, `--fg-subtle`, `--accent`, `--accent-fg`, `--ring`, `--selection`, `--highlight`, status roles, `--canvas`, `--canvas-grid`), Tailwind mapping through `@theme inline`, shadcn names aliased so stock components work.
-- Mode via `.dark` on `<html>`; theme via `data-theme` on `<html>`, persisted in a cookie and applied before first paint (no flash).
+- Mode via `.dark` on `<html>`; theme via `data-theme` on `<html>`, persisted in localStorage and applied by an inline pre-paint script (no flash, marketing stays prerendered).
 - Themes: Graphite (default, neutral cool), Paper (warm, echoes Reactive Resume), Ink (pure black dark), Slate (cool blue-grey), Cobalt (accent-tinted), Citron (warm neutral with lime highlight, derived from the owner's employer style-guide principles; no brand assets).
 - Type: Geist Sans for UI and display, Geist Mono for numbers, ids and code, tabular numerals in all data. App body 13/20. Scale and rules in research 07 section 5. Marketing display adds Instrument Serif through `--font-display` (section 9).
 - Density: controls 24/28/32/40, default 28; radius 4 for controls, 6 to 8 for containers, nothing over 12 in app chrome; hairlines first, shadows only on floating layers.

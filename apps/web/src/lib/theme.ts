@@ -1,0 +1,11 @@
+export const THEMES = ["graphite", "paper", "ink", "slate", "cobalt", "citron"] as const;
+export type Theme = (typeof THEMES)[number];
+export const THEME_KEY = "arture-theme";
+
+// runs before first paint so the stored theme never flashes
+export const themeScript = `try{var t=localStorage.getItem("${THEME_KEY}");if(${JSON.stringify(THEMES)}.indexOf(t)>-1)document.documentElement.dataset.theme=t}catch(e){}`;
+
+export function setTheme(theme: Theme) {
+  document.documentElement.dataset.theme = theme;
+  localStorage.setItem(THEME_KEY, theme);
+}
