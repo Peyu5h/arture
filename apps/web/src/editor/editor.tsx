@@ -17,8 +17,10 @@ import {
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ModeSwitch } from "@/components/theme-switch";
+import { localDocs } from "@/lib/local-docs";
 import { type OpenDoc, openDoc } from "./doc";
 import { Inspector } from "./inspector";
+import { watchThumbnail } from "./thumbnail";
 import { type Tool, type UiState, Viewport } from "./viewport";
 
 const icon = { size: 16, strokeWidth: 1.5, absoluteStrokeWidth: true };
@@ -42,11 +44,19 @@ export function Editor({ docId }: { docId: string }) {
   useEffect(() => {
     let open: OpenDoc | null = null;
     let viewport: Viewport | null = null;
+    let unwatch: (() => void) | undefined;
     let cancelled = false;
-    openDoc(docId)
+    const meta = localDocs.get(docId);
+    openDoc(docId, meta ?? undefined)
       .then((d) => {
         if (cancelled) return d.close();
         open = d;
+        const page = d.engine.store.get(d.pageId)!;
+        localDocs.ensure(docId, page.w, page.h);
+        unwatch = watchThumbnail(d.engine, d.pageId, (url) => {
+          localDocs.setThumb(docId, url);
+          localDocs.update(docId, {});
+        });
         viewport = new Viewport(canvasRef.current!, d.engine, d.pageId);
         setDoc(d);
         setVp(viewport);
@@ -54,6 +64,7 @@ export function Editor({ docId }: { docId: string }) {
       .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
     return () => {
       cancelled = true;
+      unwatch?.();
       viewport?.destroy();
       open?.close();
     };
@@ -78,7 +89,7 @@ export function Editor({ docId }: { docId: string }) {
               </Link>
             </Button>
           </Tooltip>
-          <span className="truncate font-medium text-sm">Untitled design</span>
+          <TitleField docId={docId} />
           <span className="flex items-center gap-1.5 text-fg-subtle text-xs">
             <span
               aria-hidden
@@ -200,6 +211,31 @@ export function Editor({ docId }: { docId: string }) {
         </aside>
       </div>
     </TooltipProvider>
+  );
+}
+
+function TitleField({ docId }: { docId: string }) {
+  const docs = useSyncExternalStore(localDocs.subscribe, localDocs.list, localDocs.serverList);
+  const title = docs.find((d) => d.id === docId)?.title ?? "Untitled design";
+  return (
+    <input
+      aria-label="Design title"
+      defaultValue={title}
+      key={title}
+      onBlur={(e) => {
+        const next = e.target.value.trim();
+        if (next && next !== title) localDocs.update(docId, { title: next });
+        else e.target.value = title;
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") e.currentTarget.blur();
+        if (e.key === "Escape") {
+          e.currentTarget.value = title;
+          e.currentTarget.blur();
+        }
+      }}
+      className="h-7 w-48 truncate rounded-sm bg-transparent px-1.5 font-medium text-sm outline-none hover:bg-surface-hover focus:bg-surface focus:ring-1 focus:ring-ring"
+    />
   );
 }
 

@@ -1,0 +1,79 @@
+import { z } from "zod";
+
+// on-device document index until the workspace api lands; replaced by server data later
+const Entry = z.object({
+  id: z.string(),
+  title: z.string(),
+  w: z.number(),
+  h: z.number(),
+  updatedAt: z.number(),
+});
+export type LocalDoc = z.infer<typeof Entry>;
+
+const KEY = "arture:docs";
+const THUMB = "arture:thumb:";
+const listeners = new Set<() => void>();
+let cache: LocalDoc[] | null = null;
+const NONE: LocalDoc[] = [];
+
+function read(): LocalDoc[] {
+  if (cache) return cache;
+  try {
+    cache = z.array(Entry).parse(JSON.parse(localStorage.getItem(KEY) ?? "[]"));
+  } catch {
+    cache = [];
+  }
+  return cache;
+}
+
+function write(docs: LocalDoc[]) {
+  cache = [...docs].sort((a, b) => b.updatedAt - a.updatedAt);
+  localStorage.setItem(KEY, JSON.stringify(cache));
+  for (const l of listeners) l();
+}
+
+export const localDocs = {
+  subscribe(l: () => void) {
+    listeners.add(l);
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== KEY) return;
+      cache = null;
+      l();
+    };
+    window.addEventListener("storage", onStorage);
+    return () => {
+      listeners.delete(l);
+      window.removeEventListener("storage", onStorage);
+    };
+  },
+  list: read,
+  serverList: () => NONE,
+  get: (id: string) => read().find((d) => d.id === id),
+  create(w: number, h: number, title = "Untitled design") {
+    const doc = { id: crypto.randomUUID(), title, w, h, updatedAt: Date.now() };
+    write([doc, ...read()]);
+    return doc;
+  },
+  update(id: string, patch: Partial<Omit<LocalDoc, "id">>) {
+    const docs = read();
+    const doc = docs.find((d) => d.id === id);
+    if (doc) write(docs.map((d) => (d.id === id ? { ...d, ...patch, updatedAt: Date.now() } : d)));
+  },
+  ensure(id: string, w: number, h: number) {
+    if (!read().some((d) => d.id === id))
+      write([{ id, title: "Untitled design", w, h, updatedAt: Date.now() }, ...read()]);
+  },
+  remove(id: string) {
+    write(read().filter((d) => d.id !== id));
+    localStorage.removeItem(THUMB + id);
+    indexedDB.deleteDatabase(`arture:doc:${id}`);
+  },
+  thumb: (id: string) => localStorage.getItem(THUMB + id),
+  setThumb(id: string, url: string) {
+    try {
+      localStorage.setItem(THUMB + id, url);
+    } catch {
+      // quota: thumbnails are a cache, skip
+    }
+  },
+};
