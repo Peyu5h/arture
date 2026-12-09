@@ -32,9 +32,11 @@ for (const pkg of readdirSync("packages")) {
   const deps = Object.keys({ ...manifest.dependencies, ...manifest.devDependencies });
   const named = deps.filter((d) => d.startsWith("@arture/")).map((d) => d.slice(8));
   const dirs = ["src", "tests"].map((d) => `packages/${pkg}/${d}`).filter((d) => exists(d));
-  const imported = dirs.flatMap(files).flatMap((f) =>
-    [...readFileSync(f, "utf8").matchAll(/from\s+["']@arture\/([\w-]+)/g)].map((m) => m[1]),
-  );
+  const imported = dirs
+    .flatMap(files)
+    .flatMap((f) =>
+      [...readFileSync(f, "utf8").matchAll(/from\s+["']@arture\/([\w-]+)/g)].map((m) => m[1]),
+    );
   for (const dep of new Set([...named, ...imported])) {
     if (dep === pkg) continue;
     if (apps.includes(dep)) errors.push(`packages/${pkg} imports app ${dep}`);
