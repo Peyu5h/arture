@@ -96,3 +96,29 @@ export function ContextMenuItem({
 export function ContextMenuSeparator({ className, ...props }: ComponentProps<typeof C.Separator>) {
   return <C.Separator className={cn("-mx-1 my-1 h-px bg-border", className)} {...props} />;
 }
+
+export const MenuRadioGroup = D.RadioGroup;
+
+export function MenuRadioItem({
+  className,
+  children,
+  ...props
+}: ComponentProps<typeof D.RadioItem>) {
+  return (
+    <D.RadioItem className={cn(item, "pr-7", className)} {...props}>
+      {children}
+      <D.ItemIndicator className="absolute right-2">
+        <svg
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          aria-hidden="true"
+          className="size-3.5 text-fg"
+        >
+          <path d="m3.5 8.5 3 3 6-7" />
+        </svg>
+      </D.ItemIndicator>
+    </D.RadioItem>
+  );
+}

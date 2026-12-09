@@ -5,9 +5,12 @@ test("guest sign-in lands on the dashboard and can sign out", async ({ page }) =
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   await page.getByRole("button", { name: "Continue as guest" }).click();
   await expect(page).toHaveURL(/\/app$/);
-  await expect(page.getByText("Guest", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page.getByRole("link", { name: "Sign in to sync" })).toBeVisible();
+  const account = page.getByRole("button", { name: "Account and appearance" });
+  await account.click();
+  await expect(page.getByText("Guest session")).toBeVisible();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await account.click();
+  await expect(page.getByRole("menuitem", { name: "Sign in to sync" })).toBeVisible();
 });
 
 test("magic link request shows the sent state", async ({ page }) => {

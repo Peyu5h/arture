@@ -20,19 +20,43 @@ test("create from a preset, rename, and see it in recent", async ({ page }) => {
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 3);
 
   await page.getByRole("link", { name: "All designs" }).click();
-  const card = page.getByRole("link", { name: /Launch story/ });
+  const recent = page.locator("#recent");
+  const card = recent.getByRole("link", { name: /^Launch story 1080/ });
   await expect(card).toBeVisible();
   await expect(card.getByText("1080 × 1920")).toBeVisible();
+  await expect(page.getByText("Continue editing")).toBeVisible();
+
+  const actions = page.getByRole("button", { name: "Actions for Launch story", exact: true });
+  await card.hover();
+  await actions.click();
+  await page.getByRole("menuitem", { name: "Star" }).click();
+  await recent.getByRole("radio", { name: "Starred" }).click();
+  await expect(card).toBeVisible();
+  await recent.getByRole("radio", { name: "All" }).click();
 
   await card.hover();
-  await page.getByRole("button", { name: "Delete Launch story" }).click();
+  await actions.click();
+  await page.getByRole("menuitem", { name: "Duplicate" }).click();
+  await expect(recent.getByRole("link", { name: /Launch story copy/ })).toBeVisible();
+
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.keyboard.type("launch story copy");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/app\/d\//);
+  await expect(page.getByLabel("Design title")).toHaveValue("Launch story copy");
+  await page.getByRole("link", { name: "All designs" }).click();
+
+  await card.hover();
+  await actions.click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
   const dialog = page.getByRole("dialog", { name: 'Delete "Launch story"?' });
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(card).toBeVisible();
   await card.hover();
-  await page.getByRole("button", { name: "Delete Launch story" }).click();
+  await actions.click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
   await dialog.getByRole("button", { name: "Delete" }).click();
   await expect(page.getByText('Deleted "Launch story"')).toBeVisible();
-  await expect(page.getByText("No designs yet")).toBeVisible();
+  await expect(card).toHaveCount(0);
   expect(errors).toEqual([]);
 });

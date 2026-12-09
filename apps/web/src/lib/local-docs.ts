@@ -7,6 +7,7 @@ const Entry = z.object({
   w: z.number(),
   h: z.number(),
   updatedAt: z.number(),
+  starred: z.boolean().default(false),
 });
 export type LocalDoc = z.infer<typeof Entry>;
 
@@ -50,7 +51,7 @@ export const localDocs = {
   serverList: () => NONE,
   get: (id: string) => read().find((d) => d.id === id),
   create(w: number, h: number, title = "Untitled design") {
-    const doc = { id: crypto.randomUUID(), title, w, h, updatedAt: Date.now() };
+    const doc = { id: crypto.randomUUID(), title, w, h, updatedAt: Date.now(), starred: false };
     write([doc, ...read()]);
     return doc;
   },
@@ -61,7 +62,13 @@ export const localDocs = {
   },
   ensure(id: string, w: number, h: number) {
     if (!read().some((d) => d.id === id))
-      write([{ id, title: "Untitled design", w, h, updatedAt: Date.now() }, ...read()]);
+      write([
+        { id, title: "Untitled design", w, h, updatedAt: Date.now(), starred: false },
+        ...read(),
+      ]);
+  },
+  star(id: string, starred: boolean) {
+    write(read().map((d) => (d.id === id ? { ...d, starred } : d)));
   },
   remove(id: string) {
     write(read().filter((d) => d.id !== id));
