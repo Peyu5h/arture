@@ -13,6 +13,7 @@ import {
 import { Plus, Search, Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { LogoMark } from "@/components/logo";
 import { localDocs } from "@/lib/local-docs";
 import type { Format } from "@/lib/presets";
 import { AccountMenu } from "./account-menu";
@@ -92,12 +93,7 @@ export function Dashboard() {
 
       <div className="min-w-0">
         <header className="sticky top-0 z-(--z-panel) flex h-12 items-center gap-3 border-border border-b bg-bg px-4 lg:px-6">
-          <span
-            aria-hidden
-            className="grid size-6 place-items-center rounded-sm bg-accent font-bold text-accent-fg text-xs md:hidden"
-          >
-            A
-          </span>
+          <LogoMark className="h-4 shrink-0 md:hidden" />
           <button
             type="button"
             onClick={() => setPalette(true)}

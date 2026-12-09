@@ -124,6 +124,7 @@
   --canvas-page: var(--white); /* artboard / slide / doc page */
   --overlay: oklch(0 0 0 / 0.4);
   --focus-ring: var(--ring);
+  --brand: #3d83f3; /* logo blue, fixed across themes */
   --accent-edge: color-mix(in oklch, var(--accent) 80%, black);
 
   /* status: light */
@@ -237,6 +238,7 @@
   --color-accent-hover: var(--accent-hover);
   --color-accent-fg: var(--accent-fg);
   --color-accent-edge: var(--accent-edge);
+  --color-brand: var(--brand);
   --color-highlight: var(--highlight);
   --color-highlight-fg: var(--highlight-fg);
   --color-ring: var(--ring);

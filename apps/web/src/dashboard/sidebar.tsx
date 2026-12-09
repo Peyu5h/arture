@@ -4,6 +4,7 @@ import { cn } from "@arture/ui";
 import { Clock, Folder, House, LayoutTemplate, Palette, Star, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
+import { Logo } from "@/components/logo";
 
 const icon = { size: 16, strokeWidth: 1.5, absoluteStrokeWidth: true };
 
@@ -23,13 +24,7 @@ export function Sidebar({
           href="/"
           className="flex items-center gap-2 rounded-sm px-1 font-semibold text-sm tracking-tight focus-visible:outline-2 focus-visible:outline-ring"
         >
-          <span
-            aria-hidden
-            className="grid size-6 place-items-center rounded-sm bg-accent font-bold text-accent-fg text-xs"
-          >
-            A
-          </span>
-          Arture
+          <Logo className="text-sm" />
         </Link>
       </div>
       <nav aria-label="Workspace" className="mt-2 flex flex-col gap-0.5 px-2">

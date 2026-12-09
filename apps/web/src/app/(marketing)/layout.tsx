@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Logo } from "@/components/logo";
 import { ModeSwitch, PaletteSwitch } from "@/components/theme-switch";
 import { display } from "./fonts";
 
@@ -8,8 +9,12 @@ export default function MarketingLayout({ children }: { children: ReactNode }) {
     <div className={`${display.variable} min-h-dvh bg-bg text-fg`}>
       <header className="sticky top-0 z-(--z-panel) border-border border-b bg-bg/90 backdrop-blur-none">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-6">
-          <Link href="/" className="font-display text-2xl leading-none tracking-tight">
-            Arture
+          <Link
+            href="/"
+            aria-label="Arture home"
+            className="rounded-sm text-base focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <Logo className="[&_svg]:h-5" />
           </Link>
           <nav aria-label="Main" className="ml-auto flex items-center gap-2">
             <Link

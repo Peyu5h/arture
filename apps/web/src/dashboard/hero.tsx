@@ -68,7 +68,7 @@ export function Hero({
             className="block min-h-20 w-full resize-none bg-transparent px-4 pt-3.5 text-base outline-none placeholder:text-fg-subtle"
           />
           <div className="flex items-center gap-1 px-2.5 pt-1 pb-2.5">
-            <span className="inline-flex h-7 items-center rounded-sm bg-surface-selected px-2.5 font-medium text-xs">
+            <span className="inline-flex h-7 items-center rounded-sm bg-highlight px-2.5 font-medium text-highlight-fg text-xs">
               {KINDS[0]}
             </span>
             <span aria-hidden className="mx-1 hidden h-4 w-px bg-border sm:block" />

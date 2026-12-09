@@ -2,51 +2,51 @@
 
 :root,
 :root[data-theme="graphite"] {
-  --n-1: oklch(0.995 0.004 265);
-  --n-2: oklch(0.98 0.004 265);
-  --n-3: oklch(0.962 0.004 265);
-  --n-4: oklch(0.944 0.004 265);
-  --n-5: oklch(0.926 0.004 265);
-  --n-6: oklch(0.905 0.004 265);
-  --n-7: oklch(0.873 0.004 265);
-  --n-8: oklch(0.815 0.004 265);
-  --n-9: oklch(0.6 0.004 265);
-  --n-10: oklch(0.56 0.004 265);
-  --n-11: oklch(0.49 0.004 265);
-  --n-12: oklch(0.22 0.004 265);
+  --n-1: oklch(0.995 0.005 262);
+  --n-2: oklch(0.98 0.005 262);
+  --n-3: oklch(0.962 0.005 262);
+  --n-4: oklch(0.944 0.005 262);
+  --n-5: oklch(0.926 0.005 262);
+  --n-6: oklch(0.905 0.005 262);
+  --n-7: oklch(0.873 0.005 262);
+  --n-8: oklch(0.815 0.005 262);
+  --n-9: oklch(0.6 0.005 262);
+  --n-10: oklch(0.56 0.005 262);
+  --n-11: oklch(0.49 0.005 262);
+  --n-12: oklch(0.22 0.005 262);
   --white: oklch(1 0 0);
-  --accent: var(--n-12);
-  --accent-hover: var(--n-11);
-  --accent-fg: var(--n-1);
-  --highlight: var(--a-4);
-  --highlight-fg: var(--n-12);
-  --ring: oklch(0.6 0.17 255);
-  --selection: oklch(0.62 0.17 255);
-  --link: oklch(0.52 0.19 255);
+  --accent: oklch(0.56 0.19 259);
+  --accent-hover: oklch(0.51 0.19 259);
+  --accent-fg: oklch(0.995 0 0);
+  --highlight: oklch(0.955 0.025 259);
+  --highlight-fg: oklch(0.42 0.16 259);
+  --ring: oklch(0.6 0.18 259);
+  --selection: oklch(0.62 0.18 259);
+  --link: oklch(0.52 0.19 259);
 }
 
 .dark,
 :root[data-theme="graphite"].dark {
-  --n-1: oklch(0.145 0.004 265);
-  --n-2: oklch(0.175 0.004 265);
-  --n-3: oklch(0.212 0.004 265);
-  --n-4: oklch(0.242 0.004 265);
-  --n-5: oklch(0.272 0.004 265);
-  --n-6: oklch(0.308 0.004 265);
-  --n-7: oklch(0.358 0.004 265);
-  --n-8: oklch(0.44 0.004 265);
-  --n-9: oklch(0.56 0.004 265);
-  --n-10: oklch(0.61 0.004 265);
-  --n-11: oklch(0.77 0.004 265);
-  --n-12: oklch(0.965 0.004 265);
-  --accent: var(--n-12);
-  --accent-hover: var(--n-11);
-  --accent-fg: var(--n-1);
-  --highlight: var(--a-4);
-  --highlight-fg: var(--n-12);
-  --ring: oklch(0.7 0.15 255);
-  --selection: oklch(0.68 0.16 255);
-  --link: oklch(0.76 0.13 255);
+  --n-1: oklch(0.145 0.005 262);
+  --n-2: oklch(0.175 0.005 262);
+  --n-3: oklch(0.212 0.005 262);
+  --n-4: oklch(0.242 0.005 262);
+  --n-5: oklch(0.272 0.005 262);
+  --n-6: oklch(0.308 0.005 262);
+  --n-7: oklch(0.358 0.005 262);
+  --n-8: oklch(0.44 0.005 262);
+  --n-9: oklch(0.56 0.005 262);
+  --n-10: oklch(0.61 0.005 262);
+  --n-11: oklch(0.77 0.005 262);
+  --n-12: oklch(0.965 0.005 262);
+  --accent: oklch(0.6 0.18 259);
+  --accent-hover: oklch(0.65 0.17 259);
+  --accent-fg: oklch(0.995 0 0);
+  --highlight: oklch(0.28 0.06 259);
+  --highlight-fg: oklch(0.84 0.09 259);
+  --ring: oklch(0.68 0.16 259);
+  --selection: oklch(0.66 0.17 259);
+  --link: oklch(0.76 0.12 259);
 }
 
 /* ---- Paper (warm light) ---- */
