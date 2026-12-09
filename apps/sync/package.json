@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev --port 8787",
+    "smoke": "node tests/sync.smoke.mjs",
     "typecheck": "tsc -p ."
   },
   "dependencies": {
