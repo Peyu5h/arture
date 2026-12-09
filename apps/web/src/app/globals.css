@@ -1,0 +1,12 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@arture/ui/styles/tokens.css";
+@import "@arture/ui/styles/themes.css";
+
+@source "../../../../packages/ui/src";
+
+@utility dot-grid {
+  background-image: radial-gradient(var(--canvas-grid) 1px, transparent 1px);
+  background-size: 16px 16px;
+  mask-image: radial-gradient(ellipse at top, black, transparent 70%);
+}
