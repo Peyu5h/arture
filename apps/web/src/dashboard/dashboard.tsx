@@ -8,6 +8,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { ModeSwitch, PaletteSwitch } from "@/components/theme-switch";
 import { localDocs } from "@/lib/local-docs";
 import { PRESETS } from "@/lib/presets";
+import { Account } from "./account";
 import { DocCard } from "./doc-card";
 
 export function Dashboard() {
@@ -38,6 +39,7 @@ export function Dashboard() {
           </Link>
         </nav>
         <div className="mt-auto space-y-2 border-border border-t p-3">
+          <Account />
           <PaletteSwitch themes={["graphite", "paper", "ink"]} />
           <ModeSwitch />
         </div>

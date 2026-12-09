@@ -13,7 +13,7 @@ export default function MarketingLayout({ children }: { children: ReactNode }) {
           </Link>
           <nav aria-label="Main" className="ml-auto flex items-center gap-2">
             <Link
-              href="/app"
+              href="/sign-in"
               className="inline-flex h-8 items-center rounded-sm px-3 font-medium text-fg-muted text-sm transition-colors duration-(--duration-fast) hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring"
             >
               Sign in
