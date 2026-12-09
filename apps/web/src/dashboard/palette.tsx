@@ -13,7 +13,7 @@ import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import type { LocalDoc } from "@/lib/local-docs";
 import { FORMATS, type Format } from "@/lib/presets";
-import { setTheme, THEMES } from "@/lib/theme";
+import { setTheme, THEMES, themeName } from "@/lib/theme";
 
 export function Palette({
   open,
@@ -63,7 +63,7 @@ export function Palette({
         <CommandGroup heading="Appearance">
           {THEMES.map((t) => (
             <CommandItem key={t} value={`theme ${t}`} onSelect={run(() => setTheme(t))}>
-              <Swatch /> Theme: {t[0]!.toUpperCase() + t.slice(1)}
+              <Swatch /> Theme: {themeName(t)}
             </CommandItem>
           ))}
           <CommandItem value="mode light" onSelect={run(() => setMode("light"))}>

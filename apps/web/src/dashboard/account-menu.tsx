@@ -15,12 +15,12 @@ import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 import { authClient } from "@/lib/auth-client";
-import { setTheme as setPalette, THEMES, type Theme } from "@/lib/theme";
+import { setTheme as setPalette, THEMES, type Theme, themeName } from "@/lib/theme";
 
 const icon = { size: 14, strokeWidth: 1.5, absoluteStrokeWidth: true };
 // swatch only: each theme's page tone and signature mark
 const SWATCH: Record<Theme, [string, string]> = {
-  graphite: ["#fcfcfd", "#18181b"],
+  graphite: ["#fcfcfd", "#3d83f3"],
   paper: ["#f7f4ec", "#3f3a2e"],
   ink: ["#ffffff", "#000000"],
   slate: ["#f6f8fb", "#334155"],
@@ -77,7 +77,7 @@ export function AccountMenu() {
               >
                 <span className="size-1.5 rounded-full" style={{ background: SWATCH[t][1] }} />
               </span>
-              {t[0]!.toUpperCase() + t.slice(1)}
+              {themeName(t)}
             </MenuRadioItem>
           ))}
         </MenuRadioGroup>

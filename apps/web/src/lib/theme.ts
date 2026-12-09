@@ -1,5 +1,7 @@
 export const THEMES = ["graphite", "paper", "ink", "slate", "cobalt", "citron"] as const;
 export type Theme = (typeof THEMES)[number];
+export const themeName = (t: Theme) =>
+  t === "graphite" ? "Arture" : t[0]!.toUpperCase() + t.slice(1);
 export const THEME_KEY = "arture-theme";
 
 // runs before first paint so the stored theme never flashes

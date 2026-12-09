@@ -4,7 +4,7 @@ import { SegmentedControl } from "@arture/ui";
 import { Monitor, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
-import { setTheme as setPalette, type Theme } from "@/lib/theme";
+import { setTheme as setPalette, type Theme, themeName } from "@/lib/theme";
 
 const icon = { size: 14, strokeWidth: 1.5, absoluteStrokeWidth: true };
 const MODES = [
@@ -34,7 +34,7 @@ export function PaletteSwitch({ themes }: { themes: readonly Theme[] }) {
   return (
     <SegmentedControl
       label="Theme"
-      items={themes.map((t) => ({ value: t, label: t[0]!.toUpperCase() + t.slice(1) }))}
+      items={themes.map((t) => ({ value: t, label: themeName(t) }))}
       value={current}
       onChange={(t) => {
         setPalette(t);
