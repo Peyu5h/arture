@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { applyOps, Engine } from "../src";
+import * as Y from "yjs";
+import { applyOps, Engine, REMOTE } from "../src";
 
 describe("history", () => {
   it("undoes a whole ai run as one step and restores selection", () => {
@@ -37,12 +38,13 @@ describe("history", () => {
         label: `op ${i}`,
         ops: [{ op: "create", id: "tmp_r", type: "rect", parentId: page, props: { x: i } }],
       });
-      if (i === 20)
-        applyOps(
-          engine,
-          { label: "peer", ops: [{ op: "update", id: other, props: { x: 7 } }] },
-          { origin: "remote" },
-        );
+      if (i === 20) {
+        const peer = new Engine(new Y.Doc());
+        Y.applyUpdate(peer.ydoc, Y.encodeStateAsUpdate(engine.ydoc));
+        const before = Y.encodeStateVector(peer.ydoc);
+        applyOps(peer, { label: "peer", ops: [{ op: "update", id: other, props: { x: 7 } }] });
+        Y.applyUpdate(engine.ydoc, Y.encodeStateAsUpdate(peer.ydoc, before), REMOTE);
+      }
       await new Promise((r) => setTimeout(r, 1));
     }
     engine.history.endGroup();

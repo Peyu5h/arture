@@ -161,7 +161,7 @@ Assets, templates, export
 
 ## Spike results
 
-- Spike 4 (2026-12-09): pass. 40 ops streamed with an async gap between each, plus a remote peer edit at op 20, undo in exactly one step; the remote edit survives and selection is restored (`packages/engine/tests/history.test.ts`). Kept as a regression test rather than a throwaway spike.
+- Spike 4 (2026-12-09): pass. 40 ops streamed with an async gap between each, plus a peer edit applied as a Yjs update with the remote origin at op 20, undo in exactly one step; the remote edit survives and selection is restored (`packages/engine/tests/history.test.ts`). Kept as a regression test rather than a throwaway spike.
 
 ## Decision changes
 
