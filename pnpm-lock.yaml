@@ -26,6 +26,9 @@ importers:
       '@arture/schema':
         specifier: workspace:*
         version: link:../../packages/schema
+      '@cloudflare/ai-chat':
+        specifier: 0.12.5
+        version: 0.12.5(agents@0.35.0(@ai-sdk/provider@4.0.40)(@babel/core@8.1.5)(@babel/runtime@7.29.17)(@modelcontextprotocol/client@2.4.0)(ai@7.1.0(zod@4.6.7))(react@19.3.1)(rolldown@1.4.0)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(zod@4.6.7))(ai@7.1.0(zod@4.6.7))(react@19.3.1)
       agents:
         specifier: 0.35.0
         version: 0.35.0(@ai-sdk/provider@4.0.40)(@babel/core@8.1.5)(@babel/runtime@7.29.17)(@modelcontextprotocol/client@2.4.0)(ai@7.1.0(zod@4.6.7))(react@19.3.1)(rolldown@1.4.0)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(zod@4.6.7)
@@ -534,6 +537,19 @@ packages:
 
   '@cfworker/json-schema@4.1.8':
     resolution: {integrity: sha512-VwbbNDbsYFimYnp9xSdm37HwWj8EAomlWWdPB37wzxUF6CREMB5jXvJB2+/EwLiOVmbyotefzWekLWCwVhMM8Q==}
+
+  '@cloudflare/ai-chat@0.12.5':
+    resolution: {integrity: sha512-cklNmxQFHWSzCP9AbwSGpmnJBB8pYGTEeYtRulyvk12ZxME2y5o3DlLCd2whOtiCLKSUlT0o/a89U/ohSwgTWw==}
+    peerDependencies:
+      '@ai-sdk/react': ^3.0.0 || ^4.0.0
+      agents: '>=0.35.0 <1.0.0'
+      ai: ^6.0.0 || ^7.0.0
+      react: ^19.0.0
+    peerDependenciesMeta:
+      '@ai-sdk/react':
+        optional: true
+      react:
+        optional: true
 
   '@cloudflare/kv-asset-handler@0.5.1':
     resolution: {integrity: sha512-48OysfSW3MkQY1XjkhkpPkgrEkOvgfoyHzA2eyX5wpzFpijC02uWigv3hkNdJdT3C7ybW/U17yYHXeR68pLeww==}
@@ -4245,6 +4261,14 @@ snapshots:
     optional: true
 
   '@cfworker/json-schema@4.1.8': {}
+
+  '@cloudflare/ai-chat@0.12.5(agents@0.35.0(@ai-sdk/provider@4.0.40)(@babel/core@8.1.5)(@babel/runtime@7.29.17)(@modelcontextprotocol/client@2.4.0)(ai@7.1.0(zod@4.6.7))(react@19.3.1)(rolldown@1.4.0)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(zod@4.6.7))(ai@7.1.0(zod@4.6.7))(react@19.3.1)':
+    dependencies:
+      agents: 0.35.0(@ai-sdk/provider@4.0.40)(@babel/core@8.1.5)(@babel/runtime@7.29.17)(@modelcontextprotocol/client@2.4.0)(ai@7.1.0(zod@4.6.7))(react@19.3.1)(rolldown@1.4.0)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(zod@4.6.7)
+      ai: 7.1.0(zod@4.6.7)
+      nanoid: 5.1.16
+    optionalDependencies:
+      react: 19.3.1
 
   '@cloudflare/kv-asset-handler@0.5.1': {}
 

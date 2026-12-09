@@ -5,12 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev --port 8788",
+    "smoke": "node tests/agent.smoke.mjs",
     "typecheck": "tsc -p .",
     "test": "vitest run"
   },
   "dependencies": {
     "@ai-sdk/gateway": "4.0.162",
     "@arture/schema": "workspace:*",
+    "@cloudflare/ai-chat": "0.12.5",
     "agents": "0.35.0",
     "ai": "7.1.0",
     "zod": "4.6.7"
