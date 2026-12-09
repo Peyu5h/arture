@@ -3,6 +3,15 @@ import type { ReactNode } from "react";
 import { Logo } from "@/components/logo";
 import { ModeSwitch, PaletteSwitch } from "@/components/theme-switch";
 import { display } from "./fonts";
+import "@/marketing/landing.css";
+
+const SECTIONS = [
+  ["#product", "Product"],
+  ["#modules", "Suite"],
+  ["#agent", "Agent"],
+  ["#details", "Details"],
+  ["#faq", "Questions"],
+] as const;
 
 export default function MarketingLayout({ children }: { children: ReactNode }) {
   return (
@@ -16,6 +25,17 @@ export default function MarketingLayout({ children }: { children: ReactNode }) {
           >
             <Logo className="[&_svg]:h-5" />
           </Link>
+          <nav aria-label="Sections" className="hidden items-center gap-1 lg:flex">
+            {SECTIONS.map(([href, label]) => (
+              <a
+                key={href}
+                href={href}
+                className="inline-flex h-8 items-center rounded-sm px-2.5 text-fg-muted text-sm transition-colors duration-(--duration-fast) hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                {label}
+              </a>
+            ))}
+          </nav>
           <nav aria-label="Main" className="ml-auto flex items-center gap-2">
             <Link
               href="/sign-in"
@@ -25,7 +45,7 @@ export default function MarketingLayout({ children }: { children: ReactNode }) {
             </Link>
             <Link
               href="/app"
-              className="inline-flex h-8 items-center rounded-sm bg-accent px-3 font-medium text-accent-fg text-sm transition-colors duration-(--duration-fast) hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+              className="inline-flex h-8 items-center rounded-sm bg-accent px-3 font-medium text-accent-fg text-sm shadow-ctl-accent transition-colors duration-(--duration-fast) hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
             >
               Start for free
             </Link>
@@ -33,14 +53,37 @@ export default function MarketingLayout({ children }: { children: ReactNode }) {
         </div>
       </header>
       <main>{children}</main>
-      <footer className="border-border border-t">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-6 py-8 text-fg-subtle text-xs">
-          <span>Arture, built in the open</span>
-          <div className="ml-auto flex flex-wrap items-center gap-3">
+      <footer className="overflow-hidden border-border border-t">
+        <div className="mx-auto grid max-w-6xl gap-8 px-6 pt-14 text-sm sm:grid-cols-3">
+          <div>
+            <Logo />
+            <p className="mt-3 max-w-60 text-fg-muted">
+              A creative suite with an agent that shows its work. Built in the open.
+            </p>
+          </div>
+          <div className="flex flex-col gap-2 text-fg-muted">
+            <p className="font-medium text-fg text-xs">Product</p>
+            <Link href="/app" className="w-fit hover:text-fg">
+              Open the app
+            </Link>
+            <Link href="/sign-in" className="w-fit hover:text-fg">
+              Sign in
+            </Link>
+            <a href="#faq" className="w-fit hover:text-fg">
+              Questions
+            </a>
+          </div>
+          <div className="flex flex-col items-start gap-3 sm:items-end">
             <PaletteSwitch themes={["graphite", "paper", "ink"]} />
             <ModeSwitch />
           </div>
         </div>
+        <p
+          aria-hidden
+          className="footer-word mx-auto max-w-6xl select-none px-6 font-display text-fg"
+        >
+          Arture
+        </p>
       </footer>
     </div>
   );

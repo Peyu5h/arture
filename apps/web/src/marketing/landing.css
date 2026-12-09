@@ -1,0 +1,322 @@
+/* scroll-scene helpers: --p comes from <Scene>, --a/--d/--b from at() */
+[data-scene] {
+  --p: 0;
+}
+.ramp {
+  --t: clamp(0, calc((var(--p) - var(--a, 0)) / var(--d, 0.06)), 1);
+}
+.window {
+  --t: min(
+    clamp(0, calc((var(--p) - var(--a, 0)) / var(--d, 0.04)), 1),
+    clamp(0, calc((var(--b, 1) - var(--p)) / var(--d, 0.04)), 1)
+  );
+}
+.show {
+  opacity: var(--t);
+  transform: translateY(calc((1 - var(--t)) * 12px));
+  transition:
+    opacity 300ms var(--ease-out),
+    transform 700ms var(--ease-out);
+}
+.fade {
+  opacity: var(--t);
+  transition: opacity 300ms var(--ease-out);
+}
+.unfade {
+  opacity: calc(1 - var(--t));
+  transition: opacity 300ms var(--ease-out);
+}
+.grow-x {
+  transform: scaleX(var(--t));
+  transform-origin: left;
+  transition: transform 700ms var(--ease-out);
+}
+.caption {
+  opacity: calc(0.4 + 0.6 * var(--t));
+  transition: opacity 200ms var(--ease-out);
+}
+.caption .bar {
+  transform: scaleX(var(--t));
+  transform-origin: left;
+  transition: transform 300ms var(--ease-out);
+}
+.type {
+  clip-path: inset(0 calc((1 - var(--t)) * 100%) 0 0);
+}
+.words {
+  /* steps one word per sixth of the scene; transition smooths each step */
+  transform: translateY(calc(round(down, min(var(--p) * 6, 5), 1) * -1em));
+  transition: transform 700ms var(--ease-out);
+}
+.lift {
+  transition:
+    transform var(--duration-base) var(--ease-out),
+    border-color var(--duration-fast);
+}
+.lift:hover {
+  transform: translateY(-2px);
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.enter {
+  animation: enter 600ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .words {
+    transform: none;
+  }
+}
+
+/* the demo poster is document content, so its colours are fixed */
+.poster {
+  position: absolute;
+  inset-block: 7% 17%;
+  left: 50%;
+  aspect-ratio: 1;
+  translate: -50% 0;
+  overflow: hidden;
+  background: var(--canvas-page);
+  box-shadow: 0 0 0 1px var(--a-5);
+  container-type: inline-size;
+  color: #fff4d6;
+}
+.poster-bg {
+  position: absolute;
+  inset: 0;
+  background: #7a1f3d;
+}
+.poster-sun {
+  position: absolute;
+  top: 12%;
+  right: 12%;
+  width: 26%;
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  background: #f7b733;
+}
+.poster-title {
+  position: absolute;
+  top: 44%;
+  left: 9%;
+  font-size: 11cqi;
+  line-height: 1;
+  white-space: nowrap;
+}
+.poster-title-big {
+  font-size: 12.5cqi;
+}
+.poster-line {
+  position: absolute;
+  top: 66%;
+  left: 9%;
+  font-size: 3.4cqi;
+  opacity: 0.85;
+}
+.poster-cta {
+  position: absolute;
+  bottom: 10%;
+  left: 9%;
+  padding: 2.4cqi 4.5cqi;
+  border-radius: 9999px;
+  background: #f7b733;
+  color: #3b0d1f;
+  font-size: 3.4cqi;
+  font-weight: 500;
+}
+.poster-select {
+  position: absolute;
+  top: 40%;
+  left: 7%;
+  width: 86%;
+  height: 20%;
+  border: 1px solid var(--selection);
+  pointer-events: none;
+}
+.variant {
+  position: relative;
+  overflow: hidden;
+  background: #7a1f3d;
+  box-shadow: 0 0 0 1px var(--a-5);
+}
+.variant {
+  width: 100%;
+}
+.variant-story {
+  width: 16%;
+}
+.variant-story .variant {
+  aspect-ratio: 9 / 16;
+}
+.variant-slide {
+  width: 36%;
+}
+.variant-slide .variant {
+  aspect-ratio: 16 / 9;
+}
+.variant-banner {
+  width: 34%;
+}
+.variant-banner .variant {
+  aspect-ratio: 3;
+}
+.variant-sun {
+  position: absolute;
+  top: 15%;
+  right: 12%;
+  height: 25%;
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  background: #f7b733;
+}
+.variant-line {
+  position: absolute;
+  bottom: 18%;
+  left: 10%;
+  width: 50%;
+  height: 8%;
+  background: #fff4d6;
+}
+.scene-3 {
+  height: 300vh;
+}
+.scene-4 {
+  height: 400vh;
+}
+@media (max-width: 767px) {
+  .scene-3,
+  .scene-4 {
+    height: auto;
+  }
+}
+.giant {
+  font-size: clamp(4rem, 9vw, 8.5rem);
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.giant p {
+  height: 1em;
+}
+.giant-window {
+  height: 1em;
+  overflow: hidden;
+}
+
+.agent-slide {
+  position: absolute;
+  inset: 10%;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--a-5);
+}
+.agent-slide > span {
+  position: absolute;
+}
+.agent-title-bar {
+  top: 10%;
+  left: 7%;
+  width: 46%;
+  height: 9%;
+  background: #18181b;
+}
+.agent-sub-bar {
+  top: 23%;
+  left: 7%;
+  width: 32%;
+  height: 4%;
+  background: #a1a1aa;
+}
+.agent-chart {
+  top: 38%;
+  left: 7%;
+  width: 46%;
+  height: 40%;
+  display: flex;
+  align-items: flex-end;
+  gap: 6%;
+}
+.agent-chart span {
+  flex: 1;
+  background: #3d83f3;
+}
+.agent-photo {
+  top: 10%;
+  right: 7%;
+  width: 32%;
+  height: 68%;
+  background: #d4d4d8;
+}
+.agent-foot {
+  bottom: 8%;
+  left: 7%;
+  width: 86%;
+  height: 3%;
+  background: #e4e4e7;
+}
+.agent-target {
+  border: 1px dashed color-mix(in oklch, var(--selection) 45%, transparent);
+  transition:
+    border-color var(--duration-fast),
+    background-color var(--duration-fast);
+}
+.agent-target.is-active {
+  border: 1.5px solid var(--selection);
+  background: color-mix(in oklch, var(--selection) 8%, transparent);
+}
+.agent-t-title {
+  top: 6%;
+  left: 4%;
+  width: 52%;
+  height: 25%;
+}
+.agent-t-chart {
+  top: 35%;
+  left: 4%;
+  width: 52%;
+  height: 46%;
+}
+.agent-t-photo {
+  top: 6%;
+  right: 4%;
+  width: 38%;
+  height: 76%;
+}
+.agent-t-foot {
+  bottom: 4%;
+  left: 4%;
+  width: 92%;
+  height: 11%;
+}
+.product-stack {
+  padding-bottom: 16%;
+}
+.parallax {
+  transform: translateY(calc((0.5 - var(--p)) * 48px));
+  transition: transform 700ms var(--ease-out);
+}
+.footer-word {
+  font-size: clamp(6rem, 22vw, 18rem);
+  line-height: 0.8;
+  letter-spacing: -0.04em;
+  margin-top: 3rem;
+  margin-bottom: -0.12em;
+  opacity: 0.08;
+}
+html {
+  scroll-behavior: smooth;
+}
+.variants-row {
+  position: absolute;
+  inset: 10% 6% 22%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 4%;
+}
+.demo-frame {
+  width: min(100%, 72rem, calc((100dvh - 13rem) * 1.6));
+  margin-inline: auto;
+}

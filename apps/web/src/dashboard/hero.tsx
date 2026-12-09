@@ -12,7 +12,7 @@ import {
 } from "@arture/ui";
 import { ArrowRight, ArrowUp } from "lucide-react";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { LocalDoc } from "@/lib/local-docs";
 import { localDocs } from "@/lib/local-docs";
 import { FORMATS, type Format, KINDS } from "@/lib/presets";
@@ -38,6 +38,13 @@ export function Hero({
   const [prompt, setPrompt] = useState("");
   const [size, setSize] = useState(SIZES[0]!);
   const input = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    const q = new URLSearchParams(location.search).get("prompt")?.trim();
+    if (!q) return;
+    setPrompt(q.slice(0, 500));
+    input.current?.focus();
+    history.replaceState(null, "", location.pathname);
+  }, []);
 
   return (
     <section className="grid items-stretch gap-8 lg:grid-cols-12">

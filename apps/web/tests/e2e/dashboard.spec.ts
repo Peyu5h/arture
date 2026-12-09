@@ -60,3 +60,11 @@ test("create from a preset, rename, and see it in recent", async ({ page }) => {
   await expect(card).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test("landing prompt carries into the dashboard", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Describe what to make").fill("Hiring banner");
+  await page.getByRole("button", { name: "Start for free" }).click();
+  await expect(page).toHaveURL(/\/app$/);
+  await expect(page.getByLabel("Describe what to make")).toHaveValue("Hiring banner");
+});
