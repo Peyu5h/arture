@@ -42,7 +42,7 @@ Spike gate (PLAN 6.9), results recorded below
 - [ ] Spike 1 rich text layout (mixed runs, Devanagari, Arabic) vs DOM reference
 - [ ] Spike 2 render: 5k nodes pan/zoom, drag in 2k-node doc
 - [ ] Spike 3 Yjs + IndexedDB write and load cost
-- [ ] Spike 4 AI run undo grouping
+- [x] Spike 4 AI run undo grouping
 - [ ] Spike 5 vector PDF with embedded fonts
 - [ ] Decision recorded: Canvas2D custom renderer or Konva fallback
 
@@ -161,7 +161,7 @@ Assets, templates, export
 
 ## Spike results
 
-(record numbers here)
+- Spike 4 (2026-12-09): pass. 40 ops streamed with an async gap between each, plus a remote peer edit at op 20, undo in exactly one step; the remote edit survives and selection is restored (`packages/engine/tests/history.test.ts`). Kept as a regression test rather than a throwaway spike.
 
 ## Decision changes
 
