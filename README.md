@@ -31,11 +31,24 @@ docs/          plan, progress, handoff, research
 
 ```bash
 pnpm i
-pnpm env:sync
+pnpm env:sync     # root .env -> apps/web/.env.local, apps/*/.dev.vars
 pnpm dev
 ```
 
-Requires Node 22 and pnpm 10.34.9. Secrets come from the root `.env` (private repo); `env:sync` copies them into gitignored per-app files.
+| App | URL | Try |
+|---|---|---|
+| web | http://localhost:3000 | `/app` dashboard, `/app/_design` component gallery, `/sign-in` |
+| sync | http://localhost:8787 | `pnpm --filter @arture/sync smoke` (two clients converge) |
+| agent | http://localhost:8788 | `pnpm --filter @arture/agent smoke` (one chat turn on the mock model) |
+
+Requires Node 22 and pnpm 10.34.9. Secrets come from the root `.env` (private repo); `env:sync` copies them into gitignored per-app files. The `*.example` files beside each app list the names each one reads. Without `DATABASE_URL` the web app uses PGlite (in memory, or in `PGLITE_DIR`). The agent uses a mock model unless `AI_LIVE=1`.
+
+End-to-end tests build and start the web app themselves:
+
+```bash
+pnpm --filter @arture/web build
+pnpm test:e2e      # set PW_CHROMIUM_PATH to use a preinstalled Chromium
+```
 
 ## Scripts
 
@@ -48,7 +61,7 @@ Requires Node 22 and pnpm 10.34.9. Secrets come from the root `.env` (private re
 | `pnpm typecheck` | TypeScript across packages |
 | `pnpm test` | unit tests |
 | `pnpm check` | lint, dependency rules, typecheck, tests |
-| `pnpm test:e2e` | Playwright against `pnpm dev` |
+| `pnpm test:e2e` | Playwright against the built web app |
 | `pnpm bench:engine` | engine perf budgets |
 | `pnpm env:sync` | copy env keys into per-app files |
 | `pnpm db:generate` | generate Drizzle migrations |

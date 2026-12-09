@@ -1,0 +1,3 @@
+# names only; pnpm env:sync fills the real file from the root .env
+WS_TICKET_SECRET=
+APP_URL=
