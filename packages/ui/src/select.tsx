@@ -28,7 +28,7 @@ export function SelectTrigger({ className, children, ...props }: ComponentProps<
     <S.Trigger
       data-slot="select"
       className={cn(
-        "flex h-7 w-full items-center justify-between gap-2 rounded-sm border border-border-strong bg-surface px-2 text-sm text-fg outline-none transition-[border-color,box-shadow] duration-(--duration-fast) hover:border-border-control focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25 disabled:bg-bg-subtle disabled:text-fg-disabled data-placeholder:text-fg-subtle",
+        "flex h-7 w-full items-center justify-between gap-2 rounded-sm border border-border-strong bg-surface-raised px-2 text-sm text-fg shadow-ctl outline-none transition-[border-color,background-color,box-shadow] duration-(--duration-fast) hover:border-border-control hover:bg-surface-raised-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25 disabled:bg-bg-subtle disabled:text-fg-disabled data-placeholder:text-fg-subtle",
         className,
       )}
       {...props}

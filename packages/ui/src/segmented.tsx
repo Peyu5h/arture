@@ -29,7 +29,7 @@ export function SegmentedControl<T extends string>({
       aria-label={label}
       value={value ?? ""}
       onValueChange={(v) => v && onChange(v as T)}
-      className={cn("inline-flex rounded-md bg-bg-subtle p-0.5", className)}
+      className={cn("inline-flex h-7 rounded-md bg-a-4 p-0.5", className)}
     >
       {items.map((item) => (
         <ToggleGroup.Item
@@ -38,7 +38,7 @@ export function SegmentedControl<T extends string>({
           aria-label={item.icon ? item.label : undefined}
           title={item.icon ? item.label : undefined}
           className={cn(
-            "inline-flex h-6 items-center justify-center gap-1.5 rounded-sm px-2 font-medium text-fg-subtle text-xs transition-colors duration-(--duration-fast) hover:text-fg focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2 data-[state=on]:bg-surface-raised data-[state=on]:text-fg data-[state=on]:shadow-sm",
+            "inline-flex h-6 items-center justify-center gap-1.5 rounded-sm px-2 font-medium text-fg-muted text-xs transition-colors duration-(--duration-fast) hover:text-fg focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2 data-[state=on]:bg-surface-raised data-[state=on]:text-fg data-[state=on]:shadow-ctl data-[state=on]:ring-1 data-[state=on]:ring-a-5",
             item.icon && "w-6 px-0",
           )}
         >

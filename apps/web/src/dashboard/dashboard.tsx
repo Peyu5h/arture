@@ -6,21 +6,19 @@ import {
   DialogClose,
   DialogContent,
   DialogFooter,
-  Menu,
-  MenuContent,
-  MenuItem,
-  MenuTrigger,
+  Kbd,
   NumberField,
   toast,
 } from "@arture/ui";
-import { Plus, Upload } from "lucide-react";
+import { Plus, Search, Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { localDocs } from "@/lib/local-docs";
-import { FORMATS, type Format } from "@/lib/presets";
+import type { Format } from "@/lib/presets";
 import { AccountMenu } from "./account-menu";
 import { ComingRow, StartRow } from "./create-grid";
 import { Hero } from "./hero";
+import { NewMenu } from "./new-menu";
 import { Palette } from "./palette";
 import { Recent } from "./recent";
 import { Sidebar } from "./sidebar";
@@ -90,24 +88,27 @@ export function Dashboard() {
 
   return (
     <div className="relative grid min-h-dvh grid-cols-1 bg-bg text-fg md:grid-cols-[240px_1fr]">
-      <Sidebar
-        count={docs.length}
-        filter={filter}
-        onFilter={setFilter}
-        onSearch={() => setPalette(true)}
-      />
+      <Sidebar count={docs.length} filter={filter} onFilter={setFilter} />
 
       <div className="min-w-0">
-        <header className="sticky top-0 z-(--z-panel) flex h-12 items-center gap-2 border-border border-b bg-bg px-6">
+        <header className="sticky top-0 z-(--z-panel) flex h-12 items-center gap-3 border-border border-b bg-bg px-4 lg:px-6">
           <span
             aria-hidden
             className="grid size-6 place-items-center rounded-sm bg-accent font-bold text-accent-fg text-xs md:hidden"
           >
             A
           </span>
-          <p className="font-medium text-sm">Home</p>
-          <div className="ml-auto flex items-center gap-2">
-            <Button variant="ghost" asChild>
+          <button
+            type="button"
+            onClick={() => setPalette(true)}
+            className="flex h-8 w-full max-w-md items-center gap-2 rounded-md border border-border bg-bg-subtle px-2.5 text-fg-subtle text-sm transition-colors duration-(--duration-fast) hover:border-border-strong hover:text-fg-muted focus-visible:outline-2 focus-visible:outline-ring md:mx-auto"
+          >
+            <Search {...icon} />
+            <span className="truncate">Search designs and actions</span>
+            <Kbd className="ml-auto hidden sm:inline-flex">⌘K</Kbd>
+          </button>
+          <div className="ml-auto flex shrink-0 items-center gap-2 md:ml-0">
+            <Button variant="ghost" asChild className="hidden sm:inline-flex">
               <label>
                 <Upload {...icon} /> Import
                 <input
@@ -121,35 +122,35 @@ export function Dashboard() {
                 />
               </label>
             </Button>
-            <Menu>
-              <MenuTrigger asChild>
-                <Button variant="primary">
-                  <Plus {...icon} /> New
-                </Button>
-              </MenuTrigger>
-              <MenuContent align="end" className="w-56">
-                {FORMATS.filter((f) => f.ready).map((f) => (
-                  <MenuItem key={f.id} onSelect={() => create(f)}>
-                    {f.label}
-                    <span className="ml-auto text-fg-subtle text-xs tabular-nums">
-                      {f.w ? `${f.w}×${f.h}` : "…"}
-                    </span>
-                  </MenuItem>
-                ))}
-              </MenuContent>
-            </Menu>
+            <NewMenu onCreate={create}>
+              <Button variant="primary">
+                <Plus {...icon} /> New
+              </Button>
+            </NewMenu>
             <AccountMenu />
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-360 px-6 py-6 lg:px-8">
+        <main className="mx-auto w-full max-w-360 px-6 pt-8 pb-16 lg:px-8">
           <Hero last={docs[0]} ready={ready} onCreate={create} />
           {docs.length > 0 && (
-            <Recent docs={docs} ready={ready} filter={filter} onFilter={setFilter} />
+            <Recent
+              docs={docs}
+              ready={ready}
+              filter={filter}
+              onFilter={setFilter}
+              onCreate={create}
+            />
           )}
           <StartRow onCreate={create} />
           {docs.length === 0 && (
-            <Recent docs={docs} ready={ready} filter={filter} onFilter={setFilter} />
+            <Recent
+              docs={docs}
+              ready={ready}
+              filter={filter}
+              onFilter={setFilter}
+              onCreate={create}
+            />
           )}
           <ComingRow />
         </main>

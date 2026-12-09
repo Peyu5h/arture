@@ -179,11 +179,11 @@ function Thumb({ doc, pad }: { doc: LocalDoc; pad: string }) {
           alt=""
           width={doc.w}
           height={doc.h}
-          className="h-auto max-h-full w-auto max-w-full object-contain shadow-xs"
+          className="h-auto max-h-full w-auto max-w-full object-contain ring-1 ring-a-5"
         />
       ) : (
         <div
-          className="max-h-full max-w-full bg-canvas-page shadow-xs"
+          className="max-h-full max-w-full bg-canvas-page ring-1 ring-a-5"
           style={{
             aspectRatio: `${doc.w} / ${doc.h}`,
             [doc.w >= doc.h ? "width" : "height"]: "100%",
@@ -203,11 +203,11 @@ function GridBody({ doc, ...rest }: BodyProps) {
       href={`/app/d/${doc.id}`}
       className="block rounded-md focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
     >
-      <div className="relative aspect-4/3 overflow-hidden rounded-md border border-border bg-canvas transition-colors duration-(--duration-fast) group-hover:border-border-strong">
+      <div className="relative aspect-4/3 overflow-hidden rounded-md border border-border bg-canvas transition-colors duration-(--duration-fast) group-hover:border-border-control">
         <Thumb doc={doc} pad="inset-4" />
       </div>
-      <p className="mt-2 truncate pr-2 font-medium text-sm">{doc.title}</p>
-      <p className="text-fg-subtle text-xs tabular-nums">
+      <p className="mt-2.5 truncate pr-2 font-medium text-sm">{doc.title}</p>
+      <p className="text-fg-muted text-xs tabular-nums">
         {doc.w} × {doc.h} · {ago(doc.updatedAt)}
       </p>
     </Link>

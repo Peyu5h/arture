@@ -4,13 +4,14 @@ import type { ComponentProps } from "react";
 import { cn } from "./cn";
 
 export const buttonVariants = cva(
-  "inline-flex shrink-0 select-none items-center justify-center gap-1.5 whitespace-nowrap rounded-sm font-medium text-sm transition-colors duration-[var(--duration-fast)] focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-1 disabled:pointer-events-none disabled:bg-bg-subtle disabled:text-fg-subtle [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex shrink-0 select-none items-center justify-center gap-1.5 whitespace-nowrap rounded-sm font-medium text-sm transition-[color,background-color,border-color,box-shadow] duration-(--duration-fast) focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-1 disabled:pointer-events-none disabled:bg-bg-subtle disabled:text-fg-subtle [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        primary: "bg-accent text-accent-fg hover:bg-accent-hover",
+        primary:
+          "bg-accent text-accent-fg shadow-ctl-accent hover:bg-accent-hover active:shadow-none disabled:shadow-none",
         secondary:
-          "border border-border-strong bg-surface text-fg hover:bg-surface-hover active:bg-surface-active",
+          "border border-border-strong bg-surface-raised text-fg shadow-ctl hover:border-border-control hover:bg-surface-raised-hover active:shadow-none disabled:shadow-none",
         ghost: "text-fg-muted hover:bg-surface-hover hover:text-fg active:bg-surface-active",
         subtle: "bg-surface-hover text-fg hover:bg-surface-active",
         danger: "bg-danger text-danger-fg hover:opacity-90",
