@@ -1,127 +1,203 @@
 "use client";
 
-import { cn } from "@arture/ui";
-import { House } from "lucide-react";
-import Link from "next/link";
+import {
+  Button,
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogFooter,
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuTrigger,
+  NumberField,
+  toast,
+} from "@arture/ui";
+import { Plus, Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { ModeSwitch, PaletteSwitch } from "@/components/theme-switch";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { localDocs } from "@/lib/local-docs";
-import { PRESETS } from "@/lib/presets";
-import { Account } from "./account";
-import { DocCard } from "./doc-card";
+import { FORMATS, type Format } from "@/lib/presets";
+import { AccountMenu } from "./account-menu";
+import { ComingRow, StartRow } from "./create-grid";
+import { Hero } from "./hero";
+import { Palette } from "./palette";
+import { Recent } from "./recent";
+import { Sidebar } from "./sidebar";
+
+const icon = { size: 14, strokeWidth: 1.5, absoluteStrokeWidth: true };
 
 export function Dashboard() {
   const router = useRouter();
   const docs = useSyncExternalStore(localDocs.subscribe, localDocs.list, localDocs.serverList);
   const [ready, setReady] = useState(false);
+  const [filter, setFilter] = useState<"all" | "starred">("all");
+  const [palette, setPalette] = useState(false);
+  const [custom, setCustom] = useState(false);
+  const [dragging, setDragging] = useState(false);
   useEffect(() => setReady(true), []);
 
-  const create = (w: number, h: number) => {
-    const doc = localDocs.create(w, h);
-    router.push(`/app/d/${doc.id}`);
+  useEffect(() => {
+    const files = (e: DragEvent) => e.dataTransfer?.types.includes("Files");
+    const over = (e: DragEvent) => {
+      if (!files(e)) return;
+      e.preventDefault();
+      setDragging(true);
+    };
+    const leave = (e: DragEvent) => e.relatedTarget === null && setDragging(false);
+    const drop = (e: DragEvent) => {
+      if (!files(e)) return;
+      e.preventDefault();
+      setDragging(false);
+      importRef.current(e.dataTransfer?.files ?? null);
+    };
+    addEventListener("dragover", over);
+    addEventListener("dragleave", leave);
+    addEventListener("drop", drop);
+    return () => {
+      removeEventListener("dragover", over);
+      removeEventListener("dragleave", leave);
+      removeEventListener("drop", drop);
+    };
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        setPalette((o) => !o);
+      }
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, []);
+
+  const create = (f: Format, title?: string) => {
+    if (!f.w || !f.h) return setCustom(true);
+    open(f.w, f.h, title ?? `Untitled ${f.label.toLowerCase()}`);
+  };
+  const open = (w: number, h: number, title: string) =>
+    router.push(`/app/d/${localDocs.create(w, h, title).id}`);
+  const importFiles = (files: FileList | null) => {
+    if (!files?.length) return;
+    toast("Import is not available yet", {
+      description: `${files[0]!.name}${files.length > 1 ? ` and ${files.length - 1} more` : ""}. File import lands with the asset library; start from a format for now.`,
+    });
   };
 
+  const importRef = useRef(importFiles);
+  importRef.current = importFiles;
+
   return (
-    <div className="grid min-h-dvh grid-cols-1 bg-bg text-fg md:grid-cols-[240px_1fr]">
-      <aside className="hidden flex-col border-border border-r bg-surface md:flex">
-        <Link href="/" className="flex h-12 items-center px-4 font-semibold text-sm tracking-tight">
-          Arture
-        </Link>
-        <nav aria-label="Workspace" className="px-2">
-          <Link
-            href="/app"
-            aria-current="page"
-            className="flex h-7 items-center gap-2 rounded-sm bg-surface-selected px-2 font-medium text-sm"
+    <div className="relative grid min-h-dvh grid-cols-1 bg-bg text-fg md:grid-cols-[240px_1fr]">
+      <Sidebar
+        count={docs.length}
+        filter={filter}
+        onFilter={setFilter}
+        onSearch={() => setPalette(true)}
+      />
+
+      <div className="min-w-0">
+        <header className="sticky top-0 z-(--z-panel) flex h-12 items-center gap-2 border-border border-b bg-bg px-6">
+          <span
+            aria-hidden
+            className="grid size-6 place-items-center rounded-sm bg-accent font-bold text-accent-fg text-xs md:hidden"
           >
-            <House size={16} strokeWidth={1.5} absoluteStrokeWidth />
-            Home
-          </Link>
-        </nav>
-        <div className="mt-auto space-y-2 border-border border-t p-3">
-          <Account />
-          <PaletteSwitch themes={["graphite", "paper", "ink"]} />
-          <ModeSwitch />
-        </div>
-      </aside>
-
-      <main className="mx-auto w-full max-w-6xl px-6 py-10">
-        <h1 className="font-semibold text-xl">Home</h1>
-
-        <section aria-labelledby="create" className="mt-8">
-          <h2 id="create" className="font-medium text-fg-muted text-xs">
-            Create a design
-          </h2>
-          <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-            {PRESETS.map((p) => (
-              <li key={p.id}>
-                <button
-                  type="button"
-                  onClick={() => create(p.w, p.h)}
-                  className="group flex w-full flex-col items-start gap-3 rounded-md border border-border bg-surface p-3 text-left transition-colors duration-(--duration-fast) hover:border-border-strong hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-ring active:bg-surface-active"
-                >
-                  <span className="grid h-12 w-full place-items-center">
-                    <span
-                      aria-hidden
-                      className="rounded-xs border border-border-strong bg-canvas-page transition-transform duration-(--duration-base) ease-(--ease-out) group-hover:-translate-y-0.5"
-                      style={ratio(p.w, p.h, 44)}
-                    />
-                  </span>
-                  <span>
-                    <span className="block font-medium text-sm">{p.label}</span>
-                    <span className="block text-fg-subtle text-xs tabular-nums">
-                      {p.w} × {p.h}
+            A
+          </span>
+          <p className="font-medium text-sm">Home</p>
+          <div className="ml-auto flex items-center gap-2">
+            <Button variant="ghost" asChild>
+              <label>
+                <Upload {...icon} /> Import
+                <input
+                  type="file"
+                  multiple
+                  className="sr-only"
+                  onChange={(e) => {
+                    importFiles(e.target.files);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+            </Button>
+            <Menu>
+              <MenuTrigger asChild>
+                <Button variant="primary">
+                  <Plus {...icon} /> New
+                </Button>
+              </MenuTrigger>
+              <MenuContent align="end" className="w-56">
+                {FORMATS.filter((f) => f.ready).map((f) => (
+                  <MenuItem key={f.id} onSelect={() => create(f)}>
+                    {f.label}
+                    <span className="ml-auto text-fg-subtle text-xs tabular-nums">
+                      {f.w ? `${f.w}×${f.h}` : "…"}
                     </span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
+                  </MenuItem>
+                ))}
+              </MenuContent>
+            </Menu>
+            <AccountMenu />
+          </div>
+        </header>
 
-        <section aria-labelledby="recent" className="mt-12">
-          <h2 id="recent" className="font-medium text-fg-muted text-xs">
-            Recent
-          </h2>
-          {!ready ? (
-            <ul aria-busy className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-              {[0, 1, 2, 3].map((i) => (
-                <li key={i} className="space-y-2">
-                  <div className="aspect-4/3 animate-pulse rounded-md bg-surface-hover" />
-                  <div className="h-3 w-2/3 animate-pulse rounded-xs bg-surface-hover" />
-                </li>
-              ))}
-            </ul>
-          ) : docs.length === 0 ? (
-            <div className="mt-3 rounded-md border border-border border-dashed px-6 py-12 text-center">
-              <p className="text-sm">No designs yet</p>
-              <p className="mt-1 text-fg-muted text-xs">
-                Pick a size above. Designs are saved on this device for now.
-              </p>
-              <button
-                type="button"
-                onClick={() => create(1080, 1080)}
-                className={cn(
-                  "mt-4 inline-flex h-8 items-center rounded-sm bg-accent px-3 font-medium text-accent-fg text-sm transition-colors duration-(--duration-fast) hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2",
-                )}
-              >
-                New square design
-              </button>
-            </div>
-          ) : (
-            <ul className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-              {docs.map((d) => (
-                <DocCard key={d.id} doc={d} />
-              ))}
-            </ul>
+        <main className="mx-auto w-full max-w-360 px-6 py-6 lg:px-8">
+          <Hero last={docs[0]} ready={ready} onCreate={create} />
+          {docs.length > 0 && (
+            <Recent docs={docs} ready={ready} filter={filter} onFilter={setFilter} />
           )}
-        </section>
-      </main>
+          <StartRow onCreate={create} />
+          {docs.length === 0 && (
+            <Recent docs={docs} ready={ready} filter={filter} onFilter={setFilter} />
+          )}
+          <ComingRow />
+        </main>
+      </div>
+
+      <Palette open={palette} onOpenChange={setPalette} docs={docs} onCreate={create} />
+      <CustomSize
+        open={custom}
+        onOpenChange={setCustom}
+        onCreate={(w, h) => open(w, h, "Untitled design")}
+      />
+
+      {dragging && (
+        <div className="pointer-events-none fixed inset-2 z-(--z-dialog) grid place-items-center rounded-lg border-2 border-ring border-dashed bg-bg/80">
+          <p className="font-medium text-sm">Drop files to import</p>
+        </div>
+      )}
     </div>
   );
 }
 
-function ratio(w: number, h: number, max: number) {
-  const s = max / Math.max(w, h);
-  return { width: Math.round(w * s), height: Math.round(h * s) };
+function CustomSize({
+  open,
+  onOpenChange,
+  onCreate,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  onCreate: (w: number, h: number) => void;
+}) {
+  const [w, setW] = useState(1200);
+  const [h, setH] = useState(800);
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent title="Custom size" description="Width and height in pixels, from 16 to 8000.">
+        <div className="grid grid-cols-2 gap-2 rounded-md border border-border p-1">
+          <NumberField label="W" value={w} min={16} onCommit={(v) => setW(Math.min(8000, v))} />
+          <NumberField label="H" value={h} min={16} onCommit={(v) => setH(Math.min(8000, v))} />
+        </div>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button>Cancel</Button>
+          </DialogClose>
+          <Button variant="primary" onClick={() => onCreate(w, h)}>
+            Create design
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
 }

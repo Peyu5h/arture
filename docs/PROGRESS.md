@@ -203,3 +203,12 @@ Assets, templates, export
 - 2026-12-09 `pnpm shots [baseURL] [themes]` (`apps/web/scripts/shots.mjs`): landing, dashboard, gallery, sign-in per theme in light and dark at 2x into `apps/web/test-results/shots`. It caught Citron falling back to a serif: `--font-dm-sans` was never defined, which made the whole `font-family` invalid. DM Sans and DM Mono now load through `next/font` (not preloaded) and the theme vars fall back to Geist. `eval`, `ai:live` and `ai:record` moved to Phase 2, since they need the agent loop.
 - 2026-12-09 fresh-clone run of the exit check found three gaps, now fixed: CI typecheck had no `PageProps` (web `typecheck` now runs `next typegen` first); `pnpm dev` crashed because both workers took the same inspector port (sync 9230, agent 9231); the Next dev badge covered the dashboard mode switch (moved to bottom right).
 - 2026-12-09 Phase 0 exit: fresh clone of `rebuild`, `pnpm i`, `pnpm env:sync`, one `pnpm dev` serving web (3000), sync (8787) and agent (8788); both worker smokes pass; guest sign-in, then Ink + dark persist across reload with no page errors. CI run 48249084551 green (check, then web build plus Playwright e2e). Preview `/api/health` returns 200.
+- 2026-12-09 dashboard home rebuilt to PLAN 10.2 (`apps/web/src/dashboard/*`):
+  - sidebar with search, Home/Recent/Starred, honest Soon items and a real storage meter;
+  - top bar with Import, a New menu of every format, and an account menu that now holds theme and mode;
+  - hero with prompt box, kind chips, size picker, quick ideas and a continue-editing card showing the last draft;
+  - Start a design row with drawn previews of each format, plus a lighter Coming to Arture row;
+  - Recent grid/list with All/Starred, sort, and a more menu and right-click menu (open, rename, duplicate, star, delete);
+  - Cmd+K palette (designs, create, appearance), custom-size dialog, file drop with an honest not-yet message;
+  - returning users see Recent above the format row; mobile gets a swipe row.
+  Fixed while reviewing: account menu crash (Slot received two children), a stray line under thumbnails (image box not keeping its ratio), the dot-grid mask fading the thumbnail. e2e updated (star, duplicate, palette, delete) and green.

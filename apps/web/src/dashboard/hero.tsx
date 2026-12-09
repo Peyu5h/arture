@@ -1,0 +1,203 @@
+"use client";
+
+import { Button, cn, Tooltip } from "@arture/ui";
+import { ArrowRight, ArrowUp } from "lucide-react";
+import Link from "next/link";
+import { useRef, useState } from "react";
+import type { LocalDoc } from "@/lib/local-docs";
+import { localDocs } from "@/lib/local-docs";
+import { FORMATS, type Format, KINDS } from "@/lib/presets";
+import { ago } from "./ago";
+
+const SIZES = FORMATS.filter((f) => f.ready && f.w);
+const IDEAS = [
+  { text: "Festive sale post", size: "square" },
+  { text: "Quarterly review title slide", size: "slides" },
+  { text: "Event story", size: "story" },
+  { text: "Hiring banner", size: "banner" },
+] as const;
+
+export function Hero({
+  last,
+  ready,
+  onCreate,
+}: {
+  last: LocalDoc | undefined;
+  ready: boolean;
+  onCreate: (f: Format, title?: string) => void;
+}) {
+  const [prompt, setPrompt] = useState("");
+  const [size, setSize] = useState(SIZES[0]!);
+  const input = useRef<HTMLTextAreaElement>(null);
+
+  return (
+    <section className="grid items-stretch gap-8 lg:grid-cols-12">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          const t = prompt.trim();
+          if (t) onCreate(size, t.length > 60 ? `${t.slice(0, 57)}...` : t);
+        }}
+        className="flex flex-col justify-center lg:col-span-7"
+      >
+        <p className="h-5 text-fg-muted text-sm">{ready ? greeting() : ""}</p>
+        <h1 className="mt-1 font-semibold text-3xl tracking-tight">What are you making today?</h1>
+        <div className="mt-5 rounded-lg border border-border-strong bg-surface-raised shadow-sm transition-[border-color,box-shadow] duration-(--duration-fast) focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/20">
+          <textarea
+            ref={input}
+            aria-label="Describe what to make"
+            value={prompt}
+            onChange={(e) => setPrompt(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                e.currentTarget.form?.requestSubmit();
+              }
+            }}
+            rows={2}
+            placeholder="Describe a design, for example a warm, minimal poster for a Diwali sale"
+            className="block w-full resize-none bg-transparent px-4 pt-3.5 text-base outline-none placeholder:text-fg-subtle"
+          />
+          <div className="flex items-center gap-1 px-2.5 pb-2.5">
+            {KINDS.map((k, i) =>
+              i === 0 ? (
+                <span
+                  key={k}
+                  className="inline-flex h-7 items-center rounded-sm bg-surface-selected px-2.5 font-medium text-xs"
+                >
+                  {k}
+                </span>
+              ) : (
+                <Tooltip key={k} label={`${k} is on the way`}>
+                  <span className="hidden h-7 cursor-default items-center rounded-sm px-2 text-fg-subtle text-xs sm:inline-flex">
+                    {k}
+                  </span>
+                </Tooltip>
+              ),
+            )}
+            <label className="ml-auto flex h-7 items-center rounded-sm px-1 text-fg-muted text-xs hover:bg-surface-hover focus-within:outline-2 focus-within:outline-ring">
+              <span className="sr-only">Size</span>
+              <select
+                value={size.id}
+                onChange={(e) => setSize(SIZES.find((s) => s.id === e.target.value)!)}
+                className="bg-transparent outline-none"
+              >
+                {SIZES.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.label} · {s.w}×{s.h}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <Button
+              type="submit"
+              variant="primary"
+              size="icon"
+              aria-label="Start"
+              disabled={!prompt.trim()}
+            >
+              <ArrowUp size={14} strokeWidth={1.5} absoluteStrokeWidth />
+            </Button>
+          </div>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {IDEAS.map((idea) => (
+            <button
+              key={idea.text}
+              type="button"
+              onClick={() => {
+                setPrompt(idea.text);
+                setSize(SIZES.find((s) => s.id === idea.size)!);
+                input.current?.focus();
+              }}
+              className="h-7 rounded-full border border-border px-3 text-fg-muted text-xs transition-colors duration-(--duration-fast) hover:border-border-strong hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              {idea.text}
+            </button>
+          ))}
+        </div>
+        <p className="mt-3 text-fg-subtle text-xs">
+          Agent preview: for now this opens a blank design named after your prompt.
+        </p>
+      </form>
+
+      <div className={cn("flex-col lg:col-span-5", last || !ready ? "flex" : "hidden lg:flex")}>
+        <p className="mb-2 font-medium text-fg-muted text-xs">Continue editing</p>
+        <ContinueCard last={last} ready={ready} onCreate={() => onCreate(SIZES[0]!)} />
+      </div>
+    </section>
+  );
+}
+
+function ContinueCard({
+  last,
+  ready,
+  onCreate,
+}: {
+  last: LocalDoc | undefined;
+  ready: boolean;
+  onCreate: () => void;
+}) {
+  const thumb = last ? localDocs.thumb(last.id) : null;
+  const shell =
+    "group relative flex min-h-64 flex-1 flex-col overflow-hidden rounded-lg border border-border bg-surface";
+  if (!ready) return <div aria-busy className={cn(shell, "animate-pulse bg-surface-hover")} />;
+  if (!last)
+    return (
+      <div className={cn(shell, "items-center justify-center gap-3 bg-canvas p-6 text-center")}>
+        <div aria-hidden className="absolute inset-0 dot-grid" />
+        <p className="relative font-medium text-sm">Your latest draft will wait here</p>
+        <p className="relative max-w-64 text-fg-muted text-xs">
+          Everything saves on this device as you work, so you can pick up where you left off.
+        </p>
+        <Button variant="secondary" onClick={onCreate} className="relative">
+          Start a social post
+        </Button>
+      </div>
+    );
+  return (
+    <Link
+      href={`/app/d/${last.id}`}
+      className={cn(
+        shell,
+        "transition-[border-color,box-shadow] duration-(--duration-fast) hover:border-border-strong hover:shadow-md focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2",
+      )}
+    >
+      <div className="relative flex-1 bg-canvas">
+        <div aria-hidden className="absolute inset-0 dot-grid" />
+        {thumb && (
+          <div className="absolute inset-5 flex items-center justify-center">
+            {/* biome-ignore lint/performance/noImgElement: local data url thumbnail */}
+            <img
+              src={thumb}
+              alt=""
+              className="h-auto max-h-full w-auto max-w-full object-contain shadow-md transition-transform duration-(--duration-slow) ease-(--ease-out) group-hover:scale-102"
+            />
+          </div>
+        )}
+      </div>
+      <div className="flex items-center gap-3 border-border border-t px-4 py-3">
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-medium text-sm">{last.title}</p>
+          <p className="text-fg-subtle text-xs tabular-nums">
+            {last.w} × {last.h} · edited {ago(last.updatedAt)}
+          </p>
+        </div>
+        <span className="inline-flex h-7 items-center gap-1 rounded-sm bg-accent px-2.5 font-medium text-accent-fg text-sm transition-colors duration-(--duration-fast) group-hover:bg-accent-hover">
+          Open <ArrowRight size={14} strokeWidth={1.5} absoluteStrokeWidth />
+        </span>
+      </div>
+    </Link>
+  );
+}
+
+function greeting() {
+  const h = new Date().getHours();
+  return h < 5
+    ? "Working late"
+    : h < 12
+      ? "Good morning"
+      : h < 18
+        ? "Good afternoon"
+        : "Good evening";
+}
