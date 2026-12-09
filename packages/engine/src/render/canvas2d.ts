@@ -13,13 +13,27 @@ export type ImageSource = (assetId: string) => CanvasImageSource | undefined;
 
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
-export function renderPage(ctx: Ctx, store: DocStore, pageId: string, view: View, preview: Preview = new Map(), image?: ImageSource) {
+export function renderPage(
+  ctx: Ctx,
+  store: DocStore,
+  pageId: string,
+  view: View,
+  preview: Preview = new Map(),
+  image?: ImageSource,
+) {
   const page = store.get(pageId);
-  if (!page || page.type !== "page") return;
+  if (page?.type !== "page") return;
   const { canvas } = ctx;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.setTransform(view.zoom * view.dpr, 0, 0, view.zoom * view.dpr, -view.x * view.zoom * view.dpr, -view.y * view.zoom * view.dpr);
+  ctx.setTransform(
+    view.zoom * view.dpr,
+    0,
+    0,
+    view.zoom * view.dpr,
+    -view.x * view.zoom * view.dpr,
+    -view.y * view.zoom * view.dpr,
+  );
   ctx.fillStyle = page.background;
   ctx.fillRect(0, 0, page.w, page.h);
   ctx.save();
@@ -30,7 +44,13 @@ export function renderPage(ctx: Ctx, store: DocStore, pageId: string, view: View
   ctx.restore();
 }
 
-function drawChildren(ctx: Ctx, store: DocStore, parentId: string, preview: Preview, image?: ImageSource) {
+function drawChildren(
+  ctx: Ctx,
+  store: DocStore,
+  parentId: string,
+  preview: Preview,
+  image?: ImageSource,
+) {
   for (const id of store.childIds(parentId)) {
     const base = store.get(id)!;
     const p = preview.get(id);
@@ -72,14 +92,26 @@ function drawNode(ctx: Ctx, n: Node, image?: ImageSource) {
       return;
     case "path": {
       const path = new Path2D(n.d);
-      for (const f of n.fills) if (f.t === "solid") (ctx.fillStyle = f.color), ctx.fill(path, n.fillRule);
-      for (const s of n.strokes) if (s.paint.t === "solid") (ctx.strokeStyle = s.paint.color), (ctx.lineWidth = s.width), ctx.stroke(path);
+      for (const f of n.fills) {
+        if (f.t !== "solid") continue;
+        ctx.fillStyle = f.color;
+        ctx.fill(path, n.fillRule);
+      }
+      for (const s of n.strokes) {
+        if (s.paint.t !== "solid") continue;
+        ctx.strokeStyle = s.paint.color;
+        ctx.lineWidth = s.width;
+        ctx.stroke(path);
+      }
       return;
     }
     case "image": {
       const src = image?.(n.asset);
       if (src) ctx.drawImage(src, 0, 0, n.w, n.h);
-      else (ctx.fillStyle = "#e5e5e5"), ctx.fillRect(0, 0, n.w, n.h);
+      else {
+        ctx.fillStyle = "#e5e5e5";
+        ctx.fillRect(0, 0, n.w, n.h);
+      }
       return;
     }
     case "text":
@@ -95,8 +127,15 @@ function shapePath(ctx: Ctx, n: NodeOf<"rect"> | NodeOf<"frame">) {
   else ctx.roundRect(0, 0, n.w, n.h, typeof r === "number" ? Math.min(r, n.w / 2, n.h / 2) : r);
 }
 
-function fillAndStroke(ctx: Ctx, n: { fills: Paint[]; strokes: { paint: Paint; width: number }[] }) {
-  for (const f of n.fills) if (f.t === "solid") (ctx.fillStyle = f.color), ctx.fill();
+function fillAndStroke(
+  ctx: Ctx,
+  n: { fills: Paint[]; strokes: { paint: Paint; width: number }[] },
+) {
+  for (const f of n.fills) {
+    if (f.t !== "solid") continue;
+    ctx.fillStyle = f.color;
+    ctx.fill();
+  }
   for (const s of n.strokes) stroke(ctx, s.paint, s.width);
 }
 
@@ -110,7 +149,10 @@ function stroke(ctx: Ctx, paint: Paint, width: number) {
 export function layoutLines(ctx: Ctx, n: NodeOf<"text">) {
   const run = n.runs[0]!;
   ctx.font = `${run.italic ? "italic " : ""}${run.weight} ${run.size}px ${run.font}, sans-serif`;
-  const words = n.runs.map((r) => r.text).join("").split(/(\s+)/);
+  const words = n.runs
+    .map((r) => r.text)
+    .join("")
+    .split(/(\s+)/);
   const lines: string[] = [];
   let line = "";
   for (const word of words) {
@@ -128,7 +170,12 @@ function drawText(ctx: Ctx, n: NodeOf<"text">) {
   const { lines, lineHeight, run } = layoutLines(ctx, n);
   ctx.fillStyle = run.color;
   ctx.textBaseline = "top";
-  const offset = n.valign === "middle" ? (n.h - lines.length * lineHeight) / 2 : n.valign === "bottom" ? n.h - lines.length * lineHeight : 0;
+  const offset =
+    n.valign === "middle"
+      ? (n.h - lines.length * lineHeight) / 2
+      : n.valign === "bottom"
+        ? n.h - lines.length * lineHeight
+        : 0;
   lines.forEach((text, i) => {
     const width = ctx.measureText(text).width;
     const x = n.align === "center" ? (n.w - width) / 2 : n.align === "right" ? n.w - width : 0;

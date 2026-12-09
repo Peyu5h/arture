@@ -9,7 +9,10 @@ describe("history", () => {
     engine.select([page]);
     engine.history.beginGroup();
     for (let i = 0; i < 5; i++) {
-      applyOps(engine, { label: `step ${i}`, ops: [{ op: "create", id: "tmp_r", type: "rect", parentId: page }] });
+      applyOps(engine, {
+        label: `step ${i}`,
+        ops: [{ op: "create", id: "tmp_r", type: "rect", parentId: page }],
+      });
     }
     engine.history.endGroup();
     expect(engine.store.childIds(page)).toHaveLength(5);
@@ -26,8 +29,16 @@ describe("history", () => {
     const engine = new Engine();
     const page = engine.addPage(100, 100);
     engine.history.manager.clear();
-    const { ids } = applyOps(engine, { label: "a", ops: [{ op: "create", id: "tmp_a", type: "rect", parentId: page }] }, { origin: "local" });
-    applyOps(engine, { label: "b", ops: [{ op: "update", id: ids.tmp_a!, props: { x: 50 } }] }, { origin: "local" });
+    const { ids } = applyOps(
+      engine,
+      { label: "a", ops: [{ op: "create", id: "tmp_a", type: "rect", parentId: page }] },
+      { origin: "local" },
+    );
+    applyOps(
+      engine,
+      { label: "b", ops: [{ op: "update", id: ids.tmp_a!, props: { x: 50 } }] },
+      { origin: "local" },
+    );
     engine.history.undo();
     expect(engine.store.get(ids.tmp_a!)?.x).toBe(0);
     engine.history.undo();

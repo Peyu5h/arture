@@ -3,7 +3,14 @@ import { Node, Op, OpBatch, opBatchJsonSchema } from "../src";
 
 describe("op schema", () => {
   it("accepts a create with tmp id and text role", () => {
-    const r = Op.safeParse({ op: "create", id: "tmp_title", type: "text", parentId: "page1", textRole: "h1", text: "Diwali sale" });
+    const r = Op.safeParse({
+      op: "create",
+      id: "tmp_title",
+      type: "text",
+      parentId: "page1",
+      textRole: "h1",
+      text: "Diwali sale",
+    });
     expect(r.success).toBe(true);
   });
 
@@ -25,7 +32,16 @@ describe("op schema", () => {
 
 describe("node schema", () => {
   it("fills defaults for a rect", () => {
-    const n = Node.parse({ id: "r", type: "rect", parentId: "p", index: "a0", x: 0, y: 0, w: 10, h: 10 });
+    const n = Node.parse({
+      id: "r",
+      type: "rect",
+      parentId: "p",
+      index: "a0",
+      x: 0,
+      y: 0,
+      w: 10,
+      h: 10,
+    });
     expect(n.type === "rect" && n.fills).toEqual([]);
     expect(n.opacity).toBe(1);
   });

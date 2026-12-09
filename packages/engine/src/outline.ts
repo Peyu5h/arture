@@ -18,11 +18,20 @@ export function outline(store: DocStore, rootId: string | null = null, depth = 4
     if (level > depth) return;
     for (const id of store.childIds(parent)) {
       const n = store.get(id)!;
-      const item: OutlineItem = { id, type: n.type, parent: n.parentId, box: [round(n.x), round(n.y), round(n.w), round(n.h)] };
+      const item: OutlineItem = {
+        id,
+        type: n.type,
+        parent: n.parentId,
+        box: [round(n.x), round(n.y), round(n.w), round(n.h)],
+      };
       if (n.name) item.name = n.name;
       if (n.role) item.role = n.role;
       if (n.locked) item.locked = true;
-      if (n.type === "text") item.text = n.runs.map((r) => r.text).join("").slice(0, 80);
+      if (n.type === "text")
+        item.text = n.runs
+          .map((r) => r.text)
+          .join("")
+          .slice(0, 80);
       out.push(item);
       walk(id, level + 1);
     }

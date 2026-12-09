@@ -1,5 +1,5 @@
 import { compareOrder, type Node } from "@arture/schema";
-import * as Y from "yjs";
+import type * as Y from "yjs";
 
 type Listener = (changed: ReadonlySet<string>) => void;
 
@@ -26,7 +26,8 @@ export class DocStore {
   private onChange(events: Y.YEvent<Y.AbstractType<unknown>>[], ymap: Y.Map<Y.Map<unknown>>) {
     const changed = new Set<string>();
     for (const e of events) {
-      if (e.target === ymap) for (const key of (e as Y.YMapEvent<unknown>).keysChanged) changed.add(key);
+      if (e.target === ymap)
+        for (const key of (e as Y.YMapEvent<unknown>).keysChanged) changed.add(key);
       else if (typeof e.path[0] === "string") changed.add(e.path[0]);
     }
     for (const id of changed) {
@@ -64,7 +65,9 @@ export class DocStore {
   }
 
   pages() {
-    return this.childIds(null).map((id) => this.nodes.get(id)!).filter((n) => n.type === "page");
+    return this.childIds(null)
+      .map((id) => this.nodes.get(id)!)
+      .filter((n) => n.type === "page");
   }
 
   descendants(id: string, out: string[] = []) {
@@ -109,7 +112,11 @@ export class DocStore {
       map.set(n.parentId, list);
     }
     const out = new Map<string | null, string[]>();
-    for (const [parent, list] of map) out.set(parent, list.sort(compareOrder).map((n) => n.id));
+    for (const [parent, list] of map)
+      out.set(
+        parent,
+        list.sort(compareOrder).map((n) => n.id),
+      );
     return out;
   }
 }

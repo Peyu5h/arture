@@ -13,8 +13,22 @@ describe("applyOps", () => {
     const r = applyOps(engine, {
       label: "poster",
       ops: [
-        { op: "create", id: "tmp_card", type: "frame", parentId: page, props: { x: 80, y: 80, w: 920, h: 600, fills: [{ t: "solid", color: "#111111" }] } },
-        { op: "create", id: "tmp_title", type: "text", parentId: "tmp_card", textRole: "h1", text: "Diwali sale", props: { x: 40, y: 40, w: 800, h: 80 } },
+        {
+          op: "create",
+          id: "tmp_card",
+          type: "frame",
+          parentId: page,
+          props: { x: 80, y: 80, w: 920, h: 600, fills: [{ t: "solid", color: "#111111" }] },
+        },
+        {
+          op: "create",
+          id: "tmp_title",
+          type: "text",
+          parentId: "tmp_card",
+          textRole: "h1",
+          text: "Diwali sale",
+          props: { x: 40, y: 40, w: 800, h: 80 },
+        },
       ],
     });
     expect(r.errors).toEqual([]);
@@ -71,7 +85,12 @@ describe("applyOps", () => {
     const { engine, page } = setup();
     const { ids } = applyOps(engine, {
       label: "three",
-      ops: ["a", "b", "c"].map((k) => ({ op: "create", id: `tmp_${k}`, type: "rect", parentId: page })),
+      ops: ["a", "b", "c"].map((k) => ({
+        op: "create",
+        id: `tmp_${k}`,
+        type: "rect",
+        parentId: page,
+      })),
     });
     applyOps(engine, { label: "back", ops: [{ op: "reorder", id: ids.tmp_c!, to: "back" }] });
     expect(engine.store.childIds(page)).toEqual([ids.tmp_c, ids.tmp_a, ids.tmp_b]);
@@ -82,11 +101,28 @@ describe("applyOps", () => {
     applyOps(engine, {
       label: "lint",
       ops: [
-        { op: "create", id: "tmp_t", type: "text", parentId: page, text: "tiny", props: { x: 10, y: 10, w: 100, h: 20, runs: [{ text: "tiny", font: "Geist", weight: 400, size: 8, color: "#eeeeee" }] } },
+        {
+          op: "create",
+          id: "tmp_t",
+          type: "text",
+          parentId: page,
+          text: "tiny",
+          props: {
+            x: 10,
+            y: 10,
+            w: 100,
+            h: 20,
+            runs: [{ text: "tiny", font: "Geist", weight: 400, size: 8, color: "#eeeeee" }],
+          },
+        },
         { op: "create", id: "tmp_off", type: "rect", parentId: page, props: { x: 2000, y: 0 } },
       ],
     });
     expect(outline(engine.store).map((o) => o.type)).toEqual(["page", "text", "rect"]);
-    expect(lint(engine.store, page).map((i) => i.kind).sort()).toEqual(["low_contrast", "off_page", "tiny_text"]);
+    expect(
+      lint(engine.store, page)
+        .map((i) => i.kind)
+        .sort(),
+    ).toEqual(["low_contrast", "off_page", "tiny_text"]);
   });
 });
