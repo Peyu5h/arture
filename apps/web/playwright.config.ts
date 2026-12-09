@@ -9,7 +9,12 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? "github" : "list",
-  use: { baseURL, trace: "off" },
+  globalSetup: "./tests/e2e/preview-auth.ts",
+  use: {
+    baseURL,
+    trace: "off",
+    storageState: process.env.E2E_VERCEL_SHARE ? "test-results/preview-auth.json" : undefined,
+  },
   projects: [
     {
       name: "chromium",
