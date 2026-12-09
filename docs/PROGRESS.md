@@ -30,7 +30,7 @@ In progress 2026-12-05
 - [x] `packages/db`: Drizzle schema and migrations, PGlite locally, Neon free tier in production
 - [x] `apps/sync`: Cloudflare Worker, DocRoom DO (y-partyserver), SQLite storage only
 - [x] `apps/agent`: Agents SDK Worker skeleton, pinned versions, `runtime.ts` wrapper, `model.ts` with mock provider and role strings, hello turn over WebSocket
-- [ ] `ui` primitives re-skinned (button, input, select, tabs, menu, tooltip, dialog, toast, command, resizable)
+- [x] `ui` primitives re-skinned (button, input, select, tabs, menu, tooltip, dialog, toast, command, resizable)
 - [x] `.dev.vars.example` per app; README quick start; `NOTICE.md`
 - [ ] GitHub Actions: `.github/workflows/ci.yml` lint, typecheck, test, web build; later e2e smoke, size-limit, gitleaks
 - [x] Vercel project connected (root `apps/web`) and first preview deploy
@@ -185,3 +185,4 @@ Assets, templates, export
 - 2026-12-09 `/sign-in` (Google and GitHub buttons only when keys exist, magic link with sent state, continue as guest, error state), `Input` primitive, Better Auth react client, dashboard account row with sign out. e2e `auth.spec.ts` (guest flow, magic link request) green; all 4 e2e green.
 - 2026-12-09 Workers: `apps/sync` DocRoom (y-partyserver `YServer`, hibernation, snapshot row in DO SQLite written on debounced `onSave`, loaded in `onLoad`); `pnpm --filter @arture/sync smoke` shows two clients syncing and the doc surviving a `wrangler dev` restart. `apps/agent` `ArtureAgent` on `AIChatAgent` behind `runtime.ts` (swap to Think in Phase 2 needs agents >= 0.35.1), `model.ts` roles with the mock model unless `AI_LIVE=1`, gateway ids via AI Gateway; `pnpm --filter @arture/agent smoke` gets the mock hello turn over WebSocket. Neither is deployed (needs a Workers-scoped Cloudflare token).
 - 2026-12-09 `.env.example` (web) and `.dev.vars.example` (sync, agent) with key names only; README quick start with per-app URLs, smoke and e2e commands; `NOTICE.md` (fonts, icons, licences by group, no GPL/AGPL). CI now runs `pnpm check` (includes the dependency rules) and a web job that builds and runs the Playwright e2e.
+- 2026-12-09 `packages/ui` primitives: menu and context menu, select, tabs (panel underline), dialog (sm/md/lg), toast (sonner, unstyled and mapped to tokens), command palette (cmdk inside the Radix dialog), resizable (react-resizable-panels 4, hairline handle that turns ring on hover/drag). All in `/app/_design` (screenshots checked light and dark). Dashboard delete now uses a Dialog plus a toast; e2e covers cancel and confirm. CI: PGlite tests get a 30s timeout (slow shared runners).

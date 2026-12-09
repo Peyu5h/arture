@@ -5,6 +5,7 @@ import { AlignLeft, Bold, Plus, Trash2 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { ModeSwitch, PaletteSwitch } from "@/components/theme-switch";
 import { THEMES } from "@/lib/theme";
+import { Overlays } from "./overlays";
 
 const VARIANTS = ["primary", "secondary", "ghost", "subtle", "danger", "link"] as const;
 const SIZES = ["xs", "sm", "md", "lg"] as const;
@@ -125,6 +126,10 @@ export function Gallery() {
               <Bold size={12} strokeWidth={1.5} /> Badge
             </span>
           </div>
+        </Block>
+
+        <Block title="Menus, overlays, panels">
+          <Overlays />
         </Block>
 
         <Block title="Status">

@@ -1,6 +1,11 @@
-import { TooltipProvider } from "@arture/ui";
+import { Toaster, TooltipProvider } from "@arture/ui";
 import type { ReactNode } from "react";
 
 export default function AppLayout({ children }: { children: ReactNode }) {
-  return <TooltipProvider>{children}</TooltipProvider>;
+  return (
+    <TooltipProvider>
+      {children}
+      <Toaster />
+    </TooltipProvider>
+  );
 }

@@ -23,5 +23,16 @@ test("create from a preset, rename, and see it in recent", async ({ page }) => {
   const card = page.getByRole("link", { name: /Launch story/ });
   await expect(card).toBeVisible();
   await expect(card.getByText("1080 × 1920")).toBeVisible();
+
+  await card.hover();
+  await page.getByRole("button", { name: "Delete Launch story" }).click();
+  const dialog = page.getByRole("dialog", { name: 'Delete "Launch story"?' });
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(card).toBeVisible();
+  await card.hover();
+  await page.getByRole("button", { name: "Delete Launch story" }).click();
+  await dialog.getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByText('Deleted "Launch story"')).toBeVisible();
+  await expect(page.getByText("No designs yet")).toBeVisible();
   expect(errors).toEqual([]);
 });

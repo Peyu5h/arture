@@ -1,6 +1,15 @@
 "use client";
 
-import { Button, Tooltip } from "@arture/ui";
+import {
+  Button,
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogFooter,
+  DialogTrigger,
+  Tooltip,
+  toast,
+} from "@arture/ui";
 import { Trash2 } from "lucide-react";
 import Link from "next/link";
 import { type LocalDoc, localDocs } from "@/lib/local-docs";
@@ -42,19 +51,41 @@ export function DocCard({ doc }: { doc: LocalDoc }) {
           {doc.w} × {doc.h} · {ago(doc.updatedAt)}
         </p>
       </Link>
-      <Tooltip label="Delete">
-        <Button
-          variant="secondary"
-          size="icon"
-          aria-label={`Delete ${doc.title}`}
-          onClick={() => {
-            if (confirm(`Delete "${doc.title}"? This cannot be undone.`)) localDocs.remove(doc.id);
-          }}
-          className="absolute top-2 right-2 opacity-0 transition-opacity duration-(--duration-fast) focus-visible:opacity-100 group-hover:opacity-100"
+      <Dialog>
+        <Tooltip label="Delete">
+          <DialogTrigger asChild>
+            <Button
+              variant="secondary"
+              size="icon"
+              aria-label={`Delete ${doc.title}`}
+              className="absolute top-2 right-2 opacity-0 transition-opacity duration-(--duration-fast) focus-visible:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100"
+            >
+              <Trash2 size={14} strokeWidth={1.5} absoluteStrokeWidth />
+            </Button>
+          </DialogTrigger>
+        </Tooltip>
+        <DialogContent
+          title={`Delete "${doc.title}"?`}
+          description="It is removed from this device. This cannot be undone."
         >
-          <Trash2 size={14} strokeWidth={1.5} absoluteStrokeWidth />
-        </Button>
-      </Tooltip>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button>Cancel</Button>
+            </DialogClose>
+            <DialogClose asChild>
+              <Button
+                variant="danger"
+                onClick={() => {
+                  localDocs.remove(doc.id);
+                  toast.success(`Deleted "${doc.title}"`);
+                }}
+              >
+                Delete
+              </Button>
+            </DialogClose>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </li>
   );
 }
