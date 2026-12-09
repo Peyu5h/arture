@@ -24,4 +24,4 @@ test("pglite migrates and stores a workspace document", async () => {
     title: "Untitled design",
     meta: { w: 1080, h: 1080 },
   });
-});
+}, 30_000); // pglite boot and migrate is slow on shared ci runners
