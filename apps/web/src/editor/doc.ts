@@ -17,12 +17,12 @@ async function loadFonts() {
   document.fonts.add(await face.load());
 }
 
-export async function openDoc(docId: string): Promise<OpenDoc> {
+export async function openDoc(docId: string, size = { w: 1080, h: 1080 }): Promise<OpenDoc> {
   const ydoc = new Y.Doc();
   const persistence = new IndexeddbPersistence(`arture:doc:${docId}`, ydoc);
   await Promise.all([persistence.whenSynced, loadFonts().catch(() => undefined)]);
   const engine = new Engine(ydoc);
-  const pageId = engine.store.pages()[0]?.id ?? engine.addPage(1080, 1080);
+  const pageId = engine.store.pages()[0]?.id ?? engine.addPage(size.w, size.h);
   engine.history.manager.clear();
   return {
     engine,

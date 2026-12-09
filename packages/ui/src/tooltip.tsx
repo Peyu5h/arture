@@ -1,3 +1,5 @@
+"use client";
+
 import { Tooltip as T } from "radix-ui";
 import type { ReactNode } from "react";
 import { Kbd } from "./kbd";

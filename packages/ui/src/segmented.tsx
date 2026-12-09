@@ -1,3 +1,5 @@
+"use client";
+
 import { ToggleGroup } from "radix-ui";
 import type { ReactNode } from "react";
 import { cn } from "./cn";
