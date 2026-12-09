@@ -8,7 +8,7 @@ export const floating =
   "z-(--z-menu) min-w-45 rounded-md bg-surface-raised p-1 text-fg text-sm shadow-md outline-none data-[state=closed]:animate-out data-[state=open]:animate-in data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:duration-(--duration-instant) data-[state=open]:duration-(--duration-fast)";
 
 const item =
-  "relative flex h-7 cursor-default select-none items-center gap-2 rounded-sm px-2 outline-none data-disabled:pointer-events-none data-highlighted:bg-surface-hover data-disabled:text-fg-disabled data-[variant=danger]:text-danger-text [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-fg-muted data-[variant=danger]:[&_svg]:text-danger-text";
+  "relative flex h-7 cursor-default select-none items-center gap-2 rounded-sm px-2 outline-none data-disabled:pointer-events-none data-highlighted:bg-surface-hover data-highlighted:text-fg data-disabled:text-fg-disabled data-[variant=danger]:text-danger-text [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-fg-muted data-[variant=danger]:[&_svg]:text-danger-text";
 
 type ItemProps = { variant?: "default" | "danger"; shortcut?: string };
 

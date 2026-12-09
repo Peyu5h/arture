@@ -1,6 +1,15 @@
 "use client";
 
-import { Button, cn, Tooltip } from "@arture/ui";
+import {
+  Button,
+  cn,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Tooltip,
+} from "@arture/ui";
 import { ArrowRight, ArrowUp } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
@@ -38,11 +47,11 @@ export function Hero({
           const t = prompt.trim();
           if (t) onCreate(size, t.length > 60 ? `${t.slice(0, 57)}...` : t);
         }}
-        className="flex flex-col justify-center lg:col-span-7"
+        className="flex flex-col lg:col-span-7"
       >
         <p className="h-5 text-fg-muted text-sm">{ready ? greeting() : ""}</p>
         <h1 className="mt-1 font-semibold text-3xl tracking-tight">What are you making today?</h1>
-        <div className="mt-5 rounded-lg border border-border-strong bg-surface-raised shadow-sm transition-[border-color,box-shadow] duration-(--duration-fast) focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/20">
+        <div className="mt-5 rounded-lg border border-border-strong bg-surface-raised shadow-ctl transition-[border-color,box-shadow] duration-(--duration-fast) focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/20">
           <textarea
             ref={input}
             aria-label="Describe what to make"
@@ -56,48 +65,49 @@ export function Hero({
             }}
             rows={2}
             placeholder="Describe a design, for example a warm, minimal poster for a Diwali sale"
-            className="block w-full resize-none bg-transparent px-4 pt-3.5 text-base outline-none placeholder:text-fg-subtle"
+            className="block min-h-20 w-full resize-none bg-transparent px-4 pt-3.5 text-base outline-none placeholder:text-fg-subtle"
           />
-          <div className="flex items-center gap-1 px-2.5 pb-2.5">
-            {KINDS.map((k, i) =>
-              i === 0 ? (
+          <div className="flex items-center gap-1 px-2.5 pt-1 pb-2.5">
+            <span className="inline-flex h-7 items-center rounded-sm bg-surface-selected px-2.5 font-medium text-xs">
+              {KINDS[0]}
+            </span>
+            <span aria-hidden className="mx-1 hidden h-4 w-px bg-border sm:block" />
+            {KINDS.slice(1).map((k) => (
+              <Tooltip key={k} label={`${k} is on the way`}>
                 <span
-                  key={k}
-                  className="inline-flex h-7 items-center rounded-sm bg-surface-selected px-2.5 font-medium text-xs"
+                  aria-disabled
+                  className="hidden h-7 cursor-default items-center rounded-sm px-2 text-fg-subtle text-xs opacity-70 sm:inline-flex"
                 >
                   {k}
                 </span>
-              ) : (
-                <Tooltip key={k} label={`${k} is on the way`}>
-                  <span className="hidden h-7 cursor-default items-center rounded-sm px-2 text-fg-subtle text-xs sm:inline-flex">
-                    {k}
-                  </span>
-                </Tooltip>
-              ),
-            )}
-            <label className="ml-auto flex h-7 items-center rounded-sm px-1 text-fg-muted text-xs hover:bg-surface-hover focus-within:outline-2 focus-within:outline-ring">
-              <span className="sr-only">Size</span>
-              <select
-                value={size.id}
-                onChange={(e) => setSize(SIZES.find((s) => s.id === e.target.value)!)}
-                className="bg-transparent outline-none"
+              </Tooltip>
+            ))}
+            <Select value={size.id} onValueChange={(v) => setSize(SIZES.find((s) => s.id === v)!)}>
+              <SelectTrigger
+                aria-label="Size"
+                className="ml-auto w-auto border-transparent bg-transparent text-fg-muted text-xs shadow-none hover:border-transparent hover:bg-surface-hover"
               >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent align="end">
                 {SIZES.map((s) => (
-                  <option key={s.id} value={s.id}>
+                  <SelectItem key={s.id} value={s.id}>
                     {s.label} · {s.w}×{s.h}
-                  </option>
+                  </SelectItem>
                 ))}
-              </select>
-            </label>
-            <Button
-              type="submit"
-              variant="primary"
-              size="icon"
-              aria-label="Start"
-              disabled={!prompt.trim()}
-            >
-              <ArrowUp size={14} strokeWidth={1.5} absoluteStrokeWidth />
-            </Button>
+              </SelectContent>
+            </Select>
+            <Tooltip label="While the agent is in preview, this opens a blank design named after your prompt">
+              <Button
+                type="submit"
+                variant="primary"
+                size="icon"
+                aria-label="Start"
+                disabled={!prompt.trim()}
+              >
+                <ArrowUp size={14} strokeWidth={1.5} absoluteStrokeWidth />
+              </Button>
+            </Tooltip>
           </div>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -116,13 +126,10 @@ export function Hero({
             </button>
           ))}
         </div>
-        <p className="mt-3 text-fg-subtle text-xs">
-          Agent preview: for now this opens a blank design named after your prompt.
-        </p>
       </form>
 
       <div className={cn("flex-col lg:col-span-5", last || !ready ? "flex" : "hidden lg:flex")}>
-        <p className="mb-2 font-medium text-fg-muted text-xs">Continue editing</p>
+        <p className="flex h-5 items-center text-fg-muted text-sm">Continue editing</p>
         <ContinueCard last={last} ready={ready} onCreate={() => onCreate(SIZES[0]!)} />
       </div>
     </section>
@@ -140,7 +147,7 @@ function ContinueCard({
 }) {
   const thumb = last ? localDocs.thumb(last.id) : null;
   const shell =
-    "group relative flex min-h-64 flex-1 flex-col overflow-hidden rounded-lg border border-border bg-surface";
+    "group relative mt-1 flex min-h-64 flex-1 flex-col overflow-hidden rounded-lg border border-border bg-surface";
   if (!ready) return <div aria-busy className={cn(shell, "animate-pulse bg-surface-hover")} />;
   if (!last)
     return (
@@ -160,7 +167,7 @@ function ContinueCard({
       href={`/app/d/${last.id}`}
       className={cn(
         shell,
-        "transition-[border-color,box-shadow] duration-(--duration-fast) hover:border-border-strong hover:shadow-md focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2",
+        "transition-[border-color,box-shadow] duration-(--duration-fast) hover:border-border-control focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2",
       )}
     >
       <div className="relative flex-1 bg-canvas">
@@ -171,7 +178,7 @@ function ContinueCard({
             <img
               src={thumb}
               alt=""
-              className="h-auto max-h-full w-auto max-w-full object-contain shadow-md transition-transform duration-(--duration-slow) ease-(--ease-out) group-hover:scale-102"
+              className="h-auto max-h-full w-auto max-w-full object-contain ring-1 ring-a-5 transition-transform duration-(--duration-slow) ease-(--ease-out) group-hover:scale-102"
             />
           </div>
         )}
@@ -183,7 +190,7 @@ function ContinueCard({
             {last.w} × {last.h} · edited {ago(last.updatedAt)}
           </p>
         </div>
-        <span className="inline-flex h-7 items-center gap-1 rounded-sm bg-accent px-2.5 font-medium text-accent-fg text-sm transition-colors duration-(--duration-fast) group-hover:bg-accent-hover">
+        <span className="inline-flex h-7 items-center gap-1 rounded-sm bg-accent px-2.5 font-medium text-accent-fg text-sm shadow-ctl-accent transition-colors duration-(--duration-fast) group-hover:bg-accent-hover group-focus-visible:outline-2 group-focus-visible:outline-ring">
           Open <ArrowRight size={14} strokeWidth={1.5} absoluteStrokeWidth />
         </span>
       </div>

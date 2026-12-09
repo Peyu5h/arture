@@ -12,7 +12,7 @@ export function StartRow({ onCreate }: { onCreate: (f: Format) => void }) {
       <h2 id="create" className="font-semibold text-sm">
         Start a design
       </h2>
-      <ul className="-mx-6 mt-3 flex snap-x scroll-px-6 gap-3 overflow-x-auto px-6 pb-2 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-7">
+      <ul className="-mx-6 mt-4 flex snap-x scroll-px-6 gap-3 overflow-x-auto px-6 pb-2 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-7">
         {READY.map((f) => (
           <li key={f.id} className="w-36 shrink-0 snap-start sm:w-auto">
             <button
@@ -20,14 +20,14 @@ export function StartRow({ onCreate }: { onCreate: (f: Format) => void }) {
               onClick={() => onCreate(f)}
               className="group block w-full rounded-md text-left focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-4"
             >
-              <span className="block aspect-5/4 overflow-hidden rounded-md border border-border bg-canvas transition-[border-color,box-shadow] duration-(--duration-fast) group-hover:border-border-strong group-hover:shadow-md group-active:shadow-none">
+              <span className="block aspect-5/4 overflow-hidden rounded-md border border-border bg-canvas transition-[border-color,box-shadow] duration-(--duration-fast) group-hover:border-border-control group-active:bg-surface-active">
                 <FormatArt
                   kind={f.id}
                   className="size-full transition-transform duration-(--duration-slow) ease-(--ease-out) group-hover:-translate-y-0.5 group-hover:scale-104"
                 />
               </span>
-              <span className="mt-2 block truncate font-medium text-sm">{f.label}</span>
-              <span className="block text-fg-subtle text-xs tabular-nums">
+              <span className="mt-2.5 block truncate font-medium text-sm">{f.label}</span>
+              <span className="block text-fg-muted text-xs tabular-nums">
                 {f.w ? `${f.w} × ${f.h}` : "Any size"}
               </span>
             </button>
@@ -47,7 +47,7 @@ export function ComingRow() {
           One canvas, one agent, every format
         </span>
       </h2>
-      <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {SOON.map((f) => (
           <li
             key={f.id}

@@ -74,6 +74,11 @@
     0 4px 8px -4px oklch(0 0 0 / 0.08); /* dialogs, command palette */
   --shadow-float:
     0 0 0 1px oklch(0 0 0 / 0.07), 0 2px 8px oklch(0 0 0 / 0.08); /* floating canvas toolbar */
+  /* controls only (never panels): a hairline edge with a 1px lip reads as pressable */
+  --shadow-ctl: 0 1px 0 0 oklch(0 0 0 / 0.05), inset 0 -1px 0 0 oklch(0 0 0 / 0.04);
+  --shadow-ctl-accent:
+    inset 0 1px 0 0 oklch(1 0 0 / 0.16), 0 1px 0 0 oklch(0 0 0 / 0.08), 0 0 0 1px var(--accent-edge);
+  --shadow-well: inset 0 1px 1px 0 oklch(0 0 0 / 0.04);
 
   /* motion */
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
@@ -103,6 +108,7 @@
   --bg-subtle: var(--n-2);
   --surface: var(--n-1); /* panels, sidebars */
   --surface-raised: var(--white); /* menus, popovers, dialogs */
+  --surface-raised-hover: var(--n-2);
   --surface-hover: var(--a-3);
   --surface-active: var(--a-4);
   --surface-selected: var(--a-5);
@@ -118,6 +124,7 @@
   --canvas-page: var(--white); /* artboard / slide / doc page */
   --overlay: oklch(0 0 0 / 0.4);
   --focus-ring: var(--ring);
+  --accent-edge: color-mix(in oklch, var(--accent) 80%, black);
 
   /* status: light */
   --danger: oklch(0.55 0.21 27);
@@ -155,6 +162,7 @@
   color-scheme: dark;
   --surface: var(--n-2);
   --surface-raised: var(--n-3);
+  --surface-raised-hover: var(--n-4);
   --canvas-bg: var(--n-1);
   --canvas-page: oklch(0.99 0 0); /* pages stay light unless the document is dark */
   --overlay: oklch(0 0 0 / 0.6);
@@ -195,6 +203,10 @@
     0 0 0 1px oklch(1 0 0 / 0.09), 0 16px 40px -8px oklch(0 0 0 / 0.65),
     inset 0 1px 0 oklch(1 0 0 / 0.04);
   --shadow-float: 0 0 0 1px oklch(1 0 0 / 0.08), 0 4px 12px oklch(0 0 0 / 0.5);
+  --shadow-ctl: inset 0 1px 0 0 oklch(1 0 0 / 0.05), 0 1px 0 0 oklch(0 0 0 / 0.3);
+  --shadow-ctl-accent:
+    inset 0 1px 0 0 oklch(1 0 0 / 0.2), 0 1px 0 0 oklch(0 0 0 / 0.3), 0 0 0 1px var(--accent-edge);
+  --shadow-well: inset 0 1px 2px 0 oklch(0 0 0 / 0.25);
 }
 
 /* --border-control in dark needs a lighter step: */
@@ -210,6 +222,7 @@
   --color-bg-subtle: var(--bg-subtle);
   --color-surface: var(--surface);
   --color-surface-raised: var(--surface-raised);
+  --color-surface-raised-hover: var(--surface-raised-hover);
   --color-surface-hover: var(--surface-hover);
   --color-surface-active: var(--surface-active);
   --color-surface-selected: var(--surface-selected);
@@ -223,6 +236,7 @@
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
   --color-accent-fg: var(--accent-fg);
+  --color-accent-edge: var(--accent-edge);
   --color-highlight: var(--highlight);
   --color-highlight-fg: var(--highlight-fg);
   --color-ring: var(--ring);

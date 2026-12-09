@@ -1,7 +1,7 @@
 "use client";
 
-import { cn, Kbd } from "@arture/ui";
-import { Clock, Folder, House, LayoutTemplate, Palette, Search, Star, Trash2 } from "lucide-react";
+import { cn } from "@arture/ui";
+import { Clock, Folder, House, LayoutTemplate, Palette, Star, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
 
@@ -11,15 +11,13 @@ export function Sidebar({
   count,
   filter,
   onFilter,
-  onSearch,
 }: {
   count: number;
   filter: "all" | "starred";
   onFilter: (f: "all" | "starred") => void;
-  onSearch: () => void;
 }) {
   return (
-    <aside className="sticky top-0 hidden h-dvh flex-col border-border border-r bg-surface md:flex">
+    <aside className="sticky top-0 hidden h-dvh flex-col border-border border-r bg-bg-subtle md:flex">
       <div className="flex h-12 items-center gap-2 px-3">
         <Link
           href="/"
@@ -34,18 +32,7 @@ export function Sidebar({
           Arture
         </Link>
       </div>
-      <div className="px-3">
-        <button
-          type="button"
-          onClick={onSearch}
-          className="flex h-8 w-full items-center gap-2 rounded-sm border border-border bg-bg px-2 text-fg-subtle text-sm transition-colors duration-(--duration-fast) hover:border-border-strong hover:text-fg-muted focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          <Search size={14} strokeWidth={1.5} absoluteStrokeWidth />
-          Search
-          <Kbd className="ml-auto">⌘K</Kbd>
-        </button>
-      </div>
-      <nav aria-label="Workspace" className="mt-3 flex flex-col gap-0.5 px-2">
+      <nav aria-label="Workspace" className="mt-2 flex flex-col gap-0.5 px-2">
         <Item icon={<House {...icon} />} active={filter === "all"} onClick={() => onFilter("all")}>
           Home
         </Item>
@@ -71,10 +58,10 @@ export function Sidebar({
         </Item>
       </nav>
       <div className="mt-6 px-4">
-        <p className="font-medium text-2xs text-fg-subtle">Folders</p>
+        <p className="font-medium text-2xs text-fg-subtle uppercase tracking-wider">Folders</p>
         <p className="mt-2 flex items-center gap-2 text-fg-subtle text-xs">
           <Folder size={14} strokeWidth={1.5} absoluteStrokeWidth />
-          Folders arrive with account sync
+          No folders yet
         </p>
       </div>
       <Storage />
@@ -100,15 +87,15 @@ function Item({
   const cls = cn(
     "flex h-8 w-full items-center gap-2 rounded-sm px-2 text-left text-sm transition-colors duration-(--duration-fast) focus-visible:outline-2 focus-visible:outline-ring [&_svg]:text-fg-muted",
     active
-      ? "bg-surface-selected font-medium text-fg"
+      ? "bg-surface-raised font-medium text-fg shadow-ctl ring-1 ring-a-5 [&_svg]:text-fg"
       : "text-fg-muted hover:bg-surface-hover hover:text-fg",
-    soon && "pointer-events-none text-fg-subtle [&_svg]:text-fg-subtle",
+    soon && "pointer-events-none text-fg-subtle [&_svg]:opacity-60",
   );
   const body = (
     <>
       {icon}
       {children}
-      {soon && <span className="ml-auto text-2xs">Soon</span>}
+      {soon && <span className="ml-auto text-2xs text-fg-subtle">Soon</span>}
     </>
   );
   if (href)
