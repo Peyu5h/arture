@@ -32,9 +32,9 @@ In progress 2026-12-05
 - [x] `apps/agent`: Agents SDK Worker skeleton, pinned versions, `runtime.ts` wrapper, `model.ts` with mock provider and role strings, hello turn over WebSocket
 - [x] `ui` primitives re-skinned (button, input, select, tabs, menu, tooltip, dialog, toast, command, resizable)
 - [x] `.dev.vars.example` per app; README quick start; `NOTICE.md`
-- [ ] GitHub Actions: `.github/workflows/ci.yml` lint, typecheck, test, web build; later e2e smoke, size-limit, gitleaks
+- [x] GitHub Actions: `.github/workflows/ci.yml` lint, typecheck, test, web build, e2e; later size-limit (gitleaks needs an allowlist for the committed root `.env`)
 - [x] Vercel project connected (root `apps/web`) and first preview deploy
-- [ ] Exit check: fresh clone, `pnpm i && pnpm dev`, guest sign-in, theme switch, CI green
+- [x] Exit check: fresh clone, `pnpm i && pnpm dev`, guest sign-in, theme switch, CI green
 
 ## Phase 1. Engine and design editor
 
@@ -189,3 +189,4 @@ Assets, templates, export
 - 2026-12-09 `packages/ui` primitives: menu and context menu, select, tabs (panel underline), dialog (sm/md/lg), toast (sonner, unstyled and mapped to tokens), command palette (cmdk inside the Radix dialog), resizable (react-resizable-panels 4, hairline handle that turns ring on hover/drag). All in `/app/_design` (screenshots checked light and dark). Dashboard delete now uses a Dialog plus a toast; e2e covers cancel and confirm. CI: PGlite tests get a 30s timeout (slow shared runners).
 - 2026-12-09 `pnpm shots [baseURL] [themes]` (`apps/web/scripts/shots.mjs`): landing, dashboard, gallery, sign-in per theme in light and dark at 2x into `apps/web/test-results/shots`. It caught Citron falling back to a serif: `--font-dm-sans` was never defined, which made the whole `font-family` invalid. DM Sans and DM Mono now load through `next/font` (not preloaded) and the theme vars fall back to Geist. `eval`, `ai:live` and `ai:record` moved to Phase 2, since they need the agent loop.
 - 2026-12-09 fresh-clone run of the exit check found three gaps, now fixed: CI typecheck had no `PageProps` (web `typecheck` now runs `next typegen` first); `pnpm dev` crashed because both workers took the same inspector port (sync 9230, agent 9231); the Next dev badge covered the dashboard mode switch (moved to bottom right).
+- 2026-12-09 Phase 0 exit: fresh clone of `rebuild`, `pnpm i`, `pnpm env:sync`, one `pnpm dev` serving web (3000), sync (8787) and agent (8788); both worker smokes pass; guest sign-in, then Ink + dark persist across reload with no page errors. CI run 48249084551 green (check, then web build plus Playwright e2e). Preview `/api/health` returns 200.
