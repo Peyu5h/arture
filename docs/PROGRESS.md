@@ -22,7 +22,7 @@ Done
 - [x] `packages/ui`: `tokens.css`, `themes.css` (themes, light and dark), fonts
 
 In progress 2026-12-05
-- [ ] pnpm workspace, Turborepo, Biome, `tsconfig.base.json` (strict), Vitest workspace, Playwright config; root scripts (`dev`, `check`, `test:e2e`, `bench:engine`, `env:sync`, `db:generate` exist; `eval`, `ai:live`, `ai:record`, `shots` pending)
+- [x] pnpm workspace, Turborepo, Biome, `tsconfig.base.json` (strict), Vitest workspace, Playwright config; root scripts (`dev`, `check`, `test:e2e`, `bench:engine`, `env:sync`, `db:generate`, `shots`; `eval`, `ai:live`, `ai:record` moved to Phase 2)
 - [x] `pnpm env:sync` copying keys from the committed root `.env` into per-app gitignored files
 - [x] Package dependency-rule lint script (PLAN 5.2)
 - [x] `apps/web`: Next.js 16 App Router; landing (server components, prerendered), dashboard, basic editor as a client component via `next/dynamic` `ssr:false`; `/app/_design` gallery
@@ -97,6 +97,7 @@ Assets, templates, export
 - [ ] Approval policy via `toolApproval`
 - [ ] Skills: `design-generate`, `design-edit`, `brand-kit`, `layout-and-spacing`, `typography`, `color`, `resize-reflow`, `critique`; contract test
 - [ ] Prompt layout for caching; 6k-token prefix ceiling test
+- [ ] Root scripts `eval`, `ai:live` (spend cap printed), `ai:record` (fixtures into `fixtures/ai/`)
 - [ ] Chat dock UI: all part renderers, plan card, approval card, variants grid, ask-user card, suggestions, stop, resume, error reference
 - [ ] Canvas affordances: AI cursor chip, working outlines, hover highlight of touched nodes
 - [ ] Checkpoint per user message and restore
@@ -186,3 +187,4 @@ Assets, templates, export
 - 2026-12-09 Workers: `apps/sync` DocRoom (y-partyserver `YServer`, hibernation, snapshot row in DO SQLite written on debounced `onSave`, loaded in `onLoad`); `pnpm --filter @arture/sync smoke` shows two clients syncing and the doc surviving a `wrangler dev` restart. `apps/agent` `ArtureAgent` on `AIChatAgent` behind `runtime.ts` (swap to Think in Phase 2 needs agents >= 0.35.1), `model.ts` roles with the mock model unless `AI_LIVE=1`, gateway ids via AI Gateway; `pnpm --filter @arture/agent smoke` gets the mock hello turn over WebSocket. Neither is deployed (needs a Workers-scoped Cloudflare token).
 - 2026-12-09 `.env.example` (web) and `.dev.vars.example` (sync, agent) with key names only; README quick start with per-app URLs, smoke and e2e commands; `NOTICE.md` (fonts, icons, licences by group, no GPL/AGPL). CI now runs `pnpm check` (includes the dependency rules) and a web job that builds and runs the Playwright e2e.
 - 2026-12-09 `packages/ui` primitives: menu and context menu, select, tabs (panel underline), dialog (sm/md/lg), toast (sonner, unstyled and mapped to tokens), command palette (cmdk inside the Radix dialog), resizable (react-resizable-panels 4, hairline handle that turns ring on hover/drag). All in `/app/_design` (screenshots checked light and dark). Dashboard delete now uses a Dialog plus a toast; e2e covers cancel and confirm. CI: PGlite tests get a 30s timeout (slow shared runners).
+- 2026-12-09 `pnpm shots [baseURL] [themes]` (`apps/web/scripts/shots.mjs`): landing, dashboard, gallery, sign-in per theme in light and dark at 2x into `apps/web/test-results/shots`. It caught Citron falling back to a serif: `--font-dm-sans` was never defined, which made the whole `font-family` invalid. DM Sans and DM Mono now load through `next/font` (not preloaded) and the theme vars fall back to Geist. `eval`, `ai:live` and `ai:record` moved to Phase 2, since they need the agent loop.
