@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   reactStrictMode: true,
   transpilePackages: ["@arture/engine", "@arture/schema", "@arture/ui", "@arture/db"],
+  serverExternalPackages: ["@electric-sql/pglite"],
+  outputFileTracingIncludes: { "/api/[[...route]]": ["../../packages/db/drizzle/**"] },
   turbopack: {
     rules: { "*.css": { loaders: ["@tailwindcss/turbopack"] } },
   },
