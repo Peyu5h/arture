@@ -1,0 +1,393 @@
+import { applyOps, type Engine, hitTest, LOCAL, renderPage } from "@arture/engine";
+import type { Node } from "@arture/schema";
+import { type Box, type Handle, nodeBox, normalize, resizeBox } from "./geometry";
+import { shortcut } from "./shortcuts";
+
+export type Tool = "select" | "frame" | "rect" | "ellipse" | "text" | "hand";
+type Drag =
+  | { kind: "pan"; sx: number; sy: number; vx: number; vy: number }
+  | { kind: "move"; sx: number; sy: number; start: Map<string, Box>; moved: boolean }
+  | { kind: "resize"; id: string; handle: Handle; sx: number; sy: number; start: Box }
+  | { kind: "create"; tool: Tool; sx: number; sy: number; box: Box };
+
+export interface UiState {
+  tool: Tool;
+  zoom: number;
+  selection: readonly string[];
+  version: number;
+}
+
+const HANDLE = 8;
+const MIN_ZOOM = 0.05;
+const MAX_ZOOM = 32;
+const SHAPE_FILL = { rect: "#d4d4d8", ellipse: "#a1a1aa", frame: "#ffffff" } as const;
+
+// owns the canvas, view and pointer tools; react only reads ui state
+export class Viewport {
+  private ctx: CanvasRenderingContext2D;
+  private view = { x: 0, y: 0, zoom: 1, dpr: 1 };
+  private drag: Drag | null = null;
+  private hover: string | null = null;
+  private space = false;
+  private frame = 0;
+  private listeners = new Set<() => void>();
+  private state: UiState = { tool: "select", zoom: 1, selection: [], version: 0 };
+  private cleanup: (() => void)[] = [];
+  private preview = new Map<string, Partial<Node>>();
+
+  constructor(
+    private canvas: HTMLCanvasElement,
+    private engine: Engine,
+    private pageId: string,
+  ) {
+    this.ctx = canvas.getContext("2d")!;
+    const ro = new ResizeObserver(() => this.resize());
+    ro.observe(canvas);
+    this.cleanup.push(
+      () => ro.disconnect(),
+      engine.store.subscribe(() => this.changed()),
+      engine.onSelect(() => this.changed()),
+      on(canvas, "pointerdown", (e) => this.down(e)),
+      on(canvas, "pointermove", (e) => this.move(e)),
+      on(canvas, "pointerup", (e) => this.up(e)),
+      on(canvas, "pointerleave", () => this.setHover(null)),
+      on(canvas, "wheel", (e) => this.wheel(e), { passive: false }),
+      on(window, "keydown", (e) => this.key(e, true)),
+      on(window, "keyup", (e) => this.key(e, false)),
+    );
+    this.resize();
+    this.fit();
+  }
+
+  destroy() {
+    cancelAnimationFrame(this.frame);
+    for (const c of this.cleanup) c();
+  }
+
+  subscribe = (l: () => void) => {
+    this.listeners.add(l);
+    return () => this.listeners.delete(l);
+  };
+  getState = () => this.state;
+
+  setTool(tool: Tool) {
+    this.emit({ tool });
+    this.canvas.style.cursor =
+      tool === "hand" ? "grab" : tool === "select" ? "default" : "crosshair";
+  }
+
+  zoomTo(zoom: number, cx = this.canvas.clientWidth / 2, cy = this.canvas.clientHeight / 2) {
+    const z = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
+    const wx = this.view.x + cx / this.view.zoom;
+    const wy = this.view.y + cy / this.view.zoom;
+    this.view.zoom = z;
+    this.view.x = wx - cx / z;
+    this.view.y = wy - cy / z;
+    this.emit({ zoom: z });
+  }
+
+  fit() {
+    const page = this.engine.store.get(this.pageId);
+    const { clientWidth: cw, clientHeight: ch } = this.canvas;
+    if (!page || !cw || !ch) return;
+    const z = Math.min((cw - 96) / page.w, (ch - 96) / page.h, 1);
+    this.view.zoom = z;
+    this.view.x = page.w / 2 - cw / 2 / z;
+    this.view.y = page.h / 2 - ch / 2 / z;
+    this.emit({ zoom: z });
+  }
+
+  apply(label: string, ops: unknown[]) {
+    const r = applyOps(this.engine, { label, ops }, { origin: LOCAL });
+    if (r.errors.length) console.warn("ops rejected", r.errors);
+    return r;
+  }
+
+  private emit(patch: Partial<UiState>) {
+    this.state = { ...this.state, ...patch };
+    for (const l of this.listeners) l();
+    this.invalidate();
+  }
+
+  private changed() {
+    this.emit({ selection: this.engine.selected, version: this.engine.store.version });
+  }
+
+  private invalidate() {
+    if (this.frame) return;
+    this.frame = requestAnimationFrame(() => {
+      this.frame = 0;
+      this.paint();
+    });
+  }
+
+  private resize() {
+    const dpr = window.devicePixelRatio || 1;
+    this.canvas.width = Math.round(this.canvas.clientWidth * dpr);
+    this.canvas.height = Math.round(this.canvas.clientHeight * dpr);
+    this.view.dpr = dpr;
+    this.invalidate();
+  }
+
+  private paint() {
+    const { ctx, view } = this;
+    renderPage(ctx, this.engine.store, this.pageId, view, this.preview);
+    const page = this.engine.store.get(this.pageId);
+    ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+    const css = getComputedStyle(this.canvas);
+    const sel = css.getPropertyValue("--selection").trim() || "#3b82f6";
+    if (page) {
+      ctx.strokeStyle = css.getPropertyValue("--border").trim() || "#ddd";
+      ctx.lineWidth = 1;
+      const p = this.toScreen({ x: 0, y: 0, w: page.w, h: page.h });
+      ctx.strokeRect(
+        Math.round(p.x) - 0.5,
+        Math.round(p.y) - 0.5,
+        Math.round(p.w) + 1,
+        Math.round(p.h) + 1,
+      );
+    }
+    ctx.strokeStyle = sel;
+    if (this.hover && !this.state.selection.includes(this.hover)) {
+      ctx.globalAlpha = 0.6;
+      this.outline(this.boxOf(this.hover));
+      ctx.globalAlpha = 1;
+    }
+    for (const id of this.state.selection) this.outline(this.boxOf(id));
+    if (this.state.selection.length === 1) {
+      ctx.fillStyle = css.getPropertyValue("--canvas-page").trim() || "#fff";
+      for (const [, hx, hy] of this.handles(this.state.selection[0]!)) {
+        ctx.fillRect(hx - HANDLE / 2, hy - HANDLE / 2, HANDLE, HANDLE);
+        ctx.strokeRect(hx - HANDLE / 2 + 0.5, hy - HANDLE / 2 + 0.5, HANDLE - 1, HANDLE - 1);
+      }
+    }
+    if (this.drag?.kind === "create") {
+      ctx.fillStyle = sel;
+      ctx.globalAlpha = 0.08;
+      const b = this.toScreen(this.drag.box);
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.globalAlpha = 1;
+      this.outline(this.drag.box);
+    }
+  }
+
+  private outline(box: Box | null) {
+    if (!box) return;
+    const s = this.toScreen(box);
+    this.ctx.lineWidth = 1;
+    this.ctx.strokeRect(
+      Math.round(s.x) + 0.5,
+      Math.round(s.y) + 0.5,
+      Math.round(s.w),
+      Math.round(s.h),
+    );
+  }
+
+  private boxOf(id: string): Box | null {
+    const n = this.engine.store.get(id);
+    if (!n) return null;
+    const p = this.preview.get(id);
+    const abs = this.engine.store.absolute(id);
+    return {
+      x: abs.x + ((p?.x ?? n.x) - n.x),
+      y: abs.y + ((p?.y ?? n.y) - n.y),
+      w: p?.w ?? n.w,
+      h: p?.h ?? n.h,
+    };
+  }
+
+  private handles(id: string): [Handle, number, number][] {
+    const b = this.boxOf(id);
+    if (!b) return [];
+    const s = this.toScreen(b);
+    return [
+      ["nw", s.x, s.y],
+      ["ne", s.x + s.w, s.y],
+      ["sw", s.x, s.y + s.h],
+      ["se", s.x + s.w, s.y + s.h],
+    ];
+  }
+
+  private toScreen(b: Box): Box {
+    const { x, y, zoom } = this.view;
+    return { x: (b.x - x) * zoom, y: (b.y - y) * zoom, w: b.w * zoom, h: b.h * zoom };
+  }
+
+  private toWorld(e: PointerEvent | WheelEvent) {
+    const r = this.canvas.getBoundingClientRect();
+    const sx = e.clientX - r.left;
+    const sy = e.clientY - r.top;
+    return { sx, sy, x: this.view.x + sx / this.view.zoom, y: this.view.y + sy / this.view.zoom };
+  }
+
+  private setHover(id: string | null) {
+    if (id === this.hover) return;
+    this.hover = id;
+    this.invalidate();
+  }
+
+  private down(e: PointerEvent) {
+    this.canvas.focus();
+    this.canvas.setPointerCapture(e.pointerId);
+    const p = this.toWorld(e);
+    const tool = this.state.tool;
+    if (tool === "hand" || this.space || e.button === 1) {
+      this.drag = { kind: "pan", sx: p.sx, sy: p.sy, vx: this.view.x, vy: this.view.y };
+      this.canvas.style.cursor = "grabbing";
+      return;
+    }
+    if (tool !== "select") {
+      this.drag = { kind: "create", tool, sx: p.x, sy: p.y, box: { x: p.x, y: p.y, w: 0, h: 0 } };
+      return;
+    }
+    const sel = this.state.selection;
+    if (sel.length === 1) {
+      const handle = this.handles(sel[0]!).find(
+        ([, hx, hy]) => Math.abs(hx - p.sx) <= HANDLE && Math.abs(hy - p.sy) <= HANDLE,
+      );
+      const start = this.boxOf(sel[0]!);
+      if (handle && start) {
+        const n = this.engine.store.get(sel[0]!)!;
+        this.drag = {
+          kind: "resize",
+          id: n.id,
+          handle: handle[0],
+          sx: p.x,
+          sy: p.y,
+          start: nodeBox(n),
+        };
+        return;
+      }
+    }
+    const hit = hitTest(this.engine.store, this.pageId, p.x, p.y);
+    if (!hit) {
+      this.engine.select([]);
+      return;
+    }
+    if (e.shiftKey) {
+      this.engine.select(sel.includes(hit) ? sel.filter((s) => s !== hit) : [...sel, hit]);
+    } else if (!sel.includes(hit)) this.engine.select([hit]);
+    const start = new Map<string, Box>();
+    for (const id of this.engine.selected) {
+      const n = this.engine.store.get(id);
+      if (n && !n.locked) start.set(id, nodeBox(n));
+    }
+    this.drag = { kind: "move", sx: p.x, sy: p.y, start, moved: false };
+  }
+
+  private move(e: PointerEvent) {
+    const p = this.toWorld(e);
+    const d = this.drag;
+    if (!d) {
+      if (this.state.tool === "select" && !this.space)
+        this.setHover(hitTest(this.engine.store, this.pageId, p.x, p.y));
+      return;
+    }
+    if (d.kind === "pan") {
+      this.view.x = d.vx - (p.sx - d.sx) / this.view.zoom;
+      this.view.y = d.vy - (p.sy - d.sy) / this.view.zoom;
+      this.invalidate();
+      return;
+    }
+    if (d.kind === "create") {
+      d.box = normalize(d.sx, d.sy, p.x, p.y, e.shiftKey);
+      this.invalidate();
+      return;
+    }
+    const dx = Math.round(p.x - d.sx);
+    const dy = Math.round(p.y - d.sy);
+    if (d.kind === "move") {
+      if (!d.moved && Math.hypot(dx, dy) < 2) return;
+      d.moved = true;
+      for (const [id, b] of d.start) this.preview.set(id, { x: b.x + dx, y: b.y + dy });
+    } else {
+      this.preview.set(d.id, resizeBox(d.start, d.handle, dx, dy, e.shiftKey));
+    }
+    this.invalidate();
+  }
+
+  private up(e: PointerEvent) {
+    const d = this.drag;
+    this.drag = null;
+    if (this.canvas.hasPointerCapture(e.pointerId)) this.canvas.releasePointerCapture(e.pointerId);
+    if (!d) return;
+    if (d.kind === "pan") {
+      this.setTool(this.state.tool);
+      return;
+    }
+    if (d.kind === "create") return this.create(d.tool, d.box);
+    const ops = [...this.preview].map(([id, props]) => ({ op: "update", id, props }));
+    this.preview.clear();
+    if (ops.length) this.apply(d.kind === "move" ? "Move" : "Resize", ops);
+    this.invalidate();
+  }
+
+  private create(tool: Tool, box: Box) {
+    const click = box.w < 4 && box.h < 4;
+    const b = click
+      ? { x: box.x, y: box.y, w: tool === "text" ? 320 : 160, h: tool === "text" ? 40 : 160 }
+      : box;
+    const props: Record<string, unknown> = {
+      x: Math.round(b.x),
+      y: Math.round(b.y),
+      w: Math.round(b.w),
+      h: Math.round(b.h),
+    };
+    const type = tool === "text" ? "text" : tool;
+    if (type !== "text")
+      props.fills = [{ t: "solid", color: SHAPE_FILL[type as keyof typeof SHAPE_FILL] }];
+    if (type === "frame") props.strokes = [{ paint: { t: "solid", color: "#e4e4e7" }, width: 1 }];
+    const r = this.apply(`Add ${type}`, [
+      {
+        op: "create",
+        id: "tmp_new",
+        type,
+        parentId: this.pageId,
+        props,
+        ...(type === "text" && { text: "Add a heading", textRole: "h3" }),
+      },
+    ]);
+    const id = r.ids.tmp_new;
+    if (id) this.engine.select([id]);
+    this.setTool("select");
+  }
+
+  private wheel(e: WheelEvent) {
+    e.preventDefault();
+    const p = this.toWorld(e);
+    if (e.ctrlKey || e.metaKey) {
+      this.zoomTo(this.view.zoom * Math.exp(-e.deltaY * 0.01), p.sx, p.sy);
+    } else {
+      this.view.x += e.deltaX / this.view.zoom;
+      this.view.y += e.deltaY / this.view.zoom;
+      this.invalidate();
+    }
+  }
+
+  private key(e: KeyboardEvent, down: boolean) {
+    const target = e.target as HTMLElement | null;
+    if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)))
+      return;
+    if (e.code === "Space") {
+      this.space = down;
+      this.canvas.style.cursor = down ? "grab" : "";
+      if (down) e.preventDefault();
+      return;
+    }
+    if (down) shortcut(e, this, this.engine, this.pageId);
+  }
+
+  get zoom() {
+    return this.view.zoom;
+  }
+}
+
+export function on<K extends keyof HTMLElementEventMap>(
+  target: HTMLElement | Window,
+  type: K,
+  fn: (e: HTMLElementEventMap[K]) => void,
+  opts?: AddEventListenerOptions,
+) {
+  target.addEventListener(type, fn as EventListener, opts);
+  return () => target.removeEventListener(type, fn as EventListener, opts);
+}
