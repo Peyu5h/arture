@@ -2,11 +2,11 @@
 
 import type { Engine } from "@arture/engine";
 import type { Node } from "@arture/schema";
-import { FONTS } from "@arture/templates";
 import { cn, Tooltip } from "@arture/ui";
 import { ArrowDownToLine, ArrowUpToLine, Copy, Minus, Plus, Trash2 } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { duplicate, remove, reorder } from "./actions";
+import { FontPicker } from "./font-picker";
 import type { UiState, Viewport } from "./viewport";
 
 const btn =
@@ -86,28 +86,18 @@ export function ContextBar({ vp, engine, ui }: { vp: Viewport; engine: Engine; u
       )}
       {n?.type === "text" && (
         <>
-          <select
-            aria-label="Font"
+          <FontPicker
             value={n.runs[0]!.font}
-            onChange={(e) => {
-              const f = Object.values(FONTS).find((x) => x.family === e.target.value)!;
+            onPick={(f) =>
               vp.apply("Font", [
                 {
                   op: "update",
                   id: n.id,
                   props: { runs: n.runs.map((r) => ({ ...r, font: f.family, weight: f.weight })) },
                 },
-              ]);
-            }}
-            className="h-7 max-w-36 rounded-sm bg-transparent px-1.5 text-xs hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-ring"
-            style={{ fontFamily: `"${n.runs[0]!.font}"` }}
-          >
-            {Object.values(FONTS).map((f) => (
-              <option key={f.family} value={f.family}>
-                {f.family}
-              </option>
-            ))}
-          </select>
+              ])
+            }
+          />
           <button
             type="button"
             aria-label="Smaller text"

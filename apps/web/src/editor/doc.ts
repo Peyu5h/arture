@@ -3,6 +3,7 @@ import { getTemplate, templateBatch } from "@arture/templates";
 import { IndexeddbPersistence } from "y-indexeddb";
 import * as Y from "yjs";
 import { loadCanvasFonts } from "@/lib/canvas-fonts";
+import { ensureFont } from "@/lib/font-catalogue";
 
 export interface OpenDoc {
   engine: Engine;
@@ -33,6 +34,7 @@ export async function openDoc(
   const engine = new Engine(ydoc);
   const pageId = engine.store.pages()[0]?.id ?? firstPage(engine, seed);
   engine.history.manager.clear();
+  await Promise.all(usedFonts(engine).map(ensureFont));
   return {
     engine,
     pageId,
@@ -50,4 +52,11 @@ function firstPage(engine: Engine, seed: Seed) {
   const pageId = engine.addPage(t.w, t.h, t.background);
   applyOps(engine, templateBatch(t, pageId));
   return pageId;
+}
+
+export function usedFonts(engine: Engine) {
+  const out = new Set<string>();
+  for (const n of engine.store.all())
+    if (n.type === "text") for (const r of n.runs) out.add(r.font);
+  return [...out];
 }
