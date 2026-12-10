@@ -24,21 +24,31 @@ function linear(ctx: Ctx, angle: number, w: number, h: number) {
 }
 
 // shadow and filter values are in device pixels, so they follow the current zoom by hand
-export function applyEffects(ctx: Ctx, effects: readonly Effect[]) {
+// each shadow gets its own pass, cast by the node's silhouette drawn far off the page, so a fill and a
+// stroke make one shadow and several shadows stack; then the node itself is drawn without one
+export function drawWithEffects(
+  ctx: Ctx,
+  effects: readonly Effect[],
+  silhouette: () => void,
+  draw: () => void,
+) {
   const m = ctx.getTransform();
   const k = Math.hypot(m.a, m.b);
+  const blurs = effects.flatMap((e) => (e.t === "blur" ? [`blur(${e.r * k}px)`] : []));
+  if (blurs.length) ctx.filter = blurs.join(" ");
+  const far = 1e5;
   for (const e of effects) {
-    if (e.t === "shadow") {
-      ctx.shadowColor = e.color;
-      ctx.shadowBlur = e.blur * k;
-      ctx.shadowOffsetX = e.x * k;
-      ctx.shadowOffsetY = e.y * k;
-    } else ctx.filter = `blur(${e.r * k}px)`;
+    if (e.t !== "shadow") continue;
+    ctx.save();
+    ctx.shadowColor = e.color;
+    ctx.shadowBlur = e.blur * k;
+    ctx.shadowOffsetX = e.x * k + m.a * far;
+    ctx.shadowOffsetY = e.y * k + m.b * far;
+    ctx.translate(-far, 0);
+    silhouette();
+    ctx.restore();
   }
-}
-
-export function clearEffects(ctx: Ctx) {
-  ctx.shadowColor = "transparent";
+  draw();
   ctx.filter = "none";
 }
 
