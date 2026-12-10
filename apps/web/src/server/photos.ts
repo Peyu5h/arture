@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { Hono } from "hono";
 import { z } from "zod";
+import { server } from "./context";
 import { Photo } from "./photos-schema";
 
 type Provider = (q: string, page: number) => Promise<Photo[]>;
@@ -124,7 +125,10 @@ const Place = z.object({
   provider: Photo.shape.provider,
   id: z.string().regex(/^[\w-]+$/),
   url: z.string().regex(SOURCES),
-  track: z.string().url().optional(),
+  track: z
+    .string()
+    .regex(/^https:\/\/api\.unsplash\.com\//)
+    .optional(),
 });
 
 export const photos = new Hono()
@@ -134,14 +138,19 @@ export const photos = new Hono()
     const { q, page } = query.data;
     const settled = await Promise.allSettled(Object.values(PROVIDERS).map((p) => p(q, page)));
     const lists = settled.map((s) => (s.status === "fulfilled" ? s.value : []));
-    const errors = settled.flatMap((s) => (s.status === "rejected" ? [String(s.reason)] : []));
+    const names = Object.keys(PROVIDERS);
+    const errors = settled.flatMap((s, i) => (s.status === "rejected" ? [names[i]!] : []));
     // interleave so one provider never fills the first screen
     const out: Photo[] = [];
     for (let i = 0; i < 24; i++) for (const l of lists) if (l[i]) out.push(l[i]!);
     c.header("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
     return c.json({ ok: true as const, photos: out, errors });
   })
+  // copying spends our cloudinary quota, so it needs a session (guests sign in anonymously)
   .post("/place", async (c) => {
+    const { auth } = await server();
+    if (!(await auth.api.getSession({ headers: c.req.raw.headers })))
+      return c.json({ ok: false as const, error: "sign in required" }, 401);
     const body = Place.safeParse(await c.req.json().catch(() => null));
     if (!body.success) return c.json({ ok: false as const, error: body.error.message }, 400);
     const { provider, id, url, track } = body.data;

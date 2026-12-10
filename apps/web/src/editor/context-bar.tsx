@@ -4,7 +4,7 @@ import type { Engine } from "@arture/engine";
 import type { Node } from "@arture/schema";
 import { cn, Tooltip } from "@arture/ui";
 import { ArrowDownToLine, ArrowUpToLine, Copy, Minus, Plus, Trash2 } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { duplicate, remove, reorder } from "./actions";
 import { FontPicker } from "./font-picker";
 import type { UiState, Viewport } from "./viewport";
@@ -36,6 +36,12 @@ export function ContextBar({ vp, engine, ui }: { vp: Viewport; engine: Engine; u
       }),
     [vp],
   );
+  const kind =
+    ui.selection.length === 1 ? engine.store.get(ui.selection[0]!)?.type : ui.selection.length;
+  // the bar changes width with its controls; place it again once react has drawn them
+  useLayoutEffect(() => {
+    if (kind !== null) vp.invalidate();
+  }, [vp, kind]);
   const nodes = ui.selection.map((id) => engine.store.get(id)).filter((n): n is Node => !!n);
   const n = nodes.length === 1 ? nodes[0] : undefined;
   const color =
