@@ -1,10 +1,9 @@
 "use client";
 
 import { cn } from "@arture/ui";
-import { ArrowRight } from "lucide-react";
 import { motion, useSpring, useTransform } from "motion/react";
-import Link from "next/link";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { Cta } from "./magnetic";
 import { PenPath, SetSquare, SwatchFan } from "./objects";
 import { Pointer } from "./pointer";
 import { Poster } from "./poster";
@@ -126,18 +125,7 @@ export function Hero() {
             Design posters, slides and social posts on a fast canvas, with an agent that drafts in
             real layers and waits for your approval. Free in preview, no account needed.
           </p>
-          <Link
-            href="/app"
-            className="group inline-flex h-14 items-center gap-2 rounded-sm bg-accent px-6 font-medium text-accent-fg text-lg shadow-ctl-accent transition-colors duration-(--duration-fast) hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
-          >
-            Start designing
-            <ArrowRight
-              size={18}
-              strokeWidth={1.5}
-              absoluteStrokeWidth
-              className="transition-transform duration-(--duration-base) group-hover:translate-x-0.5"
-            />
-          </Link>
+          <Cta />
         </div>
       </motion.div>
     </section>

@@ -86,3 +86,11 @@ test("a template opens as an editable design", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
   expect(errors).toEqual([]);
 });
+
+test("a landing template link opens that template once", async ({ page }) => {
+  await page.goto("/app?template=weekend-sale");
+  await expect(page).toHaveURL(/\/app\/d\/[\w-]+$/);
+  await expect(page.getByLabel("Design title")).toHaveValue("Weekend sale");
+  await page.goto("/app");
+  await expect(page.locator("#recent").getByRole("link", { name: /^Weekend sale/ })).toHaveCount(1);
+});

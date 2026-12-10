@@ -16,6 +16,7 @@ export function Slot({
   bare?: boolean;
   className?: string;
 }) {
+  // biome-ignore lint/performance/noImgElement: fixed-size demo art, sized by its slot
   if (src) return <img src={src} alt={alt} className={cn("size-full object-cover", className)} />;
   return (
     <div data-slot={name} className={cn("slot grid size-full place-items-center", className)}>

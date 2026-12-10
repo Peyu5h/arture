@@ -81,3 +81,49 @@
 [data-s="agent"] {
   opacity: 0;
 }
+
+/* centred on the pointer */
+.tpl-peek {
+  width: 340px;
+  height: 400px;
+  margin: -200px 0 0 -170px;
+}
+
+.reel {
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+.reel-track {
+  display: flex;
+  gap: 1rem;
+  width: max-content;
+  animation: reel 60s linear infinite;
+  animation-play-state: paused;
+}
+.reel[data-reverse="true"] .reel-track {
+  animation-direction: reverse;
+}
+.reel[data-run="true"] .reel-track {
+  animation-play-state: running;
+}
+.reel:hover .reel-track {
+  animation-play-state: paused;
+}
+.reel-item {
+  display: flex;
+  height: 15rem;
+  flex-shrink: 0;
+}
+@keyframes reel {
+  to {
+    translate: calc(-50% - 0.5rem) 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reel-track {
+    animation: none;
+  }
+  .reel {
+    overflow-x: auto;
+  }
+}

@@ -14,11 +14,11 @@ import {
 import { ArrowRight, ArrowUp } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { TemplateThumb } from "@/components/template-thumb";
 import type { LocalDoc } from "@/lib/local-docs";
 import { localDocs } from "@/lib/local-docs";
 import { FORMATS, type Format, KINDS } from "@/lib/presets";
 import { ago } from "./ago";
-import { TemplateThumb } from "./template-thumb";
 
 const SIZES = FORMATS.filter((f) => f.ready && f.w);
 const IDEAS = [

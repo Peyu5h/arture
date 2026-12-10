@@ -1,7 +1,7 @@
 "use client";
 
 import { TEMPLATES, type Template } from "@arture/templates";
-import { TemplateThumb } from "./template-thumb";
+import { TemplateThumb } from "@/components/template-thumb";
 
 const LABEL: Record<Template["format"], string> = {
   square: "Post",
