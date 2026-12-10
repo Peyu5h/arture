@@ -67,9 +67,12 @@ export function SuiteScene() {
           One canvas and one agent across every format. Each tile is the interface we are building.
         </Caption>
       </div>
-      <div className="mt-14 grid gap-px border border-border bg-border md:grid-cols-12">
+      <div className="mt-14 grid grid-cols-1 gap-px border border-border bg-border md:grid-cols-12">
         {CELLS.map((c) => (
-          <article key={c.name} className={cn("flex flex-col bg-bg", c.span)}>
+          <article
+            key={c.name}
+            className={cn("flex min-w-0 flex-col overflow-hidden bg-bg", c.span)}
+          >
             <header className="flex items-baseline gap-3 px-5 pt-5">
               <span className="font-mono text-2xs text-fg-subtle">{c.n}</span>
               <h3 className="font-display text-3xl">{c.name}</h3>

@@ -10,3 +10,38 @@
   background-size: 16px 16px;
   mask-image: radial-gradient(ellipse at top, black, transparent 70%);
 }
+
+/* rail icons: a short press and a settle when a panel opens */
+@keyframes icon-pop {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(0.8) rotate(-6deg);
+  }
+  70% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.rail-btn svg {
+  transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.rail-btn:hover svg {
+  transform: translateY(-1px);
+}
+.rail-btn:active svg {
+  transform: scale(0.86);
+}
+.rail-btn[aria-pressed="true"] svg {
+  animation: icon-pop 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .rail-btn svg,
+  .rail-btn[aria-pressed="true"] svg {
+    transition: none;
+    animation: none;
+  }
+}
