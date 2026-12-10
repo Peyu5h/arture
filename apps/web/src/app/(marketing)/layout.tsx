@@ -6,6 +6,7 @@ import { Header } from "@/marketing/header";
 import { Smooth } from "@/marketing/smooth";
 import { display } from "./fonts";
 import "@/marketing/landing.css";
+import "@/marketing/demos.css";
 
 export default function MarketingLayout({ children }: { children: ReactNode }) {
   return (

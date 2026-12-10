@@ -2,8 +2,8 @@
 
 import { cn } from "@arture/ui";
 import { Circle, Frame, MousePointer2, PenTool, Square, Type } from "lucide-react";
-import { type AnimationSequence, useAnimate, useInView, useReducedMotion } from "motion/react";
-import { useEffect, useState } from "react";
+import type { AnimationSequence } from "motion/react";
+import { hand, t0, useLoop } from "./loop";
 import { Pointer } from "./pointer";
 
 const TOOLS = [
@@ -18,67 +18,13 @@ const SWATCHES = ["#7a1f3d", "#f7b733", "#e5482a", "#17160f"];
 // wireframe blocks sit where the finished layers land
 const WIRE = ["wire-sun", "wire-kicker", "wire-title", "wire-title2", "wire-line", "wire-cta"];
 const LAYERS = ["s-bg", "s-sun", "s-arch", "s-kicker", "s-title", "s-line", "s-cta"];
-const hand = [0.45, 0, 0.2, 1] as const;
 
-// a looping, scripted editor: the agent drafts from a wireframe, then you restyle it.
-// targets are measured each loop so cursors land on real elements at any size.
+// scripted editor: the agent drafts from a wireframe, then you restyle it
 export function Studio({ className }: { className?: string }) {
-  const [scope, animate] = useAnimate<HTMLDivElement>();
-  const inView = useInView(scope, { amount: 0.4 });
-  const reduce = useReducedMotion();
-  const [width, setWidth] = useState(0);
-  useEffect(() => {
-    const el = scope.current;
-    const ro = new ResizeObserver((es) => setWidth(Math.round(es[0]?.contentRect.width ?? 0)));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [scope]);
-
-  useEffect(() => {
-    if (!inView || !width) return;
-    const root = scope.current;
-    const q = (s: string) => root.querySelector<HTMLElement>(`[data-s="${s}"]`);
-    const end = () => {
-      for (const l of LAYERS)
-        animate(`[data-s="${l}"]`, { clipPath: "inset(-12% -12% -12% -12%)" }, { duration: 0 });
-      animate("[data-s=wire]", { opacity: 0 }, { duration: 0 });
-    };
-    if (reduce) return end();
-
-    const point = (s: string, fx = 0.5, fy = 0.5) => {
-      const r = q(s)?.getBoundingClientRect();
-      const o = root.getBoundingClientRect();
-      if (!r) return { x: 0, y: 0 };
-      return { x: r.left - o.left + r.width * fx, y: r.top - o.top + r.height * fy };
-    };
-    const canvasPoint = (p: { x: number; y: number }) => {
-      const c = q("canvas")?.getBoundingClientRect();
-      const o = root.getBoundingClientRect();
-      return c ? `${p.x - (c.left - o.left)}px ${p.y - (c.top - o.top)}px` : "50% 50%";
-    };
-    // a human move: ease out of rest, overshoot a few px, settle; the dot grid follows
-    const go = (
-      who: string,
-      p: { x: number; y: number },
-      d = 0.8,
-      at?: string,
-    ): AnimationSequence => [
-      [
-        `[data-s=${who}]`,
-        { x: [null, p.x + 5, p.x], y: [null, p.y + 4, p.y] },
-        { duration: d, ease: hand, times: [0, 0.86, 1], ...(at ? { at } : {}) },
-      ],
-      ["[data-s=canvas]", { "--spot": canvasPoint(p) }, { duration: d, ease: hand, at: "<" }],
-    ];
-    const press = (who: string): AnimationSequence => [
-      [`[data-s=${who}]`, { scale: 0.86 }, { duration: 0.1, at: "+0.12" }],
-      [`[data-s=${who}]`, { scale: 1 }, { duration: 0.14 }],
-    ];
+  const scope = useLoop(({ q, point, go, press, w, h }) => {
     const tool = (id: string, at = "<"): AnimationSequence => [
       ["[data-s=tool-hi]", { y: (q(`tool-${id}`)?.offsetTop ?? 0) - 4 }, { duration: 0.25, at }],
     ];
-
-    // every step states its start value, so the sequence restarts cleanly on each repeat
     const hidden = "inset(-12% 100% -12% -12%)";
     const shown = "inset(-12% -12% -12% -12%)";
     const lift = (q("board")?.offsetHeight ?? 400) * -0.05;
@@ -86,12 +32,10 @@ export function Studio({ className }: { className?: string }) {
     const setSize = (v: number) => {
       if (size) size.textContent = String(Math.round(v));
     };
-    const o = root.getBoundingClientRect();
     const title = point("wire-title", 0.4, 1);
-    const t0 = { duration: 0.01, at: 0 };
-    const seq: AnimationSequence = [
-      ["[data-s=you]", { x: o.width * 0.9, y: o.height * 0.95, opacity: 0, scale: 1 }, t0],
-      ["[data-s=agent]", { x: o.width * 0.2, y: o.height * 0.05, opacity: 0, scale: 1 }, t0],
+    return [
+      ["[data-s=you]", { x: w * 0.9, y: h * 0.95, opacity: 0, scale: 1 }, t0],
+      ["[data-s=agent]", { x: w * 0.2, y: h * 0.05, opacity: 0, scale: 1 }, t0],
       ["[data-s=marquee]", { opacity: 0, scaleX: 0, scaleY: 0 }, t0],
       ["[data-s=wire]", { opacity: 1 }, t0],
       ["[data-s=sel]", { opacity: 0 }, t0],
@@ -149,9 +93,7 @@ export function Studio({ className }: { className?: string }) {
       ],
       ["[data-s=board]", { opacity: [1, 0] }, { duration: 0.4, at: "+2.4" }],
     ];
-    const run = animate(seq, { repeat: Number.POSITIVE_INFINITY });
-    return () => run.stop();
-  }, [inView, reduce, animate, scope, width]);
+  });
 
   return (
     <div ref={scope} className={cn("studio sheet relative overflow-hidden rounded-md", className)}>
@@ -208,10 +150,14 @@ export function Studio({ className }: { className?: string }) {
             <div data-s="s-line" className="poster-line">
               Every box 20 percent off this week
             </div>
-            <div data-s="s-cta" className="poster-cta">
+            <div
+              data-s="s-cta"
+              className="poster-cta"
+              style={{ background: "#e5482a", color: "#fff4d6" }}
+            >
               Order now
             </div>
-            <div data-s="wire" className="studio-wire">
+            <div data-s="wire" className="studio-wire" style={{ opacity: 0 }}>
               {WIRE.map((w) => (
                 <span key={w} data-s={w} className={w} />
               ))}
@@ -229,7 +175,7 @@ export function Studio({ className }: { className?: string }) {
           </p>
           <p className="mt-1.5 flex h-7 items-center justify-between rounded-sm border border-border px-2 font-mono">
             <span className="text-fg-subtle">Size</span>
-            <span data-s="size">96</span>
+            <span data-s="size">120</span>
           </p>
           <p className="mt-4 font-medium text-fg-muted">Fill</p>
           <div className="mt-2 flex gap-1.5">
