@@ -4,6 +4,7 @@ const config: NextConfig = {
   reactStrictMode: true,
   devIndicators: { position: "bottom-right" },
   transpilePackages: [
+    "@arture/assets",
     "@arture/engine",
     "@arture/schema",
     "@arture/ui",

@@ -1,0 +1,32 @@
+import { z } from "zod";
+
+export const Kind = z.enum(["icon", "sticker", "illustration", "shape"]);
+export const Style = z.enum(["line", "fill", "color"]);
+export const STYLES = Style.options;
+
+export const SetInfo = z.object({
+  id: z.string(),
+  name: z.string(),
+  licence: z.string(),
+  kind: Kind,
+  vb: z.number().positive(),
+});
+
+// one row per item: name, set index, style index, chunk index (icons) or -1 (svg files)
+export const Library = z.object({
+  v: z.literal(1),
+  sets: z.array(SetInfo),
+  items: z.array(z.tuple([z.string(), z.number().int(), z.number().int(), z.number().int()])),
+});
+
+// mono icons: mode (f fill, s stroke), path data, stroke width, 1 when evenodd
+export const Chunk = z.record(
+  z.string(),
+  z.tuple([z.enum(["f", "s"]), z.string(), z.number(), z.number()]),
+);
+
+export type Kind = z.infer<typeof Kind>;
+export type Style = z.infer<typeof Style>;
+export type SetInfo = z.infer<typeof SetInfo>;
+export type Library = z.infer<typeof Library>;
+export type Chunk = z.infer<typeof Chunk>;

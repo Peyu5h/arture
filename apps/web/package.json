@@ -4,7 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "library": "node --experimental-strip-types ../../packages/assets/scripts/build.ts public/assets/library",
+    "predev": "pnpm library",
     "dev": "next dev --port 3000",
+    "prebuild": "pnpm library",
     "build": "next build",
     "start": "next start",
     "typecheck": "next typegen && tsc -p .",
@@ -13,6 +16,7 @@
     "shots": "node scripts/shots.mjs"
   },
   "dependencies": {
+    "@arture/assets": "workspace:*",
     "@arture/db": "workspace:*",
     "@arture/engine": "workspace:*",
     "@arture/schema": "workspace:*",
