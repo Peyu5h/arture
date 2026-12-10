@@ -293,3 +293,107 @@
   font-size: 0.875rem;
   line-height: 1;
 }
+
+/* studio: scripted editor demo */
+.studio {
+  aspect-ratio: 16 / 10;
+  display: flex;
+  flex-direction: column;
+  font-size: 12px;
+}
+.studio-body {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  flex: 1;
+  min-height: 0;
+}
+@media (min-width: 768px) {
+  .studio-body {
+    grid-template-columns: 44px 1fr 176px;
+  }
+}
+.studio-tool {
+  color: var(--fg-muted);
+}
+.studio-canvas {
+  --spot: 240px 160px;
+  background-color: var(--canvas);
+  background-image: radial-gradient(var(--border) 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+/* ink dots that wake up around the active cursor */
+.studio-canvas::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(var(--fg-subtle) 1.2px, transparent 1.2px);
+  background-size: 14px 14px;
+  mask-image: radial-gradient(circle 90px at var(--spot), black, transparent);
+}
+.studio-wire > * {
+  position: absolute;
+  border: 1px dashed var(--border-strong);
+  background: oklch(0.5 0.01 85 / 0.06);
+}
+.wire-sun {
+  top: 9%;
+  right: 10%;
+  width: 30%;
+  aspect-ratio: 1;
+  border-radius: 9999px;
+}
+.wire-kicker {
+  top: 9%;
+  left: 9%;
+  width: 30%;
+  height: 3%;
+}
+.wire-title {
+  top: 46%;
+  left: 9%;
+  width: 52%;
+  height: 11%;
+}
+.wire-title2 {
+  top: 59%;
+  left: 9%;
+  width: 64%;
+  height: 11%;
+}
+.wire-line {
+  top: 76%;
+  left: 9%;
+  width: 60%;
+  height: 3.5%;
+}
+.wire-cta {
+  bottom: 7%;
+  left: 9%;
+  width: 26%;
+  height: 8%;
+}
+.studio-marquee {
+  inset: 4%;
+  transform-origin: top left;
+  border: 1px solid var(--selection);
+  background: oklch(0.63 0.19 34 / 0.08);
+}
+.studio-sel {
+  position: absolute;
+  inset: -4px -6px;
+  border: 1.5px solid var(--selection);
+}
+.studio-pin {
+  top: 14%;
+  left: 9%;
+  padding: 4px 8px;
+  border-radius: 2px;
+  background: var(--brand);
+  color: #fff;
+  font-size: 11px;
+  white-space: nowrap;
+  transform-origin: left center;
+}
+.studio-wire {
+  inset: 0;
+}
