@@ -1,4 +1,5 @@
-import type { Box } from "./geometry";
+import type { Engine } from "@arture/engine";
+import { type Box, nodeBox } from "./geometry";
 
 const stops = (a: number, size: number) => [a, a + size / 2, a + size];
 
@@ -30,4 +31,15 @@ export function union(boxes: Iterable<Box>): Box | null {
     }
   }
   return r;
+}
+
+// the page and its other visible top level layers
+export function snapTargets(store: Engine["store"], pageId: string, moving: Map<string, Box>) {
+  const page = store.get(pageId);
+  const out: Box[] = page ? [{ x: 0, y: 0, w: page.w, h: page.h }] : [];
+  for (const id of store.childIds(pageId)) {
+    const n = store.get(id);
+    if (n?.visible && !moving.has(id)) out.push(nodeBox(n));
+  }
+  return out;
 }

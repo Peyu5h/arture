@@ -51,3 +51,30 @@ test("insert panel searches and adds an icon", async ({ page }) => {
   await page.getByLabel("Search stickers").fill("party");
   await expect(page.getByRole("button", { name: "balloon", exact: true })).toBeVisible();
 });
+
+test("pages strip adds, duplicates, switches and deletes pages", async ({ page }) => {
+  await page.goto(`/app/d/e2e-pages-${Date.now()}`);
+  const pages = page.getByRole("navigation", { name: "Pages" });
+  await expect(pages.getByRole("button", { name: "Page 1", exact: true })).toBeVisible();
+  await pages.getByRole("button", { name: "Add page" }).click();
+  await expect(pages.getByRole("button", { name: "Page 2", exact: true })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(page.getByText("Empty page.")).toBeVisible();
+  await pages.getByRole("button", { name: "Page 1", exact: true }).click();
+  await page.getByLabel("Design canvas").focus();
+  await page.keyboard.press("r");
+  const box = (await page.getByLabel("Design canvas").boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2 - 40, box.y + box.height / 2 - 40);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2 + 40, { steps: 3 });
+  await page.mouse.up();
+  await pages.getByRole("button", { name: "Page 1", exact: true }).hover();
+  await pages.getByRole("button", { name: "Duplicate page 1" }).click();
+  await expect(pages.getByRole("button", { name: /^Page \d$/ })).toHaveCount(3);
+  await expect(page.getByLabel("Layers").getByText("rect")).toBeVisible();
+  await pages.getByRole("button", { name: "Page 2", exact: true }).hover();
+  await pages.getByRole("button", { name: "Delete page 2" }).click();
+  await expect(pages.getByRole("button", { name: /^Page \d$/ })).toHaveCount(2);
+});

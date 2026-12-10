@@ -7,7 +7,7 @@ import { type Box, type Handle, nodeBox, normalize, resizeBox } from "./geometry
 import { on } from "./on";
 import { drawOverlay } from "./overlay";
 import { shortcut } from "./shortcuts";
-import { snapBox, union } from "./snap";
+import { snapBox, snapTargets, union } from "./snap";
 
 export type Tool = "select" | "frame" | "rect" | "ellipse" | "text" | "hand";
 type Drag =
@@ -21,6 +21,7 @@ export interface UiState {
   zoom: number;
   selection: readonly string[];
   version: number;
+  page: string;
 }
 
 const HANDLE = 8;
@@ -36,7 +37,7 @@ export class Viewport {
   private space = false;
   private frame = 0;
   private listeners = new Set<() => void>();
-  private state: UiState = { tool: "select", zoom: 1, selection: [], version: 0 };
+  private state: UiState;
   private cleanup: (() => void)[] = [];
   private preview = new Map<string, Partial<Node>>();
   private painted = new Set<() => void>();
@@ -48,6 +49,7 @@ export class Viewport {
     private pageId: string,
   ) {
     this.ctx = canvas.getContext("2d")!;
+    this.state = { tool: "select", zoom: 1, selection: [], version: 0, page: pageId };
     const ro = new ResizeObserver(() => this.resize());
     ro.observe(canvas);
     this.cleanup.push(
@@ -142,7 +144,21 @@ export class Viewport {
     this.invalidate();
   }
 
+  setPage(id: string) {
+    if (!this.engine.store.has(id)) return;
+    this.pageId = id;
+    this.hover = null;
+    this.engine.select([]);
+    this.fit();
+    this.emit({ page: id });
+  }
+
   private changed() {
+    // the page we show was removed (undo, delete): fall back to the first
+    if (!this.engine.store.has(this.pageId)) {
+      const first = this.engine.store.pages()[0];
+      if (first) return this.setPage(first.id);
+    }
     this.emit({ selection: this.engine.selected, version: this.engine.store.version });
   }
 
@@ -177,14 +193,8 @@ export class Viewport {
       handles: sel.length === 1 ? this.handles(sel[0]!).map(([, x, y]) => [x, y]) : [],
       create: this.drag?.kind === "create" ? this.toScreen(this.drag.box) : null,
       guides: {
-        x:
-          this.guides.x === undefined
-            ? undefined
-            : this.toScreen({ x: this.guides.x, y: 0, w: 0, h: 0 }).x,
-        y:
-          this.guides.y === undefined
-            ? undefined
-            : this.toScreen({ x: 0, y: this.guides.y, w: 0, h: 0 }).y,
+        x: this.guides.x === undefined ? undefined : (this.guides.x - view.x) * view.zoom,
+        y: this.guides.y === undefined ? undefined : (this.guides.y - view.y) * view.zoom,
       },
     });
     for (const l of this.painted) l();
@@ -201,16 +211,6 @@ export class Viewport {
       w: p?.w ?? n.w,
       h: p?.h ?? n.h,
     };
-  }
-
-  private snapTargets(moving: Map<string, Box>) {
-    const page = this.engine.store.get(this.pageId);
-    const out: Box[] = page ? [{ x: 0, y: 0, w: page.w, h: page.h }] : [];
-    for (const id of this.engine.store.childIds(this.pageId)) {
-      const n = this.engine.store.get(id);
-      if (n?.visible && !moving.has(id)) out.push(nodeBox(n));
-    }
-    return out;
   }
 
   private handles(id: string): [Handle, number, number][] {
@@ -326,7 +326,7 @@ export class Viewport {
         moved && top && !e.altKey
           ? snapBox(
               { ...moved, x: moved.x + dx, y: moved.y + dy },
-              this.snapTargets(d.start),
+              snapTargets(this.engine.store, this.pageId, d.start),
               6 / this.view.zoom,
             )
           : { dx: 0, dy: 0, vx: undefined, hy: undefined };
