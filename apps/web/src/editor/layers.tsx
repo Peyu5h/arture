@@ -15,6 +15,7 @@ import {
   Square,
   Type,
 } from "lucide-react";
+import { useState } from "react";
 import type { UiState, Viewport } from "./viewport";
 
 const ICON = {
@@ -29,6 +30,8 @@ const ICON = {
 const ic = { size: 14, strokeWidth: 1.5, absoluteStrokeWidth: true } as const;
 
 // top of the stack first, like every design tool
+const DRAG = "application/x-arture-layer";
+
 export function Layers({
   engine,
   pageId,
@@ -50,6 +53,14 @@ export function Layers({
     }
   };
   walk(pageId, 0);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [over, setOver] = useState<string | null>(null);
+  // rows are drawn top first, so dropping above a row puts the layer in front of it
+  const drop = (dragged: string, target: Node) => {
+    const d = engine.store.get(dragged);
+    if (!d || d.id === target.id || d.parentId !== target.parentId) return;
+    vp.apply("Reorder", [{ op: "reorder", id: d.id, to: { after: target.id } }]);
+  };
 
   return (
     <section aria-label="Layers" className="flex min-h-0 flex-1 flex-col">
@@ -68,8 +79,25 @@ export function Layers({
             return (
               <li
                 key={n.id}
+                draggable={editing !== n.id}
+                onDragStart={(e) => {
+                  e.dataTransfer.setData(DRAG, n.id);
+                  e.dataTransfer.effectAllowed = "move";
+                }}
+                onDragOver={(e) => {
+                  if (!e.dataTransfer.types.includes(DRAG)) return;
+                  e.preventDefault();
+                  setOver(n.id);
+                }}
+                onDragLeave={() => setOver((o) => (o === n.id ? null : o))}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setOver(null);
+                  drop(e.dataTransfer.getData(DRAG), n);
+                }}
                 className={cn(
                   "group flex h-7 items-center gap-1.5 rounded-sm pr-1 text-xs",
+                  over === n.id && "shadow-[inset_0_2px_0_var(--selection)]",
                   on
                     ? "bg-selection/12 text-fg"
                     : "text-fg-muted hover:bg-surface-hover hover:text-fg",
@@ -77,22 +105,44 @@ export function Layers({
                 )}
                 style={{ paddingLeft: 8 + depth * 14 }}
               >
-                <button
-                  type="button"
-                  onClick={(e) =>
-                    engine.select(
-                      e.shiftKey
-                        ? on
-                          ? ui.selection.filter((s) => s !== n.id)
-                          : [...ui.selection, n.id]
-                        : [n.id],
-                    )
-                  }
-                  className="flex h-full min-w-0 flex-1 items-center gap-1.5 text-left focus-visible:outline-none"
-                >
-                  <Icon {...ic} className="shrink-0" />
-                  <span className="truncate">{n.name ?? n.type}</span>
-                </button>
+                {editing === n.id ? (
+                  <input
+                    aria-label="Layer name"
+                    // biome-ignore lint/a11y/noAutofocus: rename starts from a double click on this row
+                    autoFocus
+                    defaultValue={n.name ?? n.type}
+                    onFocus={(e) => e.currentTarget.select()}
+                    onBlur={(e) => {
+                      const name = e.target.value.trim();
+                      if (name && name !== n.name)
+                        vp.apply("Rename", [{ op: "update", id: n.id, props: { name } }]);
+                      setEditing(null);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") e.currentTarget.blur();
+                      if (e.key === "Escape") setEditing(null);
+                    }}
+                    className="h-6 min-w-0 flex-1 rounded-xs border border-ring bg-surface px-1 text-xs outline-none"
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    onDoubleClick={() => setEditing(n.id)}
+                    onClick={(e) =>
+                      engine.select(
+                        e.shiftKey
+                          ? on
+                            ? ui.selection.filter((s) => s !== n.id)
+                            : [...ui.selection, n.id]
+                          : [n.id],
+                      )
+                    }
+                    className="flex h-full min-w-0 flex-1 items-center gap-1.5 text-left focus-visible:outline-none"
+                  >
+                    <Icon {...ic} className="shrink-0" />
+                    <span className="truncate">{n.name ?? n.type}</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   aria-label={n.locked ? "Unlock" : "Lock"}
