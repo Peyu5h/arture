@@ -79,6 +79,9 @@
   [data-anim="text-panel"]:hover svg > :nth-child(n + 3) {
     animation: icon-squash 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
+  [data-anim="photos"]:hover svg > :nth-child(2) {
+    animation: icon-drop 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
   [data-anim="icons"]:hover svg {
     animation-name: icon-turn;
   }

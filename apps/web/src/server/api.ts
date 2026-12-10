@@ -4,6 +4,7 @@ import { Hono } from "hono";
 import { csrf } from "hono/csrf";
 import { z } from "zod";
 import { server } from "./context";
+import { photos } from "./photos";
 
 type Session = NonNullable<
   Awaited<ReturnType<Awaited<ReturnType<typeof server>>["auth"]["api"]["getSession"]>>
@@ -86,6 +87,7 @@ export const api = new Hono()
   .use(csrf())
   .get("/health", (c) => c.json({ ok: true as const }))
   .on(["GET", "POST"], "/auth/*", async (c) => (await server()).auth.handler(c.req.raw))
-  .route("/documents", documents);
+  .route("/documents", documents)
+  .route("/photos", photos);
 
 export type Api = typeof api;

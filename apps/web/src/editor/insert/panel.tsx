@@ -7,16 +7,17 @@ import { Search, X } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type { Viewport } from "../viewport";
 import { loadLibrary } from "./library";
+import { PhotosTab } from "./photos";
 import { place } from "./place";
 import { TemplateGrid } from "./templates";
 import { type TextPreset, TextPresets, textOps } from "./text-presets";
 import { Tile } from "./tile";
 
-export type Tab = "templates" | "elements" | "icons" | "stickers" | "text";
+export type Tab = "templates" | "elements" | "photos" | "icons" | "stickers" | "text";
 type Lib = Awaited<ReturnType<typeof loadLibrary>>;
 
 const TABS: Record<
-  Exclude<Tab, "text" | "templates">,
+  Exclude<Tab, "text" | "templates" | "photos">,
   { title: string; kinds: Kind[]; cols: number; ideas: string[] }
 > = {
   elements: {
@@ -42,6 +43,7 @@ const STEP = 120;
 const TITLE: Record<Tab, string> = {
   templates: "Templates",
   elements: "Elements",
+  photos: "Photos",
   icons: "Icons",
   stickers: "Stickers",
   text: "Text",
@@ -96,6 +98,8 @@ export function InsertPanel({
         <div className="min-h-0 flex-1 overflow-y-auto">
           <TemplateGrid />
         </div>
+      ) : tab === "photos" ? (
+        <PhotosTab vp={vp} engine={engine} pageId={pageId} />
       ) : tab === "text" ? (
         <div className="min-h-0 flex-1 overflow-y-auto">
           <TextPresets onPick={addText} />
@@ -116,7 +120,7 @@ function Browse({
   lib,
   onPick,
 }: {
-  tab: Exclude<Tab, "text" | "templates">;
+  tab: Exclude<Tab, "text" | "templates" | "photos">;
   lib: Lib | null;
   onPick: (e: Entry) => void;
 }) {

@@ -1,13 +1,14 @@
 "use client";
 
 import { cn } from "@arture/ui";
-import { CaseSensitive, LayoutTemplate, Shapes, Smile, Sparkle } from "lucide-react";
+import { CaseSensitive, Image, LayoutTemplate, Shapes, Smile, Sparkle } from "lucide-react";
 import type { Tab } from "./insert/panel";
 
 const ITEMS: { id: Tab; label: string; Icon: typeof Shapes }[] = [
   { id: "templates", label: "Design", Icon: LayoutTemplate },
   { id: "elements", label: "Elements", Icon: Shapes },
   { id: "text", label: "Text", Icon: CaseSensitive },
+  { id: "photos", label: "Photos", Icon: Image },
   { id: "icons", label: "Icons", Icon: Sparkle },
   { id: "stickers", label: "Stickers", Icon: Smile },
 ];
