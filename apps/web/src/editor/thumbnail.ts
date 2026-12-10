@@ -1,4 +1,5 @@
 import { type Engine, renderPage } from "@arture/engine";
+import { images } from "@/lib/images";
 
 const SIZE = 320;
 
@@ -11,7 +12,7 @@ export function renderThumbnail(engine: Engine, pageId: string) {
   canvas.height = Math.round(page.h * zoom);
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
-  renderPage(ctx, engine.store, pageId, { x: 0, y: 0, zoom, dpr: 1 });
+  renderPage(ctx, engine.store, pageId, { x: 0, y: 0, zoom, dpr: 1 }, undefined, images.get);
   return canvas.toDataURL("image/webp", 0.8);
 }
 

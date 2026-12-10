@@ -2,6 +2,7 @@
 
 import { Button, cn, Tooltip, TooltipProvider } from "@arture/ui";
 import {
+  CaseSensitive,
   ChevronLeft,
   Circle,
   Frame,
@@ -10,7 +11,10 @@ import {
   MousePointer2,
   Plus,
   Redo2,
+  Shapes,
+  Sparkle,
   Square,
+  Sticker,
   Type,
   Undo2,
 } from "lucide-react";
@@ -19,6 +23,8 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ModeSwitch } from "@/components/theme-switch";
 import { localDocs } from "@/lib/local-docs";
 import { type OpenDoc, openDoc } from "./doc";
+import { InsertPanel, type Tab } from "./insert/panel";
+import { DRAG_TYPE, placeById } from "./insert/place";
 import { Inspector } from "./inspector";
 import { watchThumbnail } from "./thumbnail";
 import { type Tool, type UiState, Viewport } from "./viewport";
@@ -32,6 +38,12 @@ const TOOLS: { id: Tool; label: string; key: string; Icon: typeof Square }[] = [
   { id: "text", label: "Text", key: "T", Icon: Type },
   { id: "hand", label: "Hand", key: "H", Icon: Hand },
 ];
+const INSERT: { id: Tab; label: string; Icon: typeof Square }[] = [
+  { id: "elements", label: "Elements", Icon: Shapes },
+  { id: "icons", label: "Icons", Icon: Sparkle },
+  { id: "stickers", label: "Stickers", Icon: Sticker },
+  { id: "text", label: "Text styles", Icon: CaseSensitive },
+];
 const EMPTY: UiState = { tool: "select", zoom: 1, selection: [], version: 0 };
 const noop = () => () => {};
 
@@ -40,6 +52,7 @@ export function Editor({ docId }: { docId: string }) {
   const [doc, setDoc] = useState<OpenDoc | null>(null);
   const [vp, setVp] = useState<Viewport | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [panel, setPanel] = useState<Tab | null>("elements");
 
   useEffect(() => {
     let open: OpenDoc | null = null;
@@ -82,8 +95,13 @@ export function Editor({ docId }: { docId: string }) {
 
   return (
     <TooltipProvider>
-      <div className="grid h-dvh grid-cols-[48px_1fr_280px] grid-rows-[40px_1fr] bg-bg text-fg">
-        <header className="col-span-3 flex items-center gap-2 border-border border-b bg-surface px-2">
+      <div
+        className={cn(
+          "grid h-dvh grid-rows-[40px_1fr] bg-bg text-fg",
+          panel ? "grid-cols-[48px_288px_1fr_280px]" : "grid-cols-[48px_1fr_280px]",
+        )}
+      >
+        <header className="col-span-full flex items-center gap-2 border-border border-b bg-surface px-2">
           <Tooltip label="All designs">
             <Button asChild variant="ghost" size="icon" aria-label="All designs">
               <Link href="/app">
@@ -148,9 +166,53 @@ export function Editor({ docId }: { docId: string }) {
               </button>
             </Tooltip>
           ))}
+          <div className="my-1 h-px w-6 bg-border" />
+          {INSERT.map(({ id, label, Icon }) => (
+            <Tooltip key={id} label={label} side="right">
+              <button
+                type="button"
+                aria-label={label}
+                aria-pressed={panel === id}
+                onClick={() => setPanel(panel === id ? null : id)}
+                className={cn(
+                  "inline-flex size-8 items-center justify-center rounded-sm text-fg-muted transition-colors duration-(--duration-fast) hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2 active:bg-surface-active",
+                  panel === id && "bg-surface-active text-fg",
+                )}
+              >
+                <Icon {...icon} />
+              </button>
+            </Tooltip>
+          ))}
         </nav>
 
-        <main className="relative overflow-hidden bg-canvas">
+        {panel && (
+          <aside className="min-h-0 overflow-hidden border-border border-r bg-surface">
+            {doc && vp ? (
+              <InsertPanel
+                tab={panel}
+                engine={doc.engine}
+                pageId={doc.pageId}
+                vp={vp}
+                onClose={() => setPanel(null)}
+              />
+            ) : (
+              <PanelSkeleton />
+            )}
+          </aside>
+        )}
+
+        <main
+          className="relative overflow-hidden bg-canvas"
+          onDragOver={(e) => {
+            if (e.dataTransfer.types.includes(DRAG_TYPE)) e.preventDefault();
+          }}
+          onDrop={(e) => {
+            const id = e.dataTransfer.getData(DRAG_TYPE);
+            if (!id || !vp || !doc) return;
+            e.preventDefault();
+            void placeById(vp, doc.engine, doc.pageId, id, e);
+          }}
+        >
           <canvas
             ref={canvasRef}
             tabIndex={0}
