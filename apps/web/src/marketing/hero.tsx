@@ -1,94 +1,166 @@
-import { ArrowRight, ArrowUp } from "lucide-react";
-import Link from "next/link";
-import type { CSSProperties } from "react";
-import { at } from "./at";
-import { MiniCanvas } from "./mini-canvas";
-import { Scene } from "./scene";
+"use client";
 
-const STEPS = [
-  { n: "01", label: "Describe", a: 0, b: 0.18 },
-  { n: "02", label: "Draft in layers", a: 0.18, b: 0.44 },
-  { n: "03", label: "Refine", a: 0.44, b: 0.62 },
-  { n: "04", label: "Approve edits", a: 0.62, b: 0.84 },
-  { n: "05", label: "Every format", a: 0.84, b: 1.01 },
+import { cn } from "@arture/ui";
+import { ArrowRight } from "lucide-react";
+import { motion, useSpring, useTransform } from "motion/react";
+import Link from "next/link";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { PenPath, SetSquare, SwatchFan } from "./objects";
+import { Poster } from "./poster";
+import { usePinned } from "./scene";
+
+type Kind = "serif" | "big" | "chip" | "mono" | "swatch" | "you" | "agent" | "key";
+// x/y in vw/vh from centre, r degrees, z parallax depth; m = also shown on phones
+const FRAGS: { t: string; k: Kind; x: number; y: number; r: number; z: number; m?: boolean }[] = [
+  { t: "Festival of sweets", k: "big", x: -30, y: -29, r: -3, z: 14 },
+  { t: "Brand kit", k: "chip", x: -21, y: -15, r: -6, z: 22, m: true },
+  { t: "1080 × 1080", k: "mono", x: 4, y: -36, r: 0, z: 8 },
+  { t: "Quarterly review", k: "serif", x: 19, y: -27, r: 2, z: 12 },
+  { t: "Instrument Serif · 96", k: "mono", x: -41, y: -7, r: 0, z: 6 },
+  { t: "#E5482A", k: "swatch", x: -33, y: 11, r: -4, z: 20, m: true },
+  { t: "Slide 3 of 12", k: "serif", x: -24, y: 29, r: 3, z: 16 },
+  { t: "Auto layout", k: "chip", x: -4, y: 31, r: -2, z: 26 },
+  { t: "You", k: "you", x: 27, y: 17, r: 0, z: 30, m: true },
+  { t: "Agent", k: "agent", x: -12, y: -26, r: 0, z: 30, m: true },
+  { t: "⌘ Z", k: "key", x: 33, y: 1, r: 4, z: 18 },
+  { t: "Lisbon launch", k: "big", x: 39, y: -12, r: -2, z: 10 },
+  { t: "W 888   H 240", k: "mono", x: 24, y: 31, r: 0, z: 8 },
+  { t: "Hiring now", k: "big", x: 41, y: 27, r: -3, z: 12 },
+  { t: "Export PDF", k: "chip", x: 21, y: -14, r: 5, z: 24 },
 ];
 
-export function Hero() {
+function Pointer({ label, agent }: { label: string; agent?: boolean }) {
   return (
-    <section className="relative border-border border-b">
-      <div aria-hidden className="pointer-events-none absolute inset-0 dot-grid" />
-      <div className="relative mx-auto max-w-6xl px-6 pt-20 pb-16 md:pt-28">
-        <p className="enter inline-flex h-6 items-center gap-2 rounded-full border border-border bg-surface-raised px-2.5 text-fg-muted text-xs">
-          <span className="size-1.5 rounded-full bg-brand" />
-          Public preview. The design canvas is live.
-        </p>
-        <h1 className="mt-6 max-w-4xl text-balance font-semibold text-5xl md:text-6xl">
-          One canvas. An agent that{" "}
-          <em className="font-display font-normal text-brand tracking-normal">shows its work</em>.
-        </h1>
-        <p
-          className="enter mt-6 max-w-xl text-pretty text-fg-muted text-lg"
-          style={{ "--i": 1 } as CSSProperties}
-        >
-          Arture starts with a fast design canvas that saves on your device as you work. The agent
-          proposes edits as layers you review, and nothing changes until you accept.
-        </p>
-        <form
-          action="/app"
-          className="enter mt-10 flex max-w-xl items-center gap-2 rounded-lg border border-border-strong bg-surface-raised p-1.5 pl-4 shadow-ctl transition-[border-color,box-shadow] duration-(--duration-fast) focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/20"
-          style={{ "--i": 2 } as CSSProperties}
-        >
-          <label htmlFor="hero-prompt" className="sr-only">
-            Describe what to make
-          </label>
-          <input
-            id="hero-prompt"
-            name="prompt"
-            placeholder="Describe what to make"
-            className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-fg-subtle"
-          />
-          <button
-            type="submit"
-            className="inline-flex h-9 items-center gap-1.5 rounded-md bg-accent px-3.5 font-medium text-accent-fg text-sm shadow-ctl-accent transition-colors duration-(--duration-fast) hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
-          >
-            Start for free <ArrowUp size={14} strokeWidth={1.5} absoluteStrokeWidth />
-          </button>
-        </form>
-        <Link
-          href="/app"
-          className="enter mt-4 inline-flex items-center gap-1 rounded-sm text-fg-muted text-sm transition-colors duration-(--duration-fast) hover:text-fg focus-visible:outline-2 focus-visible:outline-ring"
-          style={{ "--i": 3 } as CSSProperties}
-        >
-          or open a blank canvas <ArrowRight size={14} strokeWidth={1.5} absoluteStrokeWidth />
-        </Link>
-      </div>
-    </section>
+    <span className="flex items-start gap-0.5">
+      <svg
+        viewBox="0 0 16 16"
+        aria-hidden
+        className={cn("size-4", agent ? "text-brand" : "text-fg")}
+      >
+        <path d="M2 1.5 13.5 7 8 8.2 5.6 13.6Z" fill="currentColor" stroke="#fff" strokeWidth="1" />
+      </svg>
+      <span
+        className={cn(
+          "mt-3 rounded-sm px-1.5 py-0.5 font-medium text-2xs",
+          agent ? "bg-brand text-white" : "bg-fg text-bg",
+        )}
+      >
+        {label}
+      </span>
+    </span>
   );
 }
 
-export function Demo() {
+function Frag({ f, i }: { f: (typeof FRAGS)[number]; i: number }) {
+  const style = { "--x": f.x, "--y": f.y, "--r": f.r, "--z": f.z, "--i": i } as CSSProperties;
+  const body =
+    f.k === "you" || f.k === "agent" ? (
+      <Pointer label={f.t} agent={f.k === "agent"} />
+    ) : f.k === "swatch" ? (
+      <span className="flex items-center gap-2 rounded-md border border-border bg-surface-raised py-1.5 pr-2.5 pl-1.5 font-mono text-xs shadow-sm">
+        <span className="size-5 rounded-sm bg-brand" />
+        {f.t}
+      </span>
+    ) : f.k === "chip" ? (
+      <span className="rounded-md bg-highlight px-3 py-1 font-medium text-base text-highlight-fg">
+        {f.t}
+      </span>
+    ) : f.k === "key" ? (
+      <span className="rounded-md border border-border-strong border-b-2 bg-surface-raised px-2.5 py-1 font-mono text-fg-muted text-sm">
+        {f.t}
+      </span>
+    ) : f.k === "mono" ? (
+      <span className="font-mono text-fg-subtle text-xs">{f.t}</span>
+    ) : (
+      <span className={cn("font-display text-fg-muted", f.k === "big" ? "text-5xl" : "text-3xl")}>
+        {f.t}
+      </span>
+    );
   return (
-    <Scene aria-label="How a design comes together" className="scene-3 relative">
-      <div className="sticky top-0 flex min-h-dvh flex-col justify-center gap-5 px-6 py-10 max-md:static">
-        <ol className="demo-frame grid grid-cols-5 gap-3">
-          {STEPS.map((s) => (
-            <li key={s.n} style={at(s.a, 0.02, s.b)} className="window caption text-xs">
-              <span className="block h-px bg-border">
-                <span className="bar block h-px bg-fg" />
-              </span>
-              <span className="mt-2 block font-mono text-fg-subtle">{s.n}</span>
-              <span className="hidden font-medium sm:block">{s.label}</span>
-            </li>
-          ))}
-        </ol>
-        <div className="demo-frame">
-          <MiniCanvas />
-          <p className="mt-3 text-fg-subtle text-xs">
-            A preview of the agent flow. The canvas, layers, undo and local saving work today; the
-            agent is being built in the open.
-          </p>
-        </div>
+    <div className={cn("frag", !f.m && "max-md:hidden")} style={style}>
+      <div className="frag-in" style={style}>
+        {body}
       </div>
-    </Scene>
+    </div>
+  );
+}
+
+export function Hero() {
+  const ref = useRef<HTMLElement>(null);
+  const p = usePinned(ref);
+  const c = useTransform(p, [0, 0.55], [0, 1]);
+  const mx = useSpring(0, { stiffness: 50, damping: 18 });
+  const my = useSpring(0, { stiffness: 50, damping: 18 });
+  const [ld, setLd] = useState(0);
+
+  useEffect(() => {
+    const t = setTimeout(() => setLd(1), 120);
+    if (!matchMedia("(pointer: fine)").matches) return () => clearTimeout(t);
+    const move = (e: PointerEvent) => {
+      mx.set((e.clientX / innerWidth - 0.5) * 2);
+      my.set((e.clientY / innerHeight - 0.5) * 2);
+    };
+    addEventListener("pointermove", move, { passive: true });
+    return () => {
+      clearTimeout(t);
+      removeEventListener("pointermove", move);
+    };
+  }, [mx, my]);
+
+  return (
+    <section id="hero" ref={ref} aria-labelledby="hero-title" className="h-hero relative">
+      <motion.div
+        data-scene
+        style={
+          { "--p": p, "--c": c, "--mx": mx, "--my": my, "--ld": ld } as unknown as CSSProperties
+        }
+        className="sticky top-0 h-svh overflow-hidden"
+      >
+        <div aria-hidden className="absolute inset-0">
+          <span className="guide-v left-1/3" />
+          <span className="guide-v right-1/3" style={{ transitionDelay: "0.2s" }} />
+          <span className="guide-h top-1/4" style={{ transitionDelay: "0.35s" }} />
+          <span className="guide-h bottom-1/4" style={{ transitionDelay: "0.5s" }} />
+          <span className="guide-circle" />
+          <SwatchFan className="top-20 right-24 w-44 max-md:hidden" r={8} />
+          <SetSquare className="bottom-32 left-10 w-48 max-md:hidden" r={-10} z={30} />
+          <PenPath className="top-28 left-1/4 w-36 opacity-80 max-lg:hidden" z={10} />
+          {FRAGS.map((f, i) => (
+            <Frag key={f.t} f={f} i={i} />
+          ))}
+        </div>
+
+        <div className="hero-head absolute inset-x-0 top-1/2 -translate-y-1/2 px-6 text-center">
+          <h1 id="hero-title" className="hero-title font-display">
+            The creative suite
+            <br />
+            <em className="text-brand">that designs with you</em>
+          </h1>
+        </div>
+
+        <div className="hero-poster absolute top-1/2 left-1/2 w-72 md:w-80">
+          <Poster className="sheet" />
+        </div>
+
+        <div className="absolute inset-x-0 bottom-0 mx-auto flex max-w-360 flex-wrap items-end justify-between gap-6 px-6 pb-10 md:px-10">
+          <p className="max-w-md text-pretty font-display text-fg-muted text-xl leading-snug">
+            Design posters, slides and social posts on a fast canvas, with an agent that drafts in
+            real layers and waits for your approval. Free in preview, no account needed.
+          </p>
+          <Link
+            href="/app"
+            className="group inline-flex h-14 items-center gap-2 rounded-xl bg-accent px-6 font-medium text-accent-fg text-lg shadow-ctl-accent transition-colors duration-(--duration-fast) hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+          >
+            Start designing
+            <ArrowRight
+              size={18}
+              strokeWidth={1.5}
+              absoluteStrokeWidth
+              className="transition-transform duration-(--duration-base) group-hover:translate-x-0.5"
+            />
+          </Link>
+        </div>
+      </motion.div>
+    </section>
   );
 }
