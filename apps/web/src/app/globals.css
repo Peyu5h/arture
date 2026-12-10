@@ -29,12 +29,6 @@
 .rail-btn svg {
   transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.rail-btn:hover svg {
-  transform: translateY(-1px);
-}
-.rail-btn:active svg {
-  transform: scale(0.86);
-}
 .rail-btn[aria-pressed="true"] svg {
   animation: icon-pop 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -43,5 +37,113 @@
   .rail-btn[aria-pressed="true"] svg {
     transition: none;
     animation: none;
+  }
+}
+
+/* per-icon hover motion: each glyph moves the way its object would */
+.anim svg,
+.anim svg * {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .anim:hover svg {
+    animation: icon-nudge 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  [data-anim="select"]:hover svg {
+    animation-name: icon-point;
+  }
+  [data-anim="hand"]:hover svg {
+    animation-name: icon-wave;
+    transform-origin: 50% 90%;
+  }
+  [data-anim="frame"]:hover svg {
+    animation-name: icon-turn;
+  }
+  [data-anim="ellipse"]:hover svg {
+    animation-name: icon-squash;
+  }
+  [data-anim="text"]:hover svg {
+    animation-name: icon-drop;
+  }
+  [data-anim="templates"]:hover svg > :nth-child(n + 2) {
+    animation: icon-drop 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  [data-anim="templates"]:hover svg > :nth-child(3) {
+    animation-delay: 60ms;
+  }
+  [data-anim="elements"]:hover svg > :first-child {
+    animation: icon-turn 480ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  [data-anim="text-panel"]:hover svg > :nth-child(n + 3) {
+    animation: icon-squash 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  [data-anim="icons"]:hover svg {
+    animation-name: icon-turn;
+  }
+  [data-anim="stickers"]:hover svg > :nth-child(n + 3) {
+    animation: icon-blink 420ms ease;
+  }
+  [data-anim="undo"]:hover svg {
+    animation-name: icon-back;
+  }
+  [data-anim="redo"]:hover svg {
+    animation-name: icon-forward;
+  }
+  [data-anim="export"]:hover svg > :nth-child(n + 2) {
+    animation: icon-drop 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+@keyframes icon-nudge {
+  40% {
+    transform: scale(0.88);
+  }
+}
+@keyframes icon-point {
+  40% {
+    transform: translate(-1.5px, -1.5px);
+  }
+}
+@keyframes icon-wave {
+  30% {
+    transform: rotate(-14deg);
+  }
+  65% {
+    transform: rotate(9deg);
+  }
+}
+@keyframes icon-turn {
+  to {
+    transform: rotate(90deg);
+  }
+}
+@keyframes icon-squash {
+  40% {
+    transform: scale(1.18, 0.82);
+  }
+}
+@keyframes icon-drop {
+  0% {
+    transform: translateY(-3px);
+    opacity: 0;
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes icon-blink {
+  45% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes icon-back {
+  50% {
+    transform: rotate(-24deg);
+  }
+}
+@keyframes icon-forward {
+  50% {
+    transform: rotate(24deg);
   }
 }
