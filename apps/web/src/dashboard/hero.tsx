@@ -127,7 +127,7 @@ export function Hero({
                 setSize(SIZES.find((s) => s.id === idea.size)!);
                 input.current?.focus();
               }}
-              className="h-7 rounded-full border border-border px-3 text-fg-muted text-xs transition-colors duration-(--duration-fast) hover:border-border-strong hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring"
+              className="h-7 rounded-sm border border-border px-2.5 text-fg-muted text-xs transition-colors duration-(--duration-fast) hover:border-border-strong hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring"
             >
               {idea.text}
             </button>

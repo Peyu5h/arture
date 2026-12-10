@@ -47,7 +47,7 @@
   filter: invert(1);
 }
 .sheet {
-  background: #fff;
+  background: #fdfbf6;
   box-shadow:
     0 1px 2px oklch(0.2 0.01 85 / 0.12),
     0 40px 80px -30px oklch(0.2 0.01 85 / 0.45),

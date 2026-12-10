@@ -91,7 +91,7 @@ export function Closing() {
         <div className="mt-12 flex flex-wrap items-center gap-6">
           <Link
             href="/app"
-            className="group inline-flex h-14 items-center gap-2 rounded-xl bg-accent px-6 font-medium text-accent-fg text-lg shadow-ctl-accent transition-colors duration-(--duration-fast) hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+            className="group inline-flex h-14 items-center gap-2 rounded-sm bg-accent px-6 font-medium text-accent-fg text-lg shadow-ctl-accent transition-colors duration-(--duration-fast) hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
           >
             Start designing
             <ArrowRight
