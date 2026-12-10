@@ -30,6 +30,7 @@ git switch rebuild || git switch -c rebuild
 
 - The root `.env` is committed on purpose (private repo). Never print values or copy them anywhere except gitignored per-app files.
 - `pnpm env:sync` writes the needed keys from the root `.env` into `apps/sync/.dev.vars`, `apps/agent/.dev.vars` and `apps/web/.env.local` (all gitignored).
+- `pnpm env:vercel` pushes the photo and Cloudinary keys from the root `.env` to the linked Vercel project (preview and development; `--prod` adds production) through stdin, never printing them. Needs `VERCEL_TOKEN` in `.env` or the shell. Without the keys the Photos panel says which ones are missing.
 - Present: Gemini (4 keys, free tier), OpenRouter (3), Groq (free tier), `AI_GATEWAY_API_KEY`, Cloudflare account id and AI token, Google OAuth, Unsplash, Pexels and Pixabay, Cloudinary (old assets only), and the generated `WS_TICKET_SECRET` and `BYOK_ENCRYPTION_KEY`. Pinecone and Pusher are present but unused in v2.
 - Optional or empty until the owner fills them: the Azure OpenAI keys and `VERCEL_TOKEN`.
 - Model roles are strings like `google:gemini-2.5-flash-lite`, `gateway:openai/gpt-5-nano`, `groq:<model>` or `mock`. Defaults use free tiers first. AI spend rules are in `CLAUDE.md`:

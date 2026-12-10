@@ -114,6 +114,12 @@ const pixabay: Provider = async (q, page) => {
 };
 
 const PROVIDERS = { unsplash, pexels, pixabay };
+// names of the env keys each provider reads, so the editor can say what is missing
+const KEY_NAMES = {
+  unsplash: ["UNSPLASH_ACCESS_KEY", "NEXT_PUBLIC_UNSPLASH_CLIENT_ID"],
+  pexels: ["PEXELS_API_KEY"],
+  pixabay: ["PIXABAY_API_KEY"],
+} as const;
 const Query = z.object({
   q: z.string().trim().max(80).default(""),
   page: z.coerce.number().int().min(1).max(50).default(1),
@@ -143,8 +149,12 @@ export const photos = new Hono()
     // interleave so one provider never fills the first screen
     const out: Photo[] = [];
     for (let i = 0; i < 24; i++) for (const l of lists) if (l[i]) out.push(l[i]!);
-    c.header("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
-    return c.json({ ok: true as const, photos: out, errors });
+    if (out.length)
+      c.header("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
+    const missing = Object.entries(KEY_NAMES).flatMap(([name, keys]) =>
+      keys.some((k) => process.env[k]) ? [] : [{ provider: name, keys: [...keys] }],
+    );
+    return c.json({ ok: true as const, photos: out, errors, missing });
   })
   // copying spends our cloudinary quota, so it needs a session (guests sign in anonymously)
   .post("/place", async (c) => {

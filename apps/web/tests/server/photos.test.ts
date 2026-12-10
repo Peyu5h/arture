@@ -59,6 +59,28 @@ test("search merges providers, interleaves them and survives one failing", async
   expect(body.errors).toEqual(["unsplash"]);
 });
 
+test("with no keys it names the missing ones and is not cached", async () => {
+  for (const k of [
+    "PEXELS_API_KEY",
+    "PIXABAY_API_KEY",
+    "UNSPLASH_ACCESS_KEY",
+    "NEXT_PUBLIC_UNSPLASH_CLIENT_ID",
+  ])
+    vi.stubEnv(k, "");
+  const fetch = vi.fn();
+  vi.stubGlobal("fetch", fetch);
+  const r = await photos.request("/?q=lake");
+  const body = (await r.json()) as { photos: unknown[]; missing: { keys: string[] }[] };
+  expect(body.photos).toEqual([]);
+  expect(body.missing.map((m) => m.keys[0])).toEqual([
+    "UNSPLASH_ACCESS_KEY",
+    "PEXELS_API_KEY",
+    "PIXABAY_API_KEY",
+  ]);
+  expect(r.headers.get("cache-control")).toBeNull();
+  expect(fetch).not.toHaveBeenCalled();
+});
+
 const origin = "http://localhost:3000";
 const call = (path: string, body: unknown, cookie = "") =>
   api.fetch(
