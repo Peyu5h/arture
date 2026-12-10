@@ -6,6 +6,7 @@ export * from "./input";
 export * from "./kbd";
 export * from "./menu";
 export * from "./number-field";
+export * from "./popover";
 export * from "./resizable";
 export * from "./segmented";
 export * from "./select";

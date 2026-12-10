@@ -3,6 +3,7 @@
 import type { Engine } from "@arture/engine";
 import type { Node } from "@arture/schema";
 import { NumberField } from "@arture/ui";
+import { Effects } from "./effects";
 import type { UiState, Viewport } from "./viewport";
 
 export function Inspector({
@@ -42,21 +43,11 @@ export function Inspector({
   }
   const n = nodes[0];
   if (!n) return null;
-  const fill = "fills" in n && n.fills[0]?.t === "solid" ? n.fills[0].color : undefined;
   return (
     <>
       <Section title={n.name ?? label(n.type)}>
         <Geometry node={n} onCommit={(p) => update(n.id, p)} />
       </Section>
-      {fill && (
-        <Section title="Fill">
-          <ColorRow
-            label="Colour"
-            value={fill}
-            onCommit={(c) => update(n.id, { fills: [{ t: "solid", color: c }] })}
-          />
-        </Section>
-      )}
       {n.type === "text" && (
         <Section title="Text">
           <textarea
@@ -77,6 +68,7 @@ export function Inspector({
           />
         </Section>
       )}
+      <Effects node={n} vp={vp} />
     </>
   );
 }

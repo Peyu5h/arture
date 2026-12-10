@@ -1,69 +1,139 @@
 "use client";
 
 import { FONTS } from "@arture/templates";
-import { cn } from "@arture/ui";
+import { useEffect } from "react";
+import { ensureFont } from "@/lib/font-catalogue";
 
-type Font = keyof typeof FONTS;
 export type TextPreset = {
   label: string;
   text: string;
-  font: Font;
+  family: string;
+  weight: number;
   size: number;
   w: number;
   spacing?: number;
   italic?: boolean;
-  upper?: boolean;
 };
+const f = (k: keyof typeof FONTS) => FONTS[k];
 
-// pairings people reach for first; sizes are for a 1080 wide page and scale with it
-export const PRESETS: readonly TextPreset[] = [
-  { label: "Heading", text: "Add a heading", font: "grotesk", size: 96, w: 720 },
-  { label: "Subheading", text: "Add a subheading", font: "sans", size: 48, w: 600 },
-  { label: "Body", text: "Add a little bit of body text", font: "sans", size: 28, w: 520 },
-  { label: "Editorial", text: "Slow mornings", font: "serif", size: 120, w: 720 },
+// sizes are for a 1080 wide page and scale with it
+const BASICS: readonly TextPreset[] = [
+  { label: "Heading", text: "Add a heading", ...f("grotesk"), size: 96, w: 720 },
+  { label: "Subheading", text: "Add a subheading", ...f("sans"), size: 48, w: 600 },
+  {
+    label: "Body",
+    text: "Add a little bit of body text",
+    ...f("sans"),
+    weight: 400,
+    size: 28,
+    w: 520,
+  },
+];
+const STYLES: readonly TextPreset[] = [
+  { label: "Editorial", text: "Slow mornings", ...f("serif"), size: 120, w: 720 },
+  {
+    label: "Magazine",
+    text: "The Summer Issue",
+    family: "Playfair Display",
+    weight: 700,
+    size: 96,
+    w: 820,
+    italic: true,
+  },
+  {
+    label: "Headline",
+    text: "OPEN LATE TONIGHT",
+    family: "Bebas Neue",
+    weight: 400,
+    size: 150,
+    w: 860,
+  },
+  { label: "Poster", text: "BIG NEWS", ...f("poster"), size: 180, w: 720 },
+  { label: "Display wide", text: "VERSION TWO", ...f("wide"), size: 88, w: 820 },
+  {
+    label: "Rounded bold",
+    text: "Hello there",
+    family: "Unbounded",
+    weight: 700,
+    size: 90,
+    w: 820,
+  },
   {
     label: "Italic accent",
     text: "and other stories",
-    font: "soft",
+    ...f("soft"),
     size: 72,
     w: 640,
     italic: true,
   },
-  { label: "Poster", text: "BIG NEWS", font: "poster", size: 180, w: 720 },
-  { label: "Display wide", text: "VERSION TWO", font: "wide", size: 88, w: 820 },
-  { label: "Label", text: "VOL. 04  /  2026", font: "mono", size: 24, w: 420, spacing: 2 },
+  { label: "Classic", text: "Since 1962", family: "EB Garamond", weight: 500, size: 96, w: 640 },
+  { label: "Script", text: "with love", family: "Dancing Script", weight: 600, size: 120, w: 640 },
+  { label: "Signature", text: "Sunday market", family: "Pacifico", weight: 400, size: 96, w: 760 },
+  { label: "Handwritten", text: "note to self", family: "Caveat", weight: 600, size: 96, w: 640 },
+  {
+    label: "Marker",
+    text: "DON'T MISS IT",
+    family: "Permanent Marker",
+    weight: 400,
+    size: 88,
+    w: 820,
+  },
+  { label: "Label", text: "VOL. 04  /  2026", ...f("mono"), size: 24, w: 420, spacing: 2 },
+  { label: "Code", text: "build(): ship", family: "Space Mono", weight: 700, size: 48, w: 600 },
 ];
+const ALL = [...BASICS, ...STYLES];
 
 export function TextPresets({ onPick }: { onPick: (p: TextPreset) => void }) {
+  useEffect(() => {
+    for (const p of ALL) void ensureFont(p.family);
+  }, []);
   return (
-    <div className="space-y-1 p-2">
-      {PRESETS.map((p) => (
-        <button
-          key={p.label}
-          type="button"
-          onClick={() => onPick(p)}
-          className={cn(
-            "block w-full overflow-hidden rounded-sm border border-border px-3 py-2.5 text-left transition-colors duration-(--duration-fast) hover:border-border-strong hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-ring active:bg-surface-active",
-          )}
-        >
-          <span
-            className="block truncate text-fg leading-tight"
-            style={{
-              fontFamily: `"${FONTS[p.font].family}"`,
-              fontWeight: FONTS[p.font].weight,
-              fontStyle: p.italic ? "italic" : undefined,
-              fontSize: Math.min(30, Math.max(13, p.size / 3.4)),
-              letterSpacing: p.spacing ? `${p.spacing / 20}em` : undefined,
-            }}
-          >
-            {p.text}
-          </span>
-          <span className="mt-1 block text-fg-subtle text-xs">
-            {p.label} · {FONTS[p.font].family}
-          </span>
-        </button>
-      ))}
+    <div className="p-2">
+      <Group title="Basics" items={BASICS} onPick={onPick} />
+      <Group title="Font styles" items={STYLES} onPick={onPick} />
     </div>
+  );
+}
+
+function Group({
+  title,
+  items,
+  onPick,
+}: {
+  title: string;
+  items: readonly TextPreset[];
+  onPick: (p: TextPreset) => void;
+}) {
+  return (
+    <section className="pb-3">
+      <h3 className="px-1 pb-1.5 text-fg-subtle text-xs">{title}</h3>
+      <div className="space-y-1">
+        {items.map((p) => (
+          <button
+            key={p.label}
+            type="button"
+            onClick={() => void ensureFont(p.family).then(() => onPick(p))}
+            className="block w-full overflow-hidden rounded-sm border border-border px-3 py-2.5 text-left transition-colors duration-(--duration-fast) hover:border-border-strong hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-ring active:bg-surface-active"
+          >
+            <span
+              className="block truncate text-fg leading-tight"
+              style={{
+                fontFamily: `"${p.family}"`,
+                fontWeight: p.weight,
+                fontStyle: p.italic ? "italic" : undefined,
+                fontSize: Math.min(30, Math.max(13, p.size / 3.4)),
+                letterSpacing: p.spacing ? `${p.spacing / 20}em` : undefined,
+              }}
+            >
+              {p.text}
+            </span>
+            <span className="mt-1 block text-fg-subtle text-xs">
+              {p.label} · {p.family}
+            </span>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -86,8 +156,8 @@ export function textOps(p: TextPreset, pageId: string, cx: number, cy: number, s
         runs: [
           {
             text: p.text,
-            font: FONTS[p.font].family,
-            weight: FONTS[p.font].weight,
+            font: p.family,
+            weight: p.weight,
             size,
             color: "#1f1d1a",
             italic: p.italic,

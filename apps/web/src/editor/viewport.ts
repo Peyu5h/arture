@@ -1,8 +1,10 @@
 import { applyOps, type Engine, hitTest, LOCAL, renderPage } from "@arture/engine";
 import type { Node } from "@arture/schema";
+import { onFontLoad } from "@/lib/font-catalogue";
 import { images } from "@/lib/images";
 import { drawOps } from "./draw";
 import { type Box, type Handle, nodeBox, normalize, resizeBox } from "./geometry";
+import { on } from "./on";
 import { shortcut } from "./shortcuts";
 
 export type Tool = "select" | "frame" | "rect" | "ellipse" | "text" | "hand";
@@ -50,6 +52,7 @@ export class Viewport {
       engine.store.subscribe(() => this.changed()),
       engine.onSelect(() => this.changed()),
       images.onLoad(() => this.invalidate()),
+      onFontLoad(() => this.invalidate()),
       on(canvas, "pointerdown", (e) => this.down(e)),
       on(canvas, "pointermove", (e) => this.move(e)),
       on(canvas, "pointerup", (e) => this.up(e)),
@@ -386,14 +389,4 @@ export class Viewport {
   get zoom() {
     return this.view.zoom;
   }
-}
-
-export function on<K extends keyof HTMLElementEventMap>(
-  target: HTMLElement | Window,
-  type: K,
-  fn: (e: HTMLElementEventMap[K]) => void,
-  opts?: AddEventListenerOptions,
-) {
-  target.addEventListener(type, fn as EventListener, opts);
-  return () => target.removeEventListener(type, fn as EventListener, opts);
 }

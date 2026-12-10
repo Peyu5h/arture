@@ -11,6 +11,12 @@
   mask-image: radial-gradient(ellipse at top, black, transparent 70%);
 }
 
+.anim svg,
+.anim svg * {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
 /* rail icons: a short press and a settle when a panel opens */
 @keyframes icon-pop {
   0% {
@@ -41,11 +47,6 @@
 }
 
 /* per-icon hover motion: each glyph moves the way its object would */
-.anim svg,
-.anim svg * {
-  transform-box: fill-box;
-  transform-origin: center;
-}
 @media (prefers-reduced-motion: no-preference) {
   .anim:hover svg {
     animation: icon-nudge 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
