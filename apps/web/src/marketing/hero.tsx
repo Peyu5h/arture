@@ -6,6 +6,7 @@ import { motion, useSpring, useTransform } from "motion/react";
 import Link from "next/link";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { PenPath, SetSquare, SwatchFan } from "./objects";
+import { Pointer } from "./pointer";
 import { Poster } from "./poster";
 import { usePinned } from "./scene";
 
@@ -28,28 +29,6 @@ const FRAGS: { t: string; k: Kind; x: number; y: number; r: number; z: number; m
   { t: "Hiring now", k: "big", x: 41, y: 27, r: -3, z: 12 },
   { t: "Export PDF", k: "chip", x: 21, y: -14, r: 5, z: 24 },
 ];
-
-function Pointer({ label, agent }: { label: string; agent?: boolean }) {
-  return (
-    <span className="flex items-start gap-0.5">
-      <svg
-        viewBox="0 0 16 16"
-        aria-hidden
-        className={cn("size-4", agent ? "text-brand" : "text-fg")}
-      >
-        <path d="M2 1.5 13.5 7 8 8.2 5.6 13.6Z" fill="currentColor" stroke="#fff" strokeWidth="1" />
-      </svg>
-      <span
-        className={cn(
-          "mt-3 rounded-sm px-1.5 py-0.5 font-medium text-2xs",
-          agent ? "bg-brand text-white" : "bg-fg text-bg",
-        )}
-      >
-        {label}
-      </span>
-    </span>
-  );
-}
 
 function Frag({ f, i }: { f: (typeof FRAGS)[number]; i: number }) {
   const style = { "--x": f.x, "--y": f.y, "--r": f.r, "--z": f.z, "--i": i } as CSSProperties;

@@ -2,13 +2,11 @@
 
 import { cn } from "@arture/ui";
 import { ArrowUp, Layers } from "lucide-react";
-import Image from "next/image";
 import { at } from "./at";
 import { PenPath } from "./objects";
 import { LAYERS, Poster } from "./poster";
 import { Caption, Pinned, Word } from "./scene";
-import editorDark from "./shots/editor-dark.webp";
-import editorLight from "./shots/editor-light.webp";
+import { Studio } from "./studio";
 
 const art = "absolute inset-x-6 top-52 bottom-56 md:top-20 md:right-10 md:bottom-12 md:left-2/5";
 
@@ -20,45 +18,13 @@ export function DesignScene() {
       </div>
       <PenPath className="bottom-1/3 left-16 w-40 max-md:hidden" r={-8} />
       <Caption n="01" word="Design" className="absolute bottom-10 left-6 md:left-10">
-        A fast canvas with frames, shapes, text and layers. It saves on this device as you work, and
-        undo always knows what you did.
+        Frames, shapes, type and layers on a fast canvas. Work beside the agent in real time: it
+        drafts, you direct, and every change stays editable.
       </Caption>
       <div className={art}>
         <div style={at(0, 0.45)} className="ramp tilt flex h-full items-center">
-          <div className="sheet w-full overflow-hidden rounded-lg">
-            <Image
-              src={editorLight}
-              alt="The Arture editor"
-              sizes="(min-width: 768px) 60vw, 90vw"
-              className="h-auto w-full dark:hidden"
-            />
-            <Image
-              src={editorDark}
-              alt="The Arture editor"
-              sizes="(min-width: 768px) 60vw, 90vw"
-              className="hidden h-auto w-full dark:block"
-            />
-          </div>
+          <Studio className="w-full" />
         </div>
-        <div
-          style={at(0.45, 0.08)}
-          className="ramp show absolute right-4 bottom-8 w-56 rounded-lg border border-border bg-surface-raised p-3 text-xs shadow-lg max-md:hidden"
-        >
-          <p className="font-medium text-fg-muted">Fill</p>
-          <p className="mt-2 flex h-8 items-center gap-2 rounded-sm border border-ring bg-bg px-2 font-mono">
-            <span className="size-4 rounded-xs bg-brand" /> #E5482A
-          </p>
-          <div className="mt-2 grid grid-cols-2 gap-2 font-mono text-fg-muted">
-            <span className="rounded-sm border border-border px-2 py-1.5">W 1080</span>
-            <span className="rounded-sm border border-border px-2 py-1.5">H 1350</span>
-          </div>
-        </div>
-        <p
-          style={at(0.55, 0.08)}
-          className="ramp show absolute top-4 left-4 flex h-8 items-center gap-2 rounded-sm border border-border bg-surface-raised px-3 text-xs shadow-md"
-        >
-          <span className="size-1.5 rounded-full bg-success" /> Saved on this device
-        </p>
       </div>
     </Pinned>
   );
