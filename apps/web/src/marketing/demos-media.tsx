@@ -1,11 +1,12 @@
 "use client";
 
+import { getTemplate } from "@arture/templates";
 import { cn } from "@arture/ui";
-import { Captions, Crop, Heading2, Image, Scissors, SlidersHorizontal, Table } from "lucide-react";
+import { Captions, Crop, Music, Scissors, SlidersHorizontal } from "lucide-react";
 import type { AnimationSequence } from "motion/react";
+import { TemplateThumb } from "@/components/template-thumb";
 import { hand, t0, useLoop } from "./loop";
 import { Pointer } from "./pointer";
-import { Slot } from "./slot";
 
 const you = (
   <span data-s="you" className="pointer-events-none absolute top-0 left-0 z-10">
@@ -17,6 +18,8 @@ const agent = (
     <Pointer label="Agent" agent />
   </span>
 );
+
+const PHOTO = getTemplate("new-season-drop")!;
 
 // photo: drag the crop in, then lift the exposure
 export function PhotoDemo() {
@@ -57,7 +60,10 @@ export function PhotoDemo() {
     <div ref={scope} className="demo flex h-full flex-col">
       <div className="relative flex-1 bg-canvas p-4">
         <div className="relative size-full overflow-hidden">
-          <Slot name="photo-portrait.webp" />
+          <TemplateThumb
+            template={PHOTO}
+            className="size-full max-h-none max-w-none object-cover"
+          />
           <span data-s="expo" className="pointer-events-none absolute inset-0 bg-white opacity-0" />
           <span
             data-s="crop"
@@ -97,6 +103,13 @@ export function PhotoDemo() {
 const CAPS = ["Fresh out of the oven", "Every box 20% off", "Order by Friday"];
 
 // video: trim a clip, the agent adds captions, the playhead runs
+// the reel is cut from our own templates, drawn by the engine
+const FRAMES = ["festival-of-sweets", "summer-menu", "weekend-sale"].map(
+  (slug) => getTemplate(slug)!,
+);
+
+const STRIP = Array.from({ length: 10 }, (_, f) => `frame-${f}`);
+
 export function VideoDemo() {
   const scope = useLoop(({ q, point, go, press, w, h }) => {
     const tc = q("tc");
@@ -140,15 +153,15 @@ export function VideoDemo() {
   return (
     <div ref={scope} className="demo grid h-full md:grid-cols-5">
       <div className="relative flex flex-col border-border bg-canvas p-4 md:col-span-2 md:border-r">
-        <div className="relative aspect-video overflow-hidden md:aspect-auto md:min-h-0 md:flex-1">
-          <Slot name="video-frame.webp" />
+        <div className="relative flex aspect-video items-center justify-center overflow-hidden bg-fg md:aspect-auto md:min-h-0 md:flex-1">
+          <TemplateThumb template={FRAMES[0]!} className="absolute inset-0 m-auto" />
           <span className="absolute bottom-2 left-2 bg-fg/80 px-1.5 py-0.5 text-bg">
             Fresh out of the oven
           </span>
         </div>
         <p className="mt-2 flex items-center justify-between font-mono text-2xs text-fg-subtle">
           <span data-s="tc">00:24</span>
-          <span>1080 × 1920 · 30 fps</span>
+          <span>1080 × 1080 · 30 fps</span>
         </p>
       </div>
       <div className="flex flex-col gap-1.5 p-3 md:col-span-3">
@@ -162,8 +175,13 @@ export function VideoDemo() {
             <Captions size={12} strokeWidth={1.5} absoluteStrokeWidth /> Auto captions
           </span>
         </div>
+        <div className="flex justify-between font-mono text-2xs text-fg-subtle tabular-nums">
+          {["00:00", "00:06", "00:12", "00:18", "00:24"].map((t) => (
+            <span key={t}>{t}</span>
+          ))}
+        </div>
         <div data-s="lane" className="relative flex flex-col gap-1.5">
-          <div className="flex h-10 gap-0.5">
+          <div className="flex h-12 gap-0.5">
             {["clip-0", "clip-1", "clip-2"].map((c, i) => (
               <div
                 key={c}
@@ -171,7 +189,11 @@ export function VideoDemo() {
                 className="relative overflow-hidden border border-border-strong"
                 style={{ flexBasis: ["30%", "28%", "24%"][i], flexShrink: 0 }}
               >
-                <Slot name={`clip-${i + 1}.webp`} bare />
+                <div className="flex h-full gap-px bg-fg">
+                  {STRIP.map((f) => (
+                    <TemplateThumb key={f} template={FRAMES[i]!} className="h-full max-w-none" />
+                  ))}
+                </div>
               </div>
             ))}
           </div>
@@ -186,122 +208,40 @@ export function VideoDemo() {
               </span>
             ))}
           </div>
-          <div className="wave h-6" />
+          <div className="flex h-6 items-center gap-2">
+            <Music
+              size={12}
+              strokeWidth={1.5}
+              absoluteStrokeWidth
+              className="shrink-0 text-fg-subtle"
+            />
+            <div className="wave h-full flex-1" />
+          </div>
           <span
             data-s="head"
             className="absolute -top-1 bottom-0 left-0 w-px bg-brand"
             style={{ transform: "translateX(0)" }}
           />
         </div>
-      </div>
-      {you}
-      {agent}
-    </div>
-  );
-}
-
-const TITLE = "Q4 launch brief";
-const MENU = [
-  { icon: Heading2, name: "Heading" },
-  { icon: Image, name: "Image" },
-  { icon: Table, name: "Table" },
-];
-const ROWS = [
-  ["Format", "Owner", "Due"],
-  ["Poster", "Ana", "Oct 4"],
-  ["Story", "Agent", "Oct 5"],
-];
-
-// docs: the title types, a slash command inserts a table
-export function DocDemo() {
-  const scope = useLoop(({ q, point, go, press, w, h }) => {
-    const title = q("title");
-    const typeTitle = (v: number) => {
-      if (title) title.textContent = TITLE.slice(0, Math.round(v));
-    };
-    const row = q("item-0")?.offsetHeight ?? 24;
-    return [
-      ["[data-s=you]", { x: w * 0.8, y: h * 1.05, opacity: 0, scale: 1 }, t0],
-      ["[data-s=slash]", { opacity: 0 }, t0],
-      ["[data-s=menu]", { opacity: 0, y: -4 }, t0],
-      ["[data-s=hl]", { y: 0 }, t0],
-      ...ROWS.map((_, i): AnimationSequence[number] => [
-        `[data-s=row-${i}]`,
-        { opacity: 0, y: -4 },
-        t0,
-      ]),
-      [typeTitle, [0, 0], t0],
-      [typeTitle, [0, TITLE.length], { duration: 1, ease: "linear", at: 0.3 }],
-      ["[data-s=you]", { opacity: [0, 1] }, { duration: 0.2 }],
-      ...go("you", point("slash", 0, 0.6), 0.8, "<"),
-      ...press("you"),
-      ["[data-s=slash]", { opacity: [0, 1] }, { duration: 0.05 }],
-      ["[data-s=menu]", { opacity: [0, 1], y: [-4, 0] }, { duration: 0.2, at: "+0.15" }],
-      ["[data-s=hl]", { y: [0, row] }, { duration: 0.18, at: "+0.35" }],
-      ["[data-s=hl]", { y: [row, row * 2] }, { duration: 0.18, at: "+0.25" }],
-      ...go("you", point("item-2"), 0.5, "<"),
-      ...press("you"),
-      ["[data-s=menu]", { opacity: [1, 0] }, { duration: 0.12 }],
-      ["[data-s=slash]", { opacity: [1, 0] }, { duration: 0.05, at: "<" }],
-      ...ROWS.map((_, i): AnimationSequence[number] => [
-        `[data-s=row-${i}]`,
-        { opacity: [0, 1], y: [-4, 0] },
-        { duration: 0.3, ease: hand, at: i === 0 ? "+0.05" : "-0.18" },
-      ]),
-      ["[data-s=you]", { opacity: [1, 1] }, { duration: 2.4 }],
-    ];
-  });
-
-  return (
-    <div ref={scope} className="demo h-full bg-canvas p-4">
-      <div className="sheet h-full px-6 py-5">
-        <h4 data-s="title" className="font-display text-2xl">
-          {TITLE}
-        </h4>
-        <p className="mt-2 text-fg-muted leading-relaxed">
-          One poster, three formats, live on the 6th. Copy stays short and leads with the offer.
-        </p>
-        <div className="relative mt-3 h-5">
-          <span data-s="slash" className="caret text-fg-muted" style={{ opacity: 0 }}>
-            /
+        <div className="mt-auto flex flex-wrap items-center gap-1.5 border-border border-t pt-3">
+          <span className="mr-1 font-mono text-2xs text-fg-subtle uppercase tracking-wide">
+            Export
           </span>
-          <ul
-            data-s="menu"
-            className="absolute top-6 left-0 z-10 w-36 border border-border bg-surface-raised p-1 shadow-md"
-            style={{ opacity: 0 }}
-          >
-            <span data-s="hl" className="absolute inset-x-1 top-1 h-6 bg-surface-hover" />
-            {MENU.map((m, i) => (
-              <li
-                key={m.name}
-                data-s={`item-${i}`}
-                className="relative flex h-6 items-center gap-2 px-1.5"
-              >
-                <m.icon size={12} strokeWidth={1.5} absoluteStrokeWidth /> {m.name}
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div className="border-border border-t">
-          {ROWS.map((r, i) => (
-            <div
-              key={r[0]}
-              data-s={`row-${i}`}
+          {["Reel 9:16", "Post 1:1", "Story 9:16", "Shorts"].map((f, i) => (
+            <span
+              key={f}
               className={cn(
-                "grid grid-cols-3 border-border border-x border-b",
-                i === 0 && "text-fg-subtle",
+                "border px-2 py-0.5",
+                i < 2 ? "border-fg" : "border-border text-fg-muted",
               )}
             >
-              {r.map((c) => (
-                <span key={c} className="border-border border-r px-2 py-1 last:border-r-0">
-                  {c}
-                </span>
-              ))}
-            </div>
+              {f}
+            </span>
           ))}
         </div>
       </div>
       {you}
+      {agent}
     </div>
   );
 }

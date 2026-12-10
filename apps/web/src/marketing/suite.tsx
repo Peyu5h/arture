@@ -1,7 +1,8 @@
 import { cn } from "@arture/ui";
 import type { ReactNode } from "react";
 import { AssistantDemo, FlowDemo } from "./demos-agent";
-import { DocDemo, PhotoDemo, VideoDemo } from "./demos-media";
+import { DocDemo } from "./demos-doc";
+import { PhotoDemo, VideoDemo } from "./demos-media";
 import { Caption, Word } from "./scene";
 
 const CELLS: {
