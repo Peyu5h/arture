@@ -56,11 +56,12 @@
   --size-panel-right: 17.5rem; /* 280 */
 
   /* radius */
-  --radius-xs: 2px; /* checkbox, kbd, tiny chips */
-  --radius-sm: 4px; /* controls: buttons, inputs, tabs, menu items */
-  --radius-md: 6px; /* menus, popovers, tooltips, cards in panels */
-  --radius-lg: 8px; /* dialogs, floating toolbars, command palette */
-  --radius-xl: 12px; /* marketing cards only */
+  /* near-square on purpose: crisp tool edges, not soft pills */
+  --radius-xs: 1px; /* checkbox, kbd, tiny chips */
+  --radius-sm: 2px; /* controls: buttons, inputs, tabs, menu items */
+  --radius-md: 3px; /* menus, popovers, tooltips, cards in panels */
+  --radius-lg: 4px; /* dialogs, floating toolbars, command palette */
+  --radius-xl: 6px; /* marketing cards only */
   --radius-full: 9999px;
 
   /* shadows (light values; dark overridden in .dark below) */
@@ -121,7 +122,7 @@
   --fg-disabled: var(--n-8);
   --canvas-bg: var(--n-3);
   --canvas-grid: var(--a-4);
-  --canvas-page: var(--white); /* artboard / slide / doc page */
+  --canvas-page: oklch(1 0 0); /* artboard / slide / doc page: true white for colour accuracy */
   --overlay: oklch(0 0 0 / 0.4);
   --focus-ring: var(--ring);
   --brand: #e5482a; /* arture vermilion, fixed across themes */

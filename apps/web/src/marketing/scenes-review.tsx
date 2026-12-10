@@ -78,7 +78,7 @@ export function ApproveScene() {
         </div>
         <p
           style={at(0.82, 0.06)}
-          className="ramp show absolute -bottom-12 left-0 flex h-9 items-center gap-2 rounded-full bg-fg px-4 text-bg text-xs"
+          className="ramp show absolute -bottom-12 left-0 flex h-9 items-center gap-2 rounded-sm bg-fg px-4 text-bg text-xs"
         >
           <Undo2 size={14} strokeWidth={1.5} absoluteStrokeWidth /> Agent run applied. Undo it all
           with ⌘Z

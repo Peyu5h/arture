@@ -55,7 +55,7 @@ export function DesignScene() {
         </div>
         <p
           style={at(0.55, 0.08)}
-          className="ramp show absolute top-4 left-4 flex h-8 items-center gap-2 rounded-full border border-border bg-surface-raised px-3 text-xs shadow-md"
+          className="ramp show absolute top-4 left-4 flex h-8 items-center gap-2 rounded-sm border border-border bg-surface-raised px-3 text-xs shadow-md"
         >
           <span className="size-1.5 rounded-full bg-success" /> Saved on this device
         </p>
@@ -82,7 +82,7 @@ export function PromptScene() {
         not a flat picture.
       </Caption>
       <div className={cn(art, "flex flex-col gap-4")}>
-        <div className="flex h-14 shrink-0 items-center gap-3 rounded-xl border border-border-strong bg-surface-raised pr-2 pl-5 shadow-lg">
+        <div className="flex h-14 shrink-0 items-center gap-3 rounded-md border border-border-strong bg-surface-raised pr-2 pl-5 shadow-lg">
           <span style={at(0.04, 0.22)} className="ramp type truncate font-display text-fg text-xl">
             {PROMPT}
           </span>
@@ -93,7 +93,7 @@ export function PromptScene() {
             <ArrowUp size={18} strokeWidth={1.5} absoluteStrokeWidth />
           </span>
         </div>
-        <div className="relative flex min-h-0 flex-1 items-center justify-center gap-6 rounded-xl border border-border bg-canvas">
+        <div className="relative flex min-h-0 flex-1 items-center justify-center gap-6 rounded-md border border-border bg-canvas">
           <div aria-hidden className="absolute inset-0 dot-grid" />
           <ul className="relative hidden w-44 rounded-lg border border-border bg-surface-raised p-2 text-xs shadow-md lg:block">
             <li className="flex h-7 items-center gap-1.5 px-1.5 font-medium text-fg-muted">
@@ -114,7 +114,7 @@ export function PromptScene() {
           </div>
           <p
             style={at(0.64, 0.06)}
-            className="ramp show absolute bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-fg px-3 py-1.5 text-bg text-xs"
+            className="ramp show absolute bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-sm bg-fg px-3 py-1.5 text-bg text-xs"
           >
             Agent drafted 7 layers. Everything stays editable.
           </p>

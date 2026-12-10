@@ -116,7 +116,7 @@ export function Caption({
       <p className="flex items-center gap-2 font-mono text-brand text-xs">
         {n} / {word}
         {tag && (
-          <span className="rounded-full border border-border-strong px-2 py-0.5 text-2xs text-fg-muted">
+          <span className="rounded-xs border border-border-strong px-1.5 py-px font-mono text-2xs text-fg-muted uppercase tracking-wide">
             {tag}
           </span>
         )}
