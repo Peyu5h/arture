@@ -91,6 +91,12 @@ Editor UI
 Assets, templates, export
 - [ ] Uploads via presigned R2 PUT, content-hash dedupe
 - [ ] Stock photos (server-side Unsplash and Pexels), icons, shapes, curated fonts
+  - [ ] Asset build: icon, sticker and shape chunks plus search index (`packages/assets`)
+  - [ ] Insert panel: tabs, instant search, filters, related tags, click and drag to insert
+  - [ ] Canvas draws images and scaled vector paths; shadow and blur effects
+  - [ ] Font catalogue and picker with categories, on-demand loading, text style presets
+  - [ ] Photo search route (Unsplash, Pexels, Pixabay) and Cloudinary copy on place
+  - [ ] Uploads to Cloudinary with an assets row
 - [ ] Brand kit model and panel
 - [ ] Export PNG, JPG, WebP, SVG, PDF (multi-page, embedded fonts)
 - [x] Templates as code: 20 for M1 across 6 formats (posts, portrait, story, slides, A4, banner), engine-drawn thumbnails; photo templates pending
@@ -181,6 +187,8 @@ Assets, templates, export
 - 2026-12-10 Brand palette and landing motion. The owner found the logo blue and the first landing still "AI-ish" and chose paper + vermilion: warm off-white paper, ink text, one vermilion accent (`--brand` #E5482A), logo drawn in ink. The landing now uses Motion (MIT) for in-view reveals and spring-smoothed scroll progress, plus Lenis (MIT) smooth scroll with anchors, both off under reduced motion; `--p` per scene still drives the CSS. GSAP not used: its licence text could not be read from the container, add it only after the owner reads and accepts it. PLAN 9.1, 9.3 and the stack table updated.
 
 (date, decision, reason, PLAN section updated)
+
+- 2026-12-10 Asset storage moves from R2 to Cloudinary's free plan for user uploads and placed stock photos (keys already in `.env`, transforms keep bandwidth low, R2 stays reserved for exports if confirmed free). The built-in icon, sticker and shape library is static files built from npm packages and searched client-side, with no search server. PLAN ED-9 updated; research 13 added.
 
 - 2026-12-10 Template thumbnails are rendered by the engine in the browser and cached in memory, not by a build script. Reason: twelve small pages draw in a few milliseconds, the thumbnail can never drift from what opens, and there is no image build step or binary in the repo. PLAN TPL-2 updated.
 

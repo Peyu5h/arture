@@ -140,7 +140,7 @@ IDs are referenced from PROGRESS.md and tests. "Verify" is the acceptance check.
 - ED-6 Inspector: position, size, rotation, fills (solid, gradient, image), strokes, corner radius, opacity, blend, effects (shadow, blur), text (font, size, weight, line height, letter spacing, alignment, auto size), image (crop, fit, filters, replace, remove background), frame auto-layout (direction, gap, padding, alignment).
 - ED-7 Edit: copy, paste (internal, OS images, SVG, text), duplicate Mod+D, group Mod+G, ungroup Shift+Mod+G, delete, select all, undo/redo.
 - ED-8 Pages: multiple pages per document, page strip with thumbnails, reorder.
-- ED-9 Assets: uploads (R2), stock photos (Unsplash and Pexels via server), icons (permissive sets), shapes, curated fonts (around 60 OFL families self-hosted), brand kit colours, fonts and logos.
+- ED-9 Assets: uploads (Cloudinary free, unsigned browser upload), stock photos (Unsplash, Pexels and Pixabay via a server route, copied to Cloudinary when placed), icons and stickers (MIT, ISC and Apache Iconify sets built into static chunks), our own shapes, curated fonts (OFL, self-hosted, picker with categories), brand kit colours, fonts and logos. Built-in library search runs client-side over a prebuilt index with filters and related tags; user assets use Postgres FTS. Details: `research/13-assets-search-storage.md`.
 - ED-10 Export: PNG, JPG, WebP at 1x to 4x, SVG, vector PDF with embedded fonts, multi-page PDF; PPTX for decks. Selected-only or page or all pages.
 - ED-11 Command palette, shortcuts dialog (`?`), context menu, zoom pill (fit, 50, 100, 200), rulers and guides (later slice).
 - ED-12 Version history: automatic snapshots and named versions; restore creates a new version.
@@ -797,3 +797,4 @@ Comments and review mode; full multiplayer UI in every module; plugin SDK and pu
 | `research/09-ai-agents.md` | agent stack, model routing and costs, caching, BYO matrix, tool schemas, generative UI, MCP |
 | `research/10-docs-sheets-sites.md` | docs, sheets and site builder choices, workspace model, cross-module AI |
 | `research/11-platform-stack.md` | framework, hosting, database, auth, realtime, desktop, tooling, Drizzle schema, security, budgets |
+| `research/13-assets-search-storage.md` | asset sources and licences, static library build, client search and filters, photo providers, Cloudinary storage |
