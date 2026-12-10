@@ -6,7 +6,10 @@ test("create from a preset, rename, and see it in recent", async ({ page }) => {
   await page.goto("/app");
   await expect(page.getByText("No designs yet")).toBeVisible();
 
-  await page.getByRole("button", { name: /Story/ }).click();
+  await page
+    .getByRole("region", { name: "Start a design" })
+    .getByRole("button", { name: /Story/ })
+    .click();
   await expect(page).toHaveURL(/\/app\/d\/[\w-]+$/);
   await expect(page.getByText("Saved on this device")).toBeVisible();
   const inspector = page.getByLabel("Inspector");
@@ -68,4 +71,18 @@ test("landing cta opens the app and a prompt link prefills", async ({ page }) =>
   await page.goto("/app?prompt=Hiring%20banner");
   await expect(page.getByLabel("Describe what to make")).toHaveValue("Hiring banner");
   await expect(page).toHaveURL(/\/app$/);
+});
+
+test("a template opens as an editable design", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/app");
+  const rail = page.getByRole("region", { name: "Templates" });
+  await expect(rail.locator("img").first()).toBeVisible();
+  await rail.getByRole("button", { name: /Quarterly review/ }).click();
+  await expect(page).toHaveURL(/\/app\/d\/[\w-]+$/);
+  await expect(page.getByLabel("Design title")).toHaveValue("Quarterly review");
+  await expect(page.getByLabel("Inspector").getByLabel("W")).toHaveValue("1920");
+  await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
+  expect(errors).toEqual([]);
 });

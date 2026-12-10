@@ -42,7 +42,7 @@ export function Sidebar({
         >
           Starred
         </Item>
-        <Item icon={<LayoutTemplate {...icon} />} soon>
+        <Item icon={<LayoutTemplate {...icon} />} href="#templates">
           Templates
         </Item>
         <Item icon={<Palette {...icon} />} soon>

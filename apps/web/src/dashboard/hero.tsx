@@ -1,5 +1,6 @@
 "use client";
 
+import { getTemplate, type Template } from "@arture/templates";
 import {
   Button,
   cn,
@@ -17,6 +18,7 @@ import type { LocalDoc } from "@/lib/local-docs";
 import { localDocs } from "@/lib/local-docs";
 import { FORMATS, type Format, KINDS } from "@/lib/presets";
 import { ago } from "./ago";
+import { TemplateThumb } from "./template-thumb";
 
 const SIZES = FORMATS.filter((f) => f.ready && f.w);
 const IDEAS = [
@@ -30,10 +32,12 @@ export function Hero({
   last,
   ready,
   onCreate,
+  onUse,
 }: {
   last: LocalDoc | undefined;
   ready: boolean;
   onCreate: (f: Format, title?: string) => void;
+  onUse: (t: Template) => void;
 }) {
   const [prompt, setPrompt] = useState("");
   const [size, setSize] = useState(SIZES[0]!);
@@ -135,9 +139,11 @@ export function Hero({
         </div>
       </form>
 
-      <div className={cn("flex-col lg:col-span-5", last || !ready ? "flex" : "hidden lg:flex")}>
-        <p className="flex h-5 items-center text-fg-muted text-sm">Continue editing</p>
-        <ContinueCard last={last} ready={ready} onCreate={() => onCreate(SIZES[0]!)} />
+      <div className="flex flex-col lg:col-span-5">
+        <p className="flex h-5 items-center text-fg-muted text-sm">
+          {last || !ready ? "Continue editing" : "Start from a template"}
+        </p>
+        <ContinueCard last={last} ready={ready} onUse={onUse} />
       </div>
     </section>
   );
@@ -146,29 +152,17 @@ export function Hero({
 function ContinueCard({
   last,
   ready,
-  onCreate,
+  onUse,
 }: {
   last: LocalDoc | undefined;
   ready: boolean;
-  onCreate: () => void;
+  onUse: (t: Template) => void;
 }) {
   const thumb = last ? localDocs.thumb(last.id) : null;
   const shell =
     "group relative mt-1 flex min-h-64 flex-1 flex-col overflow-hidden rounded-lg border border-border bg-surface";
   if (!ready) return <div aria-busy className={cn(shell, "animate-pulse bg-surface-hover")} />;
-  if (!last)
-    return (
-      <div className={cn(shell, "items-center justify-center gap-3 bg-canvas p-6 text-center")}>
-        <div aria-hidden className="absolute inset-0 dot-grid" />
-        <p className="relative font-medium text-sm">Your latest draft will wait here</p>
-        <p className="relative max-w-64 text-fg-muted text-xs">
-          Everything saves on this device as you work, so you can pick up where you left off.
-        </p>
-        <Button variant="secondary" onClick={onCreate} className="relative">
-          Start a social post
-        </Button>
-      </div>
-    );
+  if (!last) return <Featured shell={shell} onUse={onUse} />;
   return (
     <Link
       href={`/app/d/${last.id}`}
@@ -214,4 +208,39 @@ function greeting() {
       : h < 18
         ? "Good afternoon"
         : "Good evening";
+}
+
+const FEATURED = getTemplate("open-studio")!;
+
+// first visit: a real, editable design instead of an empty slot
+function Featured({ shell, onUse }: { shell: string; onUse: (t: Template) => void }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onUse(FEATURED)}
+      className={cn(
+        shell,
+        "text-left transition-[border-color] duration-(--duration-fast) hover:border-border-control focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2",
+      )}
+    >
+      <div className="relative flex-1 bg-canvas">
+        <div aria-hidden className="absolute inset-0 dot-grid" />
+        <div className="absolute inset-5 flex items-center justify-center">
+          <TemplateThumb
+            template={FEATURED}
+            className="ring-1 ring-a-5 transition-transform duration-(--duration-slow) ease-(--ease-out) group-hover:scale-102"
+          />
+        </div>
+      </div>
+      <div className="flex items-center gap-3 border-border border-t px-4 py-3">
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-medium text-sm">{FEATURED.title}</p>
+          <p className="text-fg-subtle text-xs">Your drafts save on this device and wait here</p>
+        </div>
+        <span className="inline-flex h-7 items-center gap-1 rounded-sm border border-border-control px-2.5 font-medium text-sm transition-colors duration-(--duration-fast) group-hover:bg-surface-hover">
+          Use template <ArrowRight size={14} strokeWidth={1.5} absoluteStrokeWidth />
+        </span>
+      </div>
+    </button>
+  );
 }

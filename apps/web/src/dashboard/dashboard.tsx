@@ -1,5 +1,6 @@
 "use client";
 
+import type { Template } from "@arture/templates";
 import {
   Button,
   Dialog,
@@ -23,6 +24,7 @@ import { NewMenu } from "./new-menu";
 import { Palette } from "./palette";
 import { Recent } from "./recent";
 import { Sidebar } from "./sidebar";
+import { TemplatesRow } from "./templates";
 
 const icon = { size: 14, strokeWidth: 1.5, absoluteStrokeWidth: true };
 
@@ -75,8 +77,9 @@ export function Dashboard() {
     if (!f.w || !f.h) return setCustom(true);
     open(f.w, f.h, title ?? `Untitled ${f.label.toLowerCase()}`);
   };
-  const open = (w: number, h: number, title: string) =>
-    router.push(`/app/d/${localDocs.create(w, h, title).id}`);
+  const open = (w: number, h: number, title: string, template?: string) =>
+    router.push(`/app/d/${localDocs.create(w, h, title, template).id}`);
+  const use = (t: Template) => open(t.w, t.h, t.title, t.slug);
   const importFiles = (files: FileList | null) => {
     if (!files?.length) return;
     toast("Import is not available yet", {
@@ -128,7 +131,7 @@ export function Dashboard() {
         </header>
 
         <main className="mx-auto w-full max-w-360 px-6 pt-8 pb-16 lg:px-8">
-          <Hero last={docs[0]} ready={ready} onCreate={create} />
+          <Hero last={docs[0]} ready={ready} onCreate={create} onUse={use} />
           {docs.length > 0 && (
             <Recent
               docs={docs}
@@ -139,6 +142,7 @@ export function Dashboard() {
             />
           )}
           <StartRow onCreate={create} />
+          <TemplatesRow onUse={use} />
           {docs.length === 0 && (
             <Recent
               docs={docs}

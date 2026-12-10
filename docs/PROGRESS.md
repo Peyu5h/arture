@@ -94,7 +94,7 @@ Assets, templates, export
 - [ ] Brand kit model and panel
 - [ ] Export PNG, JPG, WebP, SVG, PDF (multi-page, embedded fonts)
 - [ ] Templates as code: 20 for M1 across at least 8 formats, thumbnail build script
-- [ ] New-document flow from presets and templates
+- [x] New-document flow from presets and templates
 - [ ] Perf budgets verified with `pnpm bench:engine` and boot trace
 - [ ] M1 exit review (PLAN 11, Phase 1)
 
@@ -182,6 +182,8 @@ Assets, templates, export
 
 (date, decision, reason, PLAN section updated)
 
+- 2026-12-10 Template thumbnails are rendered by the engine in the browser and cached in memory, not by a build script. Reason: twelve small pages draw in a few milliseconds, the thumbnail can never drift from what opens, and there is no image build step or binary in the repo. PLAN TPL-2 updated.
+
 - 2026-12-09 Theme palette persisted in localStorage and applied by a pre-paint inline script instead of a cookie read in `layout.tsx`. Reason: reading cookies in the root layout makes every marketing route dynamic; the script gives the same no-flash result while keeping them prerendered. PLAN section 8 updated.
 
 - 2026-12-05 Next.js 16 App Router replaces TanStack Start. Reason: owner preference; fast and Vercel-native. Marketing pages are server components, the editor is a client component via `next/dynamic` `ssr:false`, the engine runs outside React. PLAN sections 4, 5.1, 5.2, 11 updated.
@@ -225,3 +227,4 @@ Assets, templates, export
 - 2026-12-10 landing Design scene is now a live scripted editor (`apps/web/src/marketing/studio.tsx`): one repeating Motion sequence, every step with an explicit start value so each loop restarts clean. The agent cursor marquees a wireframe and the layers wipe in, then your cursor drags the headline, scrubs its size 96 to 120, picks a swatch, and the agent leaves a comment pin; the tool rail follows and ink dots wake around the active cursor. Targets are measured from never-transformed elements and re-measured on resize; it runs only in view and shows the finished poster under reduced motion. `Pointer` moved to `marketing/pointer.tsx`.
 - 2026-12-10 Suite section rebuilt as a hairline grid of five live tiles (`marketing/suite.tsx`, `demos-agent.tsx`, `demos-media.tsx`, shared loop in `marketing/loop.ts`): Assistant (prompt types, steps tick, three formats appear, you accept), Photo (crop drag, exposure slider), Video (trim a clip, agent adds captions, playhead and timecode run), Docs (title types, slash menu inserts a table), Flows (run, a token travels elbow connectors, nodes complete). Each is labelled Agent in preview or Planned. Photos and clips use `Slot` placeholders (hatch plus file name, `marketing/slot.tsx`); drop real files in `public/landing/` and pass `src`. Demos isolate their stacking so cursors never cover the header, and cursors start hidden.
 - 2026-12-10 `packages/templates`: twelve original templates as code across six formats (posts, story, slides, A4, banner), each an op batch built with a small kit and applied through `applyOps`; tests check every one applies cleanly and stays on its page. Engine text layout now honours `\n` hard breaks and letter spacing (`render/canvas2d.ts`, new `tests/render/text.test.ts`). Instrument Serif (OFL) added to `public/fonts`. Still open: eight more templates, thumbnails, dashboard flow.
+- 2026-12-10 dashboard templates: a Templates rail (`dashboard/templates.tsx`) with engine-drawn thumbnails (`dashboard/template-thumb.tsx`), first-visit home shows a featured template where the latest draft will later sit, sidebar Templates jumps to the rail. A doc created from a template stores its slug (`lib/local-docs.ts`); `editor/doc.ts` seeds the first page with `applyOps` and clears history, so undo starts empty. Shared canvas font loader (`lib/canvas-fonts.ts`) registers Geist and Instrument Serif. New e2e: a template opens as an editable 1920 slide with undo disabled; e2e 6/6.

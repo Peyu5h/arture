@@ -16,6 +16,7 @@
     "@arture/db": "workspace:*",
     "@arture/engine": "workspace:*",
     "@arture/schema": "workspace:*",
+    "@arture/templates": "workspace:*",
     "@arture/ui": "workspace:*",
     "@better-auth/passkey": "1.7.29",
     "better-auth": "1.7.29",
