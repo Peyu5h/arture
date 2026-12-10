@@ -1,76 +1,98 @@
-"use client";
+import { cn } from "@arture/ui";
+import type { ReactNode } from "react";
+import { AssistantDemo, FlowDemo } from "./demos-agent";
+import { DocDemo, PhotoDemo, VideoDemo } from "./demos-media";
+import { Caption, Word } from "./scene";
 
-import { useEffect, useRef } from "react";
-import { FormatArt } from "@/dashboard/format-art";
-import type { ArtKind } from "@/lib/presets";
-import { Caption, Pinned, Word } from "./scene";
-
-const ITEMS: { kind: ArtKind; name: string; line: string; status: string }[] = [
+const CELLS: {
+  n: string;
+  name: string;
+  line: string;
+  tag: string;
+  span: string;
+  demo: ReactNode;
+}[] = [
   {
-    kind: "square",
-    name: "Design",
-    line: "Posters, social posts, print.",
-    status: "Live in preview",
+    n: "05.1",
+    name: "Assistant",
+    line: "Ask in plain words. It shows each step and hands you the result to accept.",
+    tag: "Agent in preview",
+    span: "md:col-span-7",
+    demo: <AssistantDemo />,
   },
   {
-    kind: "slides",
-    name: "Slides",
-    line: "Decks from an outline, one idea per slide.",
-    status: "Next",
+    n: "05.2",
+    name: "Photo",
+    line: "Crop, adjust and clean up images without leaving the canvas.",
+    tag: "Planned",
+    span: "md:col-span-5",
+    demo: <PhotoDemo />,
   },
   {
-    kind: "doc",
+    n: "05.3",
+    name: "Video",
+    line: "Trim short reels, caption them automatically, export for every feed.",
+    tag: "Planned",
+    span: "md:col-span-12",
+    demo: <VideoDemo />,
+  },
+  {
+    n: "05.4",
     name: "Docs",
-    line: "Writing where suggestions are changes you accept.",
-    status: "Planned",
+    line: "Briefs and pages with slash commands, tables and your brand type.",
+    tag: "Planned",
+    span: "md:col-span-5",
+    demo: <DocDemo />,
   },
-  { kind: "sheet", name: "Sheets", line: "Formulas and charts in your brand.", status: "Planned" },
-  { kind: "whiteboard", name: "Whiteboard", line: "Notes, flows and diagrams.", status: "Planned" },
-  { kind: "video", name: "Video", line: "Cut and caption short reels.", status: "Planned" },
-  { kind: "site", name: "Sites", line: "Pages built from your designs.", status: "Planned" },
+  {
+    n: "05.5",
+    name: "Flows",
+    line: "Chain steps once: a new row becomes a post in three sizes, saved where it belongs.",
+    tag: "Planned",
+    span: "md:col-span-7",
+    demo: <FlowDemo />,
+  },
 ];
 
-export function SuiteScene() {
-  const track = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = track.current!;
-    const fit = () =>
-      el.style.setProperty("--shift", `${Math.max(0, el.scrollWidth - innerWidth + 48)}px`);
-    fit();
-    addEventListener("resize", fit);
-    return () => removeEventListener("resize", fit);
-  }, []);
+const NEXT = ["Slides", "Sheets", "Whiteboard", "Sites"];
 
+// every format as a live tile on a hairline grid, not a row of cards
+export function SuiteScene() {
   return (
-    <Pinned id="suite" label="Suite" className="h-suite">
-      <div className="absolute top-24 left-6 md:left-10">
+    <section id="suite" aria-label="Suite" className="mx-auto max-w-360 px-6 py-28 md:px-10">
+      <div className="flex flex-wrap items-end justify-between gap-8">
         <Word text="Everything" />
+        <Caption n="05" word="Suite" tag="Roadmap">
+          One canvas and one agent across every format. Each tile is the interface we are building.
+        </Caption>
       </div>
-      <Caption n="05" word="Suite" tag="Roadmap" className="absolute bottom-10 left-6 md:left-10">
-        One canvas, one agent, every format. Slides come next, then docs, sheets and the rest.
-      </Caption>
-      <div
-        ref={track}
-        className="track absolute top-1/2 left-0 flex -translate-y-1/3 gap-6 pr-6 pl-6 md:pl-10"
-      >
-        {ITEMS.map((it, i) => (
-          <article key={it.name} className="w-72 shrink-0 md:w-96">
-            <div className="sheet relative aspect-4/3 overflow-hidden rounded-lg bg-canvas p-8">
-              <FormatArt kind={it.kind} className="size-full" />
-              <span className="absolute top-3 left-3 font-mono text-2xs text-fg-subtle">
-                0{i + 1}
+      <div className="mt-14 grid gap-px border border-border bg-border md:grid-cols-12">
+        {CELLS.map((c) => (
+          <article key={c.name} className={cn("flex flex-col bg-bg", c.span)}>
+            <header className="flex items-baseline gap-3 px-5 pt-5">
+              <span className="font-mono text-2xs text-fg-subtle">{c.n}</span>
+              <h3 className="font-display text-3xl">{c.name}</h3>
+              <span className="ml-auto font-mono text-2xs text-fg-subtle uppercase tracking-wide">
+                {c.tag}
               </span>
+            </header>
+            <p className="px-5 pt-1 pb-4 text-fg-muted">{c.line}</p>
+            <div className={cn("border-border border-t", c.name === "Video" ? "md:h-72" : "h-80")}>
+              {c.demo}
             </div>
-            <div className="mt-4 flex items-baseline justify-between gap-3">
-              <h3 className="font-display text-3xl">{it.name}</h3>
-              <span className={i === 0 ? "text-brand text-xs" : "text-fg-subtle text-xs"}>
-                {it.status}
-              </span>
-            </div>
-            <p className="mt-1 text-fg-muted">{it.line}</p>
           </article>
         ))}
       </div>
-    </Pinned>
+      <p className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-fg-muted">
+        <span className="font-mono text-2xs text-fg-subtle uppercase tracking-wide">
+          Also coming
+        </span>
+        {NEXT.map((n) => (
+          <span key={n} className="font-display text-xl text-fg">
+            {n}
+          </span>
+        ))}
+      </p>
+    </section>
   );
 }

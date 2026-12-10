@@ -1,0 +1,83 @@
+/* feature demos on the landing (see demos-*.tsx) */
+.slot {
+  background-color: var(--surface);
+  background-image: repeating-linear-gradient(-45deg, var(--border) 0 1px, transparent 1px 9px);
+}
+.demo {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  font-size: 12px;
+}
+.demo-canvas {
+  --spot: 50% 50%;
+  background-color: var(--canvas);
+  background-image: radial-gradient(var(--border) 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+.demo-canvas::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(var(--fg-subtle) 1.2px, transparent 1.2px);
+  background-size: 14px 14px;
+  mask-image: radial-gradient(circle 90px at var(--spot), black, transparent);
+}
+.caret::after {
+  content: "";
+  display: inline-block;
+  width: 1px;
+  height: 1em;
+  margin-left: 1px;
+  vertical-align: -0.15em;
+  background: currentColor;
+  animation: caret 1s steps(1) infinite;
+}
+@keyframes caret {
+  50% {
+    opacity: 0;
+  }
+}
+.flow-node {
+  position: absolute;
+  width: 21%;
+}
+.flow-edge {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+}
+.flow-edge-live {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 1.5;
+}
+.flow-token {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 9999px;
+  background: var(--brand);
+  offset-rotate: 0deg;
+}
+.wave {
+  background-image: repeating-linear-gradient(90deg, var(--fg-subtle) 0 2px, transparent 2px 4px);
+  mask-image: linear-gradient(transparent 20%, black 20% 80%, transparent 80%);
+}
+.crop-dim {
+  box-shadow: 0 0 0 999px oklch(0.17 0.01 85 / 0.45);
+}
+@media (prefers-reduced-motion: reduce) {
+  .caret::after {
+    animation: none;
+  }
+}
+/* demo cursors start hidden; the loop shows them */
+[data-s="you"],
+[data-s="agent"] {
+  opacity: 0;
+}
