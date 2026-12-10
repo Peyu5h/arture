@@ -21,7 +21,7 @@ export function TemplatesRow({ onUse }: { onUse: (t: Template) => void }) {
           Fully editable, every layer stays yours
         </span>
       </h2>
-      <ul className="-mx-6 mt-4 flex snap-x scroll-px-6 gap-3 overflow-x-auto px-6 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-6">
+      <ul className="-mx-6 mt-4 flex snap-x scroll-px-6 gap-3 overflow-x-auto px-6 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-5">
         {TEMPLATES.map((t) => (
           <li key={t.slug} className="w-40 shrink-0 snap-start sm:w-auto">
             <button

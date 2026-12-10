@@ -152,6 +152,7 @@ export const POSTS: Template[] = [
       k.rect({ name: "Yellow block", x: 0, y: 540, w: 540, h: 540, fill: "#f2c14e" });
       k.text({
         text: "01",
+        font: "grotesk",
         x: 40,
         y: 300,
         w: 460,
@@ -164,13 +165,14 @@ export const POSTS: Template[] = [
       k.text({
         name: "Headline",
         text: "Type\nworkshop",
-        font: "serif",
+        font: "grotesk",
         x: 580,
-        y: 590,
+        y: 600,
         w: 470,
-        h: 250,
-        size: 112,
-        lh: 0.9,
+        h: 240,
+        size: 92,
+        lh: 0.92,
+        spacing: -3,
         color: INK,
       });
       k.text({
@@ -220,7 +222,8 @@ export const POSTS: Template[] = [
       k.text({
         name: "Title",
         text: "The quiet power\nof good defaults",
-        font: "serif",
+        font: "soft",
+        weight: 400,
         italic: true,
         x: 90,
         y: 895,

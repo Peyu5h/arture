@@ -95,7 +95,7 @@ export const WIDE: Template[] = [
       k.text({
         name: "Title",
         text: "Agenda",
-        font: "serif",
+        font: "wide",
         x: 120,
         y: 100,
         w: 900,
@@ -124,12 +124,13 @@ export const WIDE: Template[] = [
         k.text({ text: time, x, y: 500, w: 520, h: 40, size: 30, color: "#e5482a" });
         k.text({
           text: title,
-          font: "serif",
+          font: "wide",
+          weight: 600,
           x,
           y: 556,
           w: 500,
           h: 150,
-          size: 58,
+          size: 42,
           lh: 1,
           color: PAPER,
         });
@@ -170,12 +171,13 @@ export const WIDE: Template[] = [
       k.text({
         name: "Headline",
         text: "Product designer,\nLisbon or remote",
-        font: "serif",
+        font: "grotesk",
         x: 90,
         y: 150,
         w: 900,
         h: 220,
-        size: 92,
+        size: 84,
+        spacing: -2,
         lh: 0.95,
         color: PAPER,
       });

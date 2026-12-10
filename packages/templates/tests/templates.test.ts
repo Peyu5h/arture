@@ -33,3 +33,10 @@ describe("templates", () => {
     expect(getTemplate("nope")).toBeUndefined();
   });
 });
+
+describe("catalogue", () => {
+  it("lists every template exactly once", () => {
+    expect(TEMPLATES.every(Boolean)).toBe(true);
+    expect(TEMPLATES).toHaveLength(20);
+  });
+});

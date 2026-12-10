@@ -3,13 +3,24 @@ import type { Op } from "@arture/schema";
 export const SERIF = "Instrument Serif";
 export const SANS = "Geist";
 
+// families every template may use; apps/web registers each under this exact name
+export const FONTS = {
+  serif: { family: SERIF, weight: 400 },
+  sans: { family: SANS, weight: 500 },
+  grotesk: { family: "Bricolage Grotesque", weight: 700 },
+  soft: { family: "Fraunces", weight: 500 },
+  wide: { family: "Syne", weight: 700 },
+  poster: { family: "Anton", weight: 400 },
+  mono: { family: "JetBrains Mono", weight: 500 },
+} as const;
+
 type Box = { x: number; y: number; w: number; h: number; rotation?: number; opacity?: number };
 type Shape = Box & { fill?: string; stroke?: string; strokeWidth?: number; name?: string };
 type Text = Box & {
   text: string;
   size: number;
   color: string;
-  font?: "serif" | "sans";
+  font?: keyof typeof FONTS;
   weight?: number;
   italic?: boolean;
   align?: "left" | "center" | "right";
@@ -55,8 +66,8 @@ export function kit(pageId: string) {
         runs: [
           {
             text: t.text,
-            font: t.font === "serif" ? SERIF : SANS,
-            weight: t.weight ?? (t.font === "serif" ? 400 : 500),
+            font: FONTS[t.font ?? "sans"].family,
+            weight: t.weight ?? FONTS[t.font ?? "sans"].weight,
             size: t.size,
             color: t.color,
             italic: t.italic,
