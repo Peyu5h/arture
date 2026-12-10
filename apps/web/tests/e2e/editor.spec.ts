@@ -35,3 +35,19 @@ test("draw a rectangle, edit it, undo, and keep it after reload", async ({ page 
   await expect(page.getByText("Empty page.")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test("insert panel searches and adds an icon", async ({ page }) => {
+  await page.goto(`/app/d/e2e-insert-${Date.now()}`);
+  await page.getByRole("button", { name: "Icons" }).click();
+  await page.getByLabel("Search icons").fill("coffee");
+  await page
+    .getByRole("button", { name: /^Add coffee/ })
+    .first()
+    .click();
+  await expect(
+    page.getByRole("complementary", { name: "Inspector" }).getByRole("heading", { name: /coffee/ }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Stickers" }).click();
+  await page.getByLabel("Search stickers").fill("party");
+  await expect(page.getByRole("button", { name: "balloon", exact: true })).toBeVisible();
+});

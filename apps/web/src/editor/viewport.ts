@@ -1,5 +1,6 @@
 import { applyOps, type Engine, hitTest, LOCAL, renderPage } from "@arture/engine";
 import type { Node } from "@arture/schema";
+import { images } from "@/lib/images";
 import { type Box, type Handle, nodeBox, normalize, resizeBox } from "./geometry";
 import { shortcut } from "./shortcuts";
 
@@ -47,6 +48,7 @@ export class Viewport {
       () => ro.disconnect(),
       engine.store.subscribe(() => this.changed()),
       engine.onSelect(() => this.changed()),
+      images.onLoad(() => this.invalidate()),
       on(canvas, "pointerdown", (e) => this.down(e)),
       on(canvas, "pointermove", (e) => this.move(e)),
       on(canvas, "pointerup", (e) => this.up(e)),
@@ -131,7 +133,7 @@ export class Viewport {
 
   private paint() {
     const { ctx, view } = this;
-    renderPage(ctx, this.engine.store, this.pageId, view, this.preview);
+    renderPage(ctx, this.engine.store, this.pageId, view, this.preview, images.get);
     const page = this.engine.store.get(this.pageId);
     ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
     const css = getComputedStyle(this.canvas);
@@ -213,10 +215,11 @@ export class Viewport {
     return { x: (b.x - x) * zoom, y: (b.y - y) * zoom, w: b.w * zoom, h: b.h * zoom };
   }
 
-  private toWorld(e: PointerEvent | WheelEvent) {
+  // world point under a client position; the visible centre when none is given
+  toWorld(e?: { clientX: number; clientY: number }) {
     const r = this.canvas.getBoundingClientRect();
-    const sx = e.clientX - r.left;
-    const sy = e.clientY - r.top;
+    const sx = e ? e.clientX - r.left : r.width / 2;
+    const sy = e ? e.clientY - r.top : r.height / 2;
     return { sx, sy, x: this.view.x + sx / this.view.zoom, y: this.view.y + sy / this.view.zoom };
   }
 

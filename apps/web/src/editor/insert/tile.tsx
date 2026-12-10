@@ -1,0 +1,103 @@
+"use client";
+
+import { type Chunk, type Entry, SHAPES } from "@arture/assets";
+import { cn } from "@arture/ui";
+import { useEffect, useState } from "react";
+import { loadChunk, svgUrl } from "./library";
+import { DRAG_TYPE } from "./place";
+
+function useChunk(e: Entry) {
+  const [chunk, setChunk] = useState<Chunk | null>(null);
+  useEffect(() => {
+    if (e.chunk < 0) return;
+    let live = true;
+    loadChunk(e.set, e.chunk).then(
+      (c) => live && setChunk(c),
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [e.set, e.chunk]);
+  return chunk?.[e.name];
+}
+
+function Preview({ e, vb }: { e: Entry; vb: number }) {
+  const mono = useChunk(e);
+  if (e.kind === "shape") {
+    const s = SHAPES.find((x) => x.name === e.name)!;
+    return (
+      <svg viewBox="-4 -4 108 108" className="size-full" aria-hidden>
+        <path
+          d={s.d}
+          fillRule={s.evenodd ? "evenodd" : "nonzero"}
+          fill={s.stroke ? "none" : "currentColor"}
+          stroke={s.stroke ? "currentColor" : "none"}
+          strokeWidth={5}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
+  }
+  if (e.style === "color")
+    return (
+      // biome-ignore lint/performance/noImgElement: static svg files, next/image adds nothing
+      <img
+        src={svgUrl(e)}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        draggable={false}
+        className="size-full"
+      />
+    );
+  if (!mono) return <span className="block size-full animate-pulse rounded-xs bg-surface-hover" />;
+  const [mode, d, width, evenodd] = mono;
+  return (
+    <svg viewBox={`0 0 ${vb} ${vb}`} className="size-full" aria-hidden>
+      <path
+        d={d}
+        fillRule={evenodd ? "evenodd" : "nonzero"}
+        fill={mode === "f" ? "currentColor" : "none"}
+        stroke={mode === "s" ? "currentColor" : "none"}
+        strokeWidth={width}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function Tile({
+  e,
+  vb,
+  big,
+  onPick,
+}: {
+  e: Entry;
+  vb: number;
+  big?: boolean;
+  onPick: (e: Entry) => void;
+}) {
+  const label = e.name.replaceAll("-", " ");
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={`Add ${label}`}
+      draggable
+      onDragStart={(ev) => {
+        ev.dataTransfer.setData(DRAG_TYPE, e.id);
+        ev.dataTransfer.effectAllowed = "copy";
+      }}
+      onClick={() => onPick(e)}
+      className={cn(
+        "grid aspect-square place-items-center rounded-sm text-fg transition-colors duration-(--duration-fast) hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2 active:bg-surface-active",
+        big ? "p-2" : "p-2.5",
+      )}
+    >
+      <Preview e={e} vb={vb} />
+    </button>
+  );
+}
