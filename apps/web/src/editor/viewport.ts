@@ -1,6 +1,7 @@
 import { applyOps, type Engine, hitTest, LOCAL, renderPage } from "@arture/engine";
 import type { Node } from "@arture/schema";
 import { images } from "@/lib/images";
+import { drawOps } from "./draw";
 import { type Box, type Handle, nodeBox, normalize, resizeBox } from "./geometry";
 import { shortcut } from "./shortcuts";
 
@@ -21,7 +22,6 @@ export interface UiState {
 const HANDLE = 8;
 const MIN_ZOOM = 0.05;
 const MAX_ZOOM = 32;
-const SHAPE_FILL = { rect: "#d4d4d8", ellipse: "#a1a1aa", frame: "#ffffff" } as const;
 
 // owns the canvas, view and pointer tools; react only reads ui state
 export class Viewport {
@@ -35,6 +35,7 @@ export class Viewport {
   private state: UiState = { tool: "select", zoom: 1, selection: [], version: 0 };
   private cleanup: (() => void)[] = [];
   private preview = new Map<string, Partial<Node>>();
+  private painted = new Set<() => void>();
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -71,6 +72,30 @@ export class Viewport {
     return () => this.listeners.delete(l);
   };
   getState = () => this.state;
+
+  // chrome that follows the canvas (context bar) repositions here, outside react state
+  onPaint(l: () => void) {
+    this.painted.add(l);
+    this.invalidate();
+    return () => {
+      this.painted.delete(l);
+    };
+  }
+
+  get busy() {
+    return this.drag !== null && (this.drag.kind !== "move" || this.drag.moved);
+  }
+
+  // union of the selection in canvas pixels
+  selectionRect(): Box | null {
+    const boxes = this.state.selection.map((id) => this.boxOf(id)).filter((b): b is Box => !!b);
+    if (!boxes.length) return null;
+    const x = Math.min(...boxes.map((b) => b.x));
+    const y = Math.min(...boxes.map((b) => b.y));
+    const r = Math.max(...boxes.map((b) => b.x + b.w));
+    const btm = Math.max(...boxes.map((b) => b.y + b.h));
+    return this.toScreen({ x, y, w: r - x, h: btm - y });
+  }
 
   setTool(tool: Tool) {
     this.emit({ tool });
@@ -171,6 +196,7 @@ export class Viewport {
       ctx.globalAlpha = 1;
       this.outline(this.drag.box);
     }
+    for (const l of this.painted) l();
   }
 
   private outline(box: Box | null) {
@@ -326,30 +352,7 @@ export class Viewport {
   }
 
   private create(tool: Tool, box: Box) {
-    const click = box.w < 4 && box.h < 4;
-    const b = click
-      ? { x: box.x, y: box.y, w: tool === "text" ? 320 : 160, h: tool === "text" ? 40 : 160 }
-      : box;
-    const props: Record<string, unknown> = {
-      x: Math.round(b.x),
-      y: Math.round(b.y),
-      w: Math.round(b.w),
-      h: Math.round(b.h),
-    };
-    const type = tool === "text" ? "text" : tool;
-    if (type !== "text")
-      props.fills = [{ t: "solid", color: SHAPE_FILL[type as keyof typeof SHAPE_FILL] }];
-    if (type === "frame") props.strokes = [{ paint: { t: "solid", color: "#e4e4e7" }, width: 1 }];
-    const r = this.apply(`Add ${type}`, [
-      {
-        op: "create",
-        id: "tmp_new",
-        type,
-        parentId: this.pageId,
-        props,
-        ...(type === "text" && { text: "Add a heading", textRole: "h3" }),
-      },
-    ]);
+    const r = this.apply(`Add ${tool}`, drawOps(tool, box, this.pageId));
     const id = r.ids.tmp_new;
     if (id) this.engine.select([id]);
     this.setTool("select");

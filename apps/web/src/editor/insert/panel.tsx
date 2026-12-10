@@ -8,14 +8,15 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type { Viewport } from "../viewport";
 import { loadLibrary } from "./library";
 import { place } from "./place";
+import { TemplateGrid } from "./templates";
 import { type TextPreset, TextPresets, textOps } from "./text-presets";
 import { Tile } from "./tile";
 
-export type Tab = "elements" | "icons" | "stickers" | "text";
+export type Tab = "templates" | "elements" | "icons" | "stickers" | "text";
 type Lib = Awaited<ReturnType<typeof loadLibrary>>;
 
 const TABS: Record<
-  Exclude<Tab, "text">,
+  Exclude<Tab, "text" | "templates">,
   { title: string; kinds: Kind[]; cols: number; ideas: string[] }
 > = {
   elements: {
@@ -38,6 +39,13 @@ const TABS: Record<
   },
 };
 const STEP = 120;
+const TITLE: Record<Tab, string> = {
+  templates: "Templates",
+  elements: "Elements",
+  icons: "Icons",
+  stickers: "Stickers",
+  text: "Text",
+};
 const STYLE_ITEMS: { value: Style | undefined; label: string }[] = [
   { value: undefined, label: "All" },
   { value: "line", label: "Line" },
@@ -74,7 +82,7 @@ export function InsertPanel({
   return (
     <section aria-label="Insert" className="flex h-full min-h-0 flex-col">
       <header className="flex h-10 shrink-0 items-center justify-between border-border border-b px-3">
-        <h2 className="font-medium text-sm">{tab === "text" ? "Text" : TABS[tab].title}</h2>
+        <h2 className="font-medium text-sm">{TITLE[tab]}</h2>
         <button
           type="button"
           aria-label="Close panel"
@@ -84,7 +92,11 @@ export function InsertPanel({
           <X size={14} strokeWidth={1.5} />
         </button>
       </header>
-      {tab === "text" ? (
+      {tab === "templates" ? (
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <TemplateGrid />
+        </div>
+      ) : tab === "text" ? (
         <div className="min-h-0 flex-1 overflow-y-auto">
           <TextPresets onPick={addText} />
         </div>
@@ -104,7 +116,7 @@ function Browse({
   lib,
   onPick,
 }: {
-  tab: Exclude<Tab, "text">;
+  tab: Exclude<Tab, "text" | "templates">;
   lib: Lib | null;
   onPick: (e: Entry) => void;
 }) {
@@ -233,8 +245,8 @@ function Browse({
           </p>
         ) : (
           <>
-            <p className="px-1 pb-1.5 text-fg-subtle text-xs tabular-nums">
-              {result.total.toLocaleString("en")} {q ? "results" : "items"}
+            <p className="px-1 pb-1.5 text-fg-subtle text-xs">
+              {q ? "Best matches" : tab === "elements" ? "Shapes and illustrations" : "Popular"}
             </p>
             <div
               className="grid"

@@ -1,4 +1,5 @@
 import type { Engine } from "@arture/engine";
+import { duplicate, remove, reorder } from "./actions";
 import type { Viewport } from "./viewport";
 
 export function shortcut(e: KeyboardEvent, vp: Viewport, engine: Engine, pageId: string) {
@@ -25,13 +26,18 @@ export function shortcut(e: KeyboardEvent, vp: Viewport, engine: Engine, pageId:
   else if (mod && k === "a") {
     e.preventDefault();
     engine.select(engine.store.childIds(pageId));
-  } else if ((k === "delete" || k === "backspace") && sel.length) {
-    vp.apply(
-      "Delete",
-      sel.map((id) => ({ op: "delete", id })),
+  } else if (mod && k === "d") {
+    e.preventDefault();
+    duplicate(vp, engine);
+  } else if (mod && (k === "]" || k === "[")) {
+    e.preventDefault();
+    reorder(
+      vp,
+      engine,
+      k === "]" ? (e.shiftKey ? "front" : "forward") : e.shiftKey ? "back" : "backward",
     );
-    engine.select([]);
-  } else if (k.startsWith("arrow") && sel.length) {
+  } else if (k === "delete" || k === "backspace") remove(vp, engine);
+  else if (k.startsWith("arrow") && sel.length) {
     e.preventDefault();
     const step = e.shiftKey ? 10 : 1;
     const [dx, dy] = {
