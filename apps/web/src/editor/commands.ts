@@ -1,0 +1,355 @@
+import type { Engine } from "@arture/engine";
+import {
+  AlignCenterHorizontal,
+  AlignCenterVertical,
+  AlignEndHorizontal,
+  AlignEndVertical,
+  AlignHorizontalSpaceAround,
+  AlignStartHorizontal,
+  AlignStartVertical,
+  AlignVerticalSpaceAround,
+  ArrowDownToLine,
+  ArrowUpToLine,
+  BringToFront,
+  ClipboardPaste,
+  Copy,
+  CopyPlus,
+  Download,
+  Eye,
+  FilePlus2,
+  Group,
+  Lock,
+  type LucideIcon,
+  Maximize,
+  Redo2,
+  Scissors,
+  SendToBack,
+  SquareDashedMousePointer,
+  Trash2,
+  Undo2,
+  Ungroup,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
+import { duplicate, remove, reorder } from "./actions";
+import { type Align, align, canGroup, canUngroup, distribute, group, ungroup } from "./arrange";
+import { canPaste, copy, paste, roots } from "./clipboard";
+import type { Viewport } from "./viewport";
+
+export interface Ctx {
+  vp: Viewport;
+  engine: Engine;
+  pageId: string;
+  exportPng: () => void;
+}
+export interface Command {
+  id: string;
+  label: string;
+  group: "Edit" | "Arrange" | "Align" | "View" | "Page";
+  keys?: string;
+  icon?: LucideIcon;
+  danger?: boolean;
+  when?: (c: Ctx) => boolean;
+  run: (c: Ctx) => void;
+}
+
+const some = (c: Ctx) => c.engine.selected.length > 0;
+const many = (n: number) => (c: Ctx) => c.engine.selected.length >= n;
+const toggle = (c: Ctx, key: "locked" | "visible", label: string) => {
+  const ids = roots(c.engine);
+  const on = ids.every((id) => c.engine.store.get(id)?.[key]);
+  c.vp.apply(
+    label,
+    ids.map((id) => ({ op: "update", id, props: { [key]: !on } })),
+  );
+};
+const alignCmd = (how: Align, label: string, keys: string, icon: LucideIcon): Command => ({
+  id: `align-${how}`,
+  label,
+  group: "Align",
+  keys,
+  icon,
+  when: some,
+  run: (c) => align(c.vp, c.engine, c.pageId, how),
+});
+
+export const COMMANDS: Command[] = [
+  {
+    id: "undo",
+    label: "Undo",
+    group: "Edit",
+    keys: "Mod Z",
+    icon: Undo2,
+    run: (c) => c.engine.history.undo(),
+  },
+  {
+    id: "redo",
+    label: "Redo",
+    group: "Edit",
+    keys: "Mod Shift Z",
+    icon: Redo2,
+    run: (c) => c.engine.history.redo(),
+  },
+  {
+    id: "cut",
+    label: "Cut",
+    group: "Edit",
+    keys: "Mod X",
+    icon: Scissors,
+    when: some,
+    run: (c) => {
+      copy(c.engine, c.pageId);
+      remove(c.vp, c.engine);
+    },
+  },
+  {
+    id: "copy",
+    label: "Copy",
+    group: "Edit",
+    keys: "Mod C",
+    icon: Copy,
+    when: some,
+    run: (c) => void copy(c.engine, c.pageId),
+  },
+  {
+    id: "paste",
+    label: "Paste",
+    group: "Edit",
+    keys: "Mod V",
+    icon: ClipboardPaste,
+    when: canPaste,
+    run: (c) => paste(c.vp, c.engine, c.pageId),
+  },
+  {
+    id: "duplicate",
+    label: "Duplicate",
+    group: "Edit",
+    keys: "Mod D",
+    icon: CopyPlus,
+    when: some,
+    run: (c) => duplicate(c.vp, c.engine),
+  },
+  {
+    id: "select-all",
+    label: "Select all",
+    group: "Edit",
+    keys: "Mod A",
+    icon: SquareDashedMousePointer,
+    run: (c) => c.engine.select(c.engine.store.childIds(c.pageId)),
+  },
+  {
+    id: "lock",
+    label: "Lock or unlock",
+    group: "Edit",
+    keys: "Mod Shift L",
+    icon: Lock,
+    when: some,
+    run: (c) => toggle(c, "locked", "Lock"),
+  },
+  {
+    id: "hide",
+    label: "Show or hide",
+    group: "Edit",
+    keys: "Mod Shift H",
+    icon: Eye,
+    when: some,
+    run: (c) => toggle(c, "visible", "Hide"),
+  },
+  {
+    id: "delete",
+    label: "Delete",
+    group: "Edit",
+    keys: "Del",
+    icon: Trash2,
+    danger: true,
+    when: some,
+    run: (c) => remove(c.vp, c.engine),
+  },
+
+  {
+    id: "group",
+    label: "Group",
+    group: "Arrange",
+    keys: "Mod G",
+    icon: Group,
+    when: (c) => canGroup(c.engine),
+    run: (c) => group(c.vp, c.engine),
+  },
+  {
+    id: "ungroup",
+    label: "Ungroup",
+    group: "Arrange",
+    keys: "Mod Shift G",
+    icon: Ungroup,
+    when: (c) => canUngroup(c.engine),
+    run: (c) => ungroup(c.vp, c.engine),
+  },
+  {
+    id: "front",
+    label: "Bring to front",
+    group: "Arrange",
+    keys: "Mod Shift ]",
+    icon: BringToFront,
+    when: some,
+    run: (c) => reorder(c.vp, c.engine, "front"),
+  },
+  {
+    id: "forward",
+    label: "Bring forward",
+    group: "Arrange",
+    keys: "Mod ]",
+    icon: ArrowUpToLine,
+    when: some,
+    run: (c) => reorder(c.vp, c.engine, "forward"),
+  },
+  {
+    id: "backward",
+    label: "Send backward",
+    group: "Arrange",
+    keys: "Mod [",
+    icon: ArrowDownToLine,
+    when: some,
+    run: (c) => reorder(c.vp, c.engine, "backward"),
+  },
+  {
+    id: "back",
+    label: "Send to back",
+    group: "Arrange",
+    keys: "Mod Shift [",
+    icon: SendToBack,
+    when: some,
+    run: (c) => reorder(c.vp, c.engine, "back"),
+  },
+
+  alignCmd("left", "Align left", "Alt A", AlignStartVertical),
+  alignCmd("center", "Align centre", "Alt H", AlignCenterVertical),
+  alignCmd("right", "Align right", "Alt D", AlignEndVertical),
+  alignCmd("top", "Align top", "Alt W", AlignStartHorizontal),
+  alignCmd("middle", "Align middle", "Alt V", AlignCenterHorizontal),
+  alignCmd("bottom", "Align bottom", "Alt S", AlignEndHorizontal),
+  {
+    id: "distribute-x",
+    label: "Distribute horizontally",
+    group: "Align",
+    keys: "Alt Shift H",
+    icon: AlignHorizontalSpaceAround,
+    when: many(3),
+    run: (c) => distribute(c.vp, c.engine, "x"),
+  },
+  {
+    id: "distribute-y",
+    label: "Distribute vertically",
+    group: "Align",
+    keys: "Alt Shift V",
+    icon: AlignVerticalSpaceAround,
+    when: many(3),
+    run: (c) => distribute(c.vp, c.engine, "y"),
+  },
+
+  {
+    id: "zoom-in",
+    label: "Zoom in",
+    group: "View",
+    keys: "Mod =",
+    icon: ZoomIn,
+    run: (c) => c.vp.zoomTo(c.vp.zoom * 1.25),
+  },
+  {
+    id: "zoom-out",
+    label: "Zoom out",
+    group: "View",
+    keys: "Mod -",
+    icon: ZoomOut,
+    run: (c) => c.vp.zoomTo(c.vp.zoom / 1.25),
+  },
+  {
+    id: "zoom-fit",
+    label: "Zoom to fit",
+    group: "View",
+    keys: "Shift 1",
+    icon: Maximize,
+    run: (c) => c.vp.fit(),
+  },
+  {
+    id: "zoom-100",
+    label: "Zoom to 100%",
+    group: "View",
+    keys: "Mod 0",
+    run: (c) => c.vp.zoomTo(1),
+  },
+
+  {
+    id: "page-add",
+    label: "Add page",
+    group: "Page",
+    icon: FilePlus2,
+    run: (c) => {
+      const p = c.engine.store.get(c.pageId);
+      if (p) c.vp.setPage(c.engine.addPage(p.w, p.h, "#ffffff", p.id));
+    },
+  },
+  {
+    id: "page-duplicate",
+    label: "Duplicate page",
+    group: "Page",
+    icon: CopyPlus,
+    run: (c) => {
+      const id = c.engine.duplicatePage(c.pageId);
+      if (id) c.vp.setPage(id);
+    },
+  },
+  {
+    id: "page-delete",
+    label: "Delete page",
+    group: "Page",
+    icon: Trash2,
+    danger: true,
+    when: (c) => c.engine.store.pages().length > 1,
+    run: (c) => {
+      c.engine.removePage(c.pageId);
+    },
+  },
+  {
+    id: "export-png",
+    label: "Export as PNG",
+    group: "Page",
+    keys: "Mod Shift E",
+    icon: Download,
+    run: (c) => c.exportPng(),
+  },
+];
+
+export const command = (id: string) => COMMANDS.find((c) => c.id === id)!;
+
+const CODE: Record<string, string> = {
+  "[": "BracketLeft",
+  "]": "BracketRight",
+  "=": "Equal",
+  "-": "Minus",
+};
+
+// matches by physical key so alt and shift combinations work on every layout
+export function matches(e: KeyboardEvent, keys: string) {
+  const parts = keys.split(" ");
+  const key = parts[parts.length - 1]!;
+  const mod = parts.includes("Mod");
+  if ((e.metaKey || e.ctrlKey) !== mod) return false;
+  if (e.shiftKey !== parts.includes("Shift") || e.altKey !== parts.includes("Alt")) return false;
+  if (key === "Del") return e.key === "Delete" || e.key === "Backspace";
+  if (/^[A-Z]$/.test(key)) return e.code === `Key${key}`;
+  if (/^\d$/.test(key)) return e.code === `Digit${key}`;
+  return e.code === CODE[key];
+}
+
+const mac = () => typeof navigator !== "undefined" && /Mac|iP/.test(navigator.platform);
+export function keyLabel(keys?: string) {
+  if (!keys) return undefined;
+  const m = mac();
+  const map: Record<string, string> = m
+    ? { Mod: "⌘", Shift: "⇧", Alt: "⌥", Del: "⌫" }
+    : { Mod: "Ctrl", Shift: "Shift", Alt: "Alt", Del: "Del" };
+  return keys
+    .split(" ")
+    .map((k) => map[k] ?? k)
+    .join(m ? "" : "+");
+}

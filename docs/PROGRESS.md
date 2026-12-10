@@ -67,7 +67,7 @@ Engine
 - [ ] Image pipeline: createImageBitmap in a worker, mip LRU
 - [ ] Font manager: FontFace loading, relayout on load
 - [ ] Interaction tools: select, frame, rect, ellipse, line, text, image, hand, zoom; preview overlay; handles; rotation; modifiers
-- [ ] Snapping and guides; nudge; align and distribute; group and ungroup; duplicate; z-order
+- [x] Snapping and guides; nudge; align and distribute; group and ungroup; duplicate; z-order
 - [ ] Text editing overlay with Tiptap; IME; undo routing
 - [ ] Clipboard (internal format, OS images, SVG, text)
 - [ ] History: Y.UndoManager, grouping rules, selection restore, AI capture window and node locks
@@ -86,7 +86,7 @@ Editor UI
 - [ ] Inspector sections (layout, fill, stroke, radius, effects, text, image, auto-layout)
 - [ ] Command palette registry shared with menus, tooltips and shortcuts dialog
 - [ ] Context menu; keyboard shortcuts per PLAN 3.4
-- [ ] Pages: add, reorder, duplicate, delete
+- [x] Pages: add, reorder, duplicate, delete
 
 Assets, templates, export
 - [ ] Uploads via presigned R2 PUT, content-hash dedupe
@@ -253,3 +253,4 @@ Assets, templates, export
 - 2026-12-10 pages: engine gains `duplicatePage` (fresh ids, placed after the source) and `removePage` (never the last), and `addPage` takes an `after` page; all undoable (2 tests). Editor shows a page strip under the canvas with live thumbnails drawn straight to small canvases a beat after edits, add, duplicate and delete per page (always shown for the current page on touch), and the viewport switches pages with `setPage`, falling back to the first page if its page is undone away. Insert, inspector, layers, drop and export follow the current page. `snapTargets` moved to `snap.ts` to keep the viewport under the cap. e2e covers the strip.
 - 2026-12-10 renderer effects: each shadow is now its own pass cast by the node's silhouette (first fill, or strokes, or the image box) drawn far off the page, then the node is drawn once without a shadow. A shape with fill and stroke casts one shadow, several shadows stack, rounded images keep theirs without a special case, and several blurs chain in one filter (`drawWithEffects` in `render/paint.ts`, test updated). Closes the last two renderer items from the review.
 - 2026-12-10 photos without keys: `GET /api/photos` returns which providers have no key (env names only) and skips the edge cache when it has nothing; the Photos panel tells "not connected yet" (names the keys), "could not load" and "no photos for x" apart, and the copy toast says when Cloudinary is not configured. New `pnpm env:vercel` (`scripts/env-vercel.mjs`, shared `parse-env.mjs`) pushes the photo and Cloudinary keys to Vercel by stdin once `VERCEL_TOKEN` is in `.env`. Test: no keys names them, is not cached, calls no provider.
+- 2026-12-10 editor commands: one registry (`editor/commands.ts`) drives keyboard shortcuts (matched by physical key), the right-click menu, the Mod K action palette (also a header button) and a More menu on the selection bar, with platform key labels. New: align to page or selection (six ways), distribute, group and ungroup that keep positions and order (`arrange.ts`), copy, cut and paste through the system clipboard with an internal format (same page steps 24px, another page keeps the place; plain text becomes a text layer; image files say uploads are coming) (`clipboard.ts`, duplicate now shares it), lock and hide toggles, page commands, and drag to reorder pages. Selection bar: order moves into More, font button narrows on phones, bar capped to the canvas width (it overflowed by 38px at 375). Esc in a menu no longer clears the selection. Tests: 5 unit (align, distribute, group round trip, paste, key matching), e2e for menu, palette and phone fit.

@@ -78,3 +78,37 @@ test("pages strip adds, duplicates, switches and deletes pages", async ({ page }
   await pages.getByRole("button", { name: "Delete page 2" }).click();
   await expect(pages.getByRole("button", { name: /^Page \d$/ })).toHaveCount(2);
 });
+
+test("context menu groups, palette aligns, selection bar fits a phone", async ({ page }) => {
+  await page.goto(`/app/d/e2e-cmd-${Date.now()}`);
+  const canvas = page.getByLabel("Design canvas");
+  await expect(page.getByText("Empty page.")).toBeVisible();
+  const box = (await canvas.boundingBox())!;
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  for (const dx of [-120, 40]) {
+    await canvas.focus();
+    await page.keyboard.press("r");
+    await page.mouse.move(cx + dx, cy - 30);
+    await page.mouse.down();
+    await page.mouse.move(cx + dx + 60, cy + 30, { steps: 3 });
+    await page.mouse.up();
+  }
+  await canvas.focus();
+  await page.keyboard.press("ControlOrMeta+a");
+  await canvas.click({ button: "right", position: { x: box.width / 2 + 70, y: box.height / 2 } });
+  await page.getByRole("menuitem", { name: "Group" }).click();
+  await expect(page.getByLabel("Inspector").getByRole("heading", { name: "Group" })).toBeVisible();
+
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.getByPlaceholder("Search actions").fill("align left");
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel("Inspector").getByLabel("X")).toHaveValue("0");
+
+  await page.setViewportSize({ width: 375, height: 740 });
+  const bar = page.getByRole("toolbar", { name: "Selection" });
+  await expect(bar).toBeVisible();
+  const b = (await bar.boundingBox())!;
+  expect(b.x).toBeGreaterThanOrEqual(0);
+  expect(b.x + b.width).toBeLessThanOrEqual(375);
+});

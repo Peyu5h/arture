@@ -1,20 +1,22 @@
 "use client";
 
-import type { Engine } from "@arture/engine";
 import type { Node } from "@arture/schema";
 import { cn, Tooltip } from "@arture/ui";
-import { ArrowDownToLine, ArrowUpToLine, Copy, Minus, Plus, Trash2 } from "lucide-react";
+import { Copy, Minus, Plus, Trash2 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { duplicate, remove, reorder } from "./actions";
+import { duplicate, remove } from "./actions";
+import type { Ctx } from "./commands";
 import { FontPicker } from "./font-picker";
-import type { UiState, Viewport } from "./viewport";
+import { MoreMenu } from "./menus";
+import type { UiState } from "./viewport";
 
 const btn =
-  "grid size-7 place-items-center rounded-sm text-fg-muted transition-colors duration-(--duration-fast) hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2 active:bg-surface-active";
+  "grid size-7 shrink-0 place-items-center rounded-sm text-fg-muted transition-colors duration-(--duration-fast) hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2 active:bg-surface-active";
 const ic = { size: 15, strokeWidth: 1.5, absoluteStrokeWidth: true } as const;
 
 // floats above the selection with the edits people reach for most; hidden while dragging
-export function ContextBar({ vp, engine, ui }: { vp: Viewport; engine: Engine; ui: UiState }) {
+export function ContextBar({ ctx, ui }: { ctx: Ctx; ui: UiState }) {
+  const { vp, engine } = ctx;
   const ref = useRef<HTMLDivElement>(null);
   useEffect(
     () =>
@@ -76,7 +78,7 @@ export function ContextBar({ vp, engine, ui }: { vp: Viewport; engine: Engine; u
       data-hidden="true"
       role="toolbar"
       aria-label="Selection"
-      className="absolute top-0 left-0 z-10 flex items-center gap-0.5 rounded-md border border-border bg-surface-raised p-1 shadow-float transition-opacity duration-150 data-[hidden=true]:pointer-events-none data-[hidden=true]:opacity-0"
+      className="absolute top-0 left-0 z-10 flex max-w-[calc(100%-16px)] items-center gap-0.5 overflow-x-auto rounded-md [scrollbar-width:none] border border-border bg-surface-raised p-1 shadow-float transition-opacity duration-150 data-[hidden=true]:pointer-events-none data-[hidden=true]:opacity-0"
     >
       {color && (
         <label className={cn(btn, "relative")} title="Colour">
@@ -134,26 +136,6 @@ export function ContextBar({ vp, engine, ui }: { vp: Viewport; engine: Engine; u
           <Copy {...ic} />
         </button>
       </Tooltip>
-      <Tooltip label="Bring forward" keys="Mod ]">
-        <button
-          type="button"
-          aria-label="Bring forward"
-          className={btn}
-          onClick={() => reorder(vp, engine, "forward")}
-        >
-          <ArrowUpToLine {...ic} />
-        </button>
-      </Tooltip>
-      <Tooltip label="Send backward" keys="Mod [">
-        <button
-          type="button"
-          aria-label="Send backward"
-          className={btn}
-          onClick={() => reorder(vp, engine, "backward")}
-        >
-          <ArrowDownToLine {...ic} />
-        </button>
-      </Tooltip>
       <Tooltip label="Delete" keys="Del">
         <button
           type="button"
@@ -164,6 +146,7 @@ export function ContextBar({ vp, engine, ui }: { vp: Viewport; engine: Engine; u
           <Trash2 {...ic} />
         </button>
       </Tooltip>
+      <MoreMenu ctx={ctx} className={btn} />
     </div>
   );
 }
