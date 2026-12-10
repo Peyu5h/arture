@@ -27,7 +27,10 @@ export function useLoop(build: (k: Kit) => AnimationSequence, amount = 0.4) {
   const [width, setWidth] = useState(0);
 
   useEffect(() => {
-    const ro = new ResizeObserver((es) => setWidth(Math.round(es[0]?.contentRect.width ?? 0)));
+    // rounded so a drag-resize restarts the loop a few times, not every frame
+    const ro = new ResizeObserver((es) =>
+      setWidth(Math.round((es[0]?.contentRect.width ?? 0) / 40) * 40),
+    );
     ro.observe(scope.current);
     return () => ro.disconnect();
   }, [scope]);

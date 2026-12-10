@@ -15,8 +15,9 @@ const FACES = [
   },
 ];
 
-let loading: Promise<void> | null = null;
+let loading: Promise<boolean> | null = null;
 
+// resolves false when a face failed; the next call tries again
 export function loadCanvasFonts() {
   loading ??= Promise.all(
     FACES.map(async ({ family, url, weight, style }) => {
@@ -24,8 +25,11 @@ export function loadCanvasFonts() {
       document.fonts.add(await face.load());
     }),
   ).then(
-    () => undefined,
-    () => undefined,
+    () => true,
+    () => {
+      loading = null;
+      return false;
+    },
   );
   return loading;
 }
