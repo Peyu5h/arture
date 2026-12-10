@@ -1,43 +1,33 @@
 import type { Engine } from "@arture/engine";
-import { duplicate, remove, reorder } from "./actions";
+import { COMMANDS, type Ctx, matches } from "./commands";
+import { typing } from "./on";
 import type { Viewport } from "./viewport";
 
-export function shortcut(e: KeyboardEvent, vp: Viewport, engine: Engine, pageId: string) {
+// copy, cut and paste stay native so the system clipboard events fire
+const NATIVE = new Set(["copy", "cut", "paste"]);
+
+export function bindCommands(ctx: () => Ctx | null) {
+  const onKey = (e: KeyboardEvent) => {
+    const c = ctx();
+    if (!c || typing(e.target) || e.defaultPrevented) return;
+    const cmd = COMMANDS.find((k) => k.keys && !NATIVE.has(k.id) && matches(e, k.keys));
+    if (!cmd) return;
+    e.preventDefault();
+    if (cmd.when?.(c) ?? true) cmd.run(c);
+  };
+  window.addEventListener("keydown", onKey);
+  return () => window.removeEventListener("keydown", onKey);
+}
+
+// keys that belong to the canvas itself: tools, nudging, leaving a selection
+export function shortcut(e: KeyboardEvent, vp: Viewport, engine: Engine) {
   const mod = e.metaKey || e.ctrlKey;
   const k = e.key.toLowerCase();
   const sel = engine.selected;
-  if (mod && k === "z") {
-    e.preventDefault();
-    if (e.shiftKey) engine.history.redo();
-    else engine.history.undo();
-  } else if (mod && k === "y") {
+  if (mod && k === "y") {
     e.preventDefault();
     engine.history.redo();
-  } else if (mod && (k === "=" || k === "+")) {
-    e.preventDefault();
-    vp.zoomTo(vp.zoom * 1.25);
-  } else if (mod && k === "-") {
-    e.preventDefault();
-    vp.zoomTo(vp.zoom / 1.25);
-  } else if (mod && k === "0") {
-    e.preventDefault();
-    vp.zoomTo(1);
-  } else if (e.shiftKey && k === "1") vp.fit();
-  else if (mod && k === "a") {
-    e.preventDefault();
-    engine.select(engine.store.childIds(pageId));
-  } else if (mod && k === "d") {
-    e.preventDefault();
-    duplicate(vp, engine);
-  } else if (mod && (k === "]" || k === "[")) {
-    e.preventDefault();
-    reorder(
-      vp,
-      engine,
-      k === "]" ? (e.shiftKey ? "front" : "forward") : e.shiftKey ? "back" : "backward",
-    );
-  } else if (k === "delete" || k === "backspace") remove(vp, engine);
-  else if (k.startsWith("arrow") && sel.length) {
+  } else if (k.startsWith("arrow") && sel.length && !mod) {
     e.preventDefault();
     const step = e.shiftKey ? 10 : 1;
     const [dx, dy] = {
@@ -48,13 +38,13 @@ export function shortcut(e: KeyboardEvent, vp: Viewport, engine: Engine, pageId:
     }[k] ?? [0, 0];
     vp.apply(
       "Nudge",
-      sel.map((id) => {
-        const n = engine.store.get(id)!;
-        return { op: "update", id, props: { x: n.x + dx!, y: n.y + dy! } };
+      sel.flatMap((id) => {
+        const n = engine.store.get(id);
+        return n && !n.locked ? [{ op: "update", id, props: { x: n.x + dx!, y: n.y + dy! } }] : [];
       }),
     );
   } else if (k === "escape") engine.select([]);
-  else if (!mod && !e.altKey) {
+  else if (!mod && !e.altKey && !e.shiftKey) {
     const tool = (
       { v: "select", f: "frame", r: "rect", o: "ellipse", t: "text", h: "hand" } as const
     )[k as "v"];

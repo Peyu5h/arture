@@ -1,11 +1,13 @@
 "use client";
 
 import { Button, cn, Tooltip, TooltipProvider, toast } from "@arture/ui";
-import { ChevronLeft, Download, Redo2, Undo2 } from "lucide-react";
+import { ChevronLeft, Command as CommandIcon, Download, Redo2, Undo2 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ModeSwitch } from "@/components/theme-switch";
 import { localDocs } from "@/lib/local-docs";
+import { bindClipboard } from "./clipboard";
+import type { Ctx } from "./commands";
 import { ContextBar } from "./context-bar";
 import { type OpenDoc, openDoc } from "./doc";
 import { exportPng } from "./export";
@@ -13,8 +15,10 @@ import { InsertPanel, type Tab } from "./insert/panel";
 import { DRAG_TYPE, placeById } from "./insert/place";
 import { Inspector } from "./inspector";
 import { Layers } from "./layers";
+import { CanvasMenu, Palette } from "./menus";
 import { Pages } from "./pages";
 import { Rail } from "./rail";
+import { bindCommands } from "./shortcuts";
 import { watchThumbnail } from "./thumbnail";
 import { iconBtn, Tools, Zoom } from "./toolbar";
 import { type UiState, Viewport } from "./viewport";
@@ -29,6 +33,7 @@ export function Editor({ docId }: { docId: string }) {
   const [vp, setVp] = useState<Viewport | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [panel, setPanel] = useState<Tab | null>(null);
+  const [palette, setPalette] = useState(false);
 
   // the panel starts open where there is room for it
   useEffect(() => {
@@ -74,6 +79,46 @@ export function Editor({ docId }: { docId: string }) {
   const engine = doc?.engine;
   const pageId = ui.page || doc?.pageId || "";
   const empty = engine && doc && engine.store.childIds(pageId).length === 0;
+  const ctx = useMemo<Ctx | null>(
+    () =>
+      vp && engine
+        ? {
+            vp,
+            engine,
+            pageId,
+            exportPng: () => {
+              const title = localDocs.get(docId)?.title ?? "design";
+              void exportPng(engine, pageId, title).then((r) => {
+                if (r.ok) toast("Exported PNG", { description: "Saved to your downloads at 2x" });
+                else toast("Export failed", { description: r.error });
+              });
+            },
+          }
+        : null,
+    [vp, engine, pageId, docId],
+  );
+  const ctxRef = useRef(ctx);
+  ctxRef.current = ctx;
+
+  useEffect(() => {
+    const offCommands = bindCommands(() => ctxRef.current);
+    const onK = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.code === "KeyK") {
+        e.preventDefault();
+        setPalette((o) => !o);
+      }
+    };
+    window.addEventListener("keydown", onK);
+    return () => {
+      offCommands();
+      window.removeEventListener("keydown", onK);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!vp || !engine) return;
+    return bindClipboard(vp, engine, () => ctxRef.current?.pageId ?? "");
+  }, [vp, engine]);
 
   return (
     <TooltipProvider>
@@ -107,6 +152,16 @@ export function Editor({ docId }: { docId: string }) {
               </div>
             )}
             <span className="mx-1 h-5 w-px bg-border max-lg:hidden" />
+            <Tooltip label="Actions" keys="Mod K">
+              <button
+                type="button"
+                aria-label="Search actions"
+                onClick={() => setPalette(true)}
+                className={cn(iconBtn, "max-lg:hidden")}
+              >
+                <CommandIcon {...icon} />
+              </button>
+            </Tooltip>
             <Tooltip label="Undo" keys="Mod Z">
               <button
                 type="button"
@@ -138,15 +193,8 @@ export function Editor({ docId }: { docId: string }) {
               size="sm"
               data-anim="export"
               className="anim ml-1"
-              disabled={!doc}
-              onClick={() => {
-                if (!doc) return;
-                const title = localDocs.get(docId)?.title ?? "design";
-                void exportPng(doc.engine, pageId, title).then((r) => {
-                  if (r.ok) toast("Exported PNG", { description: "Saved to your downloads at 2x" });
-                  else toast("Export failed", { description: r.error });
-                });
-              }}
+              disabled={!ctx}
+              onClick={() => ctx?.exportPng()}
             >
               <Download {...icon} />
               Export
@@ -186,12 +234,14 @@ export function Editor({ docId }: { docId: string }) {
             }}
           >
             <div className="relative min-h-0 flex-1">
-              <canvas
-                ref={canvasRef}
-                tabIndex={0}
-                aria-label="Design canvas"
-                className="absolute inset-0 size-full touch-none outline-none"
-              />
+              <CanvasMenu ctx={ctx}>
+                <canvas
+                  ref={canvasRef}
+                  tabIndex={0}
+                  aria-label="Design canvas"
+                  className="absolute inset-0 size-full touch-none outline-none"
+                />
+              </CanvasMenu>
               {!doc && !error && <CanvasSkeleton />}
               {error && (
                 <div role="alert" className="absolute inset-0 grid place-items-center">
@@ -213,7 +263,7 @@ export function Editor({ docId }: { docId: string }) {
                   <span className="md:hidden">Tap a tab below to add something.</span>
                 </p>
               )}
-              {vp && engine && <ContextBar vp={vp} engine={engine} ui={ui} />}
+              {ctx && <ContextBar ctx={ctx} ui={ui} />}
             </div>
             {vp && engine && <Pages engine={engine} vp={vp} ui={ui} />}
           </main>
@@ -235,6 +285,7 @@ export function Editor({ docId }: { docId: string }) {
           </aside>
         </div>
       </div>
+      <Palette ctx={ctx} open={palette} onOpenChange={setPalette} />
     </TooltipProvider>
   );
 }

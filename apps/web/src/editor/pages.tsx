@@ -3,11 +3,12 @@
 import type { Engine } from "@arture/engine";
 import { cn, Tooltip } from "@arture/ui";
 import { Copy, Plus, Trash2 } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { images } from "@/lib/images";
 import { drawThumbnail } from "./thumbnail";
 import type { UiState, Viewport } from "./viewport";
 
+const DRAG = "application/x-arture-page";
 const ic = { size: 14, strokeWidth: 1.25, absoluteStrokeWidth: true } as const;
 const act =
   "grid size-6 place-items-center rounded-xs bg-surface text-fg-muted shadow-[0_0_0_1px_var(--border)] transition-colors hover:text-fg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40";
@@ -15,6 +16,15 @@ const act =
 export function Pages({ engine, vp, ui }: { engine: Engine; vp: Viewport; ui: UiState }) {
   const pages = engine.store.pages();
   const current = engine.store.get(ui.page);
+  const [over, setOver] = useState<string | null>(null);
+  const drop = (from: string, to: string) => {
+    const a = pages.findIndex((p) => p.id === from);
+    const b = pages.findIndex((p) => p.id === to);
+    if (a < 0 || b < 0 || a === b) return;
+    vp.apply("Move page", [
+      { op: "reorder", id: from, to: a < b ? { after: to } : { before: to } },
+    ]);
+  };
 
   const add = () => {
     if (!current) return;
@@ -26,61 +36,84 @@ export function Pages({ engine, vp, ui }: { engine: Engine; vp: Viewport; ui: Ui
       aria-label="Pages"
       className="flex h-[72px] shrink-0 items-center gap-3 overflow-x-auto border-border border-t bg-surface px-3"
     >
-      {pages.map((p, i) => (
-        <div key={p.id} className="group relative shrink-0">
-          <button
-            type="button"
-            aria-label={`Page ${i + 1}`}
-            aria-current={p.id === ui.page ? "page" : undefined}
-            onClick={() => vp.setPage(p.id)}
+      <ol className="flex shrink-0 items-center gap-3">
+        {pages.map((p, i) => (
+          <li
+            key={p.id}
+            draggable
+            onDragStart={(e) => {
+              e.dataTransfer.setData(DRAG, p.id);
+              e.dataTransfer.effectAllowed = "move";
+            }}
+            onDragOver={(e) => {
+              if (!e.dataTransfer.types.includes(DRAG)) return;
+              e.preventDefault();
+              setOver(p.id);
+            }}
+            onDragLeave={() => setOver(null)}
+            onDrop={(e) => {
+              setOver(null);
+              drop(e.dataTransfer.getData(DRAG), p.id);
+            }}
             className={cn(
-              "grid h-12 place-items-center rounded-xs bg-canvas p-1 outline-none transition-shadow focus-visible:ring-1 focus-visible:ring-ring",
-              p.id === ui.page
-                ? "shadow-[0_0_0_2px_var(--selection)]"
-                : "shadow-[0_0_0_1px_var(--border)] hover:shadow-[0_0_0_1px_var(--fg-subtle)]",
+              "group relative shrink-0 rounded-xs",
+              over === p.id && "outline-1 outline-selection outline-offset-4",
             )}
           >
-            <Thumb engine={engine} id={p.id} version={ui.version} />
-          </button>
-          <span className="pointer-events-none absolute bottom-0.5 left-1 rounded-xs bg-surface/90 px-1 text-[10px] text-fg-muted tabular-nums">
-            {i + 1}
-          </span>
-          <div
-            className={cn(
-              "absolute -top-2 -right-2 flex gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100",
-              p.id === ui.page && "pointer-coarse:opacity-100",
-            )}
-          >
-            <Tooltip label="Duplicate page">
-              <button
-                type="button"
-                aria-label={`Duplicate page ${i + 1}`}
-                className={act}
-                onClick={() => {
-                  const id = engine.duplicatePage(p.id);
-                  if (id) vp.setPage(id);
-                }}
-              >
-                <Copy {...ic} />
-              </button>
-            </Tooltip>
-            <Tooltip label="Delete page">
-              <button
-                type="button"
-                aria-label={`Delete page ${i + 1}`}
-                className={act}
-                disabled={pages.length < 2}
-                onClick={() => {
-                  const next = pages[i + 1] ?? pages[i - 1];
-                  if (engine.removePage(p.id) && next && p.id === ui.page) vp.setPage(next.id);
-                }}
-              >
-                <Trash2 {...ic} />
-              </button>
-            </Tooltip>
-          </div>
-        </div>
-      ))}
+            <button
+              type="button"
+              aria-label={`Page ${i + 1}`}
+              aria-current={p.id === ui.page ? "page" : undefined}
+              onClick={() => vp.setPage(p.id)}
+              className={cn(
+                "grid h-12 place-items-center rounded-xs bg-canvas p-1 outline-none transition-shadow focus-visible:ring-1 focus-visible:ring-ring",
+                p.id === ui.page
+                  ? "shadow-[0_0_0_2px_var(--selection)]"
+                  : "shadow-[0_0_0_1px_var(--border)] hover:shadow-[0_0_0_1px_var(--fg-subtle)]",
+              )}
+            >
+              <Thumb engine={engine} id={p.id} version={ui.version} />
+            </button>
+            <span className="pointer-events-none absolute bottom-0.5 left-1 rounded-xs bg-surface/90 px-1 text-[10px] text-fg-muted tabular-nums">
+              {i + 1}
+            </span>
+            <div
+              className={cn(
+                "absolute -top-2 -right-2 flex gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100",
+                p.id === ui.page && "pointer-coarse:opacity-100",
+              )}
+            >
+              <Tooltip label="Duplicate page">
+                <button
+                  type="button"
+                  aria-label={`Duplicate page ${i + 1}`}
+                  className={act}
+                  onClick={() => {
+                    const id = engine.duplicatePage(p.id);
+                    if (id) vp.setPage(id);
+                  }}
+                >
+                  <Copy {...ic} />
+                </button>
+              </Tooltip>
+              <Tooltip label="Delete page">
+                <button
+                  type="button"
+                  aria-label={`Delete page ${i + 1}`}
+                  className={act}
+                  disabled={pages.length < 2}
+                  onClick={() => {
+                    const next = pages[i + 1] ?? pages[i - 1];
+                    if (engine.removePage(p.id) && next && p.id === ui.page) vp.setPage(next.id);
+                  }}
+                >
+                  <Trash2 {...ic} />
+                </button>
+              </Tooltip>
+            </div>
+          </li>
+        ))}
+      </ol>
       <Tooltip label="Add page">
         <button
           type="button"

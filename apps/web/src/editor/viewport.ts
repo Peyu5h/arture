@@ -4,7 +4,7 @@ import { onFontLoad } from "@/lib/font-catalogue";
 import { images } from "@/lib/images";
 import { drawOps } from "./draw";
 import { type Box, type Handle, nodeBox, normalize, resizeBox } from "./geometry";
-import { on } from "./on";
+import { on, typing } from "./on";
 import { drawOverlay } from "./overlay";
 import { shortcut } from "./shortcuts";
 import { snapBox, snapTargets, union } from "./snap";
@@ -96,13 +96,8 @@ export class Viewport {
 
   // union of the selection in canvas pixels
   selectionRect(): Box | null {
-    const boxes = this.state.selection.map((id) => this.boxOf(id)).filter((b): b is Box => !!b);
-    if (!boxes.length) return null;
-    const x = Math.min(...boxes.map((b) => b.x));
-    const y = Math.min(...boxes.map((b) => b.y));
-    const r = Math.max(...boxes.map((b) => b.x + b.w));
-    const btm = Math.max(...boxes.map((b) => b.y + b.h));
-    return this.toScreen({ x, y, w: r - x, h: btm - y });
+    const u = union(this.state.selection.flatMap((id) => this.boxOf(id) ?? []));
+    return u ? this.toScreen(u) : null;
   }
 
   setTool(tool: Tool) {
@@ -246,6 +241,14 @@ export class Viewport {
 
   private down(e: PointerEvent) {
     this.canvas.focus();
+    // right click selects what is under it and leaves the rest to the context menu
+    if (e.button === 2) {
+      const p = this.toWorld(e);
+      const hit = hitTest(this.engine.store, this.pageId, p.x, p.y);
+      if (!hit) this.engine.select([]);
+      else if (!this.state.selection.includes(hit)) this.engine.select([hit]);
+      return;
+    }
     this.canvas.setPointerCapture(e.pointerId);
     const p = this.toWorld(e);
     const tool = this.state.tool;
@@ -377,16 +380,14 @@ export class Viewport {
   }
 
   private key(e: KeyboardEvent, down: boolean) {
-    const target = e.target as HTMLElement | null;
-    if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)))
-      return;
+    if (typing(e.target)) return;
     if (e.code === "Space") {
       this.space = down;
       this.canvas.style.cursor = down ? "grab" : "";
       if (down) e.preventDefault();
       return;
     }
-    if (down) shortcut(e, this, this.engine, this.pageId);
+    if (down) shortcut(e, this, this.engine);
   }
 
   get zoom() {
