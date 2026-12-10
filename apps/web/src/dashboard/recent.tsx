@@ -95,12 +95,12 @@ export function Recent({
       ) : shown.length === 0 ? (
         <div className="mt-4 flex flex-col items-center rounded-lg border border-border border-dashed px-6 py-10 text-center">
           <p className="font-medium text-sm">
-            {filter === "starred" ? "Nothing starred yet" : "No designs yet"}
+            {filter === "starred" ? "Nothing starred yet" : "Nothing here"}
           </p>
           <p className="mt-1 max-w-80 text-fg-muted text-xs">
             {filter === "starred"
               ? "Star a design from its menu to keep it here."
-              : "Pick a format above or describe what to make. Designs save on this device as you work."}
+              : "Designs you make on this device show up here."}
           </p>
         </div>
       ) : view === "grid" ? (

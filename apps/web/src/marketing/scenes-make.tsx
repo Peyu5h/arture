@@ -48,7 +48,7 @@ export function PromptScene() {
         not a flat picture.
       </Caption>
       <div className={cn(art, "flex flex-col gap-4")}>
-        <div className="flex h-14 shrink-0 items-center gap-3 rounded-md border border-border-strong bg-surface-raised pr-2 pl-5 shadow-lg">
+        <div className="flex h-14 shrink-0 items-center gap-3 rounded-md border border-border-strong bg-surface-raised pr-2 pl-5">
           <span style={at(0.04, 0.22)} className="ramp type truncate font-display text-fg text-xl">
             {PROMPT}
           </span>
@@ -61,7 +61,7 @@ export function PromptScene() {
         </div>
         <div className="relative flex min-h-0 flex-1 items-center justify-center gap-6 rounded-md border border-border bg-canvas">
           <div aria-hidden className="absolute inset-0 dot-grid" />
-          <ul className="relative hidden w-44 rounded-lg border border-border bg-surface-raised p-2 text-xs shadow-md lg:block">
+          <ul className="relative hidden w-44 rounded-lg border border-border bg-surface-raised p-2 text-xs lg:block">
             <li className="flex h-7 items-center gap-1.5 px-1.5 font-medium text-fg-muted">
               <Layers size={12} strokeWidth={1.5} absoluteStrokeWidth /> Layers
             </li>

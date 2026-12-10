@@ -16,7 +16,7 @@ export default function MarketingLayout({ children }: { children: ReactNode }) {
       <Header />
       <main>{children}</main>
       <footer className="overflow-hidden border-border border-t">
-        <div className="mx-auto grid max-w-360 gap-10 px-6 pt-16 text-sm sm:grid-cols-4 md:px-10">
+        <div className="mx-auto grid max-w-360 gap-10 px-6 pt-16 text-sm sm:grid-cols-5 md:px-10">
           <div className="sm:col-span-2">
             <Logo className="text-base" />
             <p className="mt-4 max-w-sm font-display text-fg-muted text-xl leading-snug">
@@ -31,9 +31,14 @@ export default function MarketingLayout({ children }: { children: ReactNode }) {
             <Link href="/sign-in" className="w-fit hover:text-fg">
               Sign in
             </Link>
-            <a href="#faq" className="w-fit hover:text-fg">
-              Questions
-            </a>
+          </div>
+          <div className="flex flex-col gap-2 text-fg-muted">
+            <p className="font-mono text-2xs text-fg-subtle">Explore</p>
+            {["Templates", "Suite", "FAQ"].map((n) => (
+              <a key={n} href={`/#${n.toLowerCase()}`} className="w-fit hover:text-fg">
+                {n === "FAQ" ? "Questions" : n}
+              </a>
+            ))}
           </div>
           <div className="flex flex-col items-start gap-3">
             <p className="font-mono text-2xs text-fg-subtle">Appearance</p>
