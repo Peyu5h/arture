@@ -1,3 +1,4 @@
+import { SHAPES } from "@arture/assets";
 import type { Op } from "@arture/schema";
 
 export const SERIF = "Instrument Serif";
@@ -15,7 +16,19 @@ export const FONTS = {
 } as const;
 
 type Box = { x: number; y: number; w: number; h: number; rotation?: number; opacity?: number };
-type Shape = Box & { fill?: string; stroke?: string; strokeWidth?: number; name?: string };
+type Shape = Box & {
+  fill?: string;
+  gradient?: [string, string, number?];
+  stroke?: string;
+  strokeWidth?: number;
+  shadow?: keyof typeof SHADOW;
+  name?: string;
+};
+const SHADOW = {
+  soft: { t: "shadow", x: 0, y: 24, blur: 60, color: "#00000033" },
+  hard: { t: "shadow", x: 14, y: 14, blur: 0, color: "#111111ff" },
+  lift: { t: "shadow", x: 0, y: 8, blur: 18, color: "#00000040" },
+} as const;
 type Text = Box & {
   text: string;
   size: number;
@@ -35,7 +48,21 @@ export function kit(pageId: string) {
   const ops: Op[] = [];
   let n = 0;
   const paint = (s: Shape) => ({
-    fills: s.fill ? [{ t: "solid", color: s.fill }] : [],
+    fills: s.gradient
+      ? [
+          {
+            t: "linear",
+            angle: s.gradient[2] ?? 90,
+            stops: [
+              { o: 0, c: s.gradient[0] },
+              { o: 1, c: s.gradient[1] },
+            ],
+          },
+        ]
+      : s.fill
+        ? [{ t: "solid", color: s.fill }]
+        : [],
+    ...(s.shadow && { effects: [SHADOW[s.shadow]] }),
     strokes: s.stroke
       ? [{ paint: { t: "solid", color: s.stroke }, width: s.strokeWidth ?? 2, align: "inside" }]
       : [],
@@ -60,6 +87,28 @@ export function kit(pageId: string) {
     ellipse: (s: Shape) => add("ellipse", s.name ?? "Ellipse", { ...box(s), ...paint(s) }),
     path: (s: Shape & { d: string }) =>
       add("path", s.name ?? "Shape", { ...box(s), ...paint(s), d: s.d }),
+    // a library shape by name, drawn in its 100 box and scaled to w by h
+    shape: (s: Shape & { shape: string }) => {
+      const lib = SHAPES.find((x) => x.name === s.shape);
+      if (!lib) throw new Error(`unknown shape ${s.shape}`);
+      const p = paint(s);
+      return add("path", s.name ?? lib.name, {
+        ...box(s),
+        ...p,
+        ...(lib.stroke && {
+          fills: [],
+          strokes: [
+            {
+              paint: p.fills[0] ?? { t: "solid", color: s.stroke ?? "#111111" },
+              width: s.strokeWidth ?? 4,
+            },
+          ],
+        }),
+        d: lib.d,
+        viewBox: [100, 100],
+        fillRule: lib.evenodd ? "evenodd" : "nonzero",
+      });
+    },
     text: (t: Text) =>
       add("text", t.name ?? t.text.split("\n")[0]!.slice(0, 24), {
         ...box(t),

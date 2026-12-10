@@ -69,7 +69,15 @@ export const QUIET: Template[] = [
     tags: ["talk", "conference", "title"],
     draw: (k) => {
       k.rect({ name: "Block", x: 1440, y: 0, w: 480, h: 1080, fill: INK });
-      k.ellipse({ name: "Dot", x: 1560, y: 120, w: 240, h: 240, fill: "#d7f25c" });
+      k.shape({
+        shape: "burst sharp",
+        name: "Burst",
+        x: 1540,
+        y: 100,
+        w: 280,
+        h: 280,
+        fill: "#d7f25c",
+      });
       k.text({
         text: "TALK 04 · MAIN STAGE",
         font: "mono",

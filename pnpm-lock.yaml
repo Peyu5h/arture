@@ -270,6 +270,9 @@ importers:
 
   packages/templates:
     dependencies:
+      '@arture/assets':
+        specifier: workspace:*
+        version: link:../assets
       '@arture/schema':
         specifier: workspace:*
         version: link:../schema
