@@ -1,5 +1,6 @@
 import type { Node, NodeOf, Paint } from "@arture/schema";
 import type { DocStore } from "../doc-store";
+import { applyEffects, clearEffects, fitRect, paintStyle, sourceSize } from "./paint";
 
 export interface View {
   x: number;
@@ -61,7 +62,9 @@ function drawChildren(
     ctx.translate(n.x + n.w / 2, n.y + n.h / 2);
     if (n.rotation) ctx.rotate((n.rotation * Math.PI) / 180);
     ctx.translate(-n.w / 2, -n.h / 2);
+    if (n.effects?.length) applyEffects(ctx, n.effects);
     drawNode(ctx, n, image);
+    if (n.effects?.length) clearEffects(ctx);
     if (n.type === "frame" && n.clip) {
       ctx.beginPath();
       ctx.rect(0, 0, n.w, n.h);
@@ -77,29 +80,35 @@ function drawNode(ctx: Ctx, n: Node, image?: ImageSource) {
     case "rect":
     case "frame":
       shapePath(ctx, n);
-      fillAndStroke(ctx, n);
+      fillAndStroke(ctx, n, n.w, n.h);
       return;
     case "ellipse":
       ctx.beginPath();
       ctx.ellipse(n.w / 2, n.h / 2, n.w / 2, n.h / 2, 0, 0, Math.PI * 2);
-      fillAndStroke(ctx, n);
+      fillAndStroke(ctx, n, n.w, n.h);
       return;
     case "line":
       ctx.beginPath();
       ctx.moveTo(0, 0);
       ctx.lineTo(n.w, n.h);
-      for (const s of n.strokes) stroke(ctx, s.paint, s.width);
+      for (const s of n.strokes) stroke(ctx, s.paint, s.width, n.w, n.h);
       return;
     case "path": {
       const path = new Path2D(n.d);
+      if (n.viewBox) ctx.scale(n.w / n.viewBox[0], n.h / n.viewBox[1]);
+      const [w, h] = n.viewBox ?? [n.w, n.h];
       for (const f of n.fills) {
-        if (f.t !== "solid") continue;
-        ctx.fillStyle = f.color;
+        const style = paintStyle(ctx, f, w, h);
+        if (!style) continue;
+        ctx.fillStyle = style;
         ctx.fill(path, n.fillRule);
       }
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
       for (const s of n.strokes) {
-        if (s.paint.t !== "solid") continue;
-        ctx.strokeStyle = s.paint.color;
+        const style = paintStyle(ctx, s.paint, w, h);
+        if (!style || s.width <= 0) continue;
+        ctx.strokeStyle = style;
         ctx.lineWidth = s.width;
         ctx.stroke(path);
       }
@@ -107,8 +116,16 @@ function drawNode(ctx: Ctx, n: Node, image?: ImageSource) {
     }
     case "image": {
       const src = image?.(n.asset);
-      if (src) ctx.drawImage(src, 0, 0, n.w, n.h);
-      else {
+      if (src) {
+        const size = sourceSize(src);
+        const r = fitRect(size.w, size.h, n.w, n.h, n.fit);
+        if (n.radius) {
+          ctx.beginPath();
+          ctx.roundRect(0, 0, n.w, n.h, n.radius);
+          ctx.clip();
+        }
+        ctx.drawImage(src, r.sx, r.sy, r.sw, r.sh, r.dx, r.dy, r.dw, r.dh);
+      } else {
         ctx.fillStyle = "#e5e5e5";
         ctx.fillRect(0, 0, n.w, n.h);
       }
@@ -130,18 +147,22 @@ function shapePath(ctx: Ctx, n: NodeOf<"rect"> | NodeOf<"frame">) {
 function fillAndStroke(
   ctx: Ctx,
   n: { fills: Paint[]; strokes: { paint: Paint; width: number }[] },
+  w: number,
+  h: number,
 ) {
   for (const f of n.fills) {
-    if (f.t !== "solid") continue;
-    ctx.fillStyle = f.color;
+    const style = paintStyle(ctx, f, w, h);
+    if (!style) continue;
+    ctx.fillStyle = style;
     ctx.fill();
   }
-  for (const s of n.strokes) stroke(ctx, s.paint, s.width);
+  for (const s of n.strokes) stroke(ctx, s.paint, s.width, w, h);
 }
 
-function stroke(ctx: Ctx, paint: Paint, width: number) {
-  if (paint.t !== "solid" || width <= 0) return;
-  ctx.strokeStyle = paint.color;
+function stroke(ctx: Ctx, paint: Paint, width: number, w: number, h: number) {
+  const style = paintStyle(ctx, paint, w, h);
+  if (!style || width <= 0) return;
+  ctx.strokeStyle = style;
   ctx.lineWidth = width;
   ctx.stroke();
 }
