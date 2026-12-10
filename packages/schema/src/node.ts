@@ -114,6 +114,8 @@ export const PathNode = z.object({
   ...shape,
   type: z.literal("path"),
   d: z.string(),
+  // coordinate box of d, scaled to w by h when drawn; absent means d is in node pixels
+  viewBox: z.tuple([z.number().positive(), z.number().positive()]).optional(),
   fillRule: z.enum(["nonzero", "evenodd"]).default("nonzero"),
 });
 export const TextNode = z.object({

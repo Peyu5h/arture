@@ -1,0 +1,80 @@
+import type { Effect, Paint } from "@arture/schema";
+
+type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+
+// solid and gradient paints over a w by h box; image paints are drawn by image nodes
+export function paintStyle(ctx: Ctx, p: Paint, w: number, h: number) {
+  if (p.t === "solid") return p.color;
+  if (p.t === "image") return null;
+  const g =
+    p.t === "linear"
+      ? linear(ctx, p.angle ?? 90, w, h)
+      : ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.max(w, h) / 2);
+  for (const s of p.stops) g.addColorStop(s.o, s.c);
+  return g;
+}
+
+// css angle convention: 90 runs left to right, 180 top to bottom
+function linear(ctx: Ctx, angle: number, w: number, h: number) {
+  const a = ((angle - 90) * Math.PI) / 180;
+  const half = (Math.abs(w * Math.cos(a)) + Math.abs(h * Math.sin(a))) / 2;
+  const dx = Math.cos(a) * half;
+  const dy = Math.sin(a) * half;
+  return ctx.createLinearGradient(w / 2 - dx, h / 2 - dy, w / 2 + dx, h / 2 + dy);
+}
+
+// shadow and filter values are in device pixels, so they follow the current zoom by hand
+export function applyEffects(ctx: Ctx, effects: readonly Effect[]) {
+  const m = ctx.getTransform();
+  const k = Math.hypot(m.a, m.b);
+  for (const e of effects) {
+    if (e.t === "shadow") {
+      ctx.shadowColor = e.color;
+      ctx.shadowBlur = e.blur * k;
+      ctx.shadowOffsetX = e.x * k;
+      ctx.shadowOffsetY = e.y * k;
+    } else ctx.filter = `blur(${e.r * k}px)`;
+  }
+}
+
+export function clearEffects(ctx: Ctx) {
+  ctx.shadowColor = "transparent";
+  ctx.filter = "none";
+}
+
+// source rect for drawImage: fill stretches, fit letterboxes, crop covers
+export function fitRect(
+  sw: number,
+  sh: number,
+  w: number,
+  h: number,
+  fit: "fill" | "fit" | "crop",
+) {
+  if (fit === "fill" || !sw || !sh) return { sx: 0, sy: 0, sw, sh, dx: 0, dy: 0, dw: w, dh: h };
+  if (fit === "fit") {
+    const k = Math.min(w / sw, h / sh);
+    return {
+      sx: 0,
+      sy: 0,
+      sw,
+      sh,
+      dx: (w - sw * k) / 2,
+      dy: (h - sh * k) / 2,
+      dw: sw * k,
+      dh: sh * k,
+    };
+  }
+  const k = Math.max(w / sw, h / sh);
+  const cw = w / k;
+  const ch = h / k;
+  return { sx: (sw - cw) / 2, sy: (sh - ch) / 2, sw: cw, sh: ch, dx: 0, dy: 0, dw: w, dh: h };
+}
+
+export function sourceSize(src: CanvasImageSource) {
+  if ("naturalWidth" in src) return { w: src.naturalWidth, h: src.naturalHeight };
+  if ("videoWidth" in src) return { w: src.videoWidth, h: src.videoHeight };
+  const s = src as { width: number | SVGAnimatedLength; height: number | SVGAnimatedLength };
+  return typeof s.width === "number" && typeof s.height === "number"
+    ? { w: s.width, h: s.height }
+    : { w: 0, h: 0 };
+}
