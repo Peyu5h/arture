@@ -1,4 +1,5 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { parseEnv } from "./parse-env.mjs";
 
 // copies keys from the committed root .env into gitignored per-app files; never prints values
 const targets = {
@@ -41,19 +42,6 @@ const targets = {
     /^AZURE_OPENAI_/,
   ],
 };
-
-export function parseEnv(text) {
-  const out = {};
-  for (const line of text.split(/\r?\n/)) {
-    const m = line.match(/^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/);
-    if (!m) continue;
-    let v = m[2].trim();
-    if (/^(["']).*\1$/.test(v)) v = v.slice(1, -1);
-    else v = v.replace(/\s+#.*$/, "");
-    if (v) out[m[1]] = v;
-  }
-  return out;
-}
 
 const env = parseEnv(readFileSync(".env", "utf8"));
 for (const [file, keys] of Object.entries(targets)) {

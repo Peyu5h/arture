@@ -13,8 +13,13 @@ const Result = z.object({
   ok: z.literal(true),
   photos: z.array(Photo),
   errors: z.array(z.string()),
+  missing: z.array(z.object({ provider: z.string(), keys: z.array(z.string()) })),
 });
-const Placed = z.object({ ok: z.literal(true), url: z.string().url() });
+const Placed = z.object({
+  ok: z.literal(true),
+  url: z.string().url(),
+  error: z.string().optional(),
+});
 const IDEAS = [
   "minimal",
   "texture",
@@ -42,7 +47,8 @@ export function PhotosTab({
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
   const [items, setItems] = useState<Photo[]>([]);
-  const [state, setState] = useState<"loading" | "idle" | "error" | "end">("loading");
+  const [state, setState] = useState<"loading" | "idle" | "error" | "empty" | "end">("loading");
+  const [missing, setMissing] = useState<string[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const sentinel = useRef<HTMLDivElement>(null);
 
@@ -59,7 +65,9 @@ export function PhotosTab({
       .then((json) => {
         const r = Result.parse(json);
         setItems((prev) => (page === 1 ? r.photos : [...prev, ...r.photos]));
-        setState(r.photos.length ? "idle" : page === 1 ? "error" : "end");
+        // every provider unset means the deploy has no keys, not a failed search
+        setMissing(r.missing.length === 3 ? r.missing.flatMap((m) => m.keys.slice(0, 1)) : []);
+        setState(r.photos.length ? "idle" : page > 1 ? "end" : r.errors.length ? "error" : "empty");
       })
       .catch(() => !abort.signal.aborted && setState("error"));
     return () => abort.abort();
@@ -96,9 +104,12 @@ export function PhotosTab({
     // guests get an anonymous session the first time they place a photo
     if (res?.status === 401) res = await authClient.signIn.anonymous().then(send, () => null);
     const placed = Placed.safeParse(await res?.json().catch(() => null));
-    if (!placed.success)
+    if (!placed.success || placed.data.error)
       toast("Photo added from its source", {
-        description: "It could not be copied to your library, so it links to the original.",
+        description:
+          placed.success && placed.data.error === "cloudinary not configured"
+            ? "Copying to your library is not set up on this server yet (CLOUDINARY keys), so it links to the original."
+            : "It could not be copied to your library, so it links to the original.",
       });
     const url = placed.success ? placed.data.url : p.full;
     setBusy(null);
@@ -163,9 +174,27 @@ export function PhotosTab({
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-2">
-        {state === "error" && items.length === 0 ? (
+        {missing.length > 0 ? (
+          <div role="alert" className="space-y-2 px-2 py-6 text-center text-xs">
+            <p className="font-medium text-fg">Photo search is not connected yet</p>
+            <p className="text-fg-muted">
+              This server has no stock photo keys. Add{" "}
+              {missing.map((k, i) => (
+                <span key={k}>
+                  {i > 0 && (i === missing.length - 1 ? " or " : ", ")}
+                  <code className="font-mono text-fg">{k}</code>
+                </span>
+              ))}{" "}
+              to the environment and redeploy.
+            </p>
+          </div>
+        ) : state === "error" && items.length === 0 ? (
           <p role="alert" className="px-2 py-6 text-center text-fg-muted text-xs">
             Photos could not load right now. Try another word or check again in a minute.
+          </p>
+        ) : state === "empty" ? (
+          <p className="px-2 py-6 text-center text-fg-muted text-xs">
+            No photos for “{q}”. Try a broader word.
           </p>
         ) : (
           <div className="columns-2 gap-2">
