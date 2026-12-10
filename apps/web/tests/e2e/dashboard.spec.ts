@@ -4,7 +4,8 @@ test("create from a preset, rename, and see it in recent", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/app");
-  await expect(page.getByText("No designs yet")).toBeVisible();
+  await expect(page.getByText("Start from a template")).toBeVisible();
+  await expect(page.locator("#recent")).toHaveCount(0);
 
   await page
     .getByRole("region", { name: "Start a design" })

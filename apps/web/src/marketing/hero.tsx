@@ -1,31 +1,43 @@
 "use client";
 
+import { getTemplate } from "@arture/templates";
 import { cn } from "@arture/ui";
 import { motion, useSpring, useTransform } from "motion/react";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { TemplateThumb } from "@/components/template-thumb";
 import { Cta } from "./magnetic";
 import { PenPath, SetSquare, SwatchFan } from "./objects";
 import { Pointer } from "./pointer";
 import { Poster } from "./poster";
 import { usePinned } from "./scene";
 
-type Kind = "serif" | "big" | "chip" | "mono" | "swatch" | "you" | "agent" | "key";
-// x/y in vw/vh from centre, r degrees, z parallax depth; m = also shown on phones
-const FRAGS: { t: string; k: Kind; x: number; y: number; r: number; z: number; m?: boolean }[] = [
-  { t: "Festival of sweets", k: "big", x: -30, y: -29, r: -3, z: 14 },
-  { t: "Brand kit", k: "chip", x: -21, y: -15, r: -6, z: 22, m: true },
+type Kind = "poster" | "chip" | "mono" | "swatch" | "you" | "agent" | "key";
+// x/y in vw/vh from centre, r degrees, z parallax depth; m = also shown on phones.
+// posters are real templates drawn by the engine; t is the slug, h the height in px
+const FRAGS: {
+  t: string;
+  k: Kind;
+  x: number;
+  y: number;
+  r: number;
+  z: number;
+  m?: boolean;
+  h?: number;
+}[] = [
+  { t: "festival-of-sweets", k: "poster", x: -31, y: -24, r: -4, z: 14, h: 150, m: true },
+  { t: "Brand kit", k: "chip", x: -21, y: -15, r: -6, z: 22 },
   { t: "1080 × 1080", k: "mono", x: 4, y: -36, r: 0, z: 8 },
-  { t: "Quarterly review", k: "serif", x: 19, y: -27, r: 2, z: 12 },
+  { t: "talk-title", k: "poster", x: 21, y: -28, r: 2, z: 12, h: 92 },
   { t: "Instrument Serif · 96", k: "mono", x: -41, y: -7, r: 0, z: 6 },
   { t: "#E5482A", k: "swatch", x: -33, y: 11, r: -4, z: 20, m: true },
-  { t: "Slide 3 of 12", k: "serif", x: -24, y: 29, r: 3, z: 16 },
+  { t: "metrics-slide", k: "poster", x: -22, y: 30, r: 3, z: 16, h: 84 },
   { t: "Auto layout", k: "chip", x: -4, y: 31, r: -2, z: 26 },
-  { t: "You", k: "you", x: 27, y: 17, r: 0, z: 30, m: true },
+  { t: "You", k: "you", x: 27, y: 17, r: 0, z: 30 },
   { t: "Agent", k: "agent", x: -12, y: -26, r: 0, z: 30, m: true },
   { t: "⌘ Z", k: "key", x: 33, y: 1, r: 4, z: 18 },
-  { t: "Lisbon launch", k: "big", x: 39, y: -12, r: -2, z: 10 },
+  { t: "lisbon-launch", k: "poster", x: 39, y: -6, r: 3, z: 10, h: 210 },
   { t: "W 888   H 240", k: "mono", x: 24, y: 31, r: 0, z: 8 },
-  { t: "Hiring now", k: "big", x: 41, y: 27, r: -3, z: 12 },
+  { t: "night-shift", k: "poster", x: 40, y: 29, r: -3, z: 12, h: 150 },
   { t: "Export PDF", k: "chip", x: 21, y: -14, r: 5, z: 24 },
 ];
 
@@ -35,7 +47,7 @@ function Frag({ f, i }: { f: (typeof FRAGS)[number]; i: number }) {
     f.k === "you" || f.k === "agent" ? (
       <Pointer label={f.t} agent={f.k === "agent"} />
     ) : f.k === "swatch" ? (
-      <span className="flex items-center gap-2 rounded-md border border-border bg-surface-raised py-1.5 pr-2.5 pl-1.5 font-mono text-xs shadow-sm">
+      <span className="flex items-center gap-2 rounded-md border border-border bg-surface-raised py-1.5 pr-2.5 pl-1.5 font-mono text-xs">
         <span className="size-5 rounded-sm bg-brand" />
         {f.t}
       </span>
@@ -50,8 +62,8 @@ function Frag({ f, i }: { f: (typeof FRAGS)[number]; i: number }) {
     ) : f.k === "mono" ? (
       <span className="font-mono text-fg-subtle text-xs">{f.t}</span>
     ) : (
-      <span className={cn("font-display text-fg-muted", f.k === "big" ? "text-5xl" : "text-3xl")}>
-        {f.t}
+      <span className="block" style={{ height: f.h }}>
+        <TemplateThumb template={getTemplate(f.t)!} className="h-full max-w-none ring-1 ring-a-5" />
       </span>
     );
   return (

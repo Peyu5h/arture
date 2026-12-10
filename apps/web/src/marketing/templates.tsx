@@ -61,9 +61,12 @@ function HoverList() {
               onPointerEnter={(e) => e.pointerType === "mouse" && setActive(i)}
               onPointerLeave={() => setActive(null)}
               onFocus={() => setActive(null)}
-              className="group grid grid-cols-[2.5rem_1fr_auto] items-baseline gap-4 py-6 focus-visible:outline-2 focus-visible:outline-ring md:grid-cols-[4rem_1fr_12rem_8rem_2rem] md:py-8"
+              className="group grid grid-cols-[2.5rem_1fr_auto] items-baseline gap-4 py-6 focus-visible:outline-2 focus-visible:outline-ring md:grid-cols-[4rem_7rem_1fr_12rem_8rem_2rem] md:py-6"
             >
               <span className="font-mono text-2xs text-fg-subtle">06.{i + 1}</span>
+              <span className="hidden h-20 items-center justify-center self-center bg-canvas p-2 md:flex">
+                <TemplateThumb template={t} className="ring-1 ring-a-5" />
+              </span>
               <span className="font-display text-3xl transition-[translate,color] duration-(--duration-slow) ease-(--ease-out) group-hover:translate-x-3 md:text-5xl">
                 {t.title}
               </span>

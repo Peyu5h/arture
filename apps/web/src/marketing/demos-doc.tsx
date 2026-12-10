@@ -84,7 +84,7 @@ export function DocDemo() {
           </span>
           <ul
             data-s="menu"
-            className="absolute top-6 left-0 z-10 w-36 border border-border bg-surface-raised p-1 shadow-md"
+            className="absolute top-6 left-0 z-10 w-36 border border-border bg-surface-raised p-1"
             style={{ opacity: 0 }}
           >
             <span data-s="hl" className="absolute inset-x-1 top-1 h-6 bg-surface-hover" />

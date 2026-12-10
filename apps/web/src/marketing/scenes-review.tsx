@@ -56,7 +56,7 @@ export function ApproveScene() {
         </div>
         <div
           style={at(0.14, 0.06, 0.8)}
-          className="window show absolute -right-4 -bottom-8 w-64 rounded-lg border border-border bg-surface-raised p-4 text-sm shadow-lg md:-right-24 md:bottom-auto md:top-6"
+          className="window show absolute -right-4 -bottom-8 w-64 rounded-lg border border-border bg-surface-raised p-4 text-sm md:-right-24 md:bottom-auto md:top-6"
         >
           <p className="flex items-center gap-2 font-medium">
             <span className="size-2 rounded-full bg-brand" /> Agent

@@ -152,15 +152,6 @@ export function Dashboard() {
           )}
           <StartRow onCreate={create} />
           <TemplatesRow onUse={use} />
-          {docs.length === 0 && (
-            <Recent
-              docs={docs}
-              ready={ready}
-              filter={filter}
-              onFilter={setFilter}
-              onCreate={create}
-            />
-          )}
           <ComingRow />
         </main>
       </div>
