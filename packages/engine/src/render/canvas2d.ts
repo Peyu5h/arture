@@ -1,6 +1,6 @@
 import type { Node, NodeOf, Paint } from "@arture/schema";
 import type { DocStore } from "../doc-store";
-import { applyEffects, clearEffects, fitRect, paintStyle, sourceSize } from "./paint";
+import { drawWithEffects, fitRect, paintStyle, sourceSize } from "./paint";
 
 export interface View {
   x: number;
@@ -62,9 +62,14 @@ function drawChildren(
     ctx.translate(n.x + n.w / 2, n.y + n.h / 2);
     if (n.rotation) ctx.rotate((n.rotation * Math.PI) / 180);
     ctx.translate(-n.w / 2, -n.h / 2);
-    if (n.effects?.length) applyEffects(ctx, n.effects);
-    drawNode(ctx, n, image);
-    if (n.effects?.length) clearEffects(ctx);
+    if (n.effects?.length)
+      drawWithEffects(
+        ctx,
+        n.effects,
+        () => silhouette(ctx, n, image),
+        () => drawNode(ctx, n, image),
+      );
+    else drawNode(ctx, n, image);
     if (n.type === "frame" && n.clip) {
       ctx.beginPath();
       ctx.rect(0, 0, n.w, n.h);
@@ -120,7 +125,6 @@ function drawNode(ctx: Ctx, n: Node, image?: ImageSource) {
         const size = sourceSize(src);
         const r = fitRect(size.w, size.h, n.w, n.h, n.fit);
         if (n.radius) {
-          castShadow(ctx, n.w, n.h, n.radius);
           ctx.beginPath();
           ctx.roundRect(0, 0, n.w, n.h, n.radius);
           ctx.clip();
@@ -138,21 +142,16 @@ function drawNode(ctx: Ctx, n: Node, image?: ImageSource) {
   }
 }
 
-// a clip would cut the shadow off, so the shadow is cast alone first by a copy drawn far off the page
-function castShadow(ctx: Ctx, w: number, h: number, radius: Parameters<Ctx["roundRect"]>[4]) {
-  if (ctx.shadowColor === "transparent" || ctx.shadowColor === "rgba(0, 0, 0, 0)") return;
-  const far = 1e5;
-  const m = ctx.getTransform();
-  const [ox, oy] = [ctx.shadowOffsetX, ctx.shadowOffsetY];
-  ctx.shadowOffsetX = ox + m.a * far;
-  ctx.shadowOffsetY = oy + m.b * far;
-  ctx.fillStyle = "#000";
-  ctx.beginPath();
-  ctx.roundRect(-far, 0, w, h, radius);
-  ctx.fill();
-  ctx.shadowOffsetX = ox;
-  ctx.shadowOffsetY = oy;
-  ctx.shadowColor = "transparent";
+// one paint is enough to cast a shadow; images use their box so a rounded clip cannot cut it
+function silhouette(ctx: Ctx, n: Node, image?: ImageSource) {
+  if (n.type === "image") {
+    ctx.fillStyle = "#000";
+    ctx.beginPath();
+    ctx.roundRect(0, 0, n.w, n.h, n.radius ?? 0);
+    ctx.fill();
+  } else if ("fills" in n && n.fills.length)
+    drawNode(ctx, { ...n, fills: n.fills.slice(0, 1), strokes: [] } as Node, image);
+  else drawNode(ctx, n, image);
 }
 
 function shapePath(ctx: Ctx, n: NodeOf<"rect"> | NodeOf<"frame">) {

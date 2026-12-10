@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyEffects, fitRect } from "../../src";
+import { drawWithEffects, fitRect } from "../../src";
 
 describe("fitRect", () => {
   it("crop covers the box from the centre", () => {
@@ -26,15 +26,36 @@ describe("fitRect", () => {
   });
 });
 
-describe("applyEffects", () => {
-  it("scales shadow and blur by the current zoom", () => {
+describe("drawWithEffects", () => {
+  it("casts one silhouette pass per shadow at zoom, then draws once with chained blurs", () => {
+    const passes: number[][] = [];
+    let filter = "";
     const ctx = {
       getTransform: () => ({ a: 2, b: 0 }),
+      save() {},
+      restore() {},
+      translate() {},
+      set filter(v: string) {
+        if (v !== "none") filter = v;
+      },
     } as unknown as CanvasRenderingContext2D;
-    applyEffects(ctx, [
-      { t: "shadow", x: 0, y: 4, blur: 10, color: "#00000040" },
-      { t: "blur", r: 3 },
+    const draws: string[] = [];
+    drawWithEffects(
+      ctx,
+      [
+        { t: "shadow", x: 0, y: 4, blur: 10, color: "#00000040" },
+        { t: "shadow", x: 0, y: 1, blur: 2, color: "#00000020" },
+        { t: "blur", r: 3 },
+        { t: "blur", r: 1 },
+      ],
+      () => passes.push([ctx.shadowOffsetY, ctx.shadowBlur]),
+      () => draws.push("node"),
+    );
+    expect(passes).toEqual([
+      [8, 20],
+      [2, 4],
     ]);
-    expect([ctx.shadowOffsetY, ctx.shadowBlur, ctx.filter]).toEqual([8, 20, "blur(6px)"]);
+    expect(draws).toEqual(["node"]);
+    expect(filter).toBe("blur(6px) blur(2px)");
   });
 });
