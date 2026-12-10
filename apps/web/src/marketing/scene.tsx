@@ -1,57 +1,127 @@
 "use client";
 
-import { type ComponentProps, useEffect, useRef } from "react";
+import { cn } from "@arture/ui";
+import {
+  type MotionValue,
+  motion,
+  useMotionValue,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+} from "motion/react";
+import { type CSSProperties, type ReactNode, type RefObject, useRef } from "react";
 
-// one passive rAF scroll listener writes --p (0..1) on every mounted scene
-const scenes = new Map<HTMLElement, "pin" | "pass">();
-let frame = 0;
-
-function update() {
-  frame = 0;
-  const vh = innerHeight;
-  const reads = [...scenes].map(([el, mode]) => [el, mode, el.getBoundingClientRect()] as const);
-  for (const [el, mode, r] of reads) {
-    const raw =
-      mode === "pin" ? -r.top / Math.max(1, r.height - vh) : (vh - r.top) / (vh + r.height);
-    const v = Math.min(1, Math.max(0, raw)).toFixed(3);
-    if (el.dataset.p !== v) {
-      el.dataset.p = v;
-      el.style.setProperty("--p", v);
-    }
-  }
+// scroll progress of a pinned section, spring-smoothed; reduced motion jumps to the end state
+export function usePinned(ref: RefObject<HTMLElement | null>) {
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
+  const smooth = useSpring(scrollYProgress, { stiffness: 140, damping: 30, restDelta: 0.0005 });
+  const end = useMotionValue(1);
+  return reduce ? end : smooth;
 }
 
-function schedule() {
-  if (!frame) frame = requestAnimationFrame(update);
-}
-
-export function Scene({
-  track = "pin",
-  ...props
-}: ComponentProps<"section"> & { track?: "pin" | "pass" }) {
+// tall section with a sticky stage; children read --p (0..1) through landing.css helpers
+export function Pinned({
+  id,
+  className,
+  stage,
+  label,
+  children,
+}: {
+  id?: string;
+  className: string;
+  stage?: string;
+  label?: string;
+  children: ReactNode | ((p: MotionValue<number>) => ReactNode);
+}) {
   const ref = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const el = ref.current!;
-    if (
-      matchMedia("(prefers-reduced-motion: reduce)").matches ||
-      (track === "pin" && matchMedia("(max-width: 767px)").matches)
-    ) {
-      el.style.setProperty("--p", "1");
-      return;
-    }
-    scenes.set(el, track);
-    if (scenes.size === 1) {
-      addEventListener("scroll", schedule, { passive: true });
-      addEventListener("resize", schedule);
-    }
-    schedule();
-    return () => {
-      scenes.delete(el);
-      if (!scenes.size) {
-        removeEventListener("scroll", schedule);
-        removeEventListener("resize", schedule);
-      }
-    };
-  }, [track]);
-  return <section ref={ref} data-scene {...props} />;
+  const p = usePinned(ref);
+  return (
+    <section id={id} ref={ref} aria-label={label} className={cn("relative", className)}>
+      <motion.div
+        data-scene
+        style={{ "--p": p } as unknown as CSSProperties}
+        className={cn("sticky top-0 h-svh overflow-hidden", stage)}
+      >
+        {typeof children === "function" ? children(p) : children}
+      </motion.div>
+    </section>
+  );
+}
+
+// giant serif word: letters rise once in view, vermilion full stop lands last.
+// the trigger sits on the h2: clipped letters never intersect, so they cannot observe themselves
+const ease = [0.16, 1, 0.3, 1] as const;
+export function Word({ text, id }: { text: string; id?: string }) {
+  return (
+    <motion.h2
+      id={id}
+      aria-label={`${text}.`}
+      className="word font-display"
+      initial="hidden"
+      whileInView="shown"
+      viewport={{ once: true, amount: 0.3 }}
+    >
+      {[...text].map((ch, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: letters of a fixed word
+        <span key={i} aria-hidden className="word-letter">
+          <motion.span
+            className="inline-block"
+            variants={{ hidden: { y: "105%" }, shown: { y: "0%" } }}
+            transition={{ duration: 0.9, delay: i * 0.045, ease }}
+          >
+            {ch}
+          </motion.span>
+        </span>
+      ))}
+      <motion.span
+        aria-hidden
+        className="inline-block text-brand"
+        variants={{ hidden: { scale: 0, opacity: 0 }, shown: { scale: 1, opacity: 1 } }}
+        transition={{
+          type: "spring",
+          stiffness: 420,
+          damping: 18,
+          delay: text.length * 0.045 + 0.2,
+        }}
+      >
+        .
+      </motion.span>
+    </motion.h2>
+  );
+}
+
+// "01 / Design" caption plus one or two sentences
+export function Caption({
+  n,
+  word,
+  tag,
+  children,
+  className,
+}: {
+  n: string;
+  word: string;
+  tag?: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <motion.div
+      className={cn("max-w-md", className)}
+      initial={{ opacity: 0, y: 16 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.8 }}
+      transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+    >
+      <p className="flex items-center gap-2 font-mono text-brand text-xs">
+        {n} / {word}
+        {tag && (
+          <span className="rounded-full border border-border-strong px-2 py-0.5 text-2xs text-fg-muted">
+            {tag}
+          </span>
+        )}
+      </p>
+      <p className="mt-3 text-pretty font-display text-2xl text-fg leading-snug">{children}</p>
+    </motion.div>
+  );
 }

@@ -124,7 +124,7 @@
   --canvas-page: var(--white); /* artboard / slide / doc page */
   --overlay: oklch(0 0 0 / 0.4);
   --focus-ring: var(--ring);
-  --brand: #3d83f3; /* logo blue, fixed across themes */
+  --brand: #e5482a; /* arture vermilion, fixed across themes */
   --accent-edge: color-mix(in oklch, var(--accent) 80%, black);
 
   /* status: light */

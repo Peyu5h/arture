@@ -214,7 +214,7 @@ Research references: 08 engine, 09 agents, 11 platform, 06 landing, 07 design sy
 | Client state | zustand vanilla store for editor UI state; tiny node store with per-id listeners for the document read model; TanStack Query with IndexedDB persistence for server data | Redux, MobX, React state mirroring canvas state | 08 |
 | Styling | Tailwind 4 with `@theme`, shadcn (Radix) primitives re-skinned, OKLCH tokens | Untouched shadcn defaults | 07 |
 | Type and icons | Geist Sans and Geist Mono everywhere; Instrument Serif only as marketing display; Lucide at 1.5 stroke | Satoshi/General Sans (licence terms), Phosphor/Hugeicons (second visual voice) | 07, 06 |
-| Motion | CSS transitions and a scroll-progress engine (`--p` per scene) on marketing; `motion` with `LazyMotion` for app micro-interactions | GSAP (licence clause against competing visual builders), Lenis (scroll hijack) | 06 |
+| Motion | Marketing: `motion` (useScroll + spring into `--p` per scene, in-view reveals) and Lenis smooth scroll, both off under reduced motion; app: `motion` with `LazyMotion` for micro-interactions | GSAP until the owner accepts its licence (clause against competing visual builders) | 06 |
 | Docs module | Tiptap 3 core (MIT) + y-prosemirror; our own AI, comments and versions; `docx` export, `mammoth` import | Tiptap Pro add-ons (paid), Lexical (smaller ecosystem for our needs) | 10 |
 | Sheets module | Time-boxed spike: Univer OSS core vs Glide Data Grid + IronCalc (WASM); ExcelJS + SheetJS CE for XLSX; ECharts | HyperFormula (GPL or commercial), Handsontable (commercial) | 10 |
 | Slides export | `pptxgenjs` for PPTX; PDF from our own display-list writer (jsPDF + svg2pdf, fonts embedded) on the client, Cloudflare Browser Rendering as server fallback | Presenton's closed export binary | 04, 08 |
@@ -492,7 +492,7 @@ Spec: `research/06-landing-page.md` section 5. Screenshots of rxresu.me were tak
 
 ### 9.1 The look (decision)
 The owner asked for a landing page that looks like rxresu.me and also for sharp monochrome. rxresu.me itself is warm paper with a moss-green accent and serif display type. Resolution:
-- Take its structure and craft exactly: one scroll-driven story of pinned scenes; giant single-word section titles ("Design." "Slides." "Docs."); small mono captions (`02 / Slides`); a numbered scene nav in the header; the real product as the illustration; the same CTA text repeated in header, hero and closing; motion derived in CSS from one progress variable per scene; no animation library on the landing page; SSR text hero with no load fade.
+- Take its structure and craft exactly: one scroll-driven story of pinned scenes; giant single-word section titles ("Design." "Slides." "Docs."); small mono captions (`02 / Slides`); a numbered scene nav in the header; the real product as the illustration; the same CTA text repeated in header, hero and closing; motion derived in CSS from one progress variable per scene, fed by Motion `useScroll` with a spring, Lenis for smooth scroll; SSR text hero. Palette: warm paper, ink type, one vermilion accent (decision 2026-12-10).
 - Skin it in Graphite monochrome by default. Giant section words and the hero accent word use Instrument Serif (the RR signature) in ink; body and UI use Geist. One signal accent, equal to the editor's `--selection` blue, used only for AI edit outlines and the active scene dot.
 - A small theme switch in the header shows off multi-theme: Graphite, Paper (the warm RR feel) and Ink. The owner can make Paper the default by changing one token.
 
@@ -511,7 +511,7 @@ The owner asked for a landing page that looks like rxresu.me and also for sharp 
 12. Footer: oversized wordmark cropped at the bottom edge revealing on scroll, four link columns, status, theme switch, legal, version.
 
 ### 9.3 Motion and performance rules
-- Scroll engine: port the reactive-resume pattern (MIT, attribute in NOTICE.md): one passive rAF-throttled scroll listener writes `--p` (0 to 1) on each `[data-scene]`, only changed values written, geometry reads batched before writes, `data-warm` and `img.decode()` when a scene is within two screens, `content-visibility: auto` off-screen. Implement as a `<Scene>` component and `useSceneProgress` hook in about 150 lines; do not hand-tune 700 lines of per-scene CSS.
+- Scroll engine: `Pinned` (apps/web/src/marketing/scene.tsx) wraps a tall section with a sticky stage; Motion `useScroll` on the section, smoothed by `useSpring`, writes `--p` (0 to 1) to the stage and `landing.css` helpers (`ramp`, `window`, `show`, `draw`, `type`, `strike`, `tilt`) derive every effect from it. Lenis gives smooth wheel scroll with anchor links. Reduced motion pins `--p` at 1 and turns Lenis off.
 - Entrances: opacity plus 12 px translate, 450 to 600 ms, `cubic-bezier(0.16,1,0.3,1)`, once, stagger 60 to 80 ms capped at six items. Hover 120 to 200 ms. Scrubbed layers get a 0.7 s transform transition to smooth wheel steps.
 - Never: scroll-jacking, cursor trails, parallax on body text, motion on the LCP element, `filter: blur()` in scroll paths, backdrop blur on touch or Firefox.
 - Reduced motion: `--p = 1` everywhere, pinned scenes collapse to one viewport, marquees stop, demos show their final frame.

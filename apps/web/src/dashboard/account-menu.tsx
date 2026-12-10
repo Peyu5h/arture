@@ -20,7 +20,7 @@ import { setTheme as setPalette, THEMES, type Theme, themeName } from "@/lib/the
 const icon = { size: 14, strokeWidth: 1.5, absoluteStrokeWidth: true };
 // swatch only: each theme's page tone and signature mark
 const SWATCH: Record<Theme, [string, string]> = {
-  graphite: ["#fcfcfd", "#3d83f3"],
+  graphite: ["#f7f5f0", "#e5482a"],
   paper: ["#f7f4ec", "#3f3a2e"],
   ink: ["#ffffff", "#000000"],
   slate: ["#f6f8fb", "#334155"],

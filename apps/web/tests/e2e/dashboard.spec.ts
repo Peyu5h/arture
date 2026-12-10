@@ -61,10 +61,11 @@ test("create from a preset, rename, and see it in recent", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("landing prompt carries into the dashboard", async ({ page }) => {
+test("landing cta opens the app and a prompt link prefills", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Describe what to make").fill("Hiring banner");
-  await page.getByRole("button", { name: "Start for free" }).click();
+  await page.getByRole("link", { name: "Start designing" }).last().click();
   await expect(page).toHaveURL(/\/app$/);
+  await page.goto("/app?prompt=Hiring%20banner");
   await expect(page.getByLabel("Describe what to make")).toHaveValue("Hiring banner");
+  await expect(page).toHaveURL(/\/app$/);
 });

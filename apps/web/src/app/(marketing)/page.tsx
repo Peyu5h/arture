@@ -1,19 +1,18 @@
-import { Agent } from "@/marketing/agent";
-import { Bento } from "@/marketing/bento";
 import { Closing, Faq } from "@/marketing/faq";
-import { Demo, Hero } from "@/marketing/hero";
-import { Product } from "@/marketing/product";
-import { Showcase } from "@/marketing/showcase";
+import { Hero } from "@/marketing/hero";
+import { DesignScene, PromptScene } from "@/marketing/scenes-make";
+import { ApproveScene, ResizeScene } from "@/marketing/scenes-review";
+import { SuiteScene } from "@/marketing/suite";
 
 export default function Home() {
   return (
     <>
       <Hero />
-      <Demo />
-      <Product />
-      <Showcase />
-      <Agent />
-      <Bento />
+      <DesignScene />
+      <PromptScene />
+      <ApproveScene />
+      <ResizeScene />
+      <SuiteScene />
       <Faq />
       <Closing />
     </>

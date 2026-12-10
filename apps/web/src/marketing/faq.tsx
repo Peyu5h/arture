@@ -46,17 +46,17 @@ const jsonLd = {
 export function Faq() {
   return (
     <section id="faq" aria-labelledby="faq-title" className="border-border border-t">
-      <div className="mx-auto grid max-w-6xl gap-10 px-6 py-24 lg:grid-cols-12">
+      <div className="mx-auto grid max-w-360 gap-10 px-6 py-28 md:px-10 lg:grid-cols-12">
         <div className="lg:col-span-4">
-          <p className="font-mono text-fg-subtle text-xs">05 / Questions</p>
-          <h2 id="faq-title" className="mt-4 font-semibold text-4xl">
-            Asked often
+          <p className="font-mono text-brand text-xs">06 / Questions</p>
+          <h2 id="faq-title" className="mt-4 font-display text-6xl">
+            Asked often<span className="text-brand">.</span>
           </h2>
         </div>
         <div className="divide-y divide-border border-border border-y lg:col-span-8">
           {FAQ.map(([q, a]) => (
             <details key={q} className="group">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-medium text-base transition-colors duration-(--duration-fast) hover:text-fg-muted focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 font-display text-2xl transition-colors duration-(--duration-fast) hover:text-fg-muted focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
                 {q}
                 <span
                   aria-hidden
@@ -81,22 +81,30 @@ export function Faq() {
 
 export function Closing() {
   return (
-    <section className="relative overflow-hidden border-border border-t">
-      <div aria-hidden className="pointer-events-none absolute inset-0 dot-grid" />
-      <div className="relative mx-auto max-w-6xl px-6 py-28 text-center">
-        <h2 className="mx-auto max-w-3xl text-balance font-semibold text-5xl">
-          One canvas. An agent that{" "}
-          <em className="font-display font-normal text-brand tracking-normal">shows its work</em>.
+    <section aria-labelledby="closing-title" className="border-border border-t">
+      <div className="mx-auto max-w-360 px-6 py-32 md:px-10">
+        <h2 id="closing-title" className="hero-title max-w-5xl font-display">
+          Start with a blank page<span className="text-brand">.</span>
+          <br />
+          <em className="text-fg-muted">Finish with something you made.</em>
         </h2>
-        <p className="mx-auto mt-5 max-w-md text-fg-muted text-lg">
-          Start a design now. It saves on your device, no account needed.
-        </p>
-        <Link
-          href="/app"
-          className="mt-10 inline-flex h-10 items-center gap-1.5 rounded-md bg-accent px-5 font-medium text-accent-fg text-base shadow-ctl-accent transition-colors duration-(--duration-fast) hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
-        >
-          Start for free <ArrowRight size={16} strokeWidth={1.5} absoluteStrokeWidth />
-        </Link>
+        <div className="mt-12 flex flex-wrap items-center gap-6">
+          <Link
+            href="/app"
+            className="group inline-flex h-14 items-center gap-2 rounded-xl bg-accent px-6 font-medium text-accent-fg text-lg shadow-ctl-accent transition-colors duration-(--duration-fast) hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+          >
+            Start designing
+            <ArrowRight
+              size={18}
+              strokeWidth={1.5}
+              absoluteStrokeWidth
+              className="transition-transform duration-(--duration-base) group-hover:translate-x-0.5"
+            />
+          </Link>
+          <p className="max-w-xs text-fg-muted">
+            Free in preview. Your work saves on this device, no account needed.
+          </p>
+        </div>
       </div>
     </section>
   );
