@@ -120,6 +120,7 @@ function drawNode(ctx: Ctx, n: Node, image?: ImageSource) {
         const size = sourceSize(src);
         const r = fitRect(size.w, size.h, n.w, n.h, n.fit);
         if (n.radius) {
+          castShadow(ctx, n.w, n.h, n.radius);
           ctx.beginPath();
           ctx.roundRect(0, 0, n.w, n.h, n.radius);
           ctx.clip();
@@ -135,6 +136,23 @@ function drawNode(ctx: Ctx, n: Node, image?: ImageSource) {
       drawText(ctx, n);
       return;
   }
+}
+
+// a clip would cut the shadow off, so the shadow is cast alone first by a copy drawn far off the page
+function castShadow(ctx: Ctx, w: number, h: number, radius: Parameters<Ctx["roundRect"]>[4]) {
+  if (ctx.shadowColor === "transparent" || ctx.shadowColor === "rgba(0, 0, 0, 0)") return;
+  const far = 1e5;
+  const m = ctx.getTransform();
+  const [ox, oy] = [ctx.shadowOffsetX, ctx.shadowOffsetY];
+  ctx.shadowOffsetX = ox + m.a * far;
+  ctx.shadowOffsetY = oy + m.b * far;
+  ctx.fillStyle = "#000";
+  ctx.beginPath();
+  ctx.roundRect(-far, 0, w, h, radius);
+  ctx.fill();
+  ctx.shadowOffsetX = ox;
+  ctx.shadowOffsetY = oy;
+  ctx.shadowColor = "transparent";
 }
 
 function shapePath(ctx: Ctx, n: NodeOf<"rect"> | NodeOf<"frame">) {

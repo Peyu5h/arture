@@ -3,7 +3,7 @@
 import { FONTS } from "@arture/templates";
 import { cn, Input, Popover, PopoverContent, PopoverTrigger } from "@arture/ui";
 import { ChevronDown, Search } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CATALOGUE, type CatalogueFont, ensureFont, type FontCategory } from "@/lib/font-catalogue";
 
 type Pick = { family: string; weight: number };
@@ -36,11 +36,7 @@ export function FontPicker({ value, onPick }: { value: string; onPick: (p: Pick)
     [q, cat],
   );
   return (
-    <Popover
-      onOpenChange={(open) => {
-        if (open) for (const f of CATALOGUE) void ensureFont(f.family);
-      }}
-    >
+    <Popover>
       <PopoverTrigger
         aria-label="Font"
         className="flex h-7 w-36 items-center justify-between gap-1 rounded-sm px-1.5 text-left text-xs hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-ring"
@@ -89,24 +85,7 @@ export function FontPicker({ value, onPick }: { value: string; onPick: (p: Pick)
         </div>
         <ul className="max-h-72 overflow-y-auto p-1">
           {list.map((f) => (
-            <li key={f.family}>
-              <button
-                type="button"
-                onClick={() => void ensureFont(f.family).then(() => onPick(f))}
-                className={cn(
-                  "flex h-8 w-full items-center justify-between rounded-sm px-2 text-left hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-ring",
-                  f.family === value && "bg-surface-active",
-                )}
-              >
-                <span
-                  className="truncate text-[15px]"
-                  style={{ fontFamily: `"${f.family}"`, fontWeight: f.weight }}
-                >
-                  {f.family}
-                </span>
-                <span className="text-[11px] text-fg-subtle">{f.cat}</span>
-              </button>
-            </li>
+            <FontRow key={f.family} font={f} on={f.family === value} onPick={onPick} />
           ))}
           {list.length === 0 && (
             <li className="px-2 py-4 text-center text-fg-muted text-xs">No font by that name.</li>
@@ -114,5 +93,50 @@ export function FontPicker({ value, onPick }: { value: string; onPick: (p: Pick)
         </ul>
       </PopoverContent>
     </Popover>
+  );
+}
+
+// a family is fetched when its row scrolls into the list, not when the picker opens
+function FontRow({
+  font: f,
+  on,
+  onPick,
+}: {
+  font: Pick & { cat: FontCategory };
+  on: boolean;
+  onPick: (p: Pick) => void;
+}) {
+  const ref = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => {
+      if (e?.isIntersecting) {
+        void ensureFont(f.family);
+        io.disconnect();
+      }
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [f.family]);
+  return (
+    <li ref={ref}>
+      <button
+        type="button"
+        onClick={() => void ensureFont(f.family).then(() => onPick(f))}
+        className={cn(
+          "flex h-8 w-full items-center justify-between rounded-sm px-2 text-left hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-ring",
+          on && "bg-surface-active",
+        )}
+      >
+        <span
+          className="truncate text-[15px]"
+          style={{ fontFamily: `"${f.family}"`, fontWeight: f.weight }}
+        >
+          {f.family}
+        </span>
+        <span className="text-[11px] text-fg-subtle">{f.cat}</span>
+      </button>
+    </li>
   );
 }

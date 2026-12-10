@@ -5,7 +5,9 @@ import { images } from "@/lib/images";
 import { drawOps } from "./draw";
 import { type Box, type Handle, nodeBox, normalize, resizeBox } from "./geometry";
 import { on } from "./on";
+import { drawOverlay } from "./overlay";
 import { shortcut } from "./shortcuts";
+import { snapBox, union } from "./snap";
 
 export type Tool = "select" | "frame" | "rect" | "ellipse" | "text" | "hand";
 type Drag =
@@ -38,6 +40,7 @@ export class Viewport {
   private cleanup: (() => void)[] = [];
   private preview = new Map<string, Partial<Node>>();
   private painted = new Set<() => void>();
+  private guides: { x?: number | undefined; y?: number | undefined } = {};
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -164,54 +167,27 @@ export class Viewport {
     renderPage(ctx, this.engine.store, this.pageId, view, this.preview, images.get);
     const page = this.engine.store.get(this.pageId);
     ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
-    const css = getComputedStyle(this.canvas);
-    const sel = css.getPropertyValue("--selection").trim() || "#3b82f6";
-    if (page) {
-      ctx.strokeStyle = css.getPropertyValue("--border").trim() || "#ddd";
-      ctx.lineWidth = 1;
-      const p = this.toScreen({ x: 0, y: 0, w: page.w, h: page.h });
-      ctx.strokeRect(
-        Math.round(p.x) - 0.5,
-        Math.round(p.y) - 0.5,
-        Math.round(p.w) + 1,
-        Math.round(p.h) + 1,
-      );
-    }
-    ctx.strokeStyle = sel;
-    if (this.hover && !this.state.selection.includes(this.hover)) {
-      ctx.globalAlpha = 0.6;
-      this.outline(this.boxOf(this.hover));
-      ctx.globalAlpha = 1;
-    }
-    for (const id of this.state.selection) this.outline(this.boxOf(id));
-    if (this.state.selection.length === 1) {
-      ctx.fillStyle = css.getPropertyValue("--canvas-page").trim() || "#fff";
-      for (const [, hx, hy] of this.handles(this.state.selection[0]!)) {
-        ctx.fillRect(hx - HANDLE / 2, hy - HANDLE / 2, HANDLE, HANDLE);
-        ctx.strokeRect(hx - HANDLE / 2 + 0.5, hy - HANDLE / 2 + 0.5, HANDLE - 1, HANDLE - 1);
-      }
-    }
-    if (this.drag?.kind === "create") {
-      ctx.fillStyle = sel;
-      ctx.globalAlpha = 0.08;
-      const b = this.toScreen(this.drag.box);
-      ctx.fillRect(b.x, b.y, b.w, b.h);
-      ctx.globalAlpha = 1;
-      this.outline(this.drag.box);
-    }
+    const sel = this.state.selection;
+    const screen = (b: Box | null) => (b ? this.toScreen(b) : null);
+    const hover = this.hover && !sel.includes(this.hover) ? screen(this.boxOf(this.hover)) : null;
+    drawOverlay(ctx, getComputedStyle(this.canvas), {
+      page: page ? this.toScreen({ x: 0, y: 0, w: page.w, h: page.h }) : null,
+      hover,
+      selected: sel.map((id) => screen(this.boxOf(id))).filter((b): b is Box => !!b),
+      handles: sel.length === 1 ? this.handles(sel[0]!).map(([, x, y]) => [x, y]) : [],
+      create: this.drag?.kind === "create" ? this.toScreen(this.drag.box) : null,
+      guides: {
+        x:
+          this.guides.x === undefined
+            ? undefined
+            : this.toScreen({ x: this.guides.x, y: 0, w: 0, h: 0 }).x,
+        y:
+          this.guides.y === undefined
+            ? undefined
+            : this.toScreen({ x: 0, y: this.guides.y, w: 0, h: 0 }).y,
+      },
+    });
     for (const l of this.painted) l();
-  }
-
-  private outline(box: Box | null) {
-    if (!box) return;
-    const s = this.toScreen(box);
-    this.ctx.lineWidth = 1;
-    this.ctx.strokeRect(
-      Math.round(s.x) + 0.5,
-      Math.round(s.y) + 0.5,
-      Math.round(s.w),
-      Math.round(s.h),
-    );
   }
 
   private boxOf(id: string): Box | null {
@@ -225,6 +201,16 @@ export class Viewport {
       w: p?.w ?? n.w,
       h: p?.h ?? n.h,
     };
+  }
+
+  private snapTargets(moving: Map<string, Box>) {
+    const page = this.engine.store.get(this.pageId);
+    const out: Box[] = page ? [{ x: 0, y: 0, w: page.w, h: page.h }] : [];
+    for (const id of this.engine.store.childIds(this.pageId)) {
+      const n = this.engine.store.get(id);
+      if (n?.visible && !moving.has(id)) out.push(nodeBox(n));
+    }
+    return out;
   }
 
   private handles(id: string): [Handle, number, number][] {
@@ -331,7 +317,23 @@ export class Viewport {
     if (d.kind === "move") {
       if (!d.moved && Math.hypot(dx, dy) < 2) return;
       d.moved = true;
-      for (const [id, b] of d.start) this.preview.set(id, { x: b.x + dx, y: b.y + dy });
+      // snap the group to the page and its other top level layers; alt turns it off
+      const moved = union(d.start.values());
+      const top = [...d.start.keys()].every(
+        (id) => this.engine.store.get(id)?.parentId === this.pageId,
+      );
+      const s =
+        moved && top && !e.altKey
+          ? snapBox(
+              { ...moved, x: moved.x + dx, y: moved.y + dy },
+              this.snapTargets(d.start),
+              6 / this.view.zoom,
+            )
+          : { dx: 0, dy: 0, vx: undefined, hy: undefined };
+      this.guides = { x: s.vx, y: s.hy };
+      const fx = dx + Math.round(s.dx);
+      const fy = dy + Math.round(s.dy);
+      for (const [id, b] of d.start) this.preview.set(id, { x: b.x + fx, y: b.y + fy });
     } else {
       this.preview.set(d.id, resizeBox(d.start, d.handle, dx, dy, e.shiftKey));
     }
@@ -348,6 +350,7 @@ export class Viewport {
       return;
     }
     if (d.kind === "create") return this.create(d.tool, d.box);
+    this.guides = {};
     const ops = [...this.preview].map(([id, props]) => ({ op: "update", id, props }));
     this.preview.clear();
     if (ops.length) this.apply(d.kind === "move" ? "Move" : "Resize", ops);
