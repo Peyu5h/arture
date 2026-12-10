@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/logo";
 
-const NAV = ["Design", "Prompt", "Approve", "Resize", "Suite"];
+const NAV = ["Design", "Prompt", "Approve", "Resize", "Suite", "Templates"];
 
 export function Header() {
   const [active, setActive] = useState<string>();

@@ -1,7 +1,6 @@
 "use client";
 
-import { applyOps, Engine, renderPage } from "@arture/engine";
-import { type Template, templateBatch } from "@arture/templates";
+import type { Template } from "@arture/templates";
 import { cn } from "@arture/ui";
 import { useEffect, useState } from "react";
 import { loadCanvasFonts } from "@/lib/canvas-fonts";
@@ -9,11 +8,15 @@ import { loadCanvasFonts } from "@/lib/canvas-fonts";
 const SIZE = 480;
 const cache = new Map<string, Promise<string | null>>();
 
-// drawn by the real engine so a thumbnail always matches what opens
+// drawn by the real engine so a thumbnail always matches what opens; loaded lazily for the landing
 function render(t: Template) {
   const hit = cache.get(t.slug);
   if (hit) return hit;
-  const job = loadCanvasFonts().then(() => {
+  const job = Promise.all([
+    import("@arture/engine"),
+    import("@arture/templates"),
+    loadCanvasFonts(),
+  ]).then(([{ applyOps, Engine, renderPage }, { templateBatch }]) => {
     const engine = new Engine();
     const page = engine.addPage(t.w, t.h, t.background);
     applyOps(engine, templateBatch(t, page));

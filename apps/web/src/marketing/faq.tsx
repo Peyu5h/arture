@@ -1,5 +1,4 @@
-import { ArrowRight } from "lucide-react";
-import Link from "next/link";
+import { Cta } from "./magnetic";
 
 const FAQ = [
   [
@@ -89,18 +88,7 @@ export function Closing() {
           <em className="text-fg-muted">Finish with something you made.</em>
         </h2>
         <div className="mt-12 flex flex-wrap items-center gap-6">
-          <Link
-            href="/app"
-            className="group inline-flex h-14 items-center gap-2 rounded-sm bg-accent px-6 font-medium text-accent-fg text-lg shadow-ctl-accent transition-colors duration-(--duration-fast) hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
-          >
-            Start designing
-            <ArrowRight
-              size={18}
-              strokeWidth={1.5}
-              absoluteStrokeWidth
-              className="transition-transform duration-(--duration-base) group-hover:translate-x-0.5"
-            />
-          </Link>
+          <Cta />
           <p className="max-w-xs text-fg-muted">
             Free in preview. Your work saves on this device, no account needed.
           </p>

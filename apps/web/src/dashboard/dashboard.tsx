@@ -1,6 +1,6 @@
 "use client";
 
-import type { Template } from "@arture/templates";
+import { getTemplate, type Template } from "@arture/templates";
 import {
   Button,
   Dialog,
@@ -37,6 +37,14 @@ export function Dashboard() {
   const [custom, setCustom] = useState(false);
   const [dragging, setDragging] = useState(false);
   useEffect(() => setReady(true), []);
+
+  // landing links open a template straight away; the param is dropped first so it runs once
+  useEffect(() => {
+    const t = getTemplate(new URLSearchParams(location.search).get("template") ?? "");
+    if (!t) return;
+    history.replaceState(null, "", location.pathname);
+    router.replace(`/app/d/${localDocs.create(t.w, t.h, t.title, t.slug).id}`);
+  }, [router]);
 
   useEffect(() => {
     const files = (e: DragEvent) => e.dataTransfer?.types.includes("Files");

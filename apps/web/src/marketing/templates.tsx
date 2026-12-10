@@ -1,0 +1,140 @@
+"use client";
+
+import { TEMPLATES, type Template } from "@arture/templates";
+import { ArrowUpRight } from "lucide-react";
+import { motion, useMotionValue, useSpring } from "motion/react";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { TemplateThumb } from "@/components/template-thumb";
+import { Caption, Word } from "./scene";
+
+const FORMAT: Record<Template["format"], string> = {
+  square: "Social post",
+  portrait: "Portrait post",
+  story: "Story",
+  slides: "Presentation",
+  a4: "A4 print",
+  banner: "Web banner",
+};
+const LIST = TEMPLATES.slice(0, 6);
+const href = (t: Template) => `/app?template=${t.slug}`;
+const swap = [0.76, 0, 0.24, 1] as const;
+
+export function TemplatesScene() {
+  return (
+    <section id="templates" aria-label="Templates" className="border-border border-t py-28">
+      <div className="mx-auto flex max-w-360 flex-wrap items-end justify-between gap-8 px-6 md:px-10">
+        <Word text="Begin" />
+        <Caption n="06" word="Templates">
+          Originals drawn on our own canvas. Open one and every layer, word and colour is yours.
+        </Caption>
+      </div>
+      <HoverList />
+      <div className="mt-20 grid gap-4">
+        <Reel items={TEMPLATES.slice(0, 6)} />
+        <Reel items={TEMPLATES.slice(6)} reverse />
+      </div>
+    </section>
+  );
+}
+
+// rows reveal a preview that trails the pointer; the strip inside slides to the hovered row
+function HoverList() {
+  const [active, setActive] = useState<number | null>(null);
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
+  const sx = useSpring(x, { stiffness: 160, damping: 22, mass: 0.6 });
+  const sy = useSpring(y, { stiffness: 160, damping: 22, mass: 0.6 });
+  return (
+    <div
+      className="mx-auto mt-14 max-w-360 px-6 md:px-10"
+      onPointerMove={(e) => {
+        x.set(e.clientX);
+        y.set(e.clientY);
+      }}
+    >
+      <ul className="border-border border-t">
+        {LIST.map((t, i) => (
+          <li key={t.slug} className="border-border border-b">
+            <Link
+              href={href(t)}
+              onPointerEnter={(e) => e.pointerType === "mouse" && setActive(i)}
+              onPointerLeave={() => setActive(null)}
+              onFocus={() => setActive(null)}
+              className="group grid grid-cols-[2.5rem_1fr_auto] items-baseline gap-4 py-6 focus-visible:outline-2 focus-visible:outline-ring md:grid-cols-[4rem_1fr_12rem_8rem_2rem] md:py-8"
+            >
+              <span className="font-mono text-2xs text-fg-subtle">06.{i + 1}</span>
+              <span className="font-display text-3xl transition-[translate,color] duration-(--duration-slow) ease-(--ease-out) group-hover:translate-x-3 md:text-5xl">
+                {t.title}
+              </span>
+              <span className="hidden text-fg-muted md:block">{FORMAT[t.format]}</span>
+              <span className="hidden font-mono text-fg-subtle text-xs tabular-nums md:block">
+                {t.w} × {t.h}
+              </span>
+              <ArrowUpRight
+                size={20}
+                strokeWidth={1.5}
+                absoluteStrokeWidth
+                className="text-fg-subtle transition-[color,rotate] duration-(--duration-base) group-hover:rotate-45 group-hover:text-brand"
+              />
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <motion.div
+        aria-hidden
+        className="tpl-peek pointer-events-none fixed top-0 left-0 z-(--z-panel) hidden overflow-hidden border border-border bg-canvas md:block"
+        style={{ x: sx, y: sy }}
+        initial={{ scale: 0 }}
+        animate={{ scale: active === null ? 0 : 1 }}
+        transition={{ duration: 0.4, ease: active === null ? [0.32, 0, 0.67, 0] : swap }}
+      >
+        <motion.div
+          className="size-full"
+          animate={{ y: `${-(active ?? 0) * 100}%` }}
+          transition={{ duration: 0.5, ease: swap }}
+        >
+          {LIST.map((t) => (
+            <div key={t.slug} className="flex size-full items-center justify-center p-6">
+              <TemplateThumb template={t} className="ring-1 ring-a-5" />
+            </div>
+          ))}
+        </motion.div>
+      </motion.div>
+    </div>
+  );
+}
+
+// endless strip of every template; runs only on screen and stops under the pointer
+function Reel({ items, reverse }: { items: Template[]; reverse?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [run, setRun] = useState(false);
+  useEffect(() => {
+    const io = new IntersectionObserver(([e]) => setRun(e?.isIntersecting ?? false));
+    if (ref.current) io.observe(ref.current);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <div ref={ref} className="reel" data-run={run} data-reverse={reverse}>
+      <div className="reel-track">
+        {[0, 1].map((copy) =>
+          items.map((t) => (
+            <Link
+              key={`${copy}-${t.slug}`}
+              href={href(t)}
+              tabIndex={copy ? -1 : undefined}
+              aria-hidden={copy ? true : undefined}
+              aria-label={copy ? undefined : `Open ${t.title}`}
+              className="reel-item group focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              <TemplateThumb
+                template={t}
+                className="h-full max-w-none transition-transform duration-(--duration-slow) ease-(--ease-out) group-hover:scale-103"
+              />
+            </Link>
+          )),
+        )}
+      </div>
+    </div>
+  );
+}
