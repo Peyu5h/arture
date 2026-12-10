@@ -85,6 +85,9 @@ importers:
       '@arture/schema':
         specifier: workspace:*
         version: link:../../packages/schema
+      '@arture/templates':
+        specifier: workspace:*
+        version: link:../../packages/templates
       '@arture/ui':
         specifier: workspace:*
         version: link:../../packages/ui

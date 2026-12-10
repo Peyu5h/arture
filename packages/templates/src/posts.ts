@@ -15,13 +15,13 @@ export const POSTS: Template[] = [
     draw: (k) => {
       k.ellipse({ name: "Sun", x: 700, y: 110, w: 260, h: 260, fill: "#f7b733" });
       k.ellipse({
-        name: "Arch",
-        x: 560,
-        y: 380,
-        w: 480,
-        h: 480,
+        name: "Orbit",
+        x: 640,
+        y: 50,
+        w: 380,
+        h: 380,
         stroke: "#e5482a",
-        strokeWidth: 18,
+        strokeWidth: 14,
       });
       k.text({
         text: "BAKERY LUMEN",
