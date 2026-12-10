@@ -13,16 +13,17 @@ export const POSTS: Template[] = [
     background: "#7a1f3d",
     tags: ["sale", "food", "festive"],
     draw: (k) => {
-      k.ellipse({ name: "Sun", x: 700, y: 110, w: 260, h: 260, fill: "#f7b733" });
-      k.ellipse({
-        name: "Orbit",
+      k.shape({
+        shape: "scallop badge",
+        name: "Badge",
         x: 640,
-        y: 50,
-        w: 380,
-        h: 380,
-        stroke: "#e5482a",
-        strokeWidth: 14,
+        y: 60,
+        w: 360,
+        h: 360,
+        gradient: ["#f7b733", "#e5482a", 135],
+        shadow: "soft",
       });
+      k.shape({ shape: "heart", name: "Heart", x: 760, y: 185, w: 120, h: 110, fill: "#7a1f3d" });
       k.text({
         text: "BAKERY LUMEN",
         x: 96,
@@ -90,7 +91,17 @@ export const POSTS: Template[] = [
         spacing: 5,
         color: INK,
       });
-      k.ellipse({ name: "Dot", x: 640, y: 110, w: 340, h: 340, fill: "#e5482a" });
+      k.shape({ shape: "arch", name: "Arch", x: 660, y: 100, w: 300, h: 360, fill: "#e5482a" });
+      k.shape({
+        shape: "squiggle",
+        name: "Squiggle",
+        x: 640,
+        y: 490,
+        w: 340,
+        h: 60,
+        stroke: INK,
+        strokeWidth: 5,
+      });
       k.text({
         name: "Headline",
         text: "Open\nstudio",
@@ -148,7 +159,7 @@ export const POSTS: Template[] = [
     tags: ["event", "swiss", "education"],
     draw: (k) => {
       k.rect({ name: "Red block", x: 0, y: 0, w: 540, h: 540, fill: "#e5482a" });
-      k.ellipse({ name: "Circle", x: 540, y: 0, w: 540, h: 540, fill: INK });
+      k.shape({ shape: "flower", name: "Flower", x: 570, y: 30, w: 480, h: 480, fill: INK });
       k.rect({ name: "Yellow block", x: 0, y: 540, w: 540, h: 540, fill: "#f2c14e" });
       k.text({
         text: "01",
@@ -258,8 +269,26 @@ export const POSTS: Template[] = [
         align: "right",
         color: "#d7e3d4",
       });
-      k.ellipse({ name: "Shadow", x: 660, y: 760, w: 300, h: 40, fill: "#1f362d" });
-      k.ellipse({ name: "Product", x: 640, y: 380, w: 340, h: 340, fill: "#f1c6a8" });
+      k.shape({
+        shape: "blob soft",
+        name: "Product",
+        x: 620,
+        y: 360,
+        w: 380,
+        h: 380,
+        gradient: ["#f6d5bd", "#e59a74", 160],
+        shadow: "soft",
+      });
+      k.shape({
+        shape: "leaf",
+        name: "Leaf",
+        x: 890,
+        y: 330,
+        w: 110,
+        h: 110,
+        fill: "#a8c79a",
+        rotation: 20,
+      });
       k.text({
         name: "Headline",
         text: "New\nseason\ndrop",

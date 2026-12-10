@@ -11,6 +11,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@arture/assets": "workspace:*",
     "@arture/schema": "workspace:*"
   },
   "devDependencies": {

@@ -21,7 +21,7 @@ export const TALL: Template[] = [
         w: 800,
         h: 400,
         d: "M0 400 A400 400 0 0 1 800 400 Z",
-        fill: sun,
+        gradient: [sun, "#e5762a", 90],
       });
       k.rect({ name: "Horizon", x: 0, y: 660, w: 1080, h: 6, fill: sun });
       for (const [i, w] of [400, 280, 160].entries())
@@ -159,7 +159,15 @@ export const TALL: Template[] = [
     tags: ["menu", "food", "print"],
     draw: (k) => {
       const green = "#234b3a";
-      k.ellipse({ name: "Sun", x: 560, y: 90, w: 170, h: 170, fill: "#e8a33d" });
+      k.shape({
+        shape: "burst",
+        name: "Sun",
+        x: 550,
+        y: 80,
+        w: 190,
+        h: 190,
+        gradient: ["#f2c14e", "#e5762a", 135],
+      });
       k.text({
         name: "Title",
         text: "Summer\nmenu",

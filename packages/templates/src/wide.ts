@@ -225,7 +225,15 @@ export const WIDE: Template[] = [
       });
       k.rect({ name: "Rule", x: 96, y: 410, w: 920, h: 2, fill: INK });
       k.rect({ name: "Block", x: 1110, y: 90, w: 300, h: 320, fill: INK });
-      k.ellipse({ name: "Dot", x: 1180, y: 170, w: 160, h: 160, fill: "#e5482a" });
+      k.shape({
+        shape: "asterisk",
+        name: "Mark",
+        x: 1170,
+        y: 160,
+        w: 180,
+        h: 180,
+        fill: "#e5482a",
+      });
     },
   },
 ];
