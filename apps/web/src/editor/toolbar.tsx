@@ -2,7 +2,6 @@
 
 import { cn, Tooltip } from "@arture/ui";
 import { Circle, Frame, Hand, Minus, MousePointer2, Plus, Square, Type } from "lucide-react";
-import { useEffect, useRef } from "react";
 import type { Tool, UiState, Viewport } from "./viewport";
 
 const TOOLS: { id: Tool; label: string; key: string; Icon: typeof Square }[] = [
@@ -13,50 +12,45 @@ const TOOLS: { id: Tool; label: string; key: string; Icon: typeof Square }[] = [
   { id: "ellipse", label: "Ellipse", key: "O", Icon: Circle },
   { id: "text", label: "Text box", key: "T", Icon: Type },
 ];
-const btn =
-  "rail-btn grid size-8 place-items-center rounded-sm text-fg-muted transition-colors duration-(--duration-fast) hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2 active:bg-surface-active";
+export const iconBtn =
+  "grid size-8 place-items-center rounded-sm text-fg transition-colors duration-(--duration-fast) hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2 active:bg-surface-active disabled:text-fg-disabled disabled:hover:bg-transparent";
+const ic = { size: 17, strokeWidth: 1.25, absoluteStrokeWidth: true } as const;
 
-// floating tools and zoom; steps aside while the canvas is being dragged
-export function Dock({ vp, ui }: { vp: Viewport; ui: UiState }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(
-    () =>
-      vp.onPaint(() => {
-        if (ref.current) ref.current.dataset.busy = String(vp.busy);
-      }),
-    [vp],
-  );
+export function Tools({ vp, ui }: { vp: Viewport; ui: UiState }) {
   return (
-    <div
-      ref={ref}
-      className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-0.5 rounded-md border border-border bg-surface-raised p-1 shadow-float transition-[opacity,translate] duration-200 data-[busy=true]:pointer-events-none data-[busy=true]:translate-y-2 data-[busy=true]:opacity-0"
-    >
+    <div role="toolbar" aria-label="Tools" className="flex items-center gap-0.5">
       {TOOLS.map(({ id, label, key, Icon }) => (
         <Tooltip key={id} label={label} keys={key}>
           <button
             type="button"
             aria-label={label}
             aria-pressed={ui.tool === id}
+            data-anim={id}
             onClick={() => vp.setTool(id)}
             className={cn(
-              btn,
-              id === "hand" && "max-md:hidden",
-              ui.tool === id &&
-                "bg-accent text-accent-fg hover:bg-accent-hover hover:text-accent-fg",
+              iconBtn,
+              "anim",
+              ui.tool === id && "bg-accent text-accent-fg hover:bg-accent-hover",
             )}
           >
-            <Icon size={16} strokeWidth={1.5} absoluteStrokeWidth />
+            <Icon {...ic} />
           </button>
         </Tooltip>
       ))}
-      <span className="mx-1 h-5 w-px bg-border" />
+    </div>
+  );
+}
+
+export function Zoom({ vp, ui }: { vp: Viewport; ui: UiState }) {
+  return (
+    <div className="flex items-center">
       <button
         type="button"
         aria-label="Zoom out"
         onClick={() => vp.zoomTo(ui.zoom / 1.25)}
-        className={btn}
+        className={iconBtn}
       >
-        <Minus size={14} strokeWidth={1.5} />
+        <Minus size={14} strokeWidth={1.25} absoluteStrokeWidth />
       </button>
       <button
         type="button"
@@ -70,9 +64,9 @@ export function Dock({ vp, ui }: { vp: Viewport; ui: UiState }) {
         type="button"
         aria-label="Zoom in"
         onClick={() => vp.zoomTo(ui.zoom * 1.25)}
-        className={btn}
+        className={iconBtn}
       >
-        <Plus size={14} strokeWidth={1.5} />
+        <Plus size={14} strokeWidth={1.25} absoluteStrokeWidth />
       </button>
     </div>
   );

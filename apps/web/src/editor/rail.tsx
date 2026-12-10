@@ -24,13 +24,14 @@ export function Rail({ panel, onPanel }: { panel: Tab | null; onPanel: (t: Tab |
           key={id}
           type="button"
           aria-pressed={panel === id}
+          data-anim={id === "text" ? "text-panel" : id}
           onClick={() => onPanel(panel === id ? null : id)}
           className={cn(
-            "rail-btn flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-sm text-fg-muted transition-colors duration-(--duration-fast) hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2 md:w-[60px] md:flex-none",
+            "rail-btn anim flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-sm text-fg-muted transition-colors duration-(--duration-fast) hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2 md:w-[60px] md:flex-none",
             panel === id && "bg-surface-active text-fg",
           )}
         >
-          <Icon size={20} strokeWidth={1.5} absoluteStrokeWidth aria-hidden className="text-fg" />
+          <Icon size={20} strokeWidth={1.25} absoluteStrokeWidth aria-hidden className="text-fg" />
           <span className="text-[11px] leading-none">{label}</span>
         </button>
       ))}

@@ -1,23 +1,24 @@
 "use client";
 
-import { Button, cn, Tooltip, TooltipProvider } from "@arture/ui";
-import { ChevronLeft, Redo2, Undo2 } from "lucide-react";
+import { Button, cn, Tooltip, TooltipProvider, toast } from "@arture/ui";
+import { ChevronLeft, Download, Redo2, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ModeSwitch } from "@/components/theme-switch";
 import { localDocs } from "@/lib/local-docs";
 import { ContextBar } from "./context-bar";
 import { type OpenDoc, openDoc } from "./doc";
-import { Dock } from "./dock";
+import { exportPng } from "./export";
 import { InsertPanel, type Tab } from "./insert/panel";
 import { DRAG_TYPE, placeById } from "./insert/place";
 import { Inspector } from "./inspector";
 import { Layers } from "./layers";
 import { Rail } from "./rail";
 import { watchThumbnail } from "./thumbnail";
+import { iconBtn, Tools, Zoom } from "./toolbar";
 import { type UiState, Viewport } from "./viewport";
 
-const icon = { size: 16, strokeWidth: 1.5, absoluteStrokeWidth: true };
+const icon = { size: 16, strokeWidth: 1.25, absoluteStrokeWidth: true };
 const EMPTY: UiState = { tool: "select", zoom: 1, selection: [], version: 0 };
 const noop = () => () => {};
 
@@ -75,49 +76,79 @@ export function Editor({ docId }: { docId: string }) {
   return (
     <TooltipProvider>
       <div className="flex h-dvh flex-col bg-bg text-fg">
-        <header className="flex h-11 shrink-0 items-center gap-1 border-border border-b bg-surface px-2 md:gap-2">
-          <Tooltip label="All designs">
-            <Button asChild variant="ghost" size="icon" aria-label="All designs">
-              <Link href="/app">
-                <ChevronLeft {...icon} />
-              </Link>
-            </Button>
-          </Tooltip>
-          <TitleField docId={docId} />
-          <span className="flex items-center gap-1.5 text-fg-subtle text-xs">
+        <header className="grid h-12 shrink-0 grid-cols-[1fr_auto] items-center gap-2 border-border border-b bg-surface px-2 md:grid-cols-[1fr_auto_1fr]">
+          <div className="flex min-w-0 items-center gap-1">
+            <Tooltip label="All designs">
+              <Button asChild variant="ghost" size="icon" aria-label="All designs">
+                <Link href="/app">
+                  <ChevronLeft {...icon} />
+                </Link>
+              </Button>
+            </Tooltip>
+            <TitleField docId={docId} />
             <span
-              aria-hidden
-              className={cn("size-1.5 rounded-full", doc ? "bg-success" : "bg-fg-subtle")}
-            />
-            <span className="max-sm:sr-only">{doc ? "Saved on this device" : "Opening"}</span>
-          </span>
-          <div className="ml-auto flex items-center gap-1">
+              title={doc ? "Saved on this device" : "Opening"}
+              className="flex shrink-0 items-center gap-1.5 text-fg-subtle text-xs"
+            >
+              <span
+                aria-hidden
+                className={cn("size-1.5 rounded-full", doc ? "bg-success" : "bg-fg-subtle")}
+              />
+              <span className="max-xl:sr-only">{doc ? "Saved on this device" : "Opening"}</span>
+            </span>
+          </div>
+          <div className="max-md:hidden">{vp && <Tools vp={vp} ui={ui} />}</div>
+          <div className="flex items-center justify-end gap-1">
+            {vp && (
+              <div className="max-lg:hidden">
+                <Zoom vp={vp} ui={ui} />
+              </div>
+            )}
+            <span className="mx-1 h-5 w-px bg-border max-lg:hidden" />
             <Tooltip label="Undo" keys="Mod Z">
-              <Button
-                variant="ghost"
-                size="icon"
+              <button
+                type="button"
                 aria-label="Undo"
+                data-anim="undo"
                 disabled={!engine?.history.canUndo}
                 onClick={() => engine?.history.undo()}
+                className={cn(iconBtn, "anim")}
               >
                 <Undo2 {...icon} />
-              </Button>
+              </button>
             </Tooltip>
             <Tooltip label="Redo" keys="Mod Shift Z">
-              <Button
-                variant="ghost"
-                size="icon"
+              <button
+                type="button"
                 aria-label="Redo"
+                data-anim="redo"
                 disabled={!engine?.history.canRedo}
                 onClick={() => engine?.history.redo()}
+                className={cn(iconBtn, "anim max-sm:hidden")}
               >
                 <Redo2 {...icon} />
-              </Button>
+              </button>
             </Tooltip>
-            <div className="mx-1 h-4 w-px bg-border max-sm:hidden" />
-            <div className="max-sm:hidden">
+            <div className="mx-1 max-xl:hidden">
               <ModeSwitch />
             </div>
+            <Button
+              size="sm"
+              data-anim="export"
+              className="anim ml-1"
+              disabled={!doc}
+              onClick={() => {
+                if (!doc) return;
+                const title = localDocs.get(docId)?.title ?? "design";
+                void exportPng(doc.engine, doc.pageId, title).then((r) => {
+                  if (r.ok) toast("Exported PNG", { description: "Saved to your downloads at 2x" });
+                  else toast("Export failed", { description: r.error });
+                });
+              }}
+            >
+              <Download {...icon} />
+              Export
+            </Button>
           </div>
         </header>
 
@@ -171,12 +202,15 @@ export function Editor({ docId }: { docId: string }) {
               </div>
             )}
             {empty && (
-              <p className="pointer-events-none absolute inset-x-0 bottom-20 px-6 text-center text-fg-subtle text-xs">
-                Empty page. Add from the panel, or press R for a rectangle and T for text.
+              <p className="pointer-events-none absolute inset-x-0 bottom-10 px-6 text-center text-fg-subtle text-xs">
+                Empty page.{" "}
+                <span className="max-md:hidden">
+                  Add from the panel, or press R for a rectangle and T for text.
+                </span>
+                <span className="md:hidden">Tap a tab below to add something.</span>
               </p>
             )}
             {vp && engine && <ContextBar vp={vp} engine={engine} ui={ui} />}
-            {vp && <Dock vp={vp} ui={ui} />}
           </main>
 
           <aside
