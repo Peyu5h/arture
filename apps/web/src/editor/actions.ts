@@ -22,9 +22,12 @@ export function duplicate(vp: Viewport, engine: Engine) {
     ops.push({ op: "create", id: tmp, type: node.type, parentId: parent, props });
     for (const c of engine.store.childIds(id)) copy(c, tmp, false);
   };
-  for (const id of engine.selected) {
+  // a child whose frame is also selected is copied with the frame, not twice
+  const sel = engine.selected;
+  for (const id of sel) {
     const node = engine.store.get(id);
-    if (node?.parentId) copy(id, node.parentId, true);
+    if (node?.parentId && !sel.some((a) => a !== id && engine.store.isAncestor(a, id)))
+      copy(id, node.parentId, true);
   }
   if (!ops.length) return;
   const r = vp.apply("Duplicate", ops);
@@ -36,8 +39,14 @@ export function reorder(
   engine: Engine,
   to: "forward" | "backward" | "front" | "back",
 ) {
+  const label = {
+    forward: "Bring forward",
+    front: "Bring to front",
+    backward: "Send backward",
+    back: "Send to back",
+  }[to];
   vp.apply(
-    to === "forward" || to === "front" ? "Bring forward" : "Send backward",
+    label,
     engine.selected.map((id) => ({ op: "reorder", id, to })),
   );
 }

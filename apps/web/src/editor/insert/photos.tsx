@@ -1,10 +1,11 @@
 "use client";
 
 import type { Engine } from "@arture/engine";
-import { cn, Input } from "@arture/ui";
+import { cn, Input, toast } from "@arture/ui";
 import { Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
+import { authClient } from "@/lib/auth-client";
 import { Photo } from "@/server/photos-schema";
 import type { Viewport } from "../viewport";
 
@@ -85,14 +86,21 @@ export function PhotosTab({
 
   const place = async (p: Photo) => {
     setBusy(`${p.provider}:${p.id}`);
-    const url = await fetch("/api/photos/place", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ provider: p.provider, id: p.id, url: p.full, track: p.track }),
-    })
-      .then((r) => r.json())
-      .then((j) => Placed.parse(j).url)
-      .catch(() => p.full);
+    const send = () =>
+      fetch("/api/photos/place", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ provider: p.provider, id: p.id, url: p.full, track: p.track }),
+      });
+    let res = await send().catch(() => null);
+    // guests get an anonymous session the first time they place a photo
+    if (res?.status === 401) res = await authClient.signIn.anonymous().then(send, () => null);
+    const placed = Placed.safeParse(await res?.json().catch(() => null));
+    if (!placed.success)
+      toast("Photo added from its source", {
+        description: "It could not be copied to your library, so it links to the original.",
+      });
+    const url = placed.success ? placed.data.url : p.full;
     setBusy(null);
     const pg = engine.store.get(pageId)!;
     const scale = Math.min((pg.w * 0.6) / p.w, (pg.h * 0.6) / p.h);

@@ -143,7 +143,7 @@ export class Viewport {
     this.emit({ selection: this.engine.selected, version: this.engine.store.version });
   }
 
-  private invalidate() {
+  invalidate() {
     if (this.frame) return;
     this.frame = requestAnimationFrame(() => {
       this.frame = 0;

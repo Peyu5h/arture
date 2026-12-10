@@ -1,4 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
+import { api } from "@/server/api";
 import { photos } from "@/server/photos";
 
 const pexels = {
@@ -55,23 +56,44 @@ test("search merges providers, interleaves them and survives one failing", async
     "pixabay:9",
     "pexels:2",
   ]);
-  expect(body.errors[0]).toContain("403");
+  expect(body.errors).toEqual(["unsplash"]);
 });
 
-test("place refuses urls we did not search for", async () => {
-  const r = await photos.request("/place", {
-    method: "POST",
-    body: JSON.stringify({ provider: "pexels", id: "1", url: "https://evil.example/x.jpg" }),
-  });
-  expect(r.status).toBe(400);
+const origin = "http://localhost:3000";
+const call = (path: string, body: unknown, cookie = "") =>
+  api.fetch(
+    new Request(origin + path, {
+      method: "POST",
+      headers: { "content-type": "application/json", origin, cookie },
+      body: JSON.stringify(body),
+    }),
+  );
+async function guest() {
+  const r = await call("/api/auth/sign-in/anonymous", {});
+  return r.headers
+    .getSetCookie()
+    .map((c) => c.split(";")[0])
+    .join("; ");
+}
+const photo = { provider: "pexels", id: "1", url: "https://images.pexels.com/1.jpg" };
+
+test("place needs a session", async () => {
+  expect((await call("/api/photos/place", photo)).status).toBe(401);
+});
+
+test("place refuses urls we did not search for and foreign tracking urls", async () => {
+  const cookie = await guest();
+  expect(
+    (await call("/api/photos/place", { ...photo, url: "https://evil.example/x.jpg" }, cookie))
+      .status,
+  ).toBe(400);
+  const track = { ...photo, provider: "unsplash", track: "https://evil.example/steal" };
+  expect((await call("/api/photos/place", track, cookie)).status).toBe(400);
 });
 
 test("place falls back to the provider url when cloudinary is not configured", async () => {
   vi.stubEnv("CLOUDINARY_CLOUD_NAME", "");
-  const url = "https://images.pexels.com/1.jpg";
-  const r = await photos.request("/place", {
-    method: "POST",
-    body: JSON.stringify({ provider: "pexels", id: "1", url }),
-  });
-  expect(await r.json()).toMatchObject({ ok: true, url });
+  const cookie = await guest();
+  const r = await call("/api/photos/place", photo, cookie);
+  expect(await r.json()).toMatchObject({ ok: true, url: photo.url });
 });

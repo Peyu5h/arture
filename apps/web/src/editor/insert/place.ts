@@ -22,12 +22,13 @@ export async function place(
   const c = vp.toWorld(at);
   const box = { x: Math.round(c.x - size / 2), y: Math.round(c.y - size / 2), w: size, h: size };
   // repeated clicks cascade instead of stacking exactly on top of each other
-  const taken = (x: number, y: number) =>
-    engine.store.childIds(pageId).some((id) => {
+  const taken = new Set(
+    engine.store.childIds(pageId).map((id) => {
       const n = engine.store.get(id);
-      return n?.x === x && n?.y === y;
-    });
-  while (!at && taken(box.x, box.y)) {
+      return `${n?.x},${n?.y}`;
+    }),
+  );
+  while (!at && taken.has(`${box.x},${box.y}`)) {
     box.x += 24;
     box.y += 24;
   }
