@@ -45,11 +45,11 @@ export function Editor({ docId }: { docId: string }) {
     let open: OpenDoc | null = null;
     let viewport: Viewport | null = null;
     let unwatch: (() => void) | undefined;
-    let cancelled = false;
+    const abort = new AbortController();
     const meta = localDocs.get(docId);
-    openDoc(docId, meta ?? undefined)
+    openDoc(docId, meta ?? undefined, abort.signal)
       .then((d) => {
-        if (cancelled) return d.close();
+        if (abort.signal.aborted) return d.close();
         open = d;
         const page = d.engine.store.get(d.pageId)!;
         localDocs.ensure(docId, page.w, page.h);
@@ -61,9 +61,11 @@ export function Editor({ docId }: { docId: string }) {
         setDoc(d);
         setVp(viewport);
       })
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+      .catch((e: unknown) => {
+        if (!abort.signal.aborted) setError(e instanceof Error ? e.message : String(e));
+      });
     return () => {
-      cancelled = true;
+      abort.abort();
       unwatch?.();
       viewport?.destroy();
       open?.close();

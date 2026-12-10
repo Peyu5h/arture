@@ -12,13 +12,12 @@ export function Magnetic({ children, pull = 0.3 }: { children: ReactNode; pull?:
   const still = useReducedMotion();
   const x = useSpring(0, spring);
   const y = useSpring(0, spring);
-  if (still) return children;
   return (
     <motion.span
       className="inline-flex"
       style={{ x, y }}
       onPointerMove={(e) => {
-        if (e.pointerType !== "mouse") return;
+        if (still || e.pointerType !== "mouse") return;
         const r = e.currentTarget.getBoundingClientRect();
         x.set((e.clientX - r.left - r.width / 2) * pull);
         y.set((e.clientY - r.top - r.height / 2) * pull);

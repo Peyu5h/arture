@@ -16,10 +16,20 @@ interface Seed {
   template?: string | undefined;
 }
 
-export async function openDoc(docId: string, seed: Seed = { w: 1080, h: 1080 }): Promise<OpenDoc> {
+// a cancelled open must not seed: a second open of the same doc may already be on its way
+export async function openDoc(
+  docId: string,
+  seed: Seed = { w: 1080, h: 1080 },
+  signal?: AbortSignal,
+): Promise<OpenDoc> {
   const ydoc = new Y.Doc();
   const persistence = new IndexeddbPersistence(`arture:doc:${docId}`, ydoc);
   await Promise.all([persistence.whenSynced, loadCanvasFonts()]);
+  if (signal?.aborted) {
+    void persistence.destroy();
+    ydoc.destroy();
+    throw signal.reason;
+  }
   const engine = new Engine(ydoc);
   const pageId = engine.store.pages()[0]?.id ?? firstPage(engine, seed);
   engine.history.manager.clear();

@@ -40,10 +40,11 @@ export function Dashboard() {
 
   // landing links open a template straight away; the param is dropped first so it runs once
   useEffect(() => {
-    const t = getTemplate(new URLSearchParams(location.search).get("template") ?? "");
-    if (!t) return;
+    const slug = new URLSearchParams(location.search).get("template");
+    if (slug === null) return;
     history.replaceState(null, "", location.pathname);
-    router.replace(`/app/d/${localDocs.create(t.w, t.h, t.title, t.slug).id}`);
+    const t = getTemplate(slug);
+    if (t) router.replace(`/app/d/${localDocs.create(t.w, t.h, t.title, t.slug).id}`);
   }, [router]);
 
   useEffect(() => {
