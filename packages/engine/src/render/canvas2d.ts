@@ -149,20 +149,23 @@ function stroke(ctx: Ctx, paint: Paint, width: number) {
 export function layoutLines(ctx: Ctx, n: NodeOf<"text">) {
   const run = n.runs[0]!;
   ctx.font = `${run.italic ? "italic " : ""}${run.weight} ${run.size}px ${run.font}, sans-serif`;
-  const words = n.runs
+  ctx.letterSpacing = `${run.spacing ?? 0}px`;
+  const lines: string[] = [];
+  // "\n" is a hard break; each paragraph wraps to the box width
+  for (const para of n.runs
     .map((r) => r.text)
     .join("")
-    .split(/(\s+)/);
-  const lines: string[] = [];
-  let line = "";
-  for (const word of words) {
-    const next = line + word;
-    if (line && ctx.measureText(next).width > n.w && n.autoSize !== "width") {
-      lines.push(line.trimEnd());
-      line = word.trimStart();
-    } else line = next;
+    .split("\n")) {
+    let line = "";
+    for (const word of para.split(/(\s+)/)) {
+      const next = line + word;
+      if (line && ctx.measureText(next).width > n.w && n.autoSize !== "width") {
+        lines.push(line.trimEnd());
+        line = word.trimStart();
+      } else line = next;
+    }
+    lines.push(line);
   }
-  lines.push(line);
   return { lines, lineHeight: run.size * n.lineHeight, run };
 }
 

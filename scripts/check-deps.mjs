@@ -6,6 +6,7 @@ const allowed = {
   schema: [],
   ui: [],
   engine: ["schema"],
+  templates: ["schema", "engine"],
   db: ["schema"],
   sync: ["schema", "engine"],
   editor: ["engine", "sync", "ui", "schema"],
