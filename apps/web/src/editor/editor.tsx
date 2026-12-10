@@ -13,13 +13,14 @@ import { InsertPanel, type Tab } from "./insert/panel";
 import { DRAG_TYPE, placeById } from "./insert/place";
 import { Inspector } from "./inspector";
 import { Layers } from "./layers";
+import { Pages } from "./pages";
 import { Rail } from "./rail";
 import { watchThumbnail } from "./thumbnail";
 import { iconBtn, Tools, Zoom } from "./toolbar";
 import { type UiState, Viewport } from "./viewport";
 
 const icon = { size: 16, strokeWidth: 1.25, absoluteStrokeWidth: true };
-const EMPTY: UiState = { tool: "select", zoom: 1, selection: [], version: 0 };
+const EMPTY: UiState = { tool: "select", zoom: 1, selection: [], version: 0, page: "" };
 const noop = () => () => {};
 
 export function Editor({ docId }: { docId: string }) {
@@ -71,7 +72,8 @@ export function Editor({ docId }: { docId: string }) {
     () => EMPTY,
   );
   const engine = doc?.engine;
-  const empty = engine && doc && engine.store.childIds(doc.pageId).length === 0;
+  const pageId = ui.page || doc?.pageId || "";
+  const empty = engine && doc && engine.store.childIds(pageId).length === 0;
 
   return (
     <TooltipProvider>
@@ -140,7 +142,7 @@ export function Editor({ docId }: { docId: string }) {
               onClick={() => {
                 if (!doc) return;
                 const title = localDocs.get(docId)?.title ?? "design";
-                void exportPng(doc.engine, doc.pageId, title).then((r) => {
+                void exportPng(doc.engine, pageId, title).then((r) => {
                   if (r.ok) toast("Exported PNG", { description: "Saved to your downloads at 2x" });
                   else toast("Export failed", { description: r.error });
                 });
@@ -161,7 +163,7 @@ export function Editor({ docId }: { docId: string }) {
                 <InsertPanel
                   tab={panel}
                   engine={doc.engine}
-                  pageId={doc.pageId}
+                  pageId={pageId}
                   vp={vp}
                   onClose={() => setPanel(null)}
                 />
@@ -172,7 +174,7 @@ export function Editor({ docId }: { docId: string }) {
           )}
 
           <main
-            className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-canvas"
+            className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-canvas"
             onDragOver={(e) => {
               if (e.dataTransfer.types.includes(DRAG_TYPE)) e.preventDefault();
             }}
@@ -180,37 +182,40 @@ export function Editor({ docId }: { docId: string }) {
               const id = e.dataTransfer.getData(DRAG_TYPE);
               if (!id || !vp || !doc) return;
               e.preventDefault();
-              void placeById(vp, doc.engine, doc.pageId, id, e);
+              void placeById(vp, doc.engine, pageId, id, e);
             }}
           >
-            <canvas
-              ref={canvasRef}
-              tabIndex={0}
-              aria-label="Design canvas"
-              className="absolute inset-0 size-full touch-none outline-none"
-            />
-            {!doc && !error && <CanvasSkeleton />}
-            {error && (
-              <div role="alert" className="absolute inset-0 grid place-items-center">
-                <div className="max-w-sm text-center">
-                  <p className="text-sm">This design could not be opened.</p>
-                  <p className="mt-1 text-fg-muted text-xs">{error}</p>
-                  <Button className="mt-4" onClick={() => location.reload()}>
-                    Try again
-                  </Button>
+            <div className="relative min-h-0 flex-1">
+              <canvas
+                ref={canvasRef}
+                tabIndex={0}
+                aria-label="Design canvas"
+                className="absolute inset-0 size-full touch-none outline-none"
+              />
+              {!doc && !error && <CanvasSkeleton />}
+              {error && (
+                <div role="alert" className="absolute inset-0 grid place-items-center">
+                  <div className="max-w-sm text-center">
+                    <p className="text-sm">This design could not be opened.</p>
+                    <p className="mt-1 text-fg-muted text-xs">{error}</p>
+                    <Button className="mt-4" onClick={() => location.reload()}>
+                      Try again
+                    </Button>
+                  </div>
                 </div>
-              </div>
-            )}
-            {empty && (
-              <p className="pointer-events-none absolute inset-x-0 bottom-10 px-6 text-center text-fg-subtle text-xs">
-                Empty page.{" "}
-                <span className="max-md:hidden">
-                  Add from the panel, or press R for a rectangle and T for text.
-                </span>
-                <span className="md:hidden">Tap a tab below to add something.</span>
-              </p>
-            )}
-            {vp && engine && <ContextBar vp={vp} engine={engine} ui={ui} />}
+              )}
+              {empty && (
+                <p className="pointer-events-none absolute inset-x-0 bottom-3 px-6 text-center text-fg-subtle text-xs">
+                  Empty page.{" "}
+                  <span className="max-md:hidden">
+                    Add from the panel, or press R for a rectangle and T for text.
+                  </span>
+                  <span className="md:hidden">Tap a tab below to add something.</span>
+                </p>
+              )}
+              {vp && engine && <ContextBar vp={vp} engine={engine} ui={ui} />}
+            </div>
+            {vp && engine && <Pages engine={engine} vp={vp} ui={ui} />}
           </main>
 
           <aside
@@ -220,9 +225,9 @@ export function Editor({ docId }: { docId: string }) {
             {doc && vp ? (
               <>
                 <div className="shrink-0">
-                  <Inspector engine={doc.engine} pageId={doc.pageId} vp={vp} ui={ui} />
+                  <Inspector engine={doc.engine} pageId={pageId} vp={vp} ui={ui} />
                 </div>
-                <Layers engine={doc.engine} pageId={doc.pageId} vp={vp} ui={ui} />
+                <Layers engine={doc.engine} pageId={pageId} vp={vp} ui={ui} />
               </>
             ) : (
               <PanelSkeleton />

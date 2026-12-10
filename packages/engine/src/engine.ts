@@ -75,14 +75,14 @@ export class Engine {
     for (const child of gone) this.store.refresh(child);
   }
 
-  addPage(w: number, h: number, background = "#ffffff") {
+  addPage(w: number, h: number, background = "#ffffff", after?: string) {
     const id = newId();
     this.transact(() =>
       this.writeNode({
         id,
         type: "page",
         parentId: null,
-        index: this.indexFor(null),
+        index: this.indexFor(null, after ? { after } : "last"),
         x: 0,
         y: 0,
         w,
@@ -97,5 +97,27 @@ export class Engine {
       }),
     );
     return id;
+  }
+
+  // copies a page and its tree right after it, with fresh ids
+  duplicatePage(id: string) {
+    const page = this.store.get(id);
+    if (page?.type !== "page") return null;
+    const ids = new Map([[id, newId()]]);
+    this.transact(() => {
+      this.writeNode({ ...page, id: ids.get(id)!, index: this.indexFor(null, { after: id }) });
+      for (const d of this.store.descendants(id)) {
+        const n = this.store.get(d)!;
+        ids.set(d, newId());
+        this.writeNode({ ...n, id: ids.get(d)!, parentId: ids.get(n.parentId!)! });
+      }
+    });
+    return ids.get(id)!;
+  }
+
+  removePage(id: string) {
+    if (this.store.get(id)?.type !== "page" || this.store.pages().length < 2) return false;
+    this.transact(() => this.removeNode(id));
+    return true;
   }
 }
