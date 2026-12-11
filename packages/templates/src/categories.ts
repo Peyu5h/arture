@@ -5,6 +5,7 @@ export const CATEGORIES = {
   Festivals: ["festive"],
   Food: ["food", "menu", "cafe"],
   Elections: ["election"],
+  Events: ["event", "invitation", "wedding"],
   Sales: ["sale", "offer"],
   Business: ["business", "report", "hiring", "launch", "talk"],
 } as const;

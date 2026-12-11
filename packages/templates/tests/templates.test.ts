@@ -1,10 +1,11 @@
-import { applyOps, Engine } from "@arture/engine";
+import { applyOps, Engine, lint } from "@arture/engine";
 import { describe, expect, it } from "vitest";
 import {
   CATEGORIES,
   type Category,
   getTemplate,
   inCategory,
+  LOOKS,
   TEMPLATES,
   templateBatch,
 } from "../src";
@@ -35,6 +36,14 @@ describe("templates", () => {
     }
   });
 
+  it.each(TEMPLATES.map((t) => [t.slug, t] as const))("%s passes the design lint", (_, t) => {
+    const engine = new Engine();
+    const page = engine.addPage(t.w, t.h, t.background);
+    applyOps(engine, templateBatch(t, page));
+    const errors = lint(engine.store, page).filter((i) => i.severity === "error");
+    expect(errors.map((i) => i.message)).toEqual([]);
+  });
+
   it("looks up by slug", () => {
     expect(getTemplate("open-studio")?.format).toBe("portrait");
     expect(getTemplate("nope")).toBeUndefined();
@@ -44,7 +53,17 @@ describe("templates", () => {
 describe("catalogue", () => {
   it("lists every template exactly once", () => {
     expect(TEMPLATES.every(Boolean)).toBe(true);
-    expect(TEMPLATES).toHaveLength(35);
+    expect(TEMPLATES).toHaveLength(43);
+  });
+
+  it("spreads across looks", () => {
+    for (const look of LOOKS) {
+      const n = TEMPLATES.filter((t) => t.look === look).length;
+      expect(n, look).toBeGreaterThanOrEqual(2);
+      expect(n / TEMPLATES.length, look).toBeLessThanOrEqual(0.25);
+    }
+    for (let i = 1; i < TEMPLATES.length; i++)
+      expect(TEMPLATES[i]!.look, TEMPLATES[i]!.slug).not.toBe(TEMPLATES[i - 1]!.look);
   });
 
   it("fills every rail filter", () => {

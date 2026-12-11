@@ -13,6 +13,13 @@ export const FONTS = {
   wide: { family: "Syne", weight: 700 },
   poster: { family: "Anton", weight: 400 },
   mono: { family: "JetBrains Mono", weight: 500 },
+  luxe: { family: "Playfair Display", weight: 700 },
+  garamond: { family: "Cormorant Garamond", weight: 500 },
+  clean: { family: "DM Sans", weight: 400 },
+  jakarta: { family: "Plus Jakarta Sans", weight: 600 },
+  fat: { family: "Abril Fatface", weight: 400 },
+  round: { family: "Unbounded", weight: 700 },
+  hand: { family: "Caveat", weight: 600 },
   // indian scripts: catalogue families the web app loads on demand
   hindi: { family: "Baloo 2", weight: 700 },
   hindiBanner: { family: "Anek Devanagari", weight: 800 },
@@ -27,6 +34,10 @@ export const FONTS = {
   bengali: { family: "Baloo Da 2", weight: 700 },
   gujarati: { family: "Baloo Bhai 2", weight: 700 },
   punjabi: { family: "Baloo Paaji 2", weight: 700 },
+  hindiSerif: { family: "Tiro Devanagari Hindi", weight: 400 },
+  hindiSlab: { family: "Rozha One", weight: 400 },
+  hindiRetro: { family: "Yatra One", weight: 400 },
+  hindiHand: { family: "Kalam", weight: 400 },
 } as const;
 
 type Box = { x: number; y: number; w: number; h: number; rotation?: number; opacity?: number };
