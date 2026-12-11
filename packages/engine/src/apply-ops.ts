@@ -1,4 +1,4 @@
-import { isTmpId, type Node, Node as NodeSchema, newId, type Op, OpBatch } from "@arture/schema";
+import { isTmpId, type Node, Node as NodeSchema, type Op, OpBatch } from "@arture/schema";
 import type { Engine, Origin } from "./engine";
 import { backgroundOf, DEFAULT_STYLE, resolveColor, roleRun, type StyleContext } from "./resolve";
 import { replaceText } from "./text-runs";
@@ -62,7 +62,7 @@ function applyOne(
       return { ok: false, error: `${op.id} already created in this batch` };
     if (!isTmpId(op.id) && store.has(op.id))
       return { ok: false, error: `id ${op.id} exists; use tmp_ ids for new nodes` };
-    const id = isTmpId(op.id) ? newId() : op.id;
+    const id = isTmpId(op.id) ? engine.newId() : op.id;
     const draft: Record<string, unknown> = {
       x: 0,
       y: 0,
