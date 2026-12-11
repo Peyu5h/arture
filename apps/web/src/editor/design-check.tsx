@@ -5,7 +5,9 @@ import { cn } from "@arture/ui";
 import { useEffect, useState } from "react";
 
 let measure: CanvasRenderingContext2D | null = null;
+// without a document (unit tests) lint falls back to estimated text widths
 const ctx = () => {
+  if (typeof document === "undefined") return undefined;
   measure ??= document.createElement("canvas").getContext("2d");
   return measure ?? undefined;
 };

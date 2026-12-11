@@ -1,0 +1,78 @@
+import { Engine } from "@arture/engine";
+import { expect, test } from "vitest";
+import { runTool } from "@/editor/ask/tools";
+
+const setup = () => {
+  const engine = new Engine();
+  const page = engine.addPage(1080, 1080, "#ffffff");
+  return {
+    engine,
+    page,
+    run: (name: string, input: unknown): unknown => runTool(engine, page, name, input),
+  };
+};
+
+test("design kit returns palettes, pairings and sizes for the page", () => {
+  const { run } = setup();
+  const r = run("design_kit", { query: "diwali sweets", script: "devanagari" }) as {
+    palettes: { id: string }[];
+    pairings: { script: string }[];
+    sizes: { body: number };
+  };
+  expect(r.palettes[0]!.id).toBe("diwali-maroon");
+  expect(r.pairings.every((p) => p.script === "devanagari")).toBe(true);
+  expect(r.sizes.body).toBe(35);
+});
+
+test("find elements answers occasion words with shapes and hints", () => {
+  const { run } = setup();
+  const r = run("find_elements", { query: "diwali lamp" }) as {
+    shapes: { name: string; use: string }[];
+  };
+  expect(r.shapes.map((s) => s.name)).toContain("diya");
+  expect(r.shapes[0]!.use.length).toBeGreaterThan(0);
+});
+
+test("add element places a named shape as one undo step and reports issues", () => {
+  const { engine, run } = setup();
+  const r = run("add_element", {
+    name: "diya",
+    x: 10,
+    y: 400,
+    w: 120,
+    h: 120,
+    color: "#e0a030",
+  }) as {
+    ok: boolean;
+    ids: Record<string, string>;
+    issues: { message: string }[];
+  };
+  expect(r.ok).toBe(true);
+  expect(engine.store.get(r.ids.tmp_element!)?.type).toBe("path");
+  expect(r.issues.some((i) => i.message.includes("Diya"))).toBe(true);
+  engine.history.undo();
+  expect(engine.store.get(r.ids.tmp_element!)).toBeUndefined();
+  expect(
+    run("add_element", { name: "unicorn", x: 0, y: 0, w: 10, h: 10, color: "#000000" }),
+  ).toMatchObject({
+    ok: false,
+  });
+});
+
+test("apply ops returns the page's design issues", () => {
+  const { page, run } = setup();
+  const r = run("apply_ops", {
+    label: "Add note",
+    ops: [
+      {
+        op: "create",
+        id: "tmp_t",
+        type: "text",
+        parentId: page,
+        text: "Far away",
+        props: { x: 3000, y: 100, w: 400 },
+      },
+    ],
+  }) as { issues: { severity: string }[] };
+  expect(r.issues.some((i) => i.severity === "error")).toBe(true);
+});
