@@ -1,10 +1,11 @@
 import type { Editor } from "@tiptap/core";
 import { TextStyle } from "@tiptap/extension-text-style";
+import { fallbackCss } from "@/lib/indic-fonts";
 import { MARK } from "./doc";
 
 // the run style as inline css on one span per run
 const CSS: Record<string, (v: never) => string | null> = {
-  font: (v: string) => `font-family:"${v}"`,
+  font: (v: string) => `font-family:${fallbackCss(v)}`,
   weight: (v: number) => `font-weight:${v}`,
   size: (v: number) => `font-size:${v}px`,
   color: (v: string) => `color:${v}`,

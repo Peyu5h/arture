@@ -5,6 +5,7 @@ import { cn } from "@arture/ui";
 import { useInView } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { loadCanvasFonts } from "@/lib/canvas-fonts";
+import { ensureFont, ensureScripts } from "@/lib/font-catalogue";
 
 const SIZE = 480;
 const cache = new Map<string, Promise<string | null>>();
@@ -18,12 +19,17 @@ function render(t: Template) {
     import("@arture/templates"),
     loadCanvasFonts(),
   ])
-    .then(([{ applyOps, Engine, renderPage }, { templateBatch }, fonts]) => {
+    .then(async ([{ applyOps, Engine, renderPage }, { templateBatch }, fonts]) => {
       // a thumbnail drawn with fallback fonts is shown but not kept
       if (!fonts) cache.delete(t.slug);
       const engine = new Engine();
       const page = engine.addPage(t.w, t.h, t.background);
       applyOps(engine, templateBatch(t, page));
+      const runs = [...engine.store.all()].flatMap((n) => (n.type === "text" ? n.runs : []));
+      await Promise.all([
+        ...[...new Set(runs.map((r) => r.font))].map(ensureFont),
+        ensureScripts(runs.map((r) => r.text)),
+      ]);
       const zoom = SIZE / Math.max(t.w, t.h);
       const canvas = document.createElement("canvas");
       canvas.width = Math.round(t.w * zoom);

@@ -33,10 +33,10 @@ import {
   TextRenderingMode,
 } from "pdf-lib";
 import { svgPathToOperators } from "pdf-lib/es/api/svgPath";
-import { fontFile } from "@/lib/font-catalogue";
+import { fontFiles } from "@/lib/font-catalogue";
 import { images } from "@/lib/images";
 import type { Out } from "./files";
-import { face, outline } from "./pdf-text";
+import { fonts, outline, outlined } from "./pdf-text";
 import { boxPath, ellipsePath } from "./shapes";
 
 type Ops = PDFOperator[];
@@ -55,10 +55,7 @@ async function rasterised(n: Node) {
   if (n.effects?.length || n.type === "image") return true;
   if ("fills" in n && !solid(n.fills)) return true;
   if ("strokes" in n && !solid(n.strokes.map((s) => s.paint))) return true;
-  if (n.type === "text")
-    return (await Promise.all(n.runs.map((r) => face(r.font, r.weight, !!r.italic)))).includes(
-      null,
-    );
+  if (n.type === "text") return !n.runs.every((r) => outlined(r.font));
   return false;
 }
 
@@ -149,10 +146,10 @@ export async function pdfPages(engine: Engine, pageIds: string[], name: string):
               ),
             );
           if (/^\s+$/.test(p.text)) continue;
-          const font = (await face(r.font, r.weight, !!r.italic))!;
+          const chain = await fonts(r.font, r.weight, !!r.italic, p.text);
           // a family without an italic file is slanted, as the browser does
-          const slant = !!r.italic && !fontFile(r.font, r.weight, true)?.italic;
-          const d = outline(font, p.text, {
+          const slant = !!r.italic && !fontFiles(r.font, r.weight, true)[0]?.italic;
+          const d = outline(chain, p.text, {
             x: p.x,
             y,
             size: r.size,

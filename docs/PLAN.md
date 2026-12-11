@@ -176,6 +176,7 @@ IDs are referenced from PROGRESS.md and tests. "Verify" is the acceptance check.
 - TPL-2 Thumbnails drawn by the engine in the browser on first view and cached per session (no build step, always match the editor); template search by text and (Phase 2) embeddings.
 - TPL-3 "Save as template" for users and workspaces.
 - TPL-4 Fonts, icons and illustrations only under OFL, MIT, ISC, Apache or CC0, recorded in `packages/templates/LICENSES.md`.
+- TPL-5 India first (owner decision 2026-12-11): prices in rupees, Indian occasions (Diwali, Onam, Pongal, Ganeshotsav, Durga Puja), menus, shop sales and ward election or civic banners, in Hindi, Marathi, Tamil, Telugu, Kannada, Malayalam, Bengali, Gujarati and Punjabi as well as English. Every text run falls back per character to fonts covering the rupee sign and each Indian script, identically on canvas, in the editor overlay and in SVG and PDF export. Political templates use made-up candidates, wards and symbols, never a real party, person or symbol.
 
 ### 3.9 Slides (SLD), Docs (DOC), Sheets (SHT), Image (IMG), Video (VID), Sites (SITE)
 Detailed scope per module is in section 11 and the research files 04, 05 and 10. Shared requirements: same workspace, same agent with a per-module tool pack and skills, same design system, same export dialog, and same sync and history guarantees.

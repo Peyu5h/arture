@@ -62,3 +62,20 @@ test("exports png, svg and a multi page pdf", async ({ page }) => {
   expect(zip.bytes.readUInt32LE(0)).toBe(0x04034b50);
   expect(errors).toEqual([]);
 });
+
+test("indian script templates export as vectors with their fonts", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/app?template=tiffin-menu");
+  await expect(page.getByLabel("Design title")).toHaveValue("Tiffin menu");
+
+  const svg = (await exportAs(page, "SVG")).bytes.toString("utf8");
+  expect(svg).toContain(">காலை<");
+  expect(svg).toContain('font-family:"Baloo Thambi 2"');
+  expect(svg).toContain("unicode-range:U+0964-0965,U+0B82-0BFA");
+
+  // text drawn as glyph outlines, so nothing on the page falls back to a raster image
+  const pdf = await exportAs(page, "PDF");
+  expect(pdf.bytes.toString("latin1")).not.toContain("/Subtype /Image");
+  expect(errors).toEqual([]);
+});

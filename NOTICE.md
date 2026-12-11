@@ -8,6 +8,8 @@ Arture is MIT licensed (see `LICENSE`). It ships or depends on the third-party w
 |---|---|---|
 | Geist and Geist Mono (Vercel) | SIL Open Font License 1.1 | `apps/web/public/fonts`, `geist` package |
 | Instrument Serif (Instrument) | SIL Open Font License 1.1 | marketing pages, via `next/font/google` |
+| Catalogue fonts (`cat-*.woff2`: Inter, Manrope, Lora and the rest of `lib/font-catalogue.ts`), from Fontsource | SIL Open Font License 1.1 (Inter and others), one Apache 2.0 | `apps/web/public/fonts` |
+| Baloo 2 family (Ek Type) and Anek family (Ek Type), Indian scripts, from Fontsource | SIL Open Font License 1.1 | `apps/web/public/fonts/ind-*.woff2` |
 | Lucide icons | ISC | `lucide-react` |
 
 ## Runtime libraries

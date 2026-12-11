@@ -8,6 +8,7 @@ import Paragraph from "@tiptap/extension-paragraph";
 import Text from "@tiptap/extension-text";
 import { UndoRedo } from "@tiptap/extensions";
 import { useEffect, useRef } from "react";
+import { fallbackCss } from "@/lib/indic-fonts";
 import type { Viewport } from "../viewport";
 import { activeText } from "./active";
 import { docToRuns, plain, runsToDoc } from "./doc";
@@ -89,7 +90,7 @@ export function TextEditor({ vp, engine, id }: { vp: Viewport; engine: Engine; i
       // unmarked text (pasted) shows in the layer's base style, as it will be saved
       const r = n.runs[0]!;
       Object.assign(inner.style, {
-        fontFamily: `"${r.font}"`,
+        fontFamily: fallbackCss(r.font),
         fontWeight: String(r.weight),
         fontSize: `${r.size}px`,
         color: r.color,

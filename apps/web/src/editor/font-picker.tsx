@@ -16,11 +16,26 @@ const BRAND: (Pick & { cat: FontCategory })[] = [
   { ...FONTS.poster, cat: "Display" },
   { ...FONTS.mono, cat: "Mono" },
 ];
-const ALL = [
+type Row = Pick & { cat: FontCategory; note?: string | undefined; sample?: string | undefined };
+const ALL: Row[] = [
   ...BRAND.map((b) => ({ family: b.family, weight: b.weight, cat: b.cat })),
-  ...CATALOGUE.map((c: CatalogueFont) => ({ family: c.family, weight: c.weight, cat: c.cat })),
+  ...CATALOGUE.map((c: CatalogueFont) => ({
+    family: c.family,
+    weight: c.weight,
+    cat: c.cat,
+    note: c.note,
+    sample: c.sample,
+  })),
 ];
-const CATS: (FontCategory | "All")[] = ["All", "Sans", "Serif", "Display", "Script", "Mono"];
+const CATS: (FontCategory | "All")[] = [
+  "All",
+  "Indian",
+  "Sans",
+  "Serif",
+  "Display",
+  "Script",
+  "Mono",
+];
 
 // every family previews in itself; opening the list fetches the faces it shows
 export function FontPicker({ value, onPick }: { value: string; onPick: (p: Pick) => void }) {
@@ -31,7 +46,7 @@ export function FontPicker({ value, onPick }: { value: string; onPick: (p: Pick)
       ALL.filter(
         (f) =>
           (cat === "All" || f.cat === cat) &&
-          f.family.toLowerCase().includes(q.trim().toLowerCase()),
+          `${f.family} ${f.note ?? ""}`.toLowerCase().includes(q.trim().toLowerCase()),
       ),
     [q, cat],
   );
@@ -97,15 +112,7 @@ export function FontPicker({ value, onPick }: { value: string; onPick: (p: Pick)
 }
 
 // a family is fetched when its row scrolls into the list, not when the picker opens
-function FontRow({
-  font: f,
-  on,
-  onPick,
-}: {
-  font: Pick & { cat: FontCategory };
-  on: boolean;
-  onPick: (p: Pick) => void;
-}) {
+function FontRow({ font: f, on, onPick }: { font: Row; on: boolean; onPick: (p: Pick) => void }) {
   const ref = useRef<HTMLLIElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -135,7 +142,17 @@ function FontRow({
         >
           {f.family}
         </span>
-        <span className="text-[11px] text-fg-subtle">{f.cat}</span>
+        {f.sample ? (
+          <span
+            title={f.note}
+            className="ml-2 shrink-0 truncate text-[13px] text-fg-muted"
+            style={{ fontFamily: `"${f.family}"` }}
+          >
+            {f.sample}
+          </span>
+        ) : (
+          <span className="text-[11px] text-fg-subtle">{f.cat}</span>
+        )}
       </button>
     </li>
   );
