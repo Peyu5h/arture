@@ -3,6 +3,7 @@
 import { type Engine, replaceText } from "@arture/engine";
 import type { Node } from "@arture/schema";
 import { NumberField } from "@arture/ui";
+import { DesignCheck } from "./design-check";
 import { Effects } from "./effects";
 import { fitText } from "./text/fit";
 import type { UiState, Viewport } from "./viewport";
@@ -25,14 +26,17 @@ export function Inspector({
 
   if (nodes.length === 0 && page?.type === "page") {
     return (
-      <Section title="Page">
-        <Geometry node={page} onCommit={(p) => update(page.id, p)} sizeOnly />
-        <ColorRow
-          label="Background"
-          value={page.background}
-          onCommit={(c) => update(page.id, { background: c })}
-        />
-      </Section>
+      <>
+        <Section title="Page">
+          <Geometry node={page} onCommit={(p) => update(page.id, p)} sizeOnly />
+          <ColorRow
+            label="Background"
+            value={page.background}
+            onCommit={(c) => update(page.id, { background: c })}
+          />
+        </Section>
+        <DesignCheck engine={engine} pageId={pageId} />
+      </>
     );
   }
   if (nodes.length > 1) {
