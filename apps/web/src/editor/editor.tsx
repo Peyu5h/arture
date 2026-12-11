@@ -1,7 +1,15 @@
 "use client";
 
 import { Button, cn, Tooltip, TooltipProvider } from "@arture/ui";
-import { ChevronLeft, Command as CommandIcon, Download, Redo2, Undo2 } from "lucide-react";
+import {
+  ChevronLeft,
+  Command as CommandIcon,
+  Download,
+  MessageCircle,
+  Redo2,
+  Undo2,
+} from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ModeSwitch } from "@/components/theme-switch";
@@ -25,6 +33,9 @@ import { iconBtn, Tools, Zoom } from "./toolbar";
 import { addFiles, sync } from "./upload";
 import { type UiState, Viewport } from "./viewport";
 
+// the agent client only loads once someone opens the dock
+const AskPanel = dynamic(() => import("./ask/ask-panel").then((m) => m.AskPanel), { ssr: false });
+
 const icon = { size: 16, strokeWidth: 1.25, absoluteStrokeWidth: true };
 const EMPTY: UiState = {
   tool: "select",
@@ -44,6 +55,7 @@ export function Editor({ docId }: { docId: string }) {
   const [panel, setPanel] = useState<Tab | null>(null);
   const [exporting, setExporting] = useState(false);
   const [palette, setPalette] = useState(false);
+  const [ask, setAsk] = useState(false);
 
   // the panel starts open where there is room for it
   useEffect(() => {
@@ -112,6 +124,10 @@ export function Editor({ docId }: { docId: string }) {
         e.preventDefault();
         setPalette((o) => !o);
       }
+      if ((e.metaKey || e.ctrlKey) && e.code === "KeyJ") {
+        e.preventDefault();
+        setAsk((o) => !o);
+      }
     };
     window.addEventListener("keydown", onK);
     return () => {
@@ -159,6 +175,17 @@ export function Editor({ docId }: { docId: string }) {
               </div>
             )}
             <span className="mx-1 h-5 w-px bg-border max-lg:hidden" />
+            <Tooltip label="Ask Arture" keys="Mod J">
+              <button
+                type="button"
+                aria-label="Ask Arture"
+                aria-pressed={ask}
+                onClick={() => setAsk((o) => !o)}
+                className={cn(iconBtn, ask && "bg-surface-active text-fg")}
+              >
+                <MessageCircle {...icon} />
+              </button>
+            </Tooltip>
             <Tooltip label="Actions" keys="Mod K">
               <button
                 type="button"
@@ -287,10 +314,22 @@ export function Editor({ docId }: { docId: string }) {
           </main>
 
           <aside
-            aria-label="Inspector"
-            className="flex w-[264px] shrink-0 flex-col border-border border-l bg-surface max-lg:hidden"
+            aria-label={ask ? "Assistant" : "Inspector"}
+            className={cn(
+              "flex shrink-0 flex-col border-border border-l bg-surface",
+              ask
+                ? "w-[320px] max-lg:fixed max-lg:inset-0 max-lg:top-12 max-lg:z-30 max-lg:w-auto"
+                : "w-[264px] max-lg:hidden",
+            )}
           >
-            {doc && vp ? (
+            {ask && doc ? (
+              <AskPanel
+                engine={doc.engine}
+                pageId={pageId}
+                docId={docId}
+                onClose={() => setAsk(false)}
+              />
+            ) : doc && vp ? (
               <>
                 <div className="shrink-0">
                   <Inspector engine={doc.engine} pageId={pageId} vp={vp} ui={ui} />

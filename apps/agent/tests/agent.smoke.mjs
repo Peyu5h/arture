@@ -1,7 +1,8 @@
-// smoke: node tests/agent.smoke.mjs [host]; one chat turn over websocket on the mock model
+// smoke: node tests/agent.smoke.mjs [host]; one chat turn over websocket on the mock model, which asks the browser to read the page first
 const host = process.argv[2] ?? "localhost:8788";
 const ws = new WebSocket(`ws://${host}/agents/arture-agent/smoke-${Date.now()}`);
 const messages = [{ id: "u1", role: "user", parts: [{ type: "text", text: "hi" }] }];
+let tool = "";
 let text = "";
 const timer = setTimeout(() => {
   console.error("timeout, got:", text);
@@ -21,11 +22,12 @@ ws.onmessage = (e) => {
   for (const line of String(m.body ?? "").split("\n")) {
     const chunk = line.startsWith("{") ? JSON.parse(line) : null;
     if (chunk?.type === "text-delta") text += chunk.delta;
+    if (chunk?.type === "tool-input-available") tool = chunk.toolName;
   }
   if (m.done) {
     clearTimeout(timer);
-    console.log("reply:", text);
+    console.log("tool:", tool, "reply:", text);
     ws.close();
-    process.exit(text.includes("Hello from Arture") ? 0 : 1);
+    process.exit(tool === "read_doc" ? 0 : 1);
   }
 };

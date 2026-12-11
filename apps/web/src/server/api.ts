@@ -49,6 +49,15 @@ export const api = new Hono()
   .basePath("/api")
   .use(csrf())
   .get("/health", (c) => c.json({ ok: true as const }))
+  // read at runtime so one build can point at a local, preview or production agent
+  .get("/config", (c) =>
+    c.json({
+      ok: true as const,
+      agentHost:
+        process.env.AGENT_HOST ??
+        (process.env.NODE_ENV === "development" ? "localhost:8788" : null),
+    }),
+  )
   .on(["GET", "POST"], "/auth/*", async (c) => (await server()).auth.handler(c.req.raw))
   .route("/documents", documents)
   .route("/photos", photos)
