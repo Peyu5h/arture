@@ -172,7 +172,7 @@ IDs are referenced from PROGRESS.md and tests. "Verify" is the acceptance check.
 - AI-11 Evals: golden briefs scored by code in CI (replay mode) and on demand (live mode, budgeted).
 
 ### 3.8 Templates and content (TPL)
-- TPL-1 At least 60 design templates across at least 10 formats by the end of Phase 1 polish (20 at M1). Authored as code using the same layout primitives the AI uses, themeable, brand-kit aware.
+- TPL-1 At least 60 design templates across at least 10 formats by the end of Phase 1 polish (20 at M1). Authored as code using the same layout primitives the AI uses, themeable, brand-kit aware. Status 2026-12-11: 60 templates across 11 formats (square, portrait, story, slides, a4, banner, thumbnail, poster, invite, card, cover), restyle by palette done; brand kit next.
 - TPL-2 Thumbnails drawn by the engine in the browser on first view and cached per session (no build step, always match the editor); template search by text and (Phase 2) embeddings.
 - TPL-3 "Save as template" for users and workspaces.
 - TPL-4 Fonts, icons and illustrations only under OFL, MIT, ISC, Apache or CC0, recorded in `packages/templates/LICENSES.md`.

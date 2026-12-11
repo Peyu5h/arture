@@ -38,6 +38,10 @@ export const FONTS = {
   hindiSlab: { family: "Rozha One", weight: 400 },
   hindiRetro: { family: "Yatra One", weight: 400 },
   hindiHand: { family: "Kalam", weight: 400 },
+  tamilHand: { family: "Kavivanar", weight: 400 },
+  tamilSerif: { family: "Tiro Tamil", weight: 400 },
+  malayalamText: { family: "Manjari", weight: 400 },
+  gujaratiText: { family: "Rasa", weight: 600 },
 } as const;
 
 type Box = { x: number; y: number; w: number; h: number; rotation?: number; opacity?: number };
@@ -157,3 +161,17 @@ export function kit(pageId: string) {
 }
 
 export type Kit = ReturnType<typeof kit>;
+
+type TextProps = Parameters<Kit["text"]>[0];
+// shorthand for the many text layers in a template: content, face, [x, y, w, h], size, colour
+export function line(
+  k: Kit,
+  text: string,
+  font: keyof typeof FONTS,
+  [x, y, w, h]: [number, number, number, number],
+  size: number,
+  color: string,
+  more: Partial<TextProps> = {},
+) {
+  return k.text({ text, font, x, y, w, h, size, color, ...more });
+}
