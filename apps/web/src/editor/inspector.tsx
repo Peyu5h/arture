@@ -6,6 +6,7 @@ import { NumberField } from "@arture/ui";
 import { Brand } from "./brand";
 import { DesignCheck } from "./design-check";
 import { Effects } from "./effects";
+import { Pairings } from "./pairings";
 import { Palettes } from "./palettes";
 import { fitText } from "./text/fit";
 import type { UiState, Viewport } from "./viewport";
@@ -44,6 +45,9 @@ function Selected({ engine, pageId, vp, ui }: Props) {
         </Section>
         <Section title="Colours">
           <Palettes engine={engine} pageId={pageId} vp={vp} />
+        </Section>
+        <Section title="Fonts">
+          <Pairings engine={engine} pageId={pageId} vp={vp} />
         </Section>
       </>
     );

@@ -1,6 +1,7 @@
 "use client";
 
 import type { Engine } from "@arture/engine";
+import { PAIRINGS, PALETTES } from "@arture/templates";
 import { Button, cn } from "@arture/ui";
 import { useAgentChat } from "@cloudflare/ai-chat/react";
 import { useAgent } from "agents/react";
@@ -318,6 +319,12 @@ function Message({
           .union([
             z.object({ label: z.string() }),
             z.object({ name: z.string() }).transform((x) => ({ label: `Add ${x.name}` })),
+            z.object({ colors: z.array(z.string()) }).transform(() => ({ label: "Brand colours" })),
+            z.object({ id: z.string() }).transform((x) => ({
+              label:
+                (name === "apply_fonts" ? PAIRINGS : PALETTES).find((s) => s.id === x.id)?.name ??
+                x.id,
+            })),
           ])
           .safeParse(p.input);
         const out = done ? Applied.safeParse(p.output) : null;

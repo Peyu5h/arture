@@ -8,6 +8,7 @@ import { Plus, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { DEFAULT_BRAND, loadBrand, saveBrand } from "@/lib/brand-kit";
 import { ensureFont } from "@/lib/font-catalogue";
+import { measureContext } from "./design-check";
 import { FontPicker } from "./font-picker";
 import type { Viewport } from "./viewport";
 
@@ -85,7 +86,7 @@ export function Brand({ engine, pageId, vp }: { engine: Engine; pageId: string; 
           await Promise.all([ensureFont(kit.heading.family), ensureFont(kit.body.family)]);
           vp.apply(
             "Apply brand",
-            applyBrand(engine.store, pageId, kit.colors, kit.heading, kit.body),
+            applyBrand(engine.store, pageId, kit.colors, kit.heading, kit.body, measureContext()),
           );
         }}
       >
