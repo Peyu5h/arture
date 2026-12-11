@@ -5,7 +5,7 @@ const face = (family: string, file: string, weight = "100 900", style = "normal"
   weight,
   style,
 });
-const FACES = [
+export const CANVAS_FACES = [
   face("Geist", "Geist-Variable"),
   face("Instrument Serif", "InstrumentSerif-Regular", "400"),
   face("Instrument Serif", "InstrumentSerif-Italic", "400", "italic"),
@@ -22,7 +22,7 @@ let loading: Promise<boolean> | null = null;
 // resolves false when a face failed; the next call tries again
 export function loadCanvasFonts() {
   loading ??= Promise.all(
-    FACES.map(async ({ family, url, weight, style }) => {
+    CANVAS_FACES.map(async ({ family, url, weight, style }) => {
       const face = new FontFace(family, `url(${url})`, { weight, style });
       document.fonts.add(await face.load());
     }),

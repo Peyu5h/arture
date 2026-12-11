@@ -23,8 +23,10 @@ export function renderPage(
   preview: Preview = new Map(),
   image?: ImageSource,
 ) {
-  const page = store.get(pageId);
-  if (page?.type !== "page") return;
+  const base = store.get(pageId);
+  if (base?.type !== "page") return;
+  // a preview of the page itself can swap its background, e.g. transparent export
+  const page = { ...base, ...preview.get(pageId) } as typeof base;
   const { canvas } = ctx;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -63,22 +65,33 @@ function drawChildren(
     ctx.translate(n.x + n.w / 2, n.y + n.h / 2);
     if (n.rotation) ctx.rotate((n.rotation * Math.PI) / 180);
     ctx.translate(-n.w / 2, -n.h / 2);
-    if (n.effects?.length)
-      drawWithEffects(
-        ctx,
-        n.effects,
-        () => silhouette(ctx, n, image),
-        () => drawNode(ctx, n, image),
-      );
-    else drawNode(ctx, n, image);
-    if (n.type === "frame" && n.clip) {
-      ctx.beginPath();
-      ctx.rect(0, 0, n.w, n.h);
-      ctx.clip();
-    }
-    if (n.type === "frame" || n.type === "group") drawChildren(ctx, store, id, preview, image);
+    drawLocal(ctx, store, n, preview, image);
     ctx.restore();
   }
+}
+
+// one node and its children in the node's own box (0,0 to w,h); exporters draw single nodes with it
+export function drawLocal(
+  ctx: Ctx,
+  store: DocStore,
+  n: Node,
+  preview: Preview = new Map(),
+  image?: ImageSource,
+) {
+  if (n.effects?.length)
+    drawWithEffects(
+      ctx,
+      n.effects,
+      () => silhouette(ctx, n, image),
+      () => drawNode(ctx, n, image),
+    );
+  else drawNode(ctx, n, image);
+  if (n.type === "frame" && n.clip) {
+    ctx.beginPath();
+    ctx.rect(0, 0, n.w, n.h);
+    ctx.clip();
+  }
+  if (n.type === "frame" || n.type === "group") drawChildren(ctx, store, n.id, preview, image);
 }
 
 function drawNode(ctx: Ctx, n: Node, image?: ImageSource) {

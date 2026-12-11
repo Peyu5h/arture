@@ -375,9 +375,9 @@ Pure layout pass: auto-layout frames (row, column, grid, stack), constraints, te
 - Also write `doc.toJSON()` alongside binary snapshots in R2 as a debuggable escape hatch.
 
 ### 6.8 Export
-- Raster: display list to `OffscreenCanvas` in a worker, `convertToBlob`, tiling above platform limits.
-- SVG: dedicated writer from the display list (text as `<text>`/`<tspan>`, optional outlines).
-- PDF: vector writer (jsPDF + svg2pdf or pdf-lib) with embedded subset fonts; multi-page.
+- Raster: the Canvas2D renderer at 1x to 4x (PNG, JPG, WebP, transparent PNG and WebP), scale capped below browser canvas limits; several pages download as one zip (fflate). A worker and tiling come later if large pages need them.
+- SVG: dedicated writer from the node tree using the same text layout as the canvas (text as `<tspan>`, fonts and images embedded as data urls, gradients and shadows as svg defs).
+- PDF: vector writer on pdf-lib (MIT); text is drawn as glyph outlines from fontkit (MIT, reads our variable WOFF2 files at the run's weight) with an invisible Helvetica text layer on top, so it looks exactly like the canvas and is still searchable and selectable; gradients, effects and images are rasterised per node at up to 3x. Multi-page. Real embedded subset fonts replace the outlines when fontkit's subsetter handles variable instances.
 - PPTX: `pptxgenjs` mapping nodes to native objects; unsupported effects rasterised per node.
 
 ### 6.9 Spike gate (first task of Phase 1, time-boxed to 2 agent-days)

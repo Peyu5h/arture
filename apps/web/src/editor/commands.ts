@@ -40,7 +40,7 @@ export interface Ctx {
   vp: Viewport;
   engine: Engine;
   pageId: string;
-  exportPng: () => void;
+  openExport: () => void;
 }
 export interface Command {
   id: string;
@@ -310,12 +310,12 @@ export const COMMANDS: Command[] = [
     },
   },
   {
-    id: "export-png",
-    label: "Export as PNG",
+    id: "export",
+    label: "Export…",
     group: "Page",
     keys: "Mod Shift E",
     icon: Download,
-    run: (c) => c.exportPng(),
+    run: (c) => c.openExport(),
   },
 ];
 

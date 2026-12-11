@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, cn, Tooltip, TooltipProvider, toast } from "@arture/ui";
+import { Button, cn, Tooltip, TooltipProvider } from "@arture/ui";
 import { ChevronLeft, Command as CommandIcon, Download, Redo2, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -10,7 +10,7 @@ import { bindClipboard } from "./clipboard";
 import type { Ctx } from "./commands";
 import { ContextBar } from "./context-bar";
 import { type OpenDoc, openDoc } from "./doc";
-import { exportPng } from "./export";
+import { ExportMenu } from "./export/panel";
 import { InsertPanel, type Tab } from "./insert/panel";
 import { DRAG_TYPE, placeById } from "./insert/place";
 import { Inspector } from "./inspector";
@@ -42,6 +42,7 @@ export function Editor({ docId }: { docId: string }) {
   const [vp, setVp] = useState<Viewport | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [panel, setPanel] = useState<Tab | null>(null);
+  const [exporting, setExporting] = useState(false);
   const [palette, setPalette] = useState(false);
 
   // the panel starts open where there is room for it
@@ -95,16 +96,10 @@ export function Editor({ docId }: { docId: string }) {
             vp,
             engine,
             pageId,
-            exportPng: () => {
-              const title = localDocs.get(docId)?.title ?? "design";
-              void exportPng(engine, pageId, title).then((r) => {
-                if (r.ok) toast("Exported PNG", { description: "Saved to your downloads at 2x" });
-                else toast("Export failed", { description: r.error });
-              });
-            },
+            openExport: () => setExporting(true),
           }
         : null,
-    [vp, engine, pageId, docId],
+    [vp, engine, pageId],
   );
   const ctxRef = useRef(ctx);
   ctxRef.current = ctx;
@@ -200,16 +195,18 @@ export function Editor({ docId }: { docId: string }) {
             <div className="mx-1 max-xl:hidden">
               <ModeSwitch />
             </div>
-            <Button
-              size="sm"
-              data-anim="export"
-              className="anim ml-1"
-              disabled={!ctx}
-              onClick={() => ctx?.exportPng()}
+            <ExportMenu
+              engine={engine}
+              pageId={pageId}
+              title={() => localDocs.get(docId)?.title ?? "design"}
+              open={exporting}
+              onOpenChange={setExporting}
             >
-              <Download {...icon} />
-              Export
-            </Button>
+              <Button size="sm" data-anim="export" className="anim ml-1" disabled={!ctx}>
+                <Download {...icon} />
+                Export
+              </Button>
+            </ExportMenu>
           </div>
         </header>
 
