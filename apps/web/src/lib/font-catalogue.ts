@@ -1,4 +1,5 @@
 import { clearTextLayouts } from "@arture/engine";
+import { CANVAS_FACES } from "./canvas-fonts";
 export type FontCategory = "Sans" | "Serif" | "Display" | "Script" | "Mono";
 type Face = readonly [file: string, weight: string, style?: string];
 export type CatalogueFont = {
@@ -88,4 +89,30 @@ export function onFontLoad(l: () => void) {
   return () => {
     listeners.delete(l);
   };
+}
+
+// the woff2 file that draws a family at a weight; a range like "100 900" is a variable file
+export function fontFile(family: string, weight: number, italic = false) {
+  const own = CANVAS_FACES.filter((f) => f.family === family);
+  if (own.length) {
+    const styled = own.filter((f) => (f.style === "italic") === italic);
+    const pool = styled.length ? styled : own;
+    const f = pool.find((x) => covers(x.weight, weight)) ?? pool[0]!;
+    return { url: f.url, weight: f.weight, italic: f.style === "italic" };
+  }
+  const c = CATALOGUE.find((x) => x.family === family);
+  if (!c) return null;
+  const face = c.faces.find(([, w]) => w.includes(" ")) ?? nearest(c.faces, weight);
+  return face ? { url: `/fonts/${face[0]}.woff2`, weight: face[1], italic: false } : null;
+}
+
+function covers(range: string, w: number) {
+  const [lo = 0, hi = lo] = range.split(" ").map(Number);
+  return w >= lo && w <= hi;
+}
+
+function nearest(faces: readonly Face[], weight: number) {
+  return [...faces].sort(
+    (a, b) => Math.abs(Number(a[1]) - weight) - Math.abs(Number(b[1]) - weight),
+  )[0];
 }

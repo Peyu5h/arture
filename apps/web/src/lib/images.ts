@@ -1,18 +1,31 @@
+import type { Engine } from "@arture/engine";
 import { blobs, LOCAL_PREFIX } from "./blobs";
 
 // decoded images for the canvas, keyed by asset ref; listeners redraw when one arrives
 const cache = new Map<string, HTMLImageElement | null>();
+const settled = new Map<string, Promise<void>>();
 const listeners = new Set<() => void>();
 
 function load(ref: string, src: string) {
-  const img = new Image();
-  img.crossOrigin = "anonymous";
-  img.decoding = "async";
-  img.onload = () => {
-    cache.set(ref, img);
-    for (const l of listeners) l();
-  };
-  img.src = src;
+  return new Promise<void>((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.decoding = "async";
+    img.onload = () => {
+      cache.set(ref, img);
+      for (const l of listeners) l();
+      resolve();
+    };
+    img.onerror = () => resolve();
+    img.src = src;
+  });
+}
+
+async function source(ref: string) {
+  if (!ref.startsWith(LOCAL_PREFIX)) return ref;
+  // only this browser has the file until its upload finishes and the ref is swapped
+  const f = await blobs.get(ref.slice(LOCAL_PREFIX.length));
+  return f ? URL.createObjectURL(f.blob) : undefined;
 }
 
 export const images = {
@@ -20,14 +33,20 @@ export const images = {
     const hit = cache.get(ref);
     if (hit !== undefined) return hit ?? undefined;
     cache.set(ref, null);
-    if (!ref.startsWith(LOCAL_PREFIX)) load(ref, ref);
-    else
-      void blobs.get(ref.slice(LOCAL_PREFIX.length)).then((f) => {
-        // only this browser has the file until its upload finishes and the ref is swapped
-        const src = f ? URL.createObjectURL(f.blob) : undefined;
-        if (src) load(ref, src);
-      });
+    settled.set(
+      ref,
+      source(ref).then(
+        (src) => (src ? load(ref, src) : undefined),
+        () => undefined,
+      ),
+    );
     return undefined;
+  },
+  // resolves once every image in the design has loaded or failed, for exports
+  async ready(engine: Engine) {
+    const refs = [...engine.store.all()].flatMap((n) => (n.type === "image" ? [n.asset] : []));
+    for (const r of refs) images.get(r);
+    await Promise.all(refs.map((r) => settled.get(r)));
   },
   // reuse the decoded local image under its cloud url, so swapping refs never flashes
   alias(from: string, to: string) {
