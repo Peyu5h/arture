@@ -1,6 +1,16 @@
 import { applyOps, contrast, Engine, lint } from "@arture/engine";
 import { describe, expect, it } from "vitest";
-import { applyBrand, brandPalette, refont, restyle, TEMPLATES, templateBatch } from "../src";
+import {
+  applyBrand,
+  applyPairing,
+  brandPalette,
+  PAIRINGS,
+  refont,
+  restyle,
+  scriptOf,
+  TEMPLATES,
+  templateBatch,
+} from "../src";
 
 const brands: [string, string[]][] = [
   ["one blue", ["#1d4ed8"]],
@@ -48,7 +58,7 @@ describe("brand kit", () => {
     applyOps(engine, templateBatch(t, page));
     const h = { family: "Playfair Display", weight: 700 };
     const b = { family: "DM Sans", weight: 400 };
-    applyOps(engine, { label: "Fonts", ops: refont(engine.store, page, h, b) });
+    applyOps(engine, { label: "Fonts", ops: refont(engine.store, page, { heading: h, body: b }) });
     const runs = engine.store.descendants(page).flatMap((id) => {
       const n = engine.store.get(id);
       return n?.type === "text" ? n.runs : [];
@@ -79,5 +89,31 @@ describe("applyBrand", () => {
       .find((n) => n?.type === "text" && n.runs[0]!.text === "Kabir Shah");
     expect(name).toMatchObject({ runs: [{ font: h.family }] });
     expect(lint(engine.store, page).filter((i) => i.kind === "low_contrast")).toEqual([]);
+  });
+});
+
+describe("applyPairing", () => {
+  it("sets the pairing's script and its latin face, leaving other scripts alone", () => {
+    const t = TEMPLATES.find((x) => x.slug === "health-camp-malayalam")!;
+    const engine = new Engine();
+    const page = engine.addPage(t.w, t.h, t.background);
+    applyOps(engine, templateBatch(t, page));
+    const p = PAIRINGS.find((x) => x.script === "malayalam")!;
+    applyOps(engine, { label: "Fonts", ops: applyPairing(engine.store, page, p) });
+    const runs = engine.store.descendants(page).flatMap((id) => {
+      const n = engine.store.get(id);
+      return n?.type === "text" ? n.runs : [];
+    });
+    const fonts = new Set([p.display.family, p.text.family, (p.latin ?? p.text).family]);
+    for (const r of runs) expect(fonts).toContain(r.font);
+    const devanagari = TEMPLATES.find((x) => x.slug === "blood-donation-camp")!;
+    const e2 = new Engine();
+    const p2 = e2.addPage(devanagari.w, devanagari.h, devanagari.background);
+    applyOps(e2, templateBatch(devanagari, p2));
+    const before = e2.store.descendants(p2).map((id) => e2.store.get(id));
+    applyOps(e2, { label: "Fonts", ops: applyPairing(e2.store, p2, p) });
+    for (const n of before)
+      if (n?.type === "text" && scriptOf(n.runs[0]!.text) === "devanagari")
+        expect(e2.store.get(n.id)).toMatchObject({ runs: [{ font: n.runs[0]!.font }] });
   });
 });

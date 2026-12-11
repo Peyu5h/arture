@@ -35,6 +35,10 @@ export const DesignKitInput = z.object({
     .optional(),
 });
 
+export const ApplyFonts = z.object({
+  id: z.string().describe("A font pairing id from design_kit"),
+});
+
 export const ApplyPalette = z.object({
   id: z.string().optional().describe("A palette id from design_kit"),
   colors: z

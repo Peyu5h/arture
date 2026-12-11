@@ -1,4 +1,5 @@
-import { Engine } from "@arture/engine";
+import { applyOps, Engine } from "@arture/engine";
+import { TEMPLATES, templateBatch } from "@arture/templates";
 import { expect, test } from "vitest";
 import { runTool } from "../src";
 
@@ -85,4 +86,17 @@ test("apply palette recolours the page and rejects unknown ids", () => {
   expect(run("apply_palette", { colors: ["#0f172a", "#38bdf8"] })).toMatchObject({ ok: true });
   expect(engine.store.get(page)).toMatchObject({ background: "#0f172a" });
   expect(run("apply_palette", { colors: ["blue"] })).toMatchObject({ ok: false });
+});
+
+test("apply fonts sets a pairing and rejects unknown ids", () => {
+  const { engine, page, run } = setup();
+  applyOps(engine, templateBatch(TEMPLATES.find((t) => t.slug === "quote-card")!, page));
+  expect(run("apply_fonts", { id: "luxe" })).toMatchObject({ ok: true });
+  const fonts = engine.store.descendants(page).flatMap((id) => {
+    const n = engine.store.get(id);
+    return n?.type === "text" ? n.runs.map((r) => r.font) : [];
+  });
+  expect(fonts.length).toBeGreaterThan(0);
+  for (const f of fonts) expect(["Playfair Display", "DM Sans"]).toContain(f);
+  expect(run("apply_fonts", { id: "nope" })).toMatchObject({ ok: false });
 });
