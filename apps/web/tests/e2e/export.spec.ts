@@ -1,6 +1,6 @@
 import { inflateSync } from "node:zlib";
 import { expect, type Page, test } from "@playwright/test";
-import { PDFDocument } from "pdf-lib";
+import { PDFDict, PDFDocument, PDFName, PDFRawStream } from "pdf-lib";
 
 async function exportAs(page: Page, format: string, opts: { size?: string; pages?: string } = {}) {
   await page.getByRole("button", { name: "Export", exact: true }).click();
@@ -28,6 +28,44 @@ function pdfText(bytes: Buffer) {
       for (const h of s.matchAll(/<([0-9A-Fa-f]+)> Tj/g))
         out += Buffer.from(h[1]!, "hex").toString("latin1");
     } catch {}
+  }
+  return out;
+}
+
+// reads the invisible layer as a viewer would: codes in the AU fonts through their ToUnicode maps
+async function pdfUnicode(bytes: Buffer) {
+  const doc = await PDFDocument.load(bytes);
+  const page = doc.getPage(0).node;
+  const fonts = page.Resources()!.lookup(PDFName.of("Font"), PDFDict);
+  const maps = new Map<string, Map<string, string>>();
+  for (const [key, ref] of fonts.entries()) {
+    const uni = doc.context.lookup(ref, PDFDict).lookup(PDFName.of("ToUnicode"));
+    if (!(uni instanceof PDFRawStream)) continue;
+    const m = new Map<string, string>();
+    for (const [, code, hex] of inflateSync(uni.contents)
+      .toString()
+      .matchAll(/<(\w\w)> <((?:\w{4})+)>/g))
+      m.set(code!.toLowerCase(), Buffer.from(hex!, "hex").swap16().toString("utf16le"));
+    maps.set(key.asString(), m);
+  }
+  let out = "";
+  for (const m of bytes.toString("latin1").matchAll(/stream\r?\n([\s\S]*?)endstream/g)) {
+    let s = "";
+    try {
+      s = inflateSync(Buffer.from(m[1]!, "latin1")).toString("latin1");
+    } catch {}
+    let font: Map<string, string> | undefined;
+    for (const t of s.matchAll(/(\/\S+) [\d.]+ Tf|<([0-9A-Fa-f]+)> Tj|ET/g)) {
+      if (t[1]) font = maps.get(t[1]);
+      else if (t[2])
+        out += font
+          ? t[2]
+              .match(/../g)!
+              .map((b) => font!.get(b.toLowerCase()) ?? "")
+              .join("")
+          : Buffer.from(t[2], "hex").toString("latin1");
+      else out += "\n";
+    }
   }
   return out;
 }
@@ -79,5 +117,9 @@ test("indian script templates export as vectors with their fonts", async ({ page
   // text drawn as glyph outlines, so nothing on the page falls back to a raster image
   const pdf = await exportAs(page, "PDF");
   expect(pdf.bytes.toString("latin1")).not.toContain("/Subtype /Image");
+  // and searchable in its own script, in reading order
+  const text = (await pdfUnicode(pdf.bytes)).replace(/\s+/g, " ");
+  expect(text).toContain("காலை டிஃபன்");
+  expect(text).toMatch(/மசாலா தோசை[\s\S]*₹/);
   expect(errors).toEqual([]);
 });
