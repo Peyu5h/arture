@@ -8,7 +8,7 @@ import {
   type Op,
   OpBatch,
 } from "@arture/schema";
-import { designKit, PALETTES, restyle, SCALE } from "@arture/templates";
+import { brandPalette, designKit, PALETTES, restyle, SCALE } from "@arture/templates";
 import type { z } from "zod";
 
 const SHAPE_ENTRIES = entries({ v: 1, sets: [], items: [] });
@@ -74,7 +74,9 @@ export function runTool(
   if (name === "apply_palette") {
     const q = parse(ApplyPalette);
     if (!q.ok) return q;
-    const p = PALETTES.find((x) => x.id === q.data.id);
+    const p = q.data.colors
+      ? brandPalette(q.data.colors)
+      : PALETTES.find((x) => x.id === q.data.id);
     if (!p) return { ok: false as const, error: `no palette "${q.data.id}"; use design_kit` };
     return apply(`Colours: ${p.name}`, restyle(engine.store, pageId, p));
   }

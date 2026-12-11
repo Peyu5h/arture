@@ -1,3 +1,4 @@
+import { Hex } from "./brand";
 import { z } from "zod";
 
 // inputs of the agent's browser-run tools; the agent worker and the web app both parse them
@@ -35,5 +36,11 @@ export const DesignKitInput = z.object({
 });
 
 export const ApplyPalette = z.object({
-  id: z.string().describe("A palette id from design_kit"),
+  id: z.string().optional().describe("A palette id from design_kit"),
+  colors: z
+    .array(Hex)
+    .min(1)
+    .max(5)
+    .optional()
+    .describe("Or the user's own brand colours, main one first"),
 });

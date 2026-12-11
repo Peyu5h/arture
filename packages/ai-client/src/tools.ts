@@ -21,7 +21,7 @@ export const tools = {
   }),
   apply_palette: tool({
     description:
-      "Recolour the whole page with a palette from design_kit, by the role each colour plays, keeping every text readable. One undo step.",
+      "Recolour the whole page with a palette from design_kit, or with the brand colours the user gives, by the role each colour plays, keeping every text readable. One undo step.",
     inputSchema: ApplyPalette,
   }),
   find_elements: tool({
