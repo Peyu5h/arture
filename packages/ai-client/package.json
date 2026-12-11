@@ -5,13 +5,16 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./tools": "./src/tools.ts"
+    "./tools": "./src/tools.ts",
+    "./models": "./src/models.ts"
   },
   "scripts": {
     "typecheck": "tsc -p .",
     "test": "vitest run"
   },
   "dependencies": {
+    "@ai-sdk/gateway": "4.0.162",
+    "@ai-sdk/google": "4.0.138",
     "@arture/assets": "workspace:*",
     "@arture/engine": "workspace:*",
     "@arture/schema": "workspace:*",
