@@ -38,7 +38,15 @@ const CATS: (FontCategory | "All")[] = [
 ];
 
 // every family previews in itself; opening the list fetches the faces it shows
-export function FontPicker({ value, onPick }: { value: string; onPick: (p: Pick) => void }) {
+export function FontPicker({
+  value,
+  onPick,
+  label = "Font",
+}: {
+  value: string;
+  onPick: (p: Pick) => void;
+  label?: string;
+}) {
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<(typeof CATS)[number]>("All");
   const list = useMemo(
@@ -53,7 +61,7 @@ export function FontPicker({ value, onPick }: { value: string; onPick: (p: Pick)
   return (
     <Popover>
       <PopoverTrigger
-        aria-label="Font"
+        aria-label={label}
         className="flex h-7 w-24 shrink-0 items-center justify-between gap-1 rounded-sm px-1.5 text-left text-xs sm:w-36 hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-ring"
       >
         <span className="truncate" style={{ fontFamily: `"${value}"` }}>

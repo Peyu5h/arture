@@ -3,6 +3,7 @@
 import { type Engine, replaceText } from "@arture/engine";
 import type { Node } from "@arture/schema";
 import { NumberField } from "@arture/ui";
+import { Brand } from "./brand";
 import { DesignCheck } from "./design-check";
 import { Effects } from "./effects";
 import { Palettes } from "./palettes";
@@ -37,6 +38,9 @@ function Selected({ engine, pageId, vp, ui }: Props) {
             value={page.background}
             onCommit={(c) => update(page.id, { background: c })}
           />
+        </Section>
+        <Section title="Brand">
+          <Brand engine={engine} pageId={pageId} vp={vp} />
         </Section>
         <Section title="Colours">
           <Palettes engine={engine} pageId={pageId} vp={vp} />

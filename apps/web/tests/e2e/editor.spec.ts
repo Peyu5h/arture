@@ -179,3 +179,20 @@ test("a palette recolours the page as one undo step", async ({ page }) => {
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(bg).toHaveValue(before);
 });
+
+test("a brand kit is kept and applied as one undo step", async ({ page }) => {
+  await page.goto("/app?template=architect-card");
+  const inspector = page.getByLabel("Inspector");
+  const bg = inspector.getByLabel("Background", { exact: true });
+  const before = await bg.inputValue();
+  await inspector.getByLabel("Brand colour 1", { exact: true }).fill("#0f172a");
+  await inspector.getByRole("button", { name: "Add brand colour" }).click();
+  await inspector.getByLabel("Brand colour 3", { exact: true }).fill("#38bdf8");
+  await page.reload();
+  await expect(inspector.getByLabel("Brand colour 3", { exact: true })).toHaveValue("#38bdf8");
+  await inspector.getByRole("button", { name: "Apply brand" }).click();
+  await expect(bg).toHaveValue("#0f172a");
+  await expect(page.getByRole("region", { name: "Design check" })).not.toContainText("contrast");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(bg).toHaveValue(before);
+});
