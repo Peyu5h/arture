@@ -29,6 +29,20 @@ const ICON = {
 } as const;
 const ic = { size: 14, strokeWidth: 1.5, absoluteStrokeWidth: true } as const;
 
+// what a layer is called until someone names it
+function label(n: Node) {
+  if (n.name) return n.name;
+  if (n.type === "text")
+    return (
+      n.runs
+        .map((r) => r.text)
+        .join("")
+        .split("\n")[0]
+        ?.slice(0, 40) || "Text"
+    );
+  return n.type === "rect" ? "Rectangle" : n.type[0]?.toUpperCase() + n.type.slice(1);
+}
+
 // top of the stack first, like every design tool
 const DRAG = "application/x-arture-layer";
 
@@ -110,7 +124,7 @@ export function Layers({
                     aria-label="Layer name"
                     // biome-ignore lint/a11y/noAutofocus: rename starts from a double click on this row
                     autoFocus
-                    defaultValue={n.name ?? n.type}
+                    defaultValue={label(n)}
                     onFocus={(e) => e.currentTarget.select()}
                     onBlur={(e) => {
                       const name = e.target.value.trim();
@@ -140,7 +154,7 @@ export function Layers({
                     className="flex h-full min-w-0 flex-1 items-center gap-1.5 text-left focus-visible:outline-none"
                   >
                     <Icon {...ic} className="shrink-0" />
-                    <span className="truncate">{n.name ?? n.type}</span>
+                    <span className="truncate">{label(n)}</span>
                   </button>
                 )}
                 <button

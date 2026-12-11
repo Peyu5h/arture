@@ -45,7 +45,7 @@ test("insert panel searches and adds an icon", async ({ page }) => {
     .first()
     .click();
   await expect(
-    page.getByRole("complementary", { name: "Inspector" }).getByRole("heading", { name: /coffee/ }),
+    page.getByRole("complementary", { name: "Inspector" }).getByRole("heading", { name: /^Coffee/ }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Stickers" }).click();
   await page.getByLabel("Search stickers").fill("party");

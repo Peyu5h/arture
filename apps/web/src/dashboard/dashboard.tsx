@@ -11,9 +11,9 @@ import {
   NumberField,
   toast,
 } from "@arture/ui";
-import { Plus, Search, Upload } from "lucide-react";
+import { Menu, Plus, Search, Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { LogoMark } from "@/components/logo";
 import { isImageFile, storeFile } from "@/editor/upload";
 import { localDocs } from "@/lib/local-docs";
@@ -37,6 +37,8 @@ export function Dashboard() {
   const [palette, setPalette] = useState(false);
   const [custom, setCustom] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [nav, setNav] = useState(false);
+  const closeNav = useCallback(() => setNav(false), []);
   useEffect(() => setReady(true), []);
 
   // landing links open a template straight away; the param is dropped first so it runs once
@@ -118,11 +120,27 @@ export function Dashboard() {
 
   return (
     <div className="relative grid min-h-dvh grid-cols-1 bg-bg text-fg md:grid-cols-[240px_1fr]">
-      <Sidebar count={docs.length} filter={filter} onFilter={setFilter} />
+      <Sidebar
+        count={docs.length}
+        filter={filter}
+        onFilter={setFilter}
+        open={nav}
+        onClose={closeNav}
+      />
 
       <div className="min-w-0">
         <header className="sticky top-0 z-(--z-panel) flex h-12 items-center gap-3 border-border border-b bg-bg px-4 lg:px-6">
-          <LogoMark className="h-4 shrink-0 md:hidden" />
+          <button
+            type="button"
+            aria-label="Open menu"
+            aria-expanded={nav}
+            aria-controls="workspace-nav"
+            onClick={() => setNav(true)}
+            className="-ml-1.5 grid size-8 shrink-0 place-items-center rounded-sm text-fg-muted hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring md:hidden"
+          >
+            <Menu {...icon} />
+          </button>
+          <LogoMark className="h-4 shrink-0 max-sm:hidden md:hidden" />
           <button
             type="button"
             onClick={() => setPalette(true)}

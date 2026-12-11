@@ -32,7 +32,13 @@ export function AskPanel(props: {
       .catch(() => setHost(null));
   }, []);
   return (
-    <section aria-label="Ask Arture" className="flex h-full min-h-0 flex-col">
+    <section
+      aria-label="Ask Arture"
+      className="flex h-full min-h-0 flex-col"
+      onKeyDown={(e) => {
+        if (e.key === "Escape") props.onClose();
+      }}
+    >
       <header className="flex h-10 shrink-0 items-center justify-between border-border border-b px-3">
         <h2 className="font-medium text-sm">Ask Arture</h2>
         <button
@@ -108,6 +114,7 @@ function Chat({
 }) {
   const [down, setDown] = useState(false);
   const [draft, setDraft] = useState("");
+  const [undone, setUndone] = useState<ReadonlySet<string>>(new Set());
   const page = useRef(pageId);
   page.current = pageId;
   const end = useRef<HTMLDivElement>(null);
@@ -169,7 +176,15 @@ function Chat({
           </div>
         )}
         {messages.map((m) => (
-          <Message key={m.id} m={m} onUndo={() => engine.history.undo()} />
+          <Message
+            key={m.id}
+            m={m}
+            undone={undone}
+            onUndo={(id) => {
+              engine.history.undo();
+              setUndone((u) => new Set(u).add(id));
+            }}
+          />
         ))}
         {busy && messages.at(-1)?.role === "user" && (
           <p className="animate-pulse text-fg-subtle text-xs">Thinking</p>
@@ -202,7 +217,7 @@ function Chat({
             rows={2}
             placeholder="Ask for a change"
             aria-label="Message Arture"
-            className="max-h-40 min-h-9 flex-1 resize-none bg-transparent px-1.5 py-1 text-sm outline-none placeholder:text-fg-subtle"
+            className="max-h-40 min-h-9 flex-1 resize-none bg-transparent px-1.5 py-1 text-sm outline-none placeholder:text-fg-muted"
           />
           {busy ? (
             <Button
@@ -237,7 +252,15 @@ const Applied = z.object({
   errors: z.array(z.object({ message: z.string() })).optional(),
 });
 
-function Message({ m, onUndo }: { m: UIMessage; onUndo: () => void }) {
+function Message({
+  m,
+  undone,
+  onUndo,
+}: {
+  m: UIMessage;
+  undone: ReadonlySet<string>;
+  onUndo: (toolCallId: string) => void;
+}) {
   if (m.role === "user")
     return (
       <div className="ml-6 rounded-md bg-surface-active px-3 py-2">
@@ -279,10 +302,13 @@ function Message({ m, onUndo }: { m: UIMessage; onUndo: () => void }) {
               {failed ? "Could not apply" : done ? "Applied" : "Applying"}{" "}
               {label.success ? `“${label.data.label}”` : "changes"}
             </span>
-            {done && !failed && (
+            {done && !failed && undone.has(p.toolCallId) && (
+              <span className="px-1 text-fg-subtle text-xs">Undone</span>
+            )}
+            {done && !failed && !undone.has(p.toolCallId) && (
               <button
                 type="button"
-                onClick={onUndo}
+                onClick={() => onUndo(p.toolCallId)}
                 className="rounded-sm px-1 text-fg-muted text-xs hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring"
               >
                 Undo

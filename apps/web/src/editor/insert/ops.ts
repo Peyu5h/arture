@@ -8,7 +8,8 @@ type Mono = readonly ["f" | "s", string, number, number];
 // one create op for a library item, sized into box
 export function insertOps(e: Entry, box: Box, pageId: string, set?: SetInfo, mono?: Mono) {
   const base = { id: "tmp_1", parentId: pageId, op: "create" as const };
-  const props = { name: e.name.replaceAll("-", " "), ...box };
+  const n = e.name.replaceAll("-", " ");
+  const props = { name: n[0]?.toUpperCase() + n.slice(1), ...box };
   if (e.kind === "shape") {
     const s = SHAPES.find((x) => x.name === e.name)!;
     return [
