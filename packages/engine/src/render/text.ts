@@ -22,8 +22,15 @@ export interface TextLayout {
   width: number;
 }
 
+// families tried per character after a run's own font, like css fallback (currency signs, indian scripts)
+let fallback = "";
+export function setFontFallbacks(families: readonly string[]) {
+  fallback = families.map((f) => `"${f}", `).join("");
+  clearTextLayouts();
+}
+
 export const fontOf = (r: TextRun) =>
-  `${r.italic ? "italic " : ""}${r.weight} ${r.size}px "${r.font}", sans-serif`;
+  `${r.italic ? "italic " : ""}${r.weight} ${r.size}px "${r.font}", ${fallback}sans-serif`;
 
 const RTL = /[֐-ࣿיִ-﷿ﹰ-ﻼ]/;
 const LTR = /[A-Za-zÀ-ɏͰ-ϿЀ-ӿऀ-෿]/;

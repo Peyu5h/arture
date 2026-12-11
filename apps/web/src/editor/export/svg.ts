@@ -1,7 +1,8 @@
 import { type Engine, layoutText } from "@arture/engine";
 import type { Node, NodeOf, Paint } from "@arture/schema";
 import { blobs, LOCAL_PREFIX } from "@/lib/blobs";
-import { fontFile } from "@/lib/font-catalogue";
+import { fallbackFiles, fontFiles } from "@/lib/font-catalogue";
+import { FALLBACK_FAMILIES } from "@/lib/indic-fonts";
 import { dataUrl, type Out } from "./files";
 import { boxPath, ellipsePath, gradientLine } from "./shapes";
 
@@ -107,11 +108,14 @@ export async function svgPage(engine: Engine, pageId: string, name: string): Pro
     for (const line of lines)
       for (const p of line.pieces) {
         const r = p.run;
-        const file = fontFile(r.font, r.weight, !!r.italic);
-        if (file)
+        const files = [
+          ...fontFiles(r.font, r.weight, !!r.italic).map((f) => ({ ...f, family: r.font })),
+          ...fallbackFiles(p.text),
+        ];
+        for (const f of files)
           fonts.set(
-            `${r.font}|${file.url}`,
-            `font-weight:${file.weight};font-style:${file.italic ? "italic" : "normal"}`,
+            `${f.family}|${f.url}`,
+            `font-weight:${f.weight};font-style:${f.italic ? "italic" : "normal"}${f.range ? `;unicode-range:${f.range}` : ""}`,
           );
         const y = top + line.baseline;
         if (r.underline)
@@ -119,7 +123,8 @@ export async function svgPage(engine: Engine, pageId: string, name: string): Pro
             `<rect x="${num(p.x)}" y="${num(y + r.size * 0.1)}" width="${num(p.w)}" height="${num(Math.max(1, r.size / 16))}" ${colour("fill", r.color)}/>`,
           );
         if (/^\s+$/.test(p.text)) continue;
-        const style = `font-family="${esc(r.font)}, sans-serif" font-size="${num(r.size)}" font-weight="${r.weight}"${r.italic ? ' font-style="italic"' : ""}${r.spacing ? ` letter-spacing="${num(r.spacing)}"` : ""}`;
+        const family = [r.font, ...FALLBACK_FAMILIES].map((f) => `'${f}'`).join(", ");
+        const style = `font-family="${esc(family)}, sans-serif" font-size="${num(r.size)}" font-weight="${r.weight}"${r.italic ? ' font-style="italic"' : ""}${r.spacing ? ` letter-spacing="${num(r.spacing)}"` : ""}`;
         spans.push(
           `<tspan x="${num(p.x)}" y="${num(y)}" ${style} ${colour("fill", r.color)}>${esc(p.text)}</tspan>`,
         );

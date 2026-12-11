@@ -11,6 +11,7 @@ declare module "fontkit/core" {
   }
   export interface Font {
     unitsPerEm: number;
+    hasGlyphForCodePoint(codePoint: number): boolean;
     variationAxes: Record<string, { min: number; max: number; default: number }>;
     layout(text: string): {
       glyphs: Glyph[];
@@ -20,7 +21,14 @@ declare module "fontkit/core" {
   }
   export function create(buffer: Uint8Array): Font;
   export function registerFormat(format: unknown): void;
+  export function registerShaper(shaper: unknown): void;
 }
 declare module "fontkit/formats/WOFF2Font" {
   export const WOFF2Font: unknown;
+}
+declare module "fontkit/shapers/IndicShaper" {
+  export const IndicShaper: unknown;
+}
+declare module "fontkit/shapers/UniversalShaper" {
+  export const UniversalShaper: unknown;
 }

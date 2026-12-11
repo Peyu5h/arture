@@ -4,7 +4,7 @@ import { IndexeddbPersistence } from "y-indexeddb";
 import * as Y from "yjs";
 import { localRef } from "@/lib/blobs";
 import { loadCanvasFonts } from "@/lib/canvas-fonts";
-import { ensureFont } from "@/lib/font-catalogue";
+import { ensureFont, ensureScripts } from "@/lib/font-catalogue";
 
 export interface OpenDoc {
   engine: Engine;
@@ -36,11 +36,22 @@ export async function openDoc(
   const engine = new Engine(ydoc);
   const pageId = engine.store.pages()[0]?.id ?? firstPage(engine, seed);
   engine.history.manager.clear();
-  await Promise.all(usedFonts(engine).map(ensureFont));
+  await Promise.all([...usedFonts(engine).map(ensureFont), ensureScripts(texts(engine))]);
+  // text from the agent, paste or another tab may bring a family or script not loaded yet
+  let timer = 0;
+  const offFonts = engine.store.subscribe(() => {
+    clearTimeout(timer);
+    timer = window.setTimeout(() => {
+      for (const f of usedFonts(engine)) void ensureFont(f);
+      void ensureScripts(texts(engine));
+    }, 150);
+  });
   return {
     engine,
     pageId,
     close: () => {
+      clearTimeout(timer);
+      offFonts();
       void persistence.destroy();
       ydoc.destroy();
     },
@@ -79,6 +90,10 @@ function imagePages(engine: Engine, images: NonNullable<Seed["images"]>) {
     return pageId;
   });
   return ids[0]!;
+}
+
+function* texts(engine: Engine) {
+  for (const n of engine.store.all()) if (n.type === "text") for (const r of n.runs) yield r.text;
 }
 
 export function usedFonts(engine: Engine) {

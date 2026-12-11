@@ -1,6 +1,6 @@
 import type { NodeOf } from "@arture/schema";
 import { describe, expect, it } from "vitest";
-import { layoutText } from "../../src";
+import { fontOf, layoutText, setFontFallbacks } from "../../src";
 
 // monospace stand-in: every glyph is 10px, plus letter spacing when set
 function fakeCtx() {
@@ -76,5 +76,15 @@ describe("layoutText", () => {
     const [line] = layoutText(fakeCtx(), n).lines;
     expect(line!.pieces[0]!.text).toBe("بك");
     expect(line!.pieces[line!.pieces.length - 1]!.x + 50).toBe(200);
+  });
+});
+
+describe("font fallbacks", () => {
+  it("follow the run's own family in every font string", () => {
+    const run = { text: "₹40", font: "Inter", weight: 500, size: 20, color: "#000" };
+    setFontFallbacks(["Geist", "Anek Tamil"]);
+    expect(fontOf(run)).toBe('500 20px "Inter", "Geist", "Anek Tamil", sans-serif');
+    setFontFallbacks([]);
+    expect(fontOf(run)).toBe('500 20px "Inter", sans-serif');
   });
 });
