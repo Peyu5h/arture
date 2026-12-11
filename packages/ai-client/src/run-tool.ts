@@ -86,7 +86,13 @@ export function runTool(
     const p = q.data.colors
       ? brandPalette(q.data.colors)
       : PALETTES.find((x) => x.id === q.data.id);
-    if (!p) return { ok: false as const, error: `no palette "${q.data.id}"; use design_kit` };
+    if (!p)
+      return {
+        ok: false as const,
+        error: q.data.id
+          ? `no palette "${q.data.id}"; use design_kit`
+          : "give a palette id from design_kit or the brand colours",
+      };
     return apply(`Colours: ${p.name}`, restyle(engine.store, pageId, p));
   }
   if (name === "apply_fonts") {

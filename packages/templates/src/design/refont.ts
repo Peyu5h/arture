@@ -25,11 +25,17 @@ export const pairingFaces = (p: Pairing): Faces => ({
   latin: p.latin,
 });
 
-// shrinks a fixed box's runs until they fit again, as a new face can be wider
+const fits = (ctx: Measure, n: NodeOf<"text">, runs: TextRun[]) => {
+  const l = layoutText(ctx, { ...n, runs });
+  return l.height <= n.h + 2 && l.lines.every((x) => x.width <= n.w + 2);
+};
+
+// shrinks a fixed box's runs until they fit again, as a new face can be wider;
+// a box that overflowed before is left for the design check to flag
 function shrink(ctx: Measure, n: NodeOf<"text">, runs: TextRun[]) {
+  if (!fits(ctx, n, n.runs)) return runs;
   for (let i = 0; i < 12; i++) {
-    const l = layoutText(ctx, { ...n, runs });
-    if (l.height <= n.h + 2 && l.lines.every((x) => x.width <= n.w + 2)) break;
+    if (fits(ctx, n, runs)) break;
     runs = runs.map((r) => ({ ...r, size: Math.max(8, Math.floor(r.size * 0.94)) }));
   }
   return runs;

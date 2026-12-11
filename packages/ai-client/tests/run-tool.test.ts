@@ -86,6 +86,7 @@ test("apply palette recolours the page and rejects unknown ids", () => {
   expect(run("apply_palette", { colors: ["#0f172a", "#38bdf8"] })).toMatchObject({ ok: true });
   expect(engine.store.get(page)).toMatchObject({ background: "#0f172a" });
   expect(run("apply_palette", { colors: ["blue"] })).toMatchObject({ ok: false });
+  expect(run("apply_palette", {})).toMatchObject({ ok: false, error: /palette id/ });
 });
 
 test("apply fonts sets a pairing and rejects unknown ids", () => {
