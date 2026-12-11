@@ -1,4 +1,4 @@
-import { circle, petals, polygon, rrect, scallop, stamp, star } from "./geo";
+import { circle, polygon, rrect, scallop, stamp, star } from "./geo";
 import { MARKS } from "./marks";
 import { MOTIFS } from "./motifs";
 
