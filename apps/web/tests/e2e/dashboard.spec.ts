@@ -95,3 +95,58 @@ test("a landing template link opens that template once", async ({ page }) => {
   await page.goto("/app");
   await expect(page.locator("#recent").getByRole("link", { name: /^Weekend sale/ })).toHaveCount(1);
 });
+
+test("importing an image opens it as a design, other kinds say so", async ({ page }) => {
+  await page.goto("/app");
+  const bytes = await page.evaluate(async () => {
+    const c = new OffscreenCanvas(600, 300);
+    const g = c.getContext("2d")!;
+    g.fillStyle = "#00ff00";
+    g.fillRect(0, 0, 600, 300);
+    return [...new Uint8Array(await (await c.convertToBlob()).arrayBuffer())];
+  });
+  const input = page.locator("header input[type=file]");
+  await input.setInputFiles({
+    name: "brief.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF"),
+  });
+  await expect(page.getByText("PDF import is coming later")).toBeVisible();
+  await input.setInputFiles({
+    name: "green.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(bytes),
+  });
+  await expect(page).toHaveURL(/\/app\/d\/[\w-]+$/);
+  await expect(page.getByLabel("Design title")).toHaveValue("green");
+  await expect(page.getByLabel("Inspector").getByLabel("W")).toHaveValue("600");
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const c = document.querySelector<HTMLCanvasElement>("canvas[aria-label='Design canvas']")!;
+        return [
+          ...c
+            .getContext("2d")!
+            .getImageData(c.width / 2, c.height / 2, 1, 1)
+            .data.slice(0, 3),
+        ];
+      }),
+    )
+    .toEqual([0, 255, 0]);
+  // the card gets a real thumbnail without any edit
+  await page.getByRole("link", { name: "All designs" }).click();
+  await expect(page.locator("#recent img").first()).toHaveAttribute("src", /^data:image/);
+});
+
+test("settings change theme and mode", async ({ page }) => {
+  await page.goto("/app");
+  await page.getByRole("button", { name: "Account and appearance" }).click();
+  await page.getByRole("menuitem", { name: "Settings" }).click();
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+  await page.getByRole("radio", { name: "Cobalt" }).check({ force: true });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "cobalt");
+  await page.getByRole("radio", { name: "Dark" }).click();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "cobalt");
+});

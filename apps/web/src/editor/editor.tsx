@@ -62,9 +62,10 @@ export function Editor({ docId }: { docId: string }) {
         open = d;
         const page = d.engine.store.get(d.pageId)!;
         localDocs.ensure(docId, page.w, page.h);
-        unwatch = watchThumbnail(d.engine, d.pageId, (url) => {
+        unwatch = watchThumbnail(d.engine, d.pageId, (url, edited) => {
           localDocs.setThumb(docId, url);
-          localDocs.update(docId, {});
+          // opening alone is not an edit, so it must not move the design to the top
+          if (edited) localDocs.update(docId, {});
         });
         viewport = new Viewport(canvasRef.current!, d.engine, d.pageId);
         setDoc(d);

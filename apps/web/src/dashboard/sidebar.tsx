@@ -1,7 +1,16 @@
 "use client";
 
 import { cn } from "@arture/ui";
-import { Clock, Folder, House, LayoutTemplate, Palette, Star, Trash2 } from "lucide-react";
+import {
+  Clock,
+  Folder,
+  House,
+  LayoutTemplate,
+  Palette,
+  Settings,
+  Star,
+  Trash2,
+} from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
 import { Logo } from "@/components/logo";
@@ -58,6 +67,11 @@ export function Sidebar({
           <Folder size={14} strokeWidth={1.5} absoluteStrokeWidth />
           No folders yet
         </p>
+      </div>
+      <div className="mt-auto px-2 pb-2">
+        <Item icon={<Settings {...icon} />} href="/app/settings">
+          Settings
+        </Item>
       </div>
       <Storage />
     </aside>
@@ -123,7 +137,7 @@ function Storage() {
     );
   }, []);
   return (
-    <div className="mt-auto border-border border-t p-4">
+    <div className="border-border border-t p-4">
       <div className="flex items-baseline justify-between text-xs">
         <span className="text-fg-muted">Stored on this device</span>
         <span className="text-fg-subtle tabular-nums">

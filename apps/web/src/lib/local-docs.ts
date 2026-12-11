@@ -9,6 +9,8 @@ const Entry = z.object({
   updatedAt: z.number(),
   starred: z.boolean().default(false),
   template: z.string().optional(),
+  // imported images waiting to become the first pages on first open
+  images: z.array(z.object({ sha: z.string(), w: z.number(), h: z.number() })).optional(),
 });
 export type LocalDoc = z.infer<typeof Entry>;
 
@@ -38,7 +40,7 @@ export const localDocs = {
   subscribe(l: () => void) {
     listeners.add(l);
     const onStorage = (e: StorageEvent) => {
-      if (e.key !== KEY) return;
+      if (e.key !== KEY && !e.key?.startsWith(THUMB)) return;
       cache = null;
       l();
     };
@@ -51,7 +53,13 @@ export const localDocs = {
   list: read,
   serverList: () => NONE,
   get: (id: string) => read().find((d) => d.id === id),
-  create(w: number, h: number, title = "Untitled design", template?: string) {
+  create(
+    w: number,
+    h: number,
+    title = "Untitled design",
+    template?: string,
+    images?: LocalDoc["images"],
+  ) {
     const doc: LocalDoc = {
       id: crypto.randomUUID(),
       title,
@@ -60,6 +68,7 @@ export const localDocs = {
       updatedAt: Date.now(),
       starred: false,
       ...(template && { template }),
+      ...(images && { images }),
     };
     write([doc, ...read()]);
     return doc;
