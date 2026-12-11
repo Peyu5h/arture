@@ -1,4 +1,4 @@
-import { OpBatch } from "@arture/schema";
+import { AddElement, DesignKitInput, FindElements, OpBatch } from "@arture/schema";
 import { tool } from "ai";
 import { z } from "zod";
 
@@ -6,13 +6,28 @@ import { z } from "zod";
 export const tools = {
   read_doc: tool({
     description:
-      "Read the current page: its id and size, and an outline of every layer (id, type, box [x, y, w, h], name, role, first 80 characters of text). Call this before editing.",
+      "Read the current page: its id and size, an outline of every layer (id, type, box [x, y, w, h], name, role, first 80 characters of text) and its design issues. Call this before editing.",
     inputSchema: z.object({}),
   }),
   apply_ops: tool({
     description:
-      "Apply one batch of edits to the document as one undo step. Ids from read_doc, or tmp_<name> for layers created in the same batch. Returns the ids created and any errors to fix.",
+      "Apply one batch of edits to the document as one undo step. Ids from read_doc, or tmp_<name> for layers created in the same batch. Returns the ids created, any errors, and the page's design issues to fix next.",
     inputSchema: OpBatch,
+  }),
+  design_kit: tool({
+    description:
+      "Get the best colour palettes (roles bg, surface, ink, muted, accent, pop) and font pairings for a mood or occasion, and the type scale. Call before starting a new design.",
+    inputSchema: DesignKitInput,
+  }),
+  find_elements: tool({
+    description:
+      "Search the shape library (badges, frames, dividers, arrows, callouts, Indian motifs, patterns). Returns names with a one line hint on when to use each.",
+    inputSchema: FindElements,
+  }),
+  add_element: tool({
+    description:
+      "Place a library shape by name, filled with one colour, as one undo step. Returns its id and the page's design issues.",
+    inputSchema: AddElement,
   }),
 };
 
@@ -23,6 +38,8 @@ export const ReadDocResult = z.object({
 });
 
 export const SYSTEM = `You are Arture's design assistant, working inside the user's open design.
-Read the page with read_doc before changing it, then make the change with apply_ops in as few batches as you can.
+Read the page with read_doc before changing it, then make the change with apply_ops in as few batches as you can. For a new design call design_kit first and use one palette and one pairing; use find_elements and add_element for badges, frames, dividers and motifs.
+House rules: one headline, one supporting line, one call to action. Text keeps 4.5% of the short side from every edge. Sizes as fractions of the short side: display 0.12, title 0.075, heading 0.05, body 0.032, caption 0.024 at least. Two font families, three at most. Contrast at least 4.5 against what is behind the text. Every text fits its box, no texts overlap. Flat shapes, no shadows or gradients on decoration. Fix every issue a tool result lists before you finish.
+Political designs: made-up independent candidates only, neutral symbols, no party names, colours or symbols.
 Keep the user's content unless they ask to replace it. Reply in one or two short sentences saying what changed.
 Most users are in India: prices are in rupees (₹), dates read 14 Nov 2026, and text in Hindi, Tamil, Telugu, Kannada, Malayalam, Bengali, Marathi, Gujarati or Punjabi stays in its own script. Reply in the language the user writes in.`;
