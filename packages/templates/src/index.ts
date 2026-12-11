@@ -1,7 +1,9 @@
 import type { OpBatch } from "@arture/schema";
 import { BOLD } from "./bold";
 import { INDIA_CIVIC } from "./india-civic";
+import { INDIA_ELECTION } from "./india-election";
 import { INDIA_FOOD } from "./india-food";
+import { INDIA_MENUS } from "./india-menus";
 import { kit } from "./kit";
 import { POSTS } from "./posts";
 import { QUIET } from "./quiet";
@@ -9,10 +11,21 @@ import { TALL } from "./tall";
 import type { Template } from "./types";
 import { WIDE } from "./wide";
 
+export { CATEGORIES, type Category, inCategory } from "./categories";
 export { FONTS, SANS, SERIF } from "./kit";
 export type { Format, Template } from "./types";
 
-const ALL = [...INDIA_FOOD, ...INDIA_CIVIC, ...POSTS, ...TALL, ...WIDE, ...BOLD, ...QUIET];
+const ALL = [
+  ...INDIA_FOOD,
+  ...INDIA_MENUS,
+  ...INDIA_CIVIC,
+  ...INDIA_ELECTION,
+  ...POSTS,
+  ...TALL,
+  ...WIDE,
+  ...BOLD,
+  ...QUIET,
+];
 // mixed so neighbours in a rail never share a look
 const ORDER = [
   "diwali-dhamaka",
@@ -29,14 +42,20 @@ const ORDER = [
   "type-workshop",
   "sharodiya-bengali",
   "talk-title",
+  "biryani-menu-telugu",
+  "ward-banner-malayalam",
   "festival-of-sweets",
   "ward-banner-tamil",
   "quote-card",
   "weekend-sale",
+  "jan-sabha-hindi",
+  "fafda-jalebi-gujarati",
   "form-follows",
   "podcast-episode",
   "metrics-slide",
   "mumbai-launch",
+  "ward-banner-kannada",
+  "dhaba-menu-punjabi",
   "flash-sale",
   "new-season-drop",
   "event-agenda",

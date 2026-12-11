@@ -25,6 +25,8 @@ export const FONTS = {
   malayalam: { family: "Baloo Chettan 2", weight: 700 },
   malayalamBanner: { family: "Anek Malayalam", weight: 800 },
   bengali: { family: "Baloo Da 2", weight: 700 },
+  gujarati: { family: "Baloo Bhai 2", weight: 700 },
+  punjabi: { family: "Baloo Paaji 2", weight: 700 },
 } as const;
 
 type Box = { x: number; y: number; w: number; h: number; rotation?: number; opacity?: number };

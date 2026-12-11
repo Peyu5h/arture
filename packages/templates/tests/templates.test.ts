@@ -1,6 +1,13 @@
 import { applyOps, Engine } from "@arture/engine";
 import { describe, expect, it } from "vitest";
-import { getTemplate, TEMPLATES, templateBatch } from "../src";
+import {
+  CATEGORIES,
+  type Category,
+  getTemplate,
+  inCategory,
+  TEMPLATES,
+  templateBatch,
+} from "../src";
 
 describe("templates", () => {
   it("have unique slugs", () => {
@@ -37,6 +44,11 @@ describe("templates", () => {
 describe("catalogue", () => {
   it("lists every template exactly once", () => {
     expect(TEMPLATES.every(Boolean)).toBe(true);
-    expect(TEMPLATES).toHaveLength(29);
+    expect(TEMPLATES).toHaveLength(35);
+  });
+
+  it("fills every rail filter", () => {
+    for (const c of Object.keys(CATEGORIES) as Category[])
+      expect(TEMPLATES.filter((t) => inCategory(t, c)).length).toBeGreaterThanOrEqual(3);
   });
 });
