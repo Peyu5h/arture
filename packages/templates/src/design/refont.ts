@@ -1,0 +1,76 @@
+import { type DocStore, layoutText } from "@arture/engine";
+import type { NodeOf, Op, TextRun } from "@arture/schema";
+import type { Face, Pairing } from "./type";
+
+export type Measure = Parameters<typeof layoutText>[0];
+type Script = Pairing["script"];
+export type Faces = { heading: Face; body: Face; script?: Script; latin?: Face | undefined };
+
+const SCRIPTS: [Script, RegExp][] = [
+  ["devanagari", /[ऀ-ॿ]/],
+  ["bengali", /[ঀ-৿]/],
+  ["gurmukhi", /[਀-੿]/],
+  ["gujarati", /[઀-૿]/],
+  ["tamil", /[஀-௿]/],
+  ["telugu", /[ఀ-౿]/],
+  ["kannada", /[ಀ-೿]/],
+  ["malayalam", /[ഀ-ൿ]/],
+];
+export const scriptOf = (s: string): Script => SCRIPTS.find(([, re]) => re.test(s))?.[0] ?? "latin";
+
+export const pairingFaces = (p: Pairing): Faces => ({
+  heading: p.display,
+  body: p.text,
+  script: p.script,
+  latin: p.latin,
+});
+
+// shrinks a fixed box's runs until they fit again, as a new face can be wider
+function shrink(ctx: Measure, n: NodeOf<"text">, runs: TextRun[]) {
+  for (let i = 0; i < 12; i++) {
+    const l = layoutText(ctx, { ...n, runs });
+    if (l.height <= n.h + 2 && l.lines.every((x) => x.width <= n.w + 2)) break;
+    runs = runs.map((r) => ({ ...r, size: Math.max(8, Math.floor(r.size * 0.94)) }));
+  }
+  return runs;
+}
+
+// the largest sizes take the heading face and the rest the body. runs in another script
+// keep their font so they never lose their glyphs; latin beside an indian script pairing
+// takes its latin face. base ops (a restyle) get their runs refonted in place
+export function refont(
+  store: DocStore,
+  pageId: string,
+  f: Faces,
+  base: Op[] = [],
+  ctx?: Measure,
+): Op[] {
+  const texts = store.descendants(pageId).flatMap((id) => {
+    const n = store.get(id);
+    return n?.type === "text" ? [n] : [];
+  });
+  const top = Math.max(0, ...texts.flatMap((n) => n.runs.map((r) => r.size)));
+  const script = f.script ?? "latin";
+  const face = (r: TextRun): TextRun => {
+    const s = scriptOf(r.text);
+    const big = r.size >= top * 0.6;
+    const to =
+      s === script ? (big ? f.heading : f.body) : s === "latin" ? (f.latin ?? f.body) : undefined;
+    return to ? { ...r, font: to.family, weight: to.weight } : r;
+  };
+  const ops = [...base];
+  for (const n of texts) {
+    const at = ops.findIndex((o) => o.op === "update" && o.id === n.id && "runs" in o.props);
+    const prev = at < 0 ? undefined : (ops[at] as Extract<Op, { op: "update" }>);
+    let runs = ((prev?.props.runs as TextRun[] | undefined) ?? n.runs).map(face);
+    if (ctx && n.autoSize === "fixed") runs = shrink(ctx, n, runs);
+    const op: Op = { op: "update", id: n.id, props: { ...prev?.props, runs } };
+    if (prev) ops[at] = op;
+    else ops.push(op);
+  }
+  return ops;
+}
+
+export function applyPairing(store: DocStore, pageId: string, p: Pairing, ctx?: Measure): Op[] {
+  return refont(store, pageId, pairingFaces(p), [], ctx);
+}

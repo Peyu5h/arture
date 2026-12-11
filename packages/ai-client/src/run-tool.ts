@@ -2,13 +2,22 @@ import { entries, SHAPES, search } from "@arture/assets";
 import { applyOps, type Engine, lint, outline } from "@arture/engine";
 import {
   AddElement,
+  ApplyFonts,
   ApplyPalette,
   DesignKitInput,
   FindElements,
   type Op,
   OpBatch,
 } from "@arture/schema";
-import { brandPalette, designKit, PALETTES, restyle, SCALE } from "@arture/templates";
+import {
+  applyPairing,
+  brandPalette,
+  designKit,
+  PAIRINGS,
+  PALETTES,
+  restyle,
+  SCALE,
+} from "@arture/templates";
 import type { z } from "zod";
 
 const SHAPE_ENTRIES = entries({ v: 1, sets: [], items: [] });
@@ -79,6 +88,13 @@ export function runTool(
       : PALETTES.find((x) => x.id === q.data.id);
     if (!p) return { ok: false as const, error: `no palette "${q.data.id}"; use design_kit` };
     return apply(`Colours: ${p.name}`, restyle(engine.store, pageId, p));
+  }
+  if (name === "apply_fonts") {
+    const q = parse(ApplyFonts);
+    if (!q.ok) return q;
+    const p = PAIRINGS.find((x) => x.id === q.data.id);
+    if (!p) return { ok: false as const, error: `no pairing "${q.data.id}"; use design_kit` };
+    return apply(`Fonts: ${p.name}`, applyPairing(engine.store, pageId, p, measure));
   }
   if (name === "find_elements") {
     const q = parse(FindElements);

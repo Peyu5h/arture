@@ -1,6 +1,7 @@
 import { contrast, type DocStore } from "@arture/engine";
 import type { Op } from "@arture/schema";
 import type { Palette } from "./palettes";
+import { type Measure, refont } from "./refont";
 import { chroma, hex, mix, restyle } from "./restyle";
 import type { Face } from "./type";
 
@@ -46,42 +47,15 @@ export function brandPalette(colors: readonly string[], name = "Brand"): Palette
   return { id: "brand", name, tags: ["brand"], bg, surface, ink, muted, accent, pop };
 }
 
-const indic = /[\u0900-\u0dff]/;
-type Run = { text: string; size: number; font: string; weight: number };
-
-function faces(store: DocStore, pageId: string, heading: Face, body: Face) {
-  const texts = store.descendants(pageId).flatMap((id) => {
-    const n = store.get(id);
-    return n?.type === "text" ? [n] : [];
-  });
-  const top = Math.max(0, ...texts.flatMap((n) => n.runs.map((r) => r.size)));
-  // runs in an indian script keep their font so they never lose their glyphs
-  const face = <R extends Run>(r: R): R => {
-    if (indic.test(r.text)) return r;
-    const f = r.size >= top * 0.6 ? heading : body;
-    return { ...r, font: f.family, weight: f.weight };
-  };
-  return { texts, face };
-}
-
-// brand faces on latin text: the largest sizes take the heading face, the rest the body
-export function refont(store: DocStore, pageId: string, heading: Face, body: Face): Op[] {
-  const { texts, face } = faces(store, pageId, heading, body);
-  return texts.map((n) => ({ op: "update", id: n.id, props: { runs: n.runs.map(face) } }));
-}
-
-// brand colours and faces together, as one batch
+// brand colours and faces together, as one batch; ctx shrinks text that no longer fits
 export function applyBrand(
   store: DocStore,
   pageId: string,
   colors: readonly string[],
   heading: Face,
   body: Face,
+  ctx?: Measure,
 ): Op[] {
-  const { face } = faces(store, pageId, heading, body);
-  return restyle(store, pageId, brandPalette(colors)).map((op) =>
-    op.op === "update" && Array.isArray(op.props.runs)
-      ? { ...op, props: { ...op.props, runs: (op.props.runs as Run[]).map(face) } }
-      : op,
-  );
+  const base = restyle(store, pageId, brandPalette(colors));
+  return refont(store, pageId, { heading, body }, base, ctx);
 }
