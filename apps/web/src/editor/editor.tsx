@@ -1,24 +1,14 @@
 "use client";
 
-import { Button, cn, Tooltip, TooltipProvider } from "@arture/ui";
-import {
-  ChevronLeft,
-  Command as CommandIcon,
-  Download,
-  MessageCircle,
-  Redo2,
-  Undo2,
-} from "lucide-react";
+import { Button, cn, TooltipProvider } from "@arture/ui";
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { ModeSwitch } from "@/components/theme-switch";
 import { localDocs } from "@/lib/local-docs";
 import { bindClipboard } from "./clipboard";
 import type { Ctx } from "./commands";
 import { ContextBar } from "./context-bar";
 import { type OpenDoc, openDoc } from "./doc";
-import { ExportMenu } from "./export/panel";
+import { EditorHeader } from "./header";
 import { InsertPanel, type Tab } from "./insert/panel";
 import { DRAG_TYPE, placeById } from "./insert/place";
 import { Inspector } from "./inspector";
@@ -29,14 +19,12 @@ import { Rail } from "./rail";
 import { bindCommands } from "./shortcuts";
 import { TextEditor } from "./text/text-editor";
 import { watchThumbnail } from "./thumbnail";
-import { iconBtn, Tools, Zoom } from "./toolbar";
 import { addFiles, sync } from "./upload";
 import { type UiState, Viewport } from "./viewport";
 
 // the agent client only loads once someone opens the dock
 const AskPanel = dynamic(() => import("./ask/ask-panel").then((m) => m.AskPanel), { ssr: false });
 
-const icon = { size: 16, strokeWidth: 1.25, absoluteStrokeWidth: true };
 const EMPTY: UiState = {
   tool: "select",
   zoom: 1,
@@ -146,97 +134,20 @@ export function Editor({ docId }: { docId: string }) {
   return (
     <TooltipProvider>
       <div className="flex h-dvh flex-col bg-bg text-fg">
-        <header className="grid h-12 shrink-0 grid-cols-[1fr_auto] items-center gap-2 border-border border-b bg-surface px-2 md:grid-cols-[1fr_auto_1fr]">
-          <div className="flex min-w-0 items-center gap-1">
-            <Tooltip label="All designs">
-              <Button asChild variant="ghost" size="icon" aria-label="All designs">
-                <Link href="/app">
-                  <ChevronLeft {...icon} />
-                </Link>
-              </Button>
-            </Tooltip>
-            <TitleField docId={docId} />
-            <span
-              title={doc ? "Saved on this device" : "Opening"}
-              className="flex shrink-0 items-center gap-1.5 text-fg-subtle text-xs"
-            >
-              <span
-                aria-hidden
-                className={cn("size-1.5 rounded-full", doc ? "bg-success" : "bg-fg-subtle")}
-              />
-              <span className="max-xl:sr-only">{doc ? "Saved on this device" : "Opening"}</span>
-            </span>
-          </div>
-          <div className="max-md:hidden">{vp && <Tools vp={vp} ui={ui} />}</div>
-          <div className="flex items-center justify-end gap-1">
-            {vp && (
-              <div className="max-lg:hidden">
-                <Zoom vp={vp} ui={ui} />
-              </div>
-            )}
-            <span className="mx-1 h-5 w-px bg-border max-lg:hidden" />
-            <Tooltip label="Ask Arture" keys="Mod J">
-              <button
-                type="button"
-                aria-label="Ask Arture"
-                aria-pressed={ask}
-                onClick={() => setAsk((o) => !o)}
-                className={cn(iconBtn, ask && "bg-surface-active text-fg")}
-              >
-                <MessageCircle {...icon} />
-              </button>
-            </Tooltip>
-            <Tooltip label="Actions" keys="Mod K">
-              <button
-                type="button"
-                aria-label="Search actions"
-                onClick={() => setPalette(true)}
-                className={cn(iconBtn, "max-lg:hidden")}
-              >
-                <CommandIcon {...icon} />
-              </button>
-            </Tooltip>
-            <Tooltip label="Undo" keys="Mod Z">
-              <button
-                type="button"
-                aria-label="Undo"
-                data-anim="undo"
-                disabled={!engine?.history.canUndo}
-                onClick={() => engine?.history.undo()}
-                className={cn(iconBtn, "anim")}
-              >
-                <Undo2 {...icon} />
-              </button>
-            </Tooltip>
-            <Tooltip label="Redo" keys="Mod Shift Z">
-              <button
-                type="button"
-                aria-label="Redo"
-                data-anim="redo"
-                disabled={!engine?.history.canRedo}
-                onClick={() => engine?.history.redo()}
-                className={cn(iconBtn, "anim max-sm:hidden")}
-              >
-                <Redo2 {...icon} />
-              </button>
-            </Tooltip>
-            <div className="mx-1 max-xl:hidden">
-              <ModeSwitch />
-            </div>
-            <ExportMenu
-              engine={engine}
-              pageId={pageId}
-              title={() => localDocs.get(docId)?.title ?? "design"}
-              open={exporting}
-              onOpenChange={setExporting}
-            >
-              <Button size="sm" data-anim="export" className="anim ml-1" disabled={!ctx}>
-                <Download {...icon} />
-                Export
-              </Button>
-            </ExportMenu>
-          </div>
-        </header>
+        <EditorHeader
+          docId={docId}
+          ready={!!doc}
+          vp={vp}
+          ui={ui}
+          engine={engine}
+          pageId={pageId}
+          canExport={!!ctx}
+          ask={ask}
+          onAsk={() => setAsk((o) => !o)}
+          onPalette={() => setPalette(true)}
+          exporting={exporting}
+          onExporting={setExporting}
+        />
 
         <div className="relative flex min-h-0 flex-1 max-md:flex-col">
           <Rail panel={panel} onPanel={setPanel} />
@@ -344,31 +255,6 @@ export function Editor({ docId }: { docId: string }) {
       </div>
       <Palette ctx={ctx} open={palette} onOpenChange={setPalette} />
     </TooltipProvider>
-  );
-}
-
-function TitleField({ docId }: { docId: string }) {
-  const docs = useSyncExternalStore(localDocs.subscribe, localDocs.list, localDocs.serverList);
-  const title = docs.find((d) => d.id === docId)?.title ?? "Untitled design";
-  return (
-    <input
-      aria-label="Design title"
-      defaultValue={title}
-      key={title}
-      onBlur={(e) => {
-        const next = e.target.value.trim();
-        if (next && next !== title) localDocs.update(docId, { title: next });
-        else e.target.value = title;
-      }}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") e.currentTarget.blur();
-        if (e.key === "Escape") {
-          e.currentTarget.value = title;
-          e.currentTarget.blur();
-        }
-      }}
-      className="h-7 w-48 truncate rounded-sm bg-transparent px-1.5 font-medium text-sm outline-none hover:bg-surface-hover focus:bg-surface focus:ring-1 focus:ring-ring"
-    />
   );
 }
 
