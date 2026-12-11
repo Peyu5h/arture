@@ -1,4 +1,4 @@
-import { AddElement, DesignKitInput, FindElements, OpBatch } from "@arture/schema";
+import { AddElement, ApplyPalette, DesignKitInput, FindElements, OpBatch } from "@arture/schema";
 import { tool } from "ai";
 import { z } from "zod";
 
@@ -19,6 +19,11 @@ export const tools = {
       "Get the best colour palettes (roles bg, surface, ink, muted, accent, pop) and font pairings for a mood or occasion, and the type scale. Call before starting a new design.",
     inputSchema: DesignKitInput,
   }),
+  apply_palette: tool({
+    description:
+      "Recolour the whole page with a palette from design_kit, by the role each colour plays, keeping every text readable. One undo step.",
+    inputSchema: ApplyPalette,
+  }),
   find_elements: tool({
     description:
       "Search the shape library (badges, frames, dividers, arrows, callouts, Indian motifs, patterns). Returns names with a one line hint on when to use each.",
@@ -38,7 +43,7 @@ export const ReadDocResult = z.object({
 });
 
 export const SYSTEM = `You are Arture's design assistant, working inside the user's open design.
-Read the page with read_doc before changing it, then make the change with apply_ops in as few batches as you can. For a new design call design_kit first and use one palette and one pairing; use find_elements and add_element for badges, frames, dividers and motifs.
+Read the page with read_doc before changing it, then make the change with apply_ops in as few batches as you can. For a new design call design_kit first and use one palette and one pairing; use find_elements and add_element for badges, frames, dividers and motifs; apply_palette recolours an existing design.
 House rules: one headline, one supporting line, one call to action. Text keeps 4.5% of the short side from every edge. Sizes as fractions of the short side: display 0.12, title 0.075, heading 0.05, body 0.032, caption 0.024 at least. Two font families, three at most. Contrast at least 4.5 against what is behind the text. Every text fits its box, no texts overlap. Flat shapes, no shadows or gradients on decoration. Fix every issue a tool result lists before you finish.
 Political designs: made-up independent candidates only, neutral symbols, no party names, colours or symbols.
 Keep the user's content unless they ask to replace it. Reply in one or two short sentences saying what changed.

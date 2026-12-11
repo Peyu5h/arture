@@ -1,7 +1,14 @@
 import { entries, SHAPES, search } from "@arture/assets";
 import { applyOps, type Engine, lint, outline } from "@arture/engine";
-import { AddElement, DesignKitInput, FindElements, type Op, OpBatch } from "@arture/schema";
-import { designKit, SCALE } from "@arture/templates";
+import {
+  AddElement,
+  ApplyPalette,
+  DesignKitInput,
+  FindElements,
+  type Op,
+  OpBatch,
+} from "@arture/schema";
+import { designKit, PALETTES, restyle, SCALE } from "@arture/templates";
 import type { z } from "zod";
 
 const SHAPE_ENTRIES = entries({ v: 1, sets: [], items: [] });
@@ -63,6 +70,13 @@ export function runTool(
       Object.entries(SCALE).map(([k, f]) => [k, Math.round(f * short)]),
     );
     return { ok: true as const, ...designKit(q.data.query, q.data.script), sizes };
+  }
+  if (name === "apply_palette") {
+    const q = parse(ApplyPalette);
+    if (!q.ok) return q;
+    const p = PALETTES.find((x) => x.id === q.data.id);
+    if (!p) return { ok: false as const, error: `no palette "${q.data.id}"; use design_kit` };
+    return apply(`Colours: ${p.name}`, restyle(engine.store, pageId, p));
   }
   if (name === "find_elements") {
     const q = parse(FindElements);

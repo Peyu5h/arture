@@ -33,3 +33,7 @@ export const DesignKitInput = z.object({
     ])
     .optional(),
 });
+
+export const ApplyPalette = z.object({
+  id: z.string().describe("A palette id from design_kit"),
+});
