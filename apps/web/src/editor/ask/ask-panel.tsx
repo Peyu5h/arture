@@ -13,9 +13,9 @@ import { runTool } from "./tools";
 const icon = { size: 14, strokeWidth: 1.5, absoluteStrokeWidth: true };
 const Config = z.object({ agentHost: z.string().nullable() });
 const IDEAS = [
-  "Add a headline for our summer sale",
-  "Make a poster for a Diwali sale at my bakery",
-  "Add a short caption at the bottom",
+  "Make a poster for a Diwali sale at my sweet shop",
+  "Add a Tamil heading for our tiffin menu",
+  "Add the price ₹199 under the title",
 ];
 
 export function AskPanel(props: {
