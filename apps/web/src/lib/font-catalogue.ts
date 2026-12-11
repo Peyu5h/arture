@@ -60,12 +60,10 @@ export const CATALOGUE: readonly CatalogueFont[] = [
   ...INDIC.map((f) => ({
     family: f.family,
     cat: "Indian" as const,
-    weight: f.display ? 600 : 500,
+    weight: f.weights === "400" ? 400 : f.role === "display" ? 600 : 500,
     note: SCRIPTS[f.script].label,
     sample: SCRIPTS[f.script].sample,
-    faces: f.faces.map(
-      (x) => [x.file, f.display ? "400 800" : "100 800", "normal", x.range] as const,
-    ),
+    faces: f.faces.map((x) => [x.file, f.weights, "normal", x.range] as const),
   })),
 ];
 
