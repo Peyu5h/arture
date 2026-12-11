@@ -76,3 +76,10 @@ test("apply ops returns the page's design issues", () => {
   }) as { issues: { severity: string }[] };
   expect(r.issues.some((i) => i.severity === "error")).toBe(true);
 });
+
+test("apply palette recolours the page and rejects unknown ids", () => {
+  const { engine, page, run } = setup();
+  expect(run("apply_palette", { id: "night-navy" })).toMatchObject({ ok: true });
+  expect(engine.store.get(page)).toMatchObject({ background: "#14213d" });
+  expect(run("apply_palette", { id: "nope" })).toMatchObject({ ok: false });
+});
