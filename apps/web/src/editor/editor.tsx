@@ -22,6 +22,7 @@ import { bindCommands } from "./shortcuts";
 import { TextEditor } from "./text/text-editor";
 import { watchThumbnail } from "./thumbnail";
 import { iconBtn, Tools, Zoom } from "./toolbar";
+import { addFiles, sync } from "./upload";
 import { type UiState, Viewport } from "./viewport";
 
 const icon = { size: 16, strokeWidth: 1.25, absoluteStrokeWidth: true };
@@ -125,6 +126,8 @@ export function Editor({ docId }: { docId: string }) {
 
   useEffect(() => {
     if (!vp || !engine) return;
+    // files added while offline or before sign-in get their cloud copy now
+    void sync(engine);
     return bindClipboard(vp, engine, () => ctxRef.current?.pageId ?? "");
   }, [vp, engine]);
 
@@ -232,9 +235,15 @@ export function Editor({ docId }: { docId: string }) {
           <main
             className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-canvas"
             onDragOver={(e) => {
-              if (e.dataTransfer.types.includes(DRAG_TYPE)) e.preventDefault();
+              const t = e.dataTransfer.types;
+              if (t.includes(DRAG_TYPE) || t.includes("Files")) e.preventDefault();
             }}
             onDrop={(e) => {
+              if (vp && doc && e.dataTransfer.files.length) {
+                e.preventDefault();
+                void addFiles(vp, doc.engine, pageId, [...e.dataTransfer.files], e);
+                return;
+              }
               const id = e.dataTransfer.getData(DRAG_TYPE);
               if (!id || !vp || !doc) return;
               e.preventDefault();

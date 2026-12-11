@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { index, integer, jsonb, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 import { organization, user } from "./auth-schema";
 
 export const folders = pgTable("folders", {
@@ -34,4 +34,28 @@ export const documents = pgTable(
       .$onUpdate(() => sql`now()`),
   },
   (t) => [index("documents_workspace_updated").on(t.workspaceId, t.updatedAt)],
+);
+
+// user uploads; one row per file content per workspace (sha256 dedupes repeats)
+export const assets = pgTable(
+  "assets",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    sha256: text("sha256").notNull(),
+    url: text("url").notNull(),
+    mime: text("mime").notNull(),
+    bytes: integer("bytes").notNull(),
+    width: integer("width").notNull(),
+    height: integer("height").notNull(),
+    name: text("name").notNull().default(""),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("assets_workspace_sha").on(t.workspaceId, t.sha256),
+    index("assets_workspace_created").on(t.workspaceId, t.createdAt),
+  ],
 );
