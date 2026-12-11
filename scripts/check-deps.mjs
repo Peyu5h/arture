@@ -11,7 +11,7 @@ const allowed = {
   db: ["schema"],
   sync: ["schema", "engine"],
   editor: ["engine", "sync", "ui", "schema"],
-  "ai-client": ["engine", "sync", "ui", "schema"],
+  "ai-client": ["engine", "sync", "ui", "schema", "assets", "templates"],
 };
 const apps = readdirSync("apps");
 const errors = [];

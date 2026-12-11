@@ -1,0 +1,26 @@
+{
+  "name": "@arture/ai-client",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tools": "./src/tools.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@arture/assets": "workspace:*",
+    "@arture/engine": "workspace:*",
+    "@arture/schema": "workspace:*",
+    "@arture/templates": "workspace:*",
+    "ai": "7.1.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

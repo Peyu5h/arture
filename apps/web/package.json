@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@ai-sdk/react": "4.0.195",
+    "@arture/ai-client": "workspace:*",
     "@arture/assets": "workspace:*",
     "@arture/db": "workspace:*",
     "@arture/engine": "workspace:*",

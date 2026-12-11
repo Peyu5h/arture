@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 
 let measure: CanvasRenderingContext2D | null = null;
 // without a document (unit tests) lint falls back to estimated text widths
-const ctx = () => {
+export const measureContext = () => {
   if (typeof document === "undefined") return undefined;
   measure ??= document.createElement("canvas").getContext("2d");
   return measure ?? undefined;
@@ -14,7 +14,7 @@ const ctx = () => {
 
 // the design rules, measured with the same text layout the canvas draws
 export function checkDesign(engine: Engine, pageId: string) {
-  return lint(engine.store, pageId, ctx());
+  return lint(engine.store, pageId, measureContext());
 }
 
 export function DesignCheck({ engine, pageId }: { engine: Engine; pageId: string }) {

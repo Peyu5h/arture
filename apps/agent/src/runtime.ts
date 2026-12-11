@@ -1,7 +1,7 @@
+import { SYSTEM, tools } from "@arture/ai-client/tools";
 import { AIChatAgent } from "@cloudflare/ai-chat";
 import { convertToModelMessages, isStepCount, streamText } from "ai";
 import { type ModelEnv, resolveModel } from "./model";
-import { SYSTEM, tools } from "./tools";
 
 export interface Env extends ModelEnv {
   ArtureAgent: DurableObjectNamespace<ArtureAgent>;
