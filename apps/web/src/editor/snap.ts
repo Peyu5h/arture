@@ -43,3 +43,26 @@ export function snapTargets(store: Engine["store"], pageId: string, moving: Map<
   }
   return out;
 }
+
+// snaps a moving set of top level layers to the page and their siblings; alt turns it off
+export function snapMove(
+  store: Engine["store"],
+  pageId: string,
+  start: Map<string, Box>,
+  dx: number,
+  dy: number,
+  zoom: number,
+  off: boolean,
+) {
+  const moved = union(start.values());
+  const top = [...start.keys()].every((id) => store.get(id)?.parentId === pageId);
+  const s =
+    moved && top && !off
+      ? snapBox(
+          { ...moved, x: moved.x + dx, y: moved.y + dy },
+          snapTargets(store, pageId, start),
+          6 / zoom,
+        )
+      : { dx: 0, dy: 0, vx: undefined, hy: undefined };
+  return { fx: dx + Math.round(s.dx), fy: dy + Math.round(s.dy), guides: { x: s.vx, y: s.hy } };
+}

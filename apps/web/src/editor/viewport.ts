@@ -3,11 +3,11 @@ import type { Node } from "@arture/schema";
 import { onFontLoad } from "@/lib/font-catalogue";
 import { images } from "@/lib/images";
 import { drawOps } from "./draw";
-import { type Box, type Handle, nodeBox, normalize, resizeBox } from "./geometry";
+import { type Box, corners, type Handle, nodeBox, normalize, resizeBox } from "./geometry";
 import { on, typing } from "./on";
 import { drawOverlay } from "./overlay";
 import { shortcut } from "./shortcuts";
-import { snapBox, snapTargets, union } from "./snap";
+import { snapMove, union } from "./snap";
 
 export type Tool = "select" | "frame" | "rect" | "ellipse" | "text" | "hand";
 type Drag =
@@ -22,6 +22,7 @@ export interface UiState {
   selection: readonly string[];
   version: number;
   page: string;
+  editing: string | null;
 }
 
 const HANDLE = 8;
@@ -49,7 +50,14 @@ export class Viewport {
     private pageId: string,
   ) {
     this.ctx = canvas.getContext("2d")!;
-    this.state = { tool: "select", zoom: 1, selection: [], version: 0, page: pageId };
+    this.state = {
+      tool: "select",
+      zoom: 1,
+      selection: [],
+      version: 0,
+      page: pageId,
+      editing: null,
+    };
     const ro = new ResizeObserver(() => this.resize());
     ro.observe(canvas);
     this.cleanup.push(
@@ -62,6 +70,7 @@ export class Viewport {
       on(canvas, "pointermove", (e) => this.move(e)),
       on(canvas, "pointerup", (e) => this.up(e)),
       on(canvas, "pointerleave", () => this.setHover(null)),
+      on(canvas, "dblclick", (e) => this.editText(this.hitAt(e))),
       on(canvas, "wheel", (e) => this.wheel(e), { passive: false }),
       on(window, "keydown", (e) => this.key(e, true)),
       on(window, "keyup", (e) => this.key(e, false)),
@@ -139,7 +148,24 @@ export class Viewport {
     this.invalidate();
   }
 
+  // the text layer under the dom editor; `all` selects its text on open
+  editAll = false;
+  editText(id: string | null, all = false) {
+    if (id && this.engine.store.get(id)?.type !== "text") return;
+    if (id === this.state.editing) return;
+    this.editAll = all;
+    if (id) this.engine.select([id]);
+    this.emit({ editing: id });
+  }
+
+  // a node's box in canvas pixels, for dom chrome laid over it
+  screenBox(id: string) {
+    const b = this.boxOf(id);
+    return b ? this.toScreen(b) : null;
+  }
+
   setPage(id: string) {
+    this.editText(null);
     if (!this.engine.store.has(id)) return;
     this.pageId = id;
     this.hover = null;
@@ -175,17 +201,19 @@ export class Viewport {
 
   private paint() {
     const { ctx, view } = this;
-    renderPage(ctx, this.engine.store, this.pageId, view, this.preview, images.get);
+    const shown = this.state.editing
+      ? new Map([...this.preview, [this.state.editing, { visible: false }]])
+      : this.preview;
+    renderPage(ctx, this.engine.store, this.pageId, view, shown, images.get);
     const page = this.engine.store.get(this.pageId);
     ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
     const sel = this.state.selection;
-    const screen = (b: Box | null) => (b ? this.toScreen(b) : null);
-    const hover = this.hover && !sel.includes(this.hover) ? screen(this.boxOf(this.hover)) : null;
+    const hover = this.hover && !sel.includes(this.hover) ? this.screenBox(this.hover) : null;
     drawOverlay(ctx, getComputedStyle(this.canvas), {
       page: page ? this.toScreen({ x: 0, y: 0, w: page.w, h: page.h }) : null,
       hover,
-      selected: sel.map((id) => screen(this.boxOf(id))).filter((b): b is Box => !!b),
-      handles: sel.length === 1 ? this.handles(sel[0]!).map(([, x, y]) => [x, y]) : [],
+      selected: sel.map((id) => this.screenBox(id)).filter((b): b is Box => !!b),
+      handles: sel.length === 1 ? corners(this.screenBox(sel[0]!)).map(([, x, y]) => [x, y]) : [],
       create: this.drag?.kind === "create" ? this.toScreen(this.drag.box) : null,
       guides: {
         x: this.guides.x === undefined ? undefined : (this.guides.x - view.x) * view.zoom,
@@ -208,18 +236,6 @@ export class Viewport {
     };
   }
 
-  private handles(id: string): [Handle, number, number][] {
-    const b = this.boxOf(id);
-    if (!b) return [];
-    const s = this.toScreen(b);
-    return [
-      ["nw", s.x, s.y],
-      ["ne", s.x + s.w, s.y],
-      ["sw", s.x, s.y + s.h],
-      ["se", s.x + s.w, s.y + s.h],
-    ];
-  }
-
   private toScreen(b: Box): Box {
     const { x, y, zoom } = this.view;
     return { x: (b.x - x) * zoom, y: (b.y - y) * zoom, w: b.w * zoom, h: b.h * zoom };
@@ -233,6 +249,11 @@ export class Viewport {
     return { sx, sy, x: this.view.x + sx / this.view.zoom, y: this.view.y + sy / this.view.zoom };
   }
 
+  private hitAt(e: { clientX: number; clientY: number }) {
+    const p = this.toWorld(e);
+    return hitTest(this.engine.store, this.pageId, p.x, p.y);
+  }
+
   private setHover(id: string | null) {
     if (id === this.hover) return;
     this.hover = id;
@@ -240,11 +261,11 @@ export class Viewport {
   }
 
   private down(e: PointerEvent) {
+    this.editText(null);
     this.canvas.focus();
     // right click selects what is under it and leaves the rest to the context menu
     if (e.button === 2) {
-      const p = this.toWorld(e);
-      const hit = hitTest(this.engine.store, this.pageId, p.x, p.y);
+      const hit = this.hitAt(e);
       if (!hit) this.engine.select([]);
       else if (!this.state.selection.includes(hit)) this.engine.select([hit]);
       return;
@@ -263,11 +284,10 @@ export class Viewport {
     }
     const sel = this.state.selection;
     if (sel.length === 1) {
-      const handle = this.handles(sel[0]!).find(
+      const handle = corners(this.screenBox(sel[0]!)).find(
         ([, hx, hy]) => Math.abs(hx - p.sx) <= HANDLE && Math.abs(hy - p.sy) <= HANDLE,
       );
-      const start = this.boxOf(sel[0]!);
-      if (handle && start) {
+      if (handle) {
         const n = this.engine.store.get(sel[0]!)!;
         this.drag = {
           kind: "resize",
@@ -280,7 +300,7 @@ export class Viewport {
         return;
       }
     }
-    const hit = hitTest(this.engine.store, this.pageId, p.x, p.y);
+    const hit = this.hitAt(e);
     if (!hit) {
       this.engine.select([]);
       return;
@@ -300,8 +320,7 @@ export class Viewport {
     const p = this.toWorld(e);
     const d = this.drag;
     if (!d) {
-      if (this.state.tool === "select" && !this.space)
-        this.setHover(hitTest(this.engine.store, this.pageId, p.x, p.y));
+      if (this.state.tool === "select" && !this.space) this.setHover(this.hitAt(e));
       return;
     }
     if (d.kind === "pan") {
@@ -320,22 +339,9 @@ export class Viewport {
     if (d.kind === "move") {
       if (!d.moved && Math.hypot(dx, dy) < 2) return;
       d.moved = true;
-      // snap the group to the page and its other top level layers; alt turns it off
-      const moved = union(d.start.values());
-      const top = [...d.start.keys()].every(
-        (id) => this.engine.store.get(id)?.parentId === this.pageId,
-      );
-      const s =
-        moved && top && !e.altKey
-          ? snapBox(
-              { ...moved, x: moved.x + dx, y: moved.y + dy },
-              snapTargets(this.engine.store, this.pageId, d.start),
-              6 / this.view.zoom,
-            )
-          : { dx: 0, dy: 0, vx: undefined, hy: undefined };
-      this.guides = { x: s.vx, y: s.hy };
-      const fx = dx + Math.round(s.dx);
-      const fy = dy + Math.round(s.dy);
+      const s = snapMove(this.engine.store, this.pageId, d.start, dx, dy, this.view.zoom, e.altKey);
+      this.guides = s.guides;
+      const { fx, fy } = s;
       for (const [id, b] of d.start) this.preview.set(id, { x: b.x + fx, y: b.y + fy });
     } else {
       this.preview.set(d.id, resizeBox(d.start, d.handle, dx, dy, e.shiftKey));
@@ -364,6 +370,7 @@ export class Viewport {
     const r = this.apply(`Add ${tool}`, drawOps(tool, box, this.pageId));
     const id = r.ids.tmp_new;
     if (id) this.engine.select([id]);
+    if (id && tool === "text") this.editText(id, true);
     this.setTool("select");
   }
 
@@ -388,9 +395,5 @@ export class Viewport {
       return;
     }
     if (down) shortcut(e, this, this.engine);
-  }
-
-  get zoom() {
-    return this.view.zoom;
   }
 }

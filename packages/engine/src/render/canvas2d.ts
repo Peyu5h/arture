@@ -1,6 +1,7 @@
 import type { Node, NodeOf, Paint } from "@arture/schema";
 import type { DocStore } from "../doc-store";
 import { drawWithEffects, fitRect, paintStyle, sourceSize } from "./paint";
+import { drawText } from "./text";
 
 export interface View {
   x: number;
@@ -182,44 +183,4 @@ function stroke(ctx: Ctx, paint: Paint, width: number, w: number, h: number) {
   ctx.strokeStyle = style;
   ctx.lineWidth = width;
   ctx.stroke();
-}
-
-export function layoutLines(ctx: Ctx, n: NodeOf<"text">) {
-  const run = n.runs[0]!;
-  ctx.font = `${run.italic ? "italic " : ""}${run.weight} ${run.size}px ${run.font}, sans-serif`;
-  ctx.letterSpacing = `${run.spacing ?? 0}px`;
-  const lines: string[] = [];
-  // "\n" is a hard break; each paragraph wraps to the box width
-  for (const para of n.runs
-    .map((r) => r.text)
-    .join("")
-    .split("\n")) {
-    let line = "";
-    for (const word of para.split(/(\s+)/)) {
-      const next = line + word;
-      if (line && ctx.measureText(next).width > n.w && n.autoSize !== "width") {
-        lines.push(line.trimEnd());
-        line = word.trimStart();
-      } else line = next;
-    }
-    lines.push(line);
-  }
-  return { lines, lineHeight: run.size * n.lineHeight, run };
-}
-
-function drawText(ctx: Ctx, n: NodeOf<"text">) {
-  const { lines, lineHeight, run } = layoutLines(ctx, n);
-  ctx.fillStyle = run.color;
-  ctx.textBaseline = "top";
-  const offset =
-    n.valign === "middle"
-      ? (n.h - lines.length * lineHeight) / 2
-      : n.valign === "bottom"
-        ? n.h - lines.length * lineHeight
-        : 0;
-  lines.forEach((text, i) => {
-    const width = ctx.measureText(text).width;
-    const x = n.align === "center" ? (n.w - width) / 2 : n.align === "right" ? n.w - width : 0;
-    ctx.fillText(text, x, offset + i * lineHeight + (lineHeight - run.size) / 2);
-  });
 }

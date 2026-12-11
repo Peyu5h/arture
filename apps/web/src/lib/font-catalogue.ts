@@ -1,3 +1,4 @@
+import { clearTextLayouts } from "@arture/engine";
 export type FontCategory = "Sans" | "Serif" | "Display" | "Script" | "Mono";
 type Face = readonly [file: string, weight: string, style?: string];
 export type CatalogueFont = {
@@ -68,6 +69,7 @@ export function ensureFont(family: string) {
       }),
     ).then(
       () => {
+        clearTextLayouts();
         for (const l of listeners) l();
         return true;
       },

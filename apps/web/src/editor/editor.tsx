@@ -19,12 +19,20 @@ import { CanvasMenu, Palette } from "./menus";
 import { Pages } from "./pages";
 import { Rail } from "./rail";
 import { bindCommands } from "./shortcuts";
+import { TextEditor } from "./text/text-editor";
 import { watchThumbnail } from "./thumbnail";
 import { iconBtn, Tools, Zoom } from "./toolbar";
 import { type UiState, Viewport } from "./viewport";
 
 const icon = { size: 16, strokeWidth: 1.25, absoluteStrokeWidth: true };
-const EMPTY: UiState = { tool: "select", zoom: 1, selection: [], version: 0, page: "" };
+const EMPTY: UiState = {
+  tool: "select",
+  zoom: 1,
+  selection: [],
+  version: 0,
+  page: "",
+  editing: null,
+};
 const noop = () => () => {};
 
 export function Editor({ docId }: { docId: string }) {
@@ -262,6 +270,9 @@ export function Editor({ docId }: { docId: string }) {
                   </span>
                   <span className="md:hidden">Tap a tab below to add something.</span>
                 </p>
+              )}
+              {ctx && ui.editing && (
+                <TextEditor key={ui.editing} vp={ctx.vp} engine={ctx.engine} id={ui.editing} />
               )}
               {ctx && <ContextBar ctx={ctx} ui={ui} />}
             </div>

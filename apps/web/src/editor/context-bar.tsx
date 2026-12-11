@@ -2,12 +2,13 @@
 
 import type { Node } from "@arture/schema";
 import { cn, Tooltip } from "@arture/ui";
-import { Copy, Minus, Plus, Trash2 } from "lucide-react";
+import { Copy, Trash2 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { duplicate, remove } from "./actions";
 import type { Ctx } from "./commands";
-import { FontPicker } from "./font-picker";
 import { MoreMenu } from "./menus";
+import { activeText } from "./text/active";
+import { TextControls } from "./text/text-controls";
 import type { UiState } from "./viewport";
 
 const btn =
@@ -46,31 +47,10 @@ export function ContextBar({ ctx, ui }: { ctx: Ctx; ui: UiState }) {
   }, [vp, kind]);
   const nodes = ui.selection.map((id) => engine.store.get(id)).filter((n): n is Node => !!n);
   const n = nodes.length === 1 ? nodes[0] : undefined;
-  const color =
-    n?.type === "text"
-      ? n.runs[0]?.color
-      : n && "fills" in n && n.fills[0]?.t === "solid"
-        ? n.fills[0].color
-        : undefined;
-  const setColor = (c: string) => {
-    if (!n) return;
-    if (n.type === "text")
-      vp.apply("Text colour", [
-        { op: "update", id: n.id, props: { runs: n.runs.map((r) => ({ ...r, color: c })) } },
-      ]);
-    else
-      vp.apply("Fill", [{ op: "update", id: n.id, props: { fills: [{ t: "solid", color: c }] } }]);
-  };
-  const size = n?.type === "text" ? n.runs[0]!.size : 0;
-  const setSize = (s: number) =>
-    n?.type === "text" &&
-    vp.apply("Text size", [
-      {
-        op: "update",
-        id: n.id,
-        props: { runs: n.runs.map((r) => ({ ...r, size: Math.max(4, Math.round(s)) })) },
-      },
-    ]);
+  const color = n && "fills" in n && n.fills[0]?.t === "solid" ? n.fills[0].color : undefined;
+  const setColor = (c: string) =>
+    n &&
+    vp.apply("Fill", [{ op: "update", id: n.id, props: { fills: [{ t: "solid", color: c }] } }]);
 
   return (
     <div
@@ -78,6 +58,10 @@ export function ContextBar({ ctx, ui }: { ctx: Ctx; ui: UiState }) {
       data-hidden="true"
       role="toolbar"
       aria-label="Selection"
+      // keep the text editor focused while its selection is styled from here
+      onMouseDown={(e) => {
+        if (activeText.get() && !(e.target instanceof HTMLInputElement)) e.preventDefault();
+      }}
       className="absolute top-0 left-0 z-10 flex max-w-[calc(100%-16px)] items-center gap-0.5 overflow-x-auto rounded-md [scrollbar-width:none] border border-border bg-surface-raised p-1 shadow-float transition-opacity duration-150 data-[hidden=true]:pointer-events-none data-[hidden=true]:opacity-0"
     >
       {color && (
@@ -92,39 +76,7 @@ export function ContextBar({ ctx, ui }: { ctx: Ctx; ui: UiState }) {
           />
         </label>
       )}
-      {n?.type === "text" && (
-        <>
-          <FontPicker
-            value={n.runs[0]!.font}
-            onPick={(f) =>
-              vp.apply("Font", [
-                {
-                  op: "update",
-                  id: n.id,
-                  props: { runs: n.runs.map((r) => ({ ...r, font: f.family, weight: f.weight })) },
-                },
-              ])
-            }
-          />
-          <button
-            type="button"
-            aria-label="Smaller text"
-            className={btn}
-            onClick={() => setSize(size / 1.15)}
-          >
-            <Minus {...ic} />
-          </button>
-          <span className="w-8 text-center text-xs tabular-nums">{Math.round(size)}</span>
-          <button
-            type="button"
-            aria-label="Larger text"
-            className={btn}
-            onClick={() => setSize(size * 1.15)}
-          >
-            <Plus {...ic} />
-          </button>
-        </>
-      )}
+      {n?.type === "text" && <TextControls vp={vp} n={n} btn={btn} />}
       {(color || n?.type === "text") && <span className="mx-0.5 h-5 w-px bg-border" />}
       <Tooltip label="Duplicate" keys="Mod D">
         <button
