@@ -5,11 +5,22 @@ import type { Palette } from "./palettes";
 type Role = "bg" | "surface" | "ink" | "muted" | "accent" | "pop";
 type Paint = { t: string; color?: string };
 
-const hex = (c: string) => c.slice(0, 7).toLowerCase();
-const chroma = (c: string) => {
-  const v = [1, 3, 5].map((i) => Number.parseInt(c.slice(i, i + 2), 16));
+export const hex = (c: string) => c.slice(0, 7).toLowerCase();
+const rgb = (c: string) => [1, 3, 5].map((i) => Number.parseInt(c.slice(i, i + 2), 16));
+export const chroma = (c: string) => {
+  const v = rgb(c);
   return (Math.max(...v) - Math.min(...v)) / 255;
 };
+export function mix(a: string, b: string, t: number) {
+  const [x, y] = [rgb(a), rgb(b)];
+  return `#${x
+    .map((v, i) =>
+      Math.round(v + (y[i]! - v) * t)
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
+}
 const bump = (m: Map<string, number>, k: string, by: number) => m.set(k, (m.get(k) ?? 0) + by);
 
 // near the page colour reads as a band or card; loud colours alternate accent and pop;
@@ -84,9 +95,11 @@ export function restyle(store: DocStore, pageId: string, p: Palette): Op[] {
           "#ffffff",
           "#111111",
         ];
+        // faded text blends into its backdrop, as the lint measures it
+        const seen = (c: string) => contrast(mix(behind, c, n.opacity), behind);
         const color =
-          options.find((c) => contrast(c, behind) >= need) ??
-          options.reduce((a, b) => (contrast(b, behind) > contrast(a, behind) ? b : a));
+          options.find((c) => seen(c) >= need) ??
+          options.reduce((a, b) => (seen(b) > seen(a) ? b : a));
         return { ...r, color };
       });
       ops.push({ op: "update", id, props: { runs } });

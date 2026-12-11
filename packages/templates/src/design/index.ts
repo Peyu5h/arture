@@ -1,3 +1,4 @@
+export * from "./brand";
 export { PALETTES, type Palette, palette } from "./palettes";
 export * from "./restyle";
 export { designKit, RULES } from "./rules";
