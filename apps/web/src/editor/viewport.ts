@@ -3,27 +3,14 @@ import type { Node } from "@arture/schema";
 import { onFontLoad } from "@/lib/font-catalogue";
 import { images } from "@/lib/images";
 import { drawOps } from "./draw";
-import { type Box, corners, type Handle, nodeBox, normalize, resizeBox } from "./geometry";
+import { type Box, corners, nodeBox, normalize, resizeBox } from "./geometry";
 import { on, typing } from "./on";
 import { drawOverlay } from "./overlay";
 import { shortcut } from "./shortcuts";
 import { snapMove, union } from "./snap";
+import type { Drag, Tool, UiState } from "./viewport-types";
 
-export type Tool = "select" | "frame" | "rect" | "ellipse" | "text" | "hand";
-type Drag =
-  | { kind: "pan"; sx: number; sy: number; vx: number; vy: number }
-  | { kind: "move"; sx: number; sy: number; start: Map<string, Box>; moved: boolean }
-  | { kind: "resize"; id: string; handle: Handle; sx: number; sy: number; start: Box }
-  | { kind: "create"; tool: Tool; sx: number; sy: number; box: Box };
-
-export interface UiState {
-  tool: Tool;
-  zoom: number;
-  selection: readonly string[];
-  version: number;
-  page: string;
-  editing: string | null;
-}
+export type { Tool, UiState } from "./viewport-types";
 
 const HANDLE = 8;
 const MIN_ZOOM = 0.05;
@@ -33,6 +20,8 @@ const MAX_ZOOM = 32;
 export class Viewport {
   private ctx: CanvasRenderingContext2D;
   private view = { x: 0, y: 0, zoom: 1, dpr: 1 };
+  // stays fitted through layout changes until the user zooms or pans
+  private fitted = true;
   private drag: Drag | null = null;
   private hover: string | null = null;
   private space = false;
@@ -117,6 +106,7 @@ export class Viewport {
 
   zoomTo(zoom: number, cx = this.canvas.clientWidth / 2, cy = this.canvas.clientHeight / 2) {
     const z = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
+    this.fitted = false;
     const wx = this.view.x + cx / this.view.zoom;
     const wy = this.view.y + cy / this.view.zoom;
     this.view.zoom = z;
@@ -130,6 +120,7 @@ export class Viewport {
     const { clientWidth: cw, clientHeight: ch } = this.canvas;
     if (!page || !cw || !ch) return;
     const z = Math.min((cw - 96) / page.w, (ch - 96) / page.h, 1);
+    this.fitted = true;
     this.view.zoom = z;
     this.view.x = page.w / 2 - cw / 2 / z;
     this.view.y = page.h / 2 - ch / 2 / z;
@@ -193,10 +184,17 @@ export class Viewport {
 
   private resize() {
     const dpr = window.devicePixelRatio || 1;
-    this.canvas.width = Math.round(this.canvas.clientWidth * dpr);
-    this.canvas.height = Math.round(this.canvas.clientHeight * dpr);
+    const { clientWidth: w, clientHeight: h } = this.canvas;
+    // keep what was in the middle in the middle when panels open or close
+    if (!this.fitted) {
+      this.view.x += (this.canvas.width / this.view.dpr - w) / 2 / this.view.zoom;
+      this.view.y += (this.canvas.height / this.view.dpr - h) / 2 / this.view.zoom;
+    }
+    this.canvas.width = Math.round(w * dpr);
+    this.canvas.height = Math.round(h * dpr);
     this.view.dpr = dpr;
-    this.invalidate();
+    if (this.fitted) this.fit();
+    else this.invalidate();
   }
 
   private paint() {
@@ -324,6 +322,7 @@ export class Viewport {
       return;
     }
     if (d.kind === "pan") {
+      this.fitted = false;
       this.view.x = d.vx - (p.sx - d.sx) / this.view.zoom;
       this.view.y = d.vy - (p.sy - d.sy) / this.view.zoom;
       this.invalidate();
@@ -380,6 +379,7 @@ export class Viewport {
     if (e.ctrlKey || e.metaKey) {
       this.zoomTo(this.view.zoom * Math.exp(-e.deltaY * 0.01), p.sx, p.sy);
     } else {
+      this.fitted = false;
       this.view.x += e.deltaX / this.view.zoom;
       this.view.y += e.deltaY / this.view.zoom;
       this.invalidate();

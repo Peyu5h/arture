@@ -13,18 +13,15 @@ export const BOLD: Template[] = [
     background: "#ff5b1f",
     tags: ["music", "gig", "poster"],
     draw: (k) => {
+      // one path, not 49 layers
+      let dots = "";
       for (let r = 0; r < 7; r++)
         for (let c = 0; c < 7; c++) {
-          const s = 12 + ((r + c) % 5) * 8;
-          k.ellipse({
-            name: "Halftone",
-            x: 620 + c * 56 - s / 2,
-            y: 80 + r * 56 - s / 2,
-            w: s,
-            h: s,
-            fill: INK,
-          });
+          const s = (12 + ((r + c) % 5) * 8) / 2;
+          const x = 28 + c * 56 - s;
+          dots += `M${x} ${28 + r * 56}a${s} ${s} 0 1 0 ${2 * s} 0a${s} ${s} 0 1 0 ${-2 * s} 0Z`;
         }
+      k.path({ name: "Halftone", d: dots, x: 592, y: 52, w: 392, h: 392, fill: INK });
       k.text({
         name: "Headline",
         text: "NIGHT\nSHIFT",

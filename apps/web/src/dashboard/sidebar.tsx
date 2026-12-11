@@ -21,60 +21,95 @@ export function Sidebar({
   count,
   filter,
   onFilter,
+  open,
+  onClose,
 }: {
   count: number;
   filter: "all" | "starred";
   onFilter: (f: "all" | "starred") => void;
+  // below md the sidebar is a sheet opened from the header
+  open: boolean;
+  onClose: () => void;
 }) {
+  useEffect(() => {
+    if (!open) return;
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [open, onClose]);
   return (
-    <aside className="sticky top-0 hidden h-dvh flex-col border-border border-r bg-bg-subtle md:flex">
-      <div className="flex h-12 items-center gap-2 px-3">
-        <Link
-          href="/"
-          className="flex items-center gap-2 rounded-sm px-1 font-semibold text-sm tracking-tight focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          <Logo className="text-sm" />
-        </Link>
-      </div>
-      <nav aria-label="Workspace" className="mt-2 flex flex-col gap-0.5 px-2">
-        <Item icon={<House {...icon} />} active={filter === "all"} onClick={() => onFilter("all")}>
-          Home
-        </Item>
-        <Item icon={<Clock {...icon} />} href="#recent">
-          Recent
-          <span className="ml-auto text-fg-subtle text-xs tabular-nums">{count || ""}</span>
-        </Item>
-        <Item
-          icon={<Star {...icon} />}
-          active={filter === "starred"}
-          onClick={() => onFilter("starred")}
-        >
-          Starred
-        </Item>
-        <Item icon={<LayoutTemplate {...icon} />} href="#templates">
-          Templates
-        </Item>
-        <Item icon={<Palette {...icon} />} soon>
-          Brand kit
-        </Item>
-        <Item icon={<Trash2 {...icon} />} soon>
-          Trash
-        </Item>
-      </nav>
-      <div className="mt-6 px-4">
-        <p className="font-medium text-2xs text-fg-subtle uppercase tracking-wider">Folders</p>
-        <p className="mt-2 flex items-center gap-2 text-fg-subtle text-xs">
-          <Folder size={14} strokeWidth={1.5} absoluteStrokeWidth />
-          No folders yet
-        </p>
-      </div>
-      <div className="mt-auto px-2 pb-2">
-        <Item icon={<Settings {...icon} />} href="/app/settings">
-          Settings
-        </Item>
-      </div>
-      <Storage />
-    </aside>
+    <>
+      {open && (
+        <button
+          type="button"
+          aria-label="Close menu"
+          onClick={onClose}
+          className="fixed inset-0 z-(--z-dialog) bg-overlay md:hidden"
+        />
+      )}
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents: keyboard activation of the items inside bubbles as click */}
+      <aside
+        id="workspace-nav"
+        onClick={(e) => {
+          if ((e.target as HTMLElement).closest("a,button")) onClose();
+        }}
+        className={cn(
+          "top-0 h-dvh flex-col border-border border-r bg-bg-subtle md:sticky md:flex",
+          open ? "fixed left-0 z-(--z-dialog) flex w-64" : "hidden",
+        )}
+      >
+        <div className="flex h-12 items-center gap-2 px-3">
+          <Link
+            href="/"
+            className="flex items-center gap-2 rounded-sm px-1 font-semibold text-sm tracking-tight focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <Logo className="text-sm" />
+          </Link>
+        </div>
+        <nav aria-label="Workspace" className="mt-2 flex flex-col gap-0.5 px-2">
+          <Item
+            icon={<House {...icon} />}
+            active={filter === "all"}
+            onClick={() => onFilter("all")}
+          >
+            Home
+          </Item>
+          <Item icon={<Clock {...icon} />} href="#recent">
+            Recent
+            <span className="ml-auto text-fg-subtle text-xs tabular-nums">{count || ""}</span>
+          </Item>
+          <Item
+            icon={<Star {...icon} />}
+            active={filter === "starred"}
+            onClick={() => onFilter("starred")}
+          >
+            Starred
+          </Item>
+          <Item icon={<LayoutTemplate {...icon} />} href="#templates">
+            Templates
+          </Item>
+          <Item icon={<Palette {...icon} />} soon>
+            Brand kit
+          </Item>
+          <Item icon={<Trash2 {...icon} />} soon>
+            Trash
+          </Item>
+        </nav>
+        <div className="mt-6 px-4">
+          <p className="font-medium text-2xs text-fg-subtle uppercase tracking-wider">Folders</p>
+          <p className="mt-2 flex items-center gap-2 text-fg-subtle text-xs">
+            <Folder size={14} strokeWidth={1.5} absoluteStrokeWidth />
+            No folders yet
+          </p>
+        </div>
+        <div className="mt-auto px-2 pb-2">
+          <Item icon={<Settings {...icon} />} href="/app/settings">
+            Settings
+          </Item>
+        </div>
+        <Storage />
+      </aside>
+    </>
   );
 }
 
