@@ -35,7 +35,7 @@ const FRAGS: {
   { t: "You", k: "you", x: 27, y: 17, r: 0, z: 30 },
   { t: "Agent", k: "agent", x: -12, y: -26, r: 0, z: 30, m: true },
   { t: "⌘ Z", k: "key", x: 33, y: 1, r: 4, z: 18 },
-  { t: "lisbon-launch", k: "poster", x: 39, y: -6, r: 3, z: 10, h: 210 },
+  { t: "mumbai-launch", k: "poster", x: 39, y: -6, r: 3, z: 10, h: 210 },
   { t: "W 888   H 240", k: "mono", x: 24, y: 31, r: 0, z: 8 },
   { t: "night-shift", k: "poster", x: 40, y: 29, r: -3, z: 12, h: 150 },
   { t: "Export PDF", k: "chip", x: 21, y: -14, r: 5, z: 24 },

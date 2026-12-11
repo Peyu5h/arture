@@ -37,6 +37,6 @@ describe("templates", () => {
 describe("catalogue", () => {
   it("lists every template exactly once", () => {
     expect(TEMPLATES.every(Boolean)).toBe(true);
-    expect(TEMPLATES).toHaveLength(20);
+    expect(TEMPLATES).toHaveLength(29);
   });
 });

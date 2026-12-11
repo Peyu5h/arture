@@ -1,5 +1,7 @@
 import type { OpBatch } from "@arture/schema";
 import { BOLD } from "./bold";
+import { INDIA_CIVIC } from "./india-civic";
+import { INDIA_FOOD } from "./india-food";
 import { kit } from "./kit";
 import { POSTS } from "./posts";
 import { QUIET } from "./quiet";
@@ -10,22 +12,31 @@ import { WIDE } from "./wide";
 export { FONTS, SANS, SERIF } from "./kit";
 export type { Format, Template } from "./types";
 
-const ALL = [...POSTS, ...TALL, ...WIDE, ...BOLD, ...QUIET];
+const ALL = [...INDIA_FOOD, ...INDIA_CIVIC, ...POSTS, ...TALL, ...WIDE, ...BOLD, ...QUIET];
 // mixed so neighbours in a rail never share a look
 const ORDER = [
+  "diwali-dhamaka",
   "night-shift",
+  "tiffin-menu",
   "open-studio",
+  "ward-banner-telugu",
+  "aaj-ki-thali",
   "version-two",
+  "onam-offer",
+  "ganeshotsav-marathi",
   "slow-mornings",
+  "voter-awareness-kannada",
   "type-workshop",
+  "sharodiya-bengali",
   "talk-title",
   "festival-of-sweets",
+  "ward-banner-tamil",
   "quote-card",
   "weekend-sale",
   "form-follows",
   "podcast-episode",
   "metrics-slide",
-  "lisbon-launch",
+  "mumbai-launch",
   "flash-sale",
   "new-season-drop",
   "event-agenda",
