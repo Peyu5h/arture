@@ -392,13 +392,13 @@ importers:
       '@arture/assets':
         specifier: workspace:*
         version: link:../assets
+      '@arture/engine':
+        specifier: workspace:*
+        version: link:../engine
       '@arture/schema':
         specifier: workspace:*
         version: link:../schema
     devDependencies:
-      '@arture/engine':
-        specifier: workspace:*
-        version: link:../engine
       typescript:
         specifier: 6.0.3
         version: 6.0.3
