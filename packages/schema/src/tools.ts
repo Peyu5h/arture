@@ -1,5 +1,5 @@
-import { Hex } from "./brand";
 import { z } from "zod";
+import { Hex } from "./brand";
 
 // inputs of the agent's browser-run tools; the agent worker and the web app both parse them
 export const FindElements = z.object({
