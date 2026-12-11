@@ -198,6 +198,8 @@ Assets, templates, export
 
 ## Decision changes
 
+- 2026-12-11 Design language as code. Palettes with roles, type pairings, a type scale and house rules live in `packages/templates/src/design`. Engine lint grows to twelve checks with errors and warnings, and is measured with real text layout in the browser. Templates carry a look, and tests hold the catalogue to variety and to zero lint errors. Reason: the visual review found the same faults across templates, and an agent needs rules it can check, not taste. PLAN TPL-6 and 7.3 updated; research 14 added.
+
 - 2026-12-11 India first: templates, presets, examples and agent defaults lean Indian (rupee, Indian scripts and occasions) at the owner's request. Indian script fonts come from Fontsource on npm as split script and latin files; reading google/fonts on GitHub is outside this session's repository scope.
 
 - 2026-12-09 Professional bar. The owner judged the Phase 0 landing, dashboard and editor to be AI slop. PLAN 2.1 adds reference parity, show-never-tell visuals, density, capabilities up front, resume-first home, settings out of the chrome, no glitches and a review gate. PLAN 10.2 dashboard spec rewritten. A new "Now" section in PROGRESS puts the dashboard, editor chrome and landing rebuild next, alongside the Phase 1 spikes.

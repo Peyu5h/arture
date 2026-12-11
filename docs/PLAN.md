@@ -177,6 +177,7 @@ IDs are referenced from PROGRESS.md and tests. "Verify" is the acceptance check.
 - TPL-3 "Save as template" for users and workspaces.
 - TPL-4 Fonts, icons and illustrations only under OFL, MIT, ISC, Apache or CC0, recorded in `packages/templates/LICENSES.md`.
 - TPL-5 India first (owner decision 2026-12-11): prices in rupees, Indian occasions (Diwali, Onam, Pongal, Ganeshotsav, Durga Puja), menus, shop sales and ward election or civic banners, in Hindi, Marathi, Tamil, Telugu, Kannada, Malayalam, Bengali, Gujarati and Punjabi as well as English. Every text run falls back per character to fonts covering the rupee sign and each Indian script, identically on canvas, in the editor overlay and in SVG and PDF export. Political templates use made-up candidates, wards and symbols, never a real party, person or symbol.
+- TPL-6 Design language (2026-12-11): every template and agent edit follows one set of palettes with roles, type pairings per script, a type scale and twelve house rules; each template carries a look (editorial, bold, minimal, playful, traditional, corporate, retro, luxury, civic), no look exceeds a quarter of the catalogue and every template passes lint with no errors. Details: `research/14-design-language.md`.
 
 ### 3.9 Slides (SLD), Docs (DOC), Sheets (SHT), Image (IMG), Video (VID), Sites (SITE)
 Detailed scope per module is in section 11 and the research files 04, 05 and 10. Shared requirements: same workspace, same agent with a per-module tool pack and skills, same design system, same export dialog, and same sync and history guarantees.
@@ -419,6 +420,7 @@ Client-executed (run in the browser against the live document, results returned 
 - `apply_ops({ label, ops[] (max 60) })` returns `{ txId, applied, errors, lint, outline }`.
 - `snapshot({ target?, maxPx })` returns an image part plus lint.
 - `ask_user({ question, options[] (max 6, one marked recommended) })` renders a choice card; the answer becomes the tool output.
+- Built (2026-12-11): `design_kit({ query, script? })` returns palettes, pairings and pixel sizes for the page; `find_elements({ query })` searches the shape library with a use hint per shape; `add_element({ name, box, color })` places a shape as one undo step. Until `snapshot` exists, `read_doc`, `apply_ops` and `add_element` carry the lint issues.
 Server-executed:
 - `search_assets({ kind: template|icon|photo|font|palette, query, filters })` over pgvector and stock providers.
 - `brand_kit({ action: get|set, patch })` where `set` requires approval.
@@ -799,3 +801,4 @@ Comments and review mode; full multiplayer UI in every module; plugin SDK and pu
 | `research/10-docs-sheets-sites.md` | docs, sheets and site builder choices, workspace model, cross-module AI |
 | `research/11-platform-stack.md` | framework, hosting, database, auth, realtime, desktop, tooling, Drizzle schema, security, budgets |
 | `research/13-assets-search-storage.md` | asset sources and licences, static library build, client search and filters, photo providers, Cloudinary storage |
+| `research/14-design-language.md` | palettes, type pairings, scale, house rules, lint checks, looks, catalogue tests, Indian font roles |
