@@ -16,7 +16,7 @@ test("live gateway roles need a key and unknown providers return a readable erro
     resolveModel("worker", { AI_LIVE: "1", AI_ROLE_WORKER: "gateway:openai/gpt-5-mini" }),
   ).toEqual({
     ok: false,
-    error: "AI_GATEWAY_API_KEY is not set",
+    error: "AI_GATEWAY_API_KEY is not set (role worker)",
   });
   expect(resolveModel("router", { AI_LIVE: "1", AI_ROLE_ROUTER: "acme:m1" })).toMatchObject({
     ok: false,
@@ -37,6 +37,15 @@ const result = (toolName: string, value: unknown): LanguageModelV4Prompt[number]
       output: { type: "json", value: value as never },
     },
   ],
+});
+
+test("google roles run on the gemini key", () => {
+  const env = { AI_LIVE: "1", AI_ROLE_WORKER: "google:gemini-2.5-flash" };
+  expect(resolveModel("worker", env)).toMatchObject({ ok: false });
+  expect(resolveModel("worker", { ...env, GEMINI_API_KEY: "k" })).toMatchObject({
+    ok: true,
+    id: "google:gemini-2.5-flash",
+  });
 });
 
 test("the mock reads the page, adds the request as a heading, then reports", () => {
