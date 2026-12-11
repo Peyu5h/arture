@@ -61,41 +61,70 @@ export const SCRIPTS = {
 export type Script = keyof typeof SCRIPTS;
 
 export type IndicFace = { family: string; file: string; range: string };
-export type IndicFont = { family: string; script: Script; display: boolean; faces: IndicFace[] };
+// fallback draws a script for any run whose font lacks it; one per script
+type Role = "fallback" | "display" | "text";
+export type IndicFont = {
+  family: string;
+  script: Script;
+  role: Role;
+  weights: string;
+  faces: IndicFace[];
+};
 
-const font = (family: string, slug: string, script: Script, display: boolean): IndicFont => ({
+const WEIGHTS: Record<Role, string> = { fallback: "100 800", display: "400 800", text: "400" };
+const font = (
+  family: string,
+  slug: string,
+  script: Script,
+  role: Role,
+  weights = WEIGHTS[role],
+): IndicFont => ({
   family,
   script,
-  display,
+  role,
+  weights,
   faces: [
     { family, file: `ind-${slug}-${script}`, range: SCRIPTS[script].range },
     { family, file: `ind-${slug}-latin`, range: LATIN },
   ],
 });
 
-// baloo is rounded and friendly (menus, festivals); anek is firm and even (banners, body)
+// baloo is rounded and friendly (menus, festivals); anek is firm and even (banners, body);
+// the rest give each region a serif, a brush or a hand so indian designs are not all baloo
 export const INDIC: readonly IndicFont[] = [
-  font("Baloo 2", "baloo-2", "devanagari", true),
-  font("Baloo Thambi 2", "baloo-thambi-2", "tamil", true),
-  font("Baloo Tammudu 2", "baloo-tammudu-2", "telugu", true),
-  font("Baloo Tamma 2", "baloo-tamma-2", "kannada", true),
-  font("Baloo Chettan 2", "baloo-chettan-2", "malayalam", true),
-  font("Baloo Da 2", "baloo-da-2", "bengali", true),
-  font("Baloo Bhai 2", "baloo-bhai-2", "gujarati", true),
-  font("Baloo Paaji 2", "baloo-paaji-2", "gurmukhi", true),
-  font("Anek Devanagari", "anek-devanagari", "devanagari", false),
-  font("Anek Tamil", "anek-tamil", "tamil", false),
-  font("Anek Telugu", "anek-telugu", "telugu", false),
-  font("Anek Kannada", "anek-kannada", "kannada", false),
-  font("Anek Malayalam", "anek-malayalam", "malayalam", false),
-  font("Anek Bangla", "anek-bangla", "bengali", false),
-  font("Anek Gujarati", "anek-gujarati", "gujarati", false),
-  font("Anek Gurmukhi", "anek-gurmukhi", "gurmukhi", false),
+  font("Baloo 2", "baloo-2", "devanagari", "display"),
+  font("Baloo Thambi 2", "baloo-thambi-2", "tamil", "display"),
+  font("Baloo Tammudu 2", "baloo-tammudu-2", "telugu", "display"),
+  font("Baloo Tamma 2", "baloo-tamma-2", "kannada", "display"),
+  font("Baloo Chettan 2", "baloo-chettan-2", "malayalam", "display"),
+  font("Baloo Da 2", "baloo-da-2", "bengali", "display"),
+  font("Baloo Bhai 2", "baloo-bhai-2", "gujarati", "display"),
+  font("Baloo Paaji 2", "baloo-paaji-2", "gurmukhi", "display"),
+  font("Anek Devanagari", "anek-devanagari", "devanagari", "fallback"),
+  font("Anek Tamil", "anek-tamil", "tamil", "fallback"),
+  font("Anek Telugu", "anek-telugu", "telugu", "fallback"),
+  font("Anek Kannada", "anek-kannada", "kannada", "fallback"),
+  font("Anek Malayalam", "anek-malayalam", "malayalam", "fallback"),
+  font("Anek Bangla", "anek-bangla", "bengali", "fallback"),
+  font("Anek Gujarati", "anek-gujarati", "gujarati", "fallback"),
+  font("Anek Gurmukhi", "anek-gurmukhi", "gurmukhi", "fallback"),
+  font("Rozha One", "rozha-one", "devanagari", "display", "400"),
+  font("Yatra One", "yatra-one", "devanagari", "display", "400"),
+  font("Tiro Devanagari Hindi", "tiro-devanagari-hindi", "devanagari", "text"),
+  font("Kalam", "kalam", "devanagari", "display", "400"),
+  font("Tiro Tamil", "tiro-tamil", "tamil", "text"),
+  font("Kavivanar", "kavivanar", "tamil", "display", "400"),
+  font("Tiro Telugu", "tiro-telugu", "telugu", "text"),
+  font("Ramaraja", "ramaraja", "telugu", "display", "400"),
+  font("Tiro Kannada", "tiro-kannada", "kannada", "text"),
+  font("Manjari", "manjari", "malayalam", "text"),
+  font("Galada", "galada", "bengali", "display", "400"),
+  font("Rasa", "rasa", "gujarati", "text", "300 700"),
 ];
 
 // the face that draws a script when a run's own font has no glyphs for it
 export const SCRIPT_FALLBACK = Object.fromEntries(
-  INDIC.filter((f) => !f.display).map((f) => [f.script, f.faces[0]!]),
+  INDIC.filter((f) => f.role === "fallback").map((f) => [f.script, f.faces[0]!]),
 ) as Record<Script, IndicFace>;
 
 // geist carries the rupee sign that most latin families lack
