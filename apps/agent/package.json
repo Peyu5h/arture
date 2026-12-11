@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@ai-sdk/gateway": "4.0.162",
+    "@ai-sdk/provider": "4.0.40",
     "@arture/schema": "workspace:*",
     "@cloudflare/ai-chat": "0.12.5",
     "agents": "0.35.0",

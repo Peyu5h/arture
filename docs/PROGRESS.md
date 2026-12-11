@@ -14,7 +14,7 @@ Keys and accounts
 - [ ] Live AI runs (Phase 2): Gemini and Groq keys are already in `.env`; `AI_GATEWAY_API_KEY` is the paid fallback (budget 5 USD per month). Azure is optional.
 
 Approvals
-- [ ] Deploy the agent and sync Workers to your Cloudflare account (Workers Free). Unblocks: Ask Arture and cloud sync on previews. Until then both are built and tested locally against mock models.
+- [ ] Deploy the agent and sync Workers to your Cloudflare account (Workers Free). Unblocks: Ask Arture and cloud sync on previews. Until then both are built and tested locally against mock models. After the agent deploy: set `AGENT_HOST` (the Worker host, no scheme) in the Vercel env, and set the agent's `WEB_ORIGINS` var to the preview and production origins (comma separated); the agent refuses any other browser origin.
 - [ ] Production deploys, domain and DNS.
 
 Decisions
@@ -122,16 +122,16 @@ Assets, templates, export
 
 ## Phase 2. Agent v1
 
-- [ ] Runtime wrapper on Think with pinned versions; ticket auth on connect; thread per document
+- [ ] Runtime wrapper on Think with pinned versions; ticket auth on connect; thread per document (thread per document and origin allowlist done on `AIChatAgent`; ticket auth left)
 - [ ] `model.ts` role map, AI Gateway, BYOK resolution
 - [ ] L0 code intents; L1 router with structured output
-- [ ] Client tools: `read_doc`, `apply_ops` (streaming partial input applied per complete op), `snapshot`, `ask_user`
+- [ ] Client tools: `read_doc`, `apply_ops` (streaming partial input applied per complete op), `snapshot`, `ask_user` (`read_doc` and whole-batch `apply_ops` done; streaming per op, `snapshot`, `ask_user` left)
 - [ ] Server tools: `search_assets`, `brand_kit`, `generate_image`, `remove_background`, lazy `search_tools` and `execute_tool`
 - [ ] Approval policy via `toolApproval`
 - [ ] Skills: `design-generate`, `design-edit`, `brand-kit`, `layout-and-spacing`, `typography`, `color`, `resize-reflow`, `critique`; contract test
 - [ ] Prompt layout for caching; 6k-token prefix ceiling test
 - [ ] Root scripts `eval`, `ai:live` (spend cap printed), `ai:record` (fixtures into `fixtures/ai/`)
-- [ ] Chat dock UI: all part renderers, plan card, approval card, variants grid, ask-user card, suggestions, stop, resume, error reference
+- [ ] Chat dock UI: all part renderers, plan card, approval card, variants grid, ask-user card, suggestions, stop, resume, error reference (basic dock done: text and tool steps with undo, suggestions, stop, not-connected and unreachable states; cards, resume and error reference left)
 - [ ] Canvas affordances: AI cursor chip, working outlines, hover highlight of touched nodes
 - [ ] Checkpoint per user message and restore
 - [ ] Variants: four parallel workers with style directions and template seeds
@@ -278,3 +278,4 @@ Assets, templates, export
 - 2026-12-11 uploads: `assets` table (workspace, sha256 unique, url, size, dimensions; migration `0001_assets`), `/api/uploads` list, `sign` (type and size checked, returns the existing asset for a known hash, or names the missing Cloudinary keys) and `complete` (accepts only our cloud url for that workspace and hash). Session middleware and personal workspace moved to `server/session.ts`, Cloudinary signing shared in `server/cloudinary.ts`. Client: `lib/blobs.ts` (IndexedDB), `lib/images.ts` resolves `local:` refs and aliases the decoded image to the CDN url so the swap does not flash, `editor/upload.ts` (hash, size check, place at the drop point, background sync on add and when a design opens). New Uploads tab (upload button, drop area, this-device badge, cloud keys note, skeleton and empty states); files dropped on the canvas or pasted are placed. Tests: 2 server (missing keys, sign, foreign url refused, complete, dedupe, workspace isolation), e2e for upload, refusal, reload from the device and drop. Not verified here: the real Cloudinary round trip (host blocked in this environment).
 - 2026-12-11 export: Export opens a dialog (format PNG, JPG, WebP, SVG or PDF with a one-line hint, size 1x to 4x with pixel dimensions, this page or all pages, transparent background for PNG and WebP; last choice remembered; also Mod Shift E and the palette). Raster uses the canvas renderer (page preview can now swap the background); several pages zip into one download. SVG writer (`editor/export/svg.ts`) and vector PDF writer (`pdf.ts`, `pdf-text.ts`) share outline helpers (`shapes.ts`); the engine exports `drawLocal` so a single node can be rasterised. Exports wait for every image and font (`images.ready`, catalogue and canvas font files unified in `fontFile`, including real italic files). Checked: six templates exported to PNG, SVG and PDF; Chromium's render of the SVG differs from the PNG on 0.01 percent of pixels, poppler's render of the PDF on 0.2 percent at most, and pdftotext reads the text in order. New deps: pdf-lib 1.17.1, fontkit 3.0.0, fflate 0.8.4 (all MIT), PDF code loads only on export. e2e: PNG size, SVG text and fonts, two-page PDF with page size and text, zip for all pages. Not yet: PPTX (Phase 4), selection-only export, a worker for very large pages.
 - 2026-12-11 dashboard: dropping or importing images creates a design with one page per image at the image's size (long side capped at 4000), the file kept on the device and synced like an upload; PDF, PowerPoint, Word, spreadsheet, video and SVG files get "X import is coming later". Thumbnails were blank for designs opened but not edited (only edits re-rendered them); they now render once on open and again when fonts or images arrive, and opening alone no longer moves a design to the top of Recent. New `/app/settings` with Appearance (theme cards, light, dark or system), Account (sign in or out) and Storage (designs and space on this device), linked from the account menu and the sidebar. e2e: import, honest refusal, thumbnail without edits, settings theme and mode surviving reload.
+- 2026-12-11 ask arture: agent runs a scripted mock model (`apps/agent/src/script.ts`) that calls the client tools `read_doc` then `apply_ops` (`tools.ts`, system prompt), origin allowlist `WEB_ORIGINS` with CORS on `routeAgentRequest`; web `/api/config` returns `AGENT_HOST` (localhost:8788 in dev), `editor/ask/` dock (Mod J or header button) over `useAgent` and `useAgentChat`, tools run on the engine with origin `ai` so each run is one undo step, tool steps show an Undo, not-connected and unreachable states behind an error boundary so a down agent never breaks the editor. e2e `ask.spec.ts` (full loop and unreachable). Follow-up: ticket auth, live models, streaming per-op apply.

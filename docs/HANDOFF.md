@@ -33,6 +33,7 @@ git switch rebuild || git switch -c rebuild
 - `pnpm env:vercel` pushes the photo and Cloudinary keys from the root `.env` to the linked Vercel project (preview and development; `--prod` adds production) through stdin, never printing them. Needs `VERCEL_TOKEN` in `.env` or the shell. Without the keys the Photos panel says which ones are missing.
 - Present: Gemini (4 keys, free tier), OpenRouter (3), Groq (free tier), `AI_GATEWAY_API_KEY`, Cloudflare account id and AI token, Google OAuth, Unsplash, Pexels and Pixabay, Cloudinary (old assets only), and the generated `WS_TICKET_SECRET` and `BYOK_ENCRYPTION_KEY`. Pinecone and Pusher are present but unused in v2.
 - Optional or empty until the owner fills them: the Azure OpenAI keys and `VERCEL_TOKEN`.
+- Agent wiring (not secrets): the web reads `AGENT_HOST` (Worker host without scheme; dev default `localhost:8788`, unset on Vercel means the Ask dock says it is not connected). The agent's `WEB_ORIGINS` var in `apps/agent/wrangler.jsonc` lists the browser origins it accepts; add preview and production origins when it is deployed.
 - Model roles are strings like `google:gemini-2.5-flash-lite`, `gateway:openai/gpt-5-nano`, `groq:<model>` or `mock`. Defaults use free tiers first. AI spend rules are in `CLAUDE.md`:
   - mocks in tests
   - `AI_LIVE=1` for live runs
