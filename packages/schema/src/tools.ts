@@ -1,0 +1,35 @@
+import { z } from "zod";
+
+// inputs of the agent's browser-run tools; the agent worker and the web app both parse them
+export const FindElements = z.object({
+  query: z.string().min(1).describe("What to look for, in plain words: diya, price badge, frame"),
+  limit: z.number().int().min(1).max(20).optional(),
+});
+
+export const AddElement = z.object({
+  name: z.string().describe("A shape name from find_elements"),
+  x: z.number(),
+  y: z.number(),
+  w: z.number().positive(),
+  h: z.number().positive(),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+  opacity: z.number().min(0).max(1).optional(),
+  rotation: z.number().optional(),
+});
+
+export const DesignKitInput = z.object({
+  query: z.string().describe("Mood, occasion or audience: diwali sweets, calm wellness"),
+  script: z
+    .enum([
+      "latin",
+      "devanagari",
+      "tamil",
+      "telugu",
+      "kannada",
+      "malayalam",
+      "bengali",
+      "gujarati",
+      "gurmukhi",
+    ])
+    .optional(),
+});
