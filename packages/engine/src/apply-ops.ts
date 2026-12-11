@@ -1,6 +1,7 @@
 import { isTmpId, type Node, Node as NodeSchema, newId, type Op, OpBatch } from "@arture/schema";
 import type { Engine, Origin } from "./engine";
 import { backgroundOf, DEFAULT_STYLE, resolveColor, roleRun, type StyleContext } from "./resolve";
+import { replaceText } from "./text-runs";
 
 export interface OpError {
   index: number;
@@ -133,10 +134,11 @@ function applyOne(
       const parent = node.parentId ? store.get(node.parentId) : undefined;
       const color = resolveColor(op.color ?? node.runs[0]!.color, style, backgroundOf(parent));
       if (!color.ok) return { ok: false, error: color.error };
-      const run = op.role
-        ? roleRun(op.role, op.text, color.color, style)
-        : { ...node.runs[0]!, text: op.text, color: color.color };
-      engine.patchNode(node.id, { runs: [run] });
+      // a new role restyles the whole text; otherwise existing styles stay around the change
+      const runs = op.role
+        ? [roleRun(op.role, op.text, color.color, style)]
+        : replaceText(node.runs, op.text).map((r) => (op.color ? { ...r, color: color.color } : r));
+      engine.patchNode(node.id, { runs });
       return { ok: true };
     }
   }

@@ -112,3 +112,44 @@ test("context menu groups, palette aligns, selection bar fits a phone", async ({
   expect(b.x).toBeGreaterThanOrEqual(0);
   expect(b.x + b.width).toBeLessThanOrEqual(375);
 });
+
+test("text edits in place with mixed styles and undoes in one step", async ({ page }) => {
+  await page.goto(`/app/d/e2e-text-${Date.now()}`);
+  const canvas = page.getByLabel("Design canvas");
+  await expect(page.getByText("Empty page.")).toBeVisible();
+  const box = (await canvas.boundingBox())!;
+  await canvas.focus();
+  await page.keyboard.press("t");
+  await page.mouse.click(box.x + box.width / 2 - 100, box.y + box.height / 2);
+  const editor = page.getByLabel("Edit text");
+  await expect(editor).toBeFocused();
+  await page.keyboard.type("Hello world");
+  const bold = page.getByRole("button", { name: "Bold" });
+  const before = await bold.getAttribute("aria-pressed");
+  const flipped = before === "true" ? "false" : "true";
+  for (let i = 0; i < 5; i++) await page.keyboard.press("Shift+ArrowLeft");
+  await page.keyboard.press("ControlOrMeta+b");
+  await expect(bold).toHaveAttribute("aria-pressed", flipped);
+  // only "world" changed: the caret at the start reads the old weight
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.press("ArrowLeft");
+  await expect(bold).toHaveAttribute("aria-pressed", before!);
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.press("ArrowRight");
+  await expect(bold).toHaveAttribute("aria-pressed", flipped);
+  await page.keyboard.press("Escape");
+  await expect(editor).toHaveCount(0);
+  await expect(page.getByLabel("Text content")).toHaveValue("Hello world");
+
+  // the whole session is one undo step back to the starting text
+  await canvas.focus();
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(page.getByLabel("Text content")).toHaveValue("Add a heading");
+
+  // emptying a text layer removes it
+  await page.keyboard.press("Enter");
+  await expect(editor).toBeFocused();
+  await page.keyboard.press("Backspace");
+  await page.keyboard.press("Escape");
+  await expect(page.getByText("Empty page.")).toBeVisible();
+});

@@ -43,6 +43,9 @@ export function shortcut(e: KeyboardEvent, vp: Viewport, engine: Engine) {
         return n && !n.locked ? [{ op: "update", id, props: { x: n.x + dx!, y: n.y + dy! } }] : [];
       }),
     );
+  } else if (k === "enter" && sel.length === 1 && !mod) {
+    e.preventDefault();
+    vp.editText(sel[0]!, true);
   } else if (k === "escape") engine.select([]);
   else if (!mod && !e.altKey && !e.shiftKey) {
     const tool = (

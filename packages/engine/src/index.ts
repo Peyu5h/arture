@@ -7,4 +7,6 @@ export * from "./outline";
 export * from "./render/canvas2d";
 export * from "./render/hit-test";
 export * from "./render/paint";
+export * from "./render/text";
 export * from "./resolve";
+export * from "./text-runs";

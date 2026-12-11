@@ -1,9 +1,10 @@
 "use client";
 
-import type { Engine } from "@arture/engine";
+import { type Engine, replaceText } from "@arture/engine";
 import type { Node } from "@arture/schema";
 import { NumberField } from "@arture/ui";
 import { Effects } from "./effects";
+import { fitText } from "./text/fit";
 import type { UiState, Viewport } from "./viewport";
 
 export function Inspector({
@@ -54,7 +55,12 @@ export function Inspector({
             aria-label="Text content"
             defaultValue={n.runs.map((r) => r.text).join("")}
             key={n.id + ui.version}
-            onBlur={(e) => vp.apply("Edit text", [{ op: "text", id: n.id, text: e.target.value }])}
+            onBlur={(e) => {
+              const runs = replaceText(n.runs, e.target.value);
+              vp.apply("Edit text", [
+                { op: "update", id: n.id, props: { runs, ...fitText(n, runs) } },
+              ]);
+            }}
             className="min-h-16 w-full resize-y rounded-sm border border-border-strong bg-surface px-2 py-1.5 text-xs outline-none hover:border-border-control focus:border-ring"
           />
           <ColorRow

@@ -30,3 +30,13 @@ export function resizeBox(s: Box, handle: Handle, dx: number, dy: number, keepRa
   }
   return { x: left ? s.x + s.w - w : s.x, y: top ? s.y + s.h - h : s.y, w, h };
 }
+
+export function corners(s: Box | null): [Handle, number, number][] {
+  if (!s) return [];
+  return [
+    ["nw", s.x, s.y],
+    ["ne", s.x + s.w, s.y],
+    ["sw", s.x, s.y + s.h],
+    ["se", s.x + s.w, s.y + s.h],
+  ];
+}

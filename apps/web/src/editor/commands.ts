@@ -252,7 +252,7 @@ export const COMMANDS: Command[] = [
     group: "View",
     keys: "Mod =",
     icon: ZoomIn,
-    run: (c) => c.vp.zoomTo(c.vp.zoom * 1.25),
+    run: (c) => c.vp.zoomTo(c.vp.getState().zoom * 1.25),
   },
   {
     id: "zoom-out",
@@ -260,7 +260,7 @@ export const COMMANDS: Command[] = [
     group: "View",
     keys: "Mod -",
     icon: ZoomOut,
-    run: (c) => c.vp.zoomTo(c.vp.zoom / 1.25),
+    run: (c) => c.vp.zoomTo(c.vp.getState().zoom / 1.25),
   },
   {
     id: "zoom-fit",

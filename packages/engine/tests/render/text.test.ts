@@ -1,6 +1,6 @@
 import type { NodeOf } from "@arture/schema";
 import { describe, expect, it } from "vitest";
-import { layoutLines } from "../../src";
+import { layoutText } from "../../src";
 
 // monospace stand-in: every glyph is 10px, plus letter spacing when set
 function fakeCtx() {
@@ -36,19 +36,45 @@ function text(t: string, w: number, spacing?: number): NodeOf<"text"> {
   };
 }
 
-describe("layoutLines", () => {
+const lines = (n: NodeOf<"text">) =>
+  layoutText(fakeCtx(), n).lines.map((l) => l.pieces.map((p) => p.text).join(""));
+const run = (t: string, size = 10) => ({
+  text: t,
+  font: "Geist",
+  weight: 400,
+  size,
+  color: "#000000",
+});
+
+describe("layoutText", () => {
   it("keeps hard line breaks", () => {
-    expect(layoutLines(fakeCtx(), text("Festival\nof sweets", 1000)).lines).toEqual([
-      "Festival",
-      "of sweets",
-    ]);
+    expect(lines(text("Festival\nof sweets", 1000))).toEqual(["Festival", "of sweets"]);
   });
 
-  it("wraps inside each paragraph", () => {
-    expect(layoutLines(fakeCtx(), text("aaa bbb\nccc", 50)).lines).toEqual(["aaa", "bbb", "ccc"]);
+  it("wraps inside each paragraph and drops the space at the break", () => {
+    expect(lines(text("aaa bbb\nccc", 50))).toEqual(["aaa", "bbb", "ccc"]);
   });
 
   it("measures with letter spacing", () => {
-    expect(layoutLines(fakeCtx(), text("aaa bbb", 75, 5)).lines).toEqual(["aaa", "bbb"]);
+    expect(lines(text("aaa bbb", 75, 5))).toEqual(["aaa", "bbb"]);
+  });
+
+  it("never breaks a word where its style changes", () => {
+    const n = { ...text("", 60), runs: [run("aa "), run("bb"), run("cc"), run(" dd")] };
+    expect(lines(n)).toEqual(["aa ", "bbcc", "dd"].map((s) => s.trimEnd()));
+  });
+
+  it("lines up mixed sizes on one baseline and grows the line", () => {
+    const n = { ...text("", 1000), runs: [run("small "), run("BIG", 30)] };
+    const [line] = layoutText(fakeCtx(), n).lines;
+    // 30px run: ascent 24, descent 6, line 36, half leading 3
+    expect([line!.height, line!.baseline]).toEqual([36, 27]);
+  });
+
+  it("lays right to left paragraphs from the right edge", () => {
+    const n = { ...text("مرحبا بك", 200) };
+    const [line] = layoutText(fakeCtx(), n).lines;
+    expect(line!.pieces[0]!.text).toBe("بك");
+    expect(line!.pieces[line!.pieces.length - 1]!.x + 50).toBe(200);
   });
 });
