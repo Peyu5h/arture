@@ -56,7 +56,7 @@ const SETS: { id: string; name: string; licence: string; kind: string; pick: Pic
 
 rmSync(out, { recursive: true, force: true });
 const sets: unknown[] = [];
-const items: [string, number, number, number][] = [];
+const items: [string, number, number, number, ...number[]][] = [];
 let skipped = 0;
 
 SETS.forEach((set, si) => {
@@ -64,7 +64,31 @@ SETS.forEach((set, si) => {
     readFileSync(require.resolve(`@iconify-json/${set.id}/icons.json`), "utf8"),
   ) as { icons: Record<string, Icon>; width?: number; height?: number };
   const vb = json.width ?? 16;
-  sets.push({ id: set.id, name: set.name, licence: set.licence, kind: set.kind, vb });
+  // only some sets ship categories (fluent emoji: food and drink, animals and nature, ...)
+  const meta = JSON.parse(
+    readFileSync(require.resolve(`@iconify-json/${set.id}/metadata.json`), "utf8"),
+  ) as { categories?: Record<string, string[]> };
+  const cats = Object.keys(meta.categories ?? {});
+  const catOf = new Map<string, number>();
+  cats.forEach((c, i) => {
+    for (const n of meta.categories![c]!) catOf.set(n, i);
+  });
+  sets.push({
+    id: set.id,
+    name: set.name,
+    licence: set.licence,
+    kind: set.kind,
+    vb,
+    ...(cats.length && {
+      cats: cats.map((c) =>
+        c
+          .toLowerCase()
+          .replace(/[^a-z]+/g, " ")
+          .trim(),
+      ),
+    }),
+  });
+  const cat = (name: string) => (catOf.has(name) ? [catOf.get(name)!] : []);
   const chunks: Record<string, [string, string, number, number]>[] = [];
   for (const [name, icon] of Object.entries(json.icons).sort(([a], [b]) => a.localeCompare(b))) {
     const style = set.pick(name);
@@ -78,7 +102,7 @@ SETS.forEach((set, si) => {
         join(dir, `${name}.svg`),
         `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w * 16}" height="${h * 16}">${icon.body}</svg>`,
       );
-      items.push([name, si, STYLE.color, -1]);
+      items.push([name, si, STYLE.color, -1, ...cat(name)]);
       continue;
     }
     const mono = toMono(icon.body);
@@ -89,7 +113,7 @@ SETS.forEach((set, si) => {
     if (!chunks.length || Object.keys(chunks.at(-1)!).length >= CHUNK) chunks.push({});
     const chunk = chunks.at(-1)!;
     chunk[name] = [mono.mode === "fill" ? "f" : "s", mono.d, mono.width ?? 0, mono.evenodd ? 1 : 0];
-    items.push([name, si, STYLE[style], chunks.length - 1]);
+    items.push([name, si, STYLE[style], chunks.length - 1, ...cat(name)]);
   }
   const dir = join(out, "icons", set.id);
   mkdirSync(dir, { recursive: true });

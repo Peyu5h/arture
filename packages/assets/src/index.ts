@@ -1,3 +1,3 @@
 export { type Entry, entries, type Filters, search } from "./search";
-export { SHAPES, type Shape } from "./shapes";
+export { SHAPE_CATS, SHAPES, type Shape, type ShapeCat } from "./shapes";
 export * from "./types";

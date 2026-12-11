@@ -1,121 +1,263 @@
-// our own shape library, drawn in a 100 by 100 box; generated where geometry allows
-export type Shape = { name: string; d: string; tags: string; stroke?: boolean; evenodd?: boolean };
+import { circle, petals, polygon, rrect, scallop, stamp, star } from "./geo";
+import { MARKS } from "./marks";
+import { MOTIFS } from "./motifs";
 
-const f = (v: number) => Math.round(v * 100) / 100;
-const pt = (r: number, a: number) => `${f(50 + r * Math.cos(a))} ${f(50 + r * Math.sin(a))}`;
+export const SHAPE_CATS = [
+  "basic",
+  "badge",
+  "frame",
+  "divider",
+  "arrow",
+  "callout",
+  "nature",
+  "indian",
+  "decoration",
+  "pattern",
+] as const;
+export type ShapeCat = (typeof SHAPE_CATS)[number];
 
-function polygon(sides: number, rot = -Math.PI / 2) {
-  const p = Array.from({ length: sides }, (_, i) => pt(50, rot + (i * 2 * Math.PI) / sides));
-  return `M${p.join("L")}Z`;
-}
+// our own shape library, drawn in a 100 by 100 box. tags are search words; use says
+// where a designer (or the agent) would reach for it
+export type Shape = {
+  name: string;
+  cat: ShapeCat;
+  d: string;
+  tags: string;
+  use: string;
+  stroke?: boolean;
+  evenodd?: boolean;
+};
 
-function star(points: number, inner: number) {
-  const p = Array.from({ length: points * 2 }, (_, i) =>
-    pt(i % 2 ? inner : 50, -Math.PI / 2 + (i * Math.PI) / points),
-  );
-  return `M${p.join("L")}Z`;
-}
-
-// a circle with rounded bumps, the classic badge edge
-function scallop(bumps: number, depth: number) {
-  const p: string[] = [];
-  for (let i = 0; i <= bumps * 8; i++) {
-    const a = (i / (bumps * 8)) * 2 * Math.PI;
-    p.push(pt(50 - depth + depth * Math.cos(a * bumps), a));
-  }
-  return `M${p.join("L")}Z`;
-}
-
-function petals(count: number) {
-  const p: string[] = [];
-  for (let i = 0; i <= 360; i++) {
-    const a = (i / 360) * 2 * Math.PI;
-    p.push(pt(50 * Math.abs(Math.cos((a * count) / 2)) ** 0.6, a));
-  }
-  return `M${p.join("L")}Z`;
-}
-
-function wave(cycles: number) {
-  let d = "M0 50";
-  const step = 100 / (cycles * 2);
-  for (let i = 0; i < cycles * 2; i++) d += `q${f(step / 2)} ${i % 2 ? 30 : -30} ${f(step)} 0`;
-  return d;
-}
-
-export const SHAPES: Shape[] = [
-  { name: "triangle", d: "M50 4L96 92H4Z", tags: "polygon geometry" },
-  { name: "diamond", d: "M50 0L100 50L50 100L0 50Z", tags: "rhombus geometry" },
-  { name: "pentagon", d: polygon(5), tags: "polygon geometry" },
-  { name: "hexagon", d: polygon(6, 0), tags: "polygon honeycomb geometry" },
-  { name: "octagon", d: polygon(8, Math.PI / 8), tags: "polygon stop geometry" },
-  { name: "star", d: star(5, 20), tags: "rating favourite" },
-  { name: "star six", d: star(6, 28), tags: "rating" },
-  { name: "burst", d: star(12, 38), tags: "badge sale sticker starburst" },
-  { name: "burst sharp", d: star(20, 40), tags: "badge sale sticker starburst seal" },
-  { name: "sparkle", d: star(4, 12), tags: "twinkle shine" },
-  { name: "asterisk", d: star(8, 10), tags: "star" },
-  { name: "scallop badge", d: scallop(14, 4), tags: "badge seal sticker stamp" },
-  { name: "flower", d: petals(6), tags: "petal floral" },
-  { name: "clover", d: petals(4), tags: "petal floral luck" },
+const CORE: Shape[] = [
   {
-    name: "heart",
-    d: "M50 90C20 68 2 50 2 30C2 14 14 4 28 4c10 0 18 6 22 14C54 10 62 4 72 4c14 0 26 10 26 26c0 20-18 38-48 60Z",
-    tags: "love like",
+    name: "circle",
+    cat: "basic",
+    d: circle(50, 50, 50),
+    tags: "round dot disc",
+    use: "backdrop behind a photo, a number or an icon",
   },
-  { name: "arch", d: "M0 100V50A50 50 0 0 1 100 50V100Z", tags: "door window" },
-  { name: "half circle", d: "M0 75A50 50 0 0 1 100 75Z", tags: "semicircle sunrise" },
-  { name: "quarter circle", d: "M0 0A100 100 0 0 1 100 100H0Z", tags: "corner" },
+  {
+    name: "rounded square",
+    cat: "basic",
+    d: rrect(0, 0, 100, 100, 18),
+    tags: "card tile squircle",
+    use: "card or tile behind text",
+  },
+  {
+    name: "triangle",
+    cat: "basic",
+    d: "M50 4L96 92H4Z",
+    tags: "polygon geometry",
+    use: "geometric accent, play button",
+  },
+  {
+    name: "right triangle",
+    cat: "basic",
+    d: "M0 0V100H100Z",
+    tags: "corner wedge geometry",
+    use: "corner block on a poster edge",
+  },
+  {
+    name: "diamond",
+    cat: "basic",
+    d: "M50 0L100 50L50 100L0 50Z",
+    tags: "rhombus geometry",
+    use: "bullet, small accent, neutral symbol",
+  },
+  {
+    name: "parallelogram",
+    cat: "basic",
+    d: "M25 10H100L75 90H0Z",
+    tags: "slant skew band",
+    use: "slanted band behind a heading or price",
+  },
+  {
+    name: "trapezoid",
+    cat: "basic",
+    d: "M20 15H80L100 85H0Z",
+    tags: "geometry base",
+    use: "base or stand under an object",
+  },
+  {
+    name: "pentagon",
+    cat: "basic",
+    d: polygon(5),
+    tags: "polygon geometry",
+    use: "neutral candidate symbol, accent",
+  },
+  {
+    name: "hexagon",
+    cat: "basic",
+    d: polygon(6, 0),
+    tags: "polygon honeycomb geometry",
+    use: "tech or science accent, icon backdrop",
+  },
+  {
+    name: "octagon",
+    cat: "basic",
+    d: polygon(8, Math.PI / 8),
+    tags: "polygon stop geometry",
+    use: "stop or warning sign",
+  },
+  {
+    name: "arch",
+    cat: "basic",
+    d: "M0 100V50A50 50 0 0 1 100 50V100Z",
+    tags: "door window portal",
+    use: "frame for a photo or product, doorway",
+  },
+  {
+    name: "half circle",
+    cat: "basic",
+    d: "M0 75A50 50 0 0 1 100 75Z",
+    tags: "semicircle sunrise dome",
+    use: "sunrise, dome, top of an arch",
+  },
+  {
+    name: "quarter circle",
+    cat: "basic",
+    d: "M0 0A100 100 0 0 1 100 100H0Z",
+    tags: "corner bauhaus",
+    use: "corner block, bauhaus composition",
+  },
   {
     name: "ring",
-    d: "M0 50a50 50 0 1 0 100 0a50 50 0 1 0-100 0ZM25 50a25 25 0 1 1 50 0a25 25 0 1 1-50 0Z",
+    cat: "basic",
+    d: `${circle(50, 50, 50)}${circle(50, 50, 25)}`,
     tags: "donut circle",
+    use: "frame around a number, progress mark",
     evenodd: true,
   },
-  { name: "pill", d: "M25 25h50a25 25 0 0 1 0 50h-50a25 25 0 0 1 0-50Z", tags: "capsule button" },
-  { name: "cross", d: "M35 0h30v35h35v30h-35v35h-30v-35h-35v-30h35Z", tags: "plus add" },
-  { name: "arrow", d: "M0 38h60V14l40 36-40 36V62H0Z", tags: "right direction next" },
-  { name: "chevron", d: "M10 0h40l40 50-40 50H10l40-50Z", tags: "arrow next" },
   {
-    name: "speech bubble",
-    d: "M10 6h80a8 8 0 0 1 8 8v52a8 8 0 0 1-8 8H42L20 94V74H10a8 8 0 0 1-8-8V14a8 8 0 0 1 8-8Z",
-    tags: "chat message quote comment",
+    name: "pill",
+    cat: "basic",
+    d: "M25 25h50a25 25 0 0 1 0 50h-50a25 25 0 0 1 0-50Z",
+    tags: "capsule button chip",
+    use: "button, chip or label behind short text",
   },
   {
-    name: "cloud",
-    d: "M24 82a22 22 0 0 1-2-44a28 28 0 0 1 54-6a24 24 0 0 1 4 50Z",
-    tags: "weather sky",
+    name: "cross",
+    cat: "basic",
+    d: "M35 0h30v35h35v30h-35v35h-30v-35h-35v-30h35Z",
+    tags: "plus add medical",
+    use: "plus sign, health or add",
   },
   {
-    name: "blob",
-    d: "M52 4c20 0 38 12 42 32s-6 42-26 54S20 96 10 76S0 34 14 18S36 4 52 4Z",
-    tags: "organic fluid",
+    name: "cross x",
+    cat: "basic",
+    d: "M20 6L50 36L80 6L94 20L64 50L94 80L80 94L50 64L20 94L6 80L36 50L6 20Z",
+    tags: "close multiply no",
+    use: "wrong, closed or not allowed",
+  },
+
+  {
+    name: "star",
+    cat: "badge",
+    d: star(5, 20),
+    tags: "rating favourite",
+    use: "rating, highlight, neutral candidate symbol",
+  },
+  { name: "star six", cat: "badge", d: star(6, 28), tags: "rating", use: "accent star" },
+  {
+    name: "burst",
+    cat: "badge",
+    d: star(12, 38),
+    tags: "badge sale sticker starburst offer",
+    use: "sale or price badge with text on top",
   },
   {
-    name: "blob soft",
-    d: "M60 6c16 4 34 20 34 40s-12 44-38 48S6 82 6 60S22 20 34 10S48 3 60 6Z",
-    tags: "organic fluid",
-  },
-  { name: "leaf", d: "M6 94C6 40 40 6 94 6C94 60 60 94 6 94Z", tags: "nature plant" },
-  { name: "tag", d: "M4 30L30 4h60a6 6 0 0 1 6 6v80a6 6 0 0 1-6 6H30L4 70Z", tags: "label price" },
-  { name: "ribbon", d: "M0 20h100l-14 30 14 30H0l14-30Z", tags: "banner label" },
-  {
-    name: "frame corners",
-    d: "M4 30V4h26M70 4h26v26M96 70v26H70M30 96H4V70",
-    tags: "viewfinder crop",
-    stroke: true,
-  },
-  { name: "squiggle", d: wave(3), tags: "wave line decoration", stroke: true },
-  { name: "wave long", d: wave(6), tags: "line decoration zigzag", stroke: true },
-  {
-    name: "underline swoosh",
-    d: "M4 70C30 50 70 46 96 60",
-    tags: "highlight stroke",
-    stroke: true,
+    name: "burst sharp",
+    cat: "badge",
+    d: star(20, 40),
+    tags: "badge sale sticker starburst seal",
+    use: "loud discount badge",
   },
   {
-    name: "circle scribble",
-    d: "M60 10C30 6 6 24 8 50s28 42 52 40s38-22 34-46S62 4 40 12",
-    tags: "highlight hand drawn",
-    stroke: true,
+    name: "sparkle",
+    cat: "badge",
+    d: star(4, 12),
+    tags: "twinkle shine new",
+    use: "small shine near a title, new item",
+  },
+  {
+    name: "asterisk",
+    cat: "badge",
+    d: star(8, 10),
+    tags: "star note",
+    use: "footnote or decorative star",
+  },
+  {
+    name: "scallop badge",
+    cat: "badge",
+    d: scallop(14, 4),
+    tags: "badge seal sticker stamp",
+    use: "price or offer badge, quality seal",
+  },
+  {
+    name: "seal ring",
+    cat: "badge",
+    d: `${scallop(18, 3)}${circle(50, 50, 38)}${circle(50, 50, 33)}`,
+    tags: "badge seal certified stamp guarantee",
+    use: "certified, guarantee or award seal",
+    evenodd: true,
+  },
+  {
+    name: "rosette",
+    cat: "badge",
+    d: `${scallop(16, 3, 36, 50, 38)}M36 64L24 98L37 91L45 100L50 70ZM64 64L76 98L63 91L55 100L50 70Z`,
+    tags: "award prize winner medal",
+    use: "award, winner or first prize",
+  },
+  {
+    name: "shield",
+    cat: "badge",
+    d: "M50 2L92 16V48C92 74 74 90 50 98C26 90 8 74 8 48V16Z",
+    tags: "security trust crest safe",
+    use: "trust, safety, crest behind initials",
+  },
+  {
+    name: "tag",
+    cat: "badge",
+    d: "M4 30L30 4h60a6 6 0 0 1 6 6v80a6 6 0 0 1-6 6H30L4 70Z",
+    tags: "label price",
+    use: "price label pointing at a product",
+  },
+  {
+    name: "price tag",
+    cat: "badge",
+    d: `M50 2L86 30V92a6 6 0 0 1-6 6H20a6 6 0 0 1-6-6V30Z${circle(50, 28, 7)}`,
+    tags: "label price hanging rupee",
+    use: "hanging price tag with the price inside",
+    evenodd: true,
+  },
+  {
+    name: "ribbon",
+    cat: "badge",
+    d: "M0 20h100l-14 30 14 30H0l14-30Z",
+    tags: "banner label",
+    use: "label band behind a short heading",
+  },
+  {
+    name: "ribbon banner",
+    cat: "badge",
+    d: "M14 26H86V66H14ZM0 40H22V80H0L8 60ZM78 40H100L92 60L100 80H78Z",
+    tags: "banner label folded scroll",
+    use: "folded banner behind a title or offer",
+  },
+  {
+    name: "ticket",
+    cat: "badge",
+    d: "M0 0H100V40A10 10 0 0 0 100 60V100H0V60A10 10 0 0 0 0 40Z",
+    tags: "coupon pass entry voucher",
+    use: "coupon, entry pass or voucher",
+  },
+  {
+    name: "stamp",
+    cat: "badge",
+    d: stamp(8),
+    tags: "postage perforated postcard",
+    use: "postage stamp frame behind a small picture",
   },
 ];
+
+export const SHAPES: Shape[] = [...CORE, ...MARKS, ...MOTIFS];

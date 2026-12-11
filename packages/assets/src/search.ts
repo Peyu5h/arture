@@ -1,4 +1,5 @@
 import { SHAPES } from "./shapes";
+import { SYN } from "./synonyms";
 import type { Kind, Library, Style } from "./types";
 import { STYLES } from "./types";
 
@@ -20,34 +21,6 @@ export type Filters = {
 
 const NOISE = new Set(["fill", "filled", "line", "outline", "regular", "alt", "2", "3"]);
 
-// small hand list: the words people type that icon names rarely use
-const SYN: Record<string, string[]> = {
-  love: ["heart"],
-  like: ["heart", "thumb"],
-  home: ["house"],
-  money: ["coin", "cash", "currency", "dollar", "wallet"],
-  phone: ["mobile", "device", "call"],
-  mail: ["email", "envelope", "inbox"],
-  photo: ["image", "camera", "picture", "photo"],
-  happy: ["smile", "grin", "laugh"],
-  sad: ["frown", "cry"],
-  party: ["confetti", "balloon", "celebration", "tada"],
-  food: ["burger", "pizza", "cake", "fork", "utensils"],
-  shop: ["cart", "bag", "store", "shopping"],
-  sale: ["tag", "percent", "discount", "badge"],
-  time: ["clock", "watch", "timer", "hourglass"],
-  user: ["person", "account", "profile"],
-  delete: ["trash", "bin"],
-  settings: ["gear", "cog"],
-  search: ["magnifying", "zoom"],
-  weather: ["sun", "cloud", "rain", "snow"],
-  nature: ["leaf", "tree", "plant", "flower"],
-  travel: ["plane", "airplane", "luggage", "map", "globe"],
-  music: ["note", "headphones", "microphone", "speaker"],
-  arrow: ["arrow", "chevron", "caret"],
-  check: ["check", "tick", "done"],
-};
-
 const words = (name: string) => name.split(/[-\s]+/).filter((w) => w && !NOISE.has(w));
 
 // flattens the library rows once; shapes come first so they win ties
@@ -59,11 +32,12 @@ export function entries(lib: Library): Entry[] {
     kind: "shape",
     style: s.stroke ? "line" : "fill",
     chunk: -1,
-    words: [...words(s.name), ...s.tags.split(" ")],
+    words: [...words(s.name), s.cat, ...s.tags.split(" ")],
     rank: i,
   }));
-  for (const [name, si, st, chunk] of lib.items) {
+  for (const [name, si, st, chunk, cat] of lib.items) {
     const set = lib.sets[si]!;
+    const group = cat === undefined ? undefined : set.cats?.[cat];
     out.push({
       id: `${set.id}:${name}`,
       name,
@@ -71,7 +45,7 @@ export function entries(lib: Library): Entry[] {
       kind: set.kind,
       style: STYLES[st]!,
       chunk,
-      words: words(name),
+      words: group ? [...words(name), ...group.split(" ")] : words(name),
       rank: 100 + si,
     });
   }

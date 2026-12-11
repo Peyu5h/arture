@@ -32,7 +32,7 @@ describe("search", () => {
     const ids = search(all, "love").hits.map((h) => h.id);
     expect(ids).toContain("shape:heart");
     expect(ids).toContain("fluent-emoji-flat:red-heart");
-    expect(search(all, "hou").hits.map((h) => h.id)).toEqual(["tabler:house-door"]);
+    expect(search(all, "hou").hits[0]?.id).toBe("tabler:house-door");
   });
 
   it("needs every term to match", () => {
@@ -51,5 +51,40 @@ describe("search", () => {
   it("suggests related words from the hits", () => {
     expect(search(all, "heart").related).toEqual([]);
     expect(entries(lib).length).toBeGreaterThan(lib.items.length);
+  });
+});
+
+describe("occasion words", () => {
+  const lib: Library = {
+    v: 1,
+    sets: [
+      {
+        id: "fluent-emoji-flat",
+        name: "Fluent",
+        licence: "MIT",
+        kind: "sticker",
+        vb: 32,
+        cats: ["food drink", "objects"],
+      },
+    ],
+    items: [
+      ["diya-lamp", 0, 2, -1, 1],
+      ["curry-rice", 0, 2, -1, 0],
+    ],
+  };
+  const all = entries(lib);
+  const ids = (q: string) => search(all, q).hits.map((h) => h.id);
+
+  it("find indian motifs and stickers by occasion", () => {
+    expect(ids("diwali")).toEqual(
+      expect.arrayContaining(["shape:diya", "fluent-emoji-flat:diya-lamp"]),
+    );
+    expect(ids("wedding")).toContain("shape:kalash");
+    expect(ids("eid")).toContain("shape:crescent moon");
+  });
+
+  it("match shape categories and sticker groups", () => {
+    expect(ids("divider").length).toBeGreaterThanOrEqual(4);
+    expect(ids("drink")).toEqual(["fluent-emoji-flat:curry-rice"]);
   });
 });
