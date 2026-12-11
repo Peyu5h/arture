@@ -168,3 +168,14 @@ test("design check flags a layer moved off the page", async ({ page }) => {
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(check.getByText("No issues found.")).toBeVisible();
 });
+
+test("a palette recolours the page as one undo step", async ({ page }) => {
+  await page.goto("/app?template=quote-card");
+  const bg = page.getByLabel("Inspector").getByLabel("Background", { exact: true });
+  const before = await bg.inputValue();
+  await page.getByRole("button", { name: "Colours: Night navy" }).click();
+  await expect(bg).toHaveValue("#14213d");
+  await expect(page.getByRole("region", { name: "Design check" })).not.toContainText("contrast");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(bg).toHaveValue(before);
+});

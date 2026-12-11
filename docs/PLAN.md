@@ -420,7 +420,7 @@ Client-executed (run in the browser against the live document, results returned 
 - `apply_ops({ label, ops[] (max 60) })` returns `{ txId, applied, errors, lint, outline }`.
 - `snapshot({ target?, maxPx })` returns an image part plus lint.
 - `ask_user({ question, options[] (max 6, one marked recommended) })` renders a choice card; the answer becomes the tool output.
-- Built (2026-12-11): `design_kit({ query, script? })` returns palettes, pairings and pixel sizes for the page; `find_elements({ query })` searches the shape library with a use hint per shape; `add_element({ name, box, color })` places a shape as one undo step. Until `snapshot` exists, `read_doc`, `apply_ops` and `add_element` carry the lint issues.
+- Built (2026-12-11): `apply_palette({ id })` recolours the page by colour role; `design_kit({ query, script? })` returns palettes, pairings and pixel sizes for the page; `find_elements({ query })` searches the shape library with a use hint per shape; `add_element({ name, box, color })` places a shape as one undo step. Until `snapshot` exists, `read_doc`, `apply_ops` and `add_element` carry the lint issues.
 Server-executed:
 - `search_assets({ kind: template|icon|photo|font|palette, query, filters })` over pgvector and stock providers.
 - `brand_kit({ action: get|set, patch })` where `set` requires approval.

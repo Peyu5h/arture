@@ -5,6 +5,7 @@ import type { Node } from "@arture/schema";
 import { NumberField } from "@arture/ui";
 import { DesignCheck } from "./design-check";
 import { Effects } from "./effects";
+import { Palettes } from "./palettes";
 import { fitText } from "./text/fit";
 import type { UiState, Viewport } from "./viewport";
 
@@ -28,14 +29,19 @@ function Selected({ engine, pageId, vp, ui }: Props) {
 
   if (nodes.length === 0 && page?.type === "page") {
     return (
-      <Section title="Page">
-        <Geometry node={page} onCommit={(p) => update(page.id, p)} sizeOnly />
-        <ColorRow
-          label="Background"
-          value={page.background}
-          onCommit={(c) => update(page.id, { background: c })}
-        />
-      </Section>
+      <>
+        <Section title="Page">
+          <Geometry node={page} onCommit={(p) => update(page.id, p)} sizeOnly />
+          <ColorRow
+            label="Background"
+            value={page.background}
+            onCommit={(c) => update(page.id, { background: c })}
+          />
+        </Section>
+        <Section title="Colours">
+          <Palettes engine={engine} pageId={pageId} vp={vp} />
+        </Section>
+      </>
     );
   }
   if (nodes.length > 1) {
