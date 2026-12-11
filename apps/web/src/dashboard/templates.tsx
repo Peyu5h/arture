@@ -14,6 +14,11 @@ const LABEL: Record<Template["format"], string> = {
   slides: "Slide",
   a4: "A4",
   banner: "Banner",
+  thumbnail: "Thumbnail",
+  poster: "A3",
+  invite: "Invite",
+  card: "Card",
+  cover: "Cover",
 };
 
 export function TemplatesRow({ onUse }: { onUse: (t: Template) => void }) {

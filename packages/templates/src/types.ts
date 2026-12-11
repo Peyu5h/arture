@@ -1,7 +1,18 @@
 import type { Kit } from "./kit";
 
 // ids match the web app's size presets so a template opens at the right format
-export type Format = "square" | "portrait" | "story" | "slides" | "a4" | "banner";
+export type Format =
+  | "square"
+  | "portrait"
+  | "story"
+  | "slides"
+  | "a4"
+  | "banner"
+  | "thumbnail"
+  | "poster"
+  | "invite"
+  | "card"
+  | "cover";
 
 // style families, so the catalogue can be held to variety
 export const LOOKS = [

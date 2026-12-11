@@ -12,7 +12,7 @@ export function StartRow({ onCreate }: { onCreate: (f: Format) => void }) {
       <h2 id="create" className="font-semibold text-sm">
         Start a design
       </h2>
-      <ul className="-mx-6 mt-4 flex snap-x scroll-px-6 gap-3 overflow-x-auto px-6 pb-2 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-7">
+      <ul className="-mx-6 mt-4 flex snap-x scroll-px-6 gap-3 overflow-x-auto px-6 pb-2 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-6">
         {READY.map((f) => (
           <li key={f.id} className="w-36 shrink-0 snap-start sm:w-auto">
             <button

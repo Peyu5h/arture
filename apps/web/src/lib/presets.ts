@@ -5,6 +5,11 @@ export type ArtKind =
   | "slides"
   | "a4"
   | "banner"
+  | "thumbnail"
+  | "poster"
+  | "invite"
+  | "card"
+  | "cover"
   | "custom"
   | "doc"
   | "sheet"
@@ -29,6 +34,11 @@ export const FORMATS: readonly Format[] = [
   { id: "portrait", label: "Portrait post", w: 1080, h: 1350, ready: true },
   { id: "a4", label: "A4 print", w: 794, h: 1123, ready: true },
   { id: "banner", label: "Web banner", w: 1500, h: 500, ready: true },
+  { id: "thumbnail", label: "Video thumbnail", w: 1280, h: 720, ready: true },
+  { id: "poster", label: "A3 poster", w: 1123, h: 1587, ready: true },
+  { id: "invite", label: "Invitation", w: 1050, h: 1500, ready: true },
+  { id: "card", label: "Business card", w: 1050, h: 600, ready: true },
+  { id: "cover", label: "Profile cover", w: 1584, h: 396, ready: true },
   { id: "custom", label: "Custom size", ready: true },
   { id: "doc", label: "Document", ready: false, note: "Writing with inline AI" },
   { id: "sheet", label: "Spreadsheet", ready: false, note: "Formulas and charts" },
