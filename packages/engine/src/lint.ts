@@ -272,3 +272,13 @@ export function lint(store: DocStore, pageId: string, ctx?: Ctx): LintIssue[] {
     );
   return out;
 }
+
+// the solid colour under a layer's centre, so colour tools can keep text readable
+export function backdrop(store: DocStore, pageId: string, id: string) {
+  const page = store.get(pageId);
+  const n = store.get(id);
+  if (page?.type !== "page" || !n) return "#ffffff";
+  const order = store.descendants(pageId);
+  const a = store.absolute(id);
+  return behind(store, order, order.indexOf(id), a.x + n.w / 2, a.y + n.h / 2, page.background);
+}
