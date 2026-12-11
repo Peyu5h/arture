@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "@arture/ui/styles/tokens.css";
 @import "@arture/ui/styles/themes.css";
+@import "./indic.css";
 
 @source "../../../../packages/ui/src";
 

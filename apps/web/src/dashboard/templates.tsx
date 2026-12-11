@@ -1,7 +1,11 @@
 "use client";
 
-import { TEMPLATES, type Template } from "@arture/templates";
+import { CATEGORIES, type Category, inCategory, TEMPLATES, type Template } from "@arture/templates";
+import { cn } from "@arture/ui";
+import { useState } from "react";
 import { TemplateThumb } from "@/components/template-thumb";
+
+const FILTERS = ["All", ...(Object.keys(CATEGORIES) as Category[])] as const;
 
 const LABEL: Record<Template["format"], string> = {
   square: "Post",
@@ -13,6 +17,8 @@ const LABEL: Record<Template["format"], string> = {
 };
 
 export function TemplatesRow({ onUse }: { onUse: (t: Template) => void }) {
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]>("All");
+  const shown = filter === "All" ? TEMPLATES : TEMPLATES.filter((t) => inCategory(t, filter));
   return (
     <section id="templates" aria-labelledby="templates-h" className="mt-12 scroll-mt-16">
       <h2 id="templates-h" className="flex items-baseline gap-2 font-semibold text-sm">
@@ -21,8 +27,26 @@ export function TemplatesRow({ onUse }: { onUse: (t: Template) => void }) {
           Fully editable, every layer stays yours
         </span>
       </h2>
+      <fieldset aria-label="Filter templates" className="mt-3 flex flex-wrap gap-1">
+        {FILTERS.map((f) => (
+          <button
+            key={f}
+            type="button"
+            aria-pressed={filter === f}
+            onClick={() => setFilter(f)}
+            className={cn(
+              "h-7 rounded-sm px-2.5 text-xs transition-colors duration-(--duration-fast) focus-visible:outline-2 focus-visible:outline-ring",
+              filter === f
+                ? "bg-fg text-bg"
+                : "text-fg-muted hover:bg-surface-hover hover:text-fg active:bg-surface-active",
+            )}
+          >
+            {f}
+          </button>
+        ))}
+      </fieldset>
       <ul className="-mx-6 mt-4 flex snap-x scroll-px-6 gap-3 overflow-x-auto px-6 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-5">
-        {TEMPLATES.map((t) => (
+        {shown.map((t) => (
           <li key={t.slug} className="w-40 shrink-0 snap-start sm:w-auto">
             <button
               type="button"

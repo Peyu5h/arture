@@ -96,6 +96,16 @@ test("a landing template link opens that template once", async ({ page }) => {
   await expect(page.locator("#recent").getByRole("link", { name: /^Weekend sale/ })).toHaveCount(1);
 });
 
+test("template filters narrow the rail", async ({ page }) => {
+  await page.goto("/app");
+  const rail = page.locator("#templates");
+  await rail.getByRole("button", { name: "Elections" }).click();
+  await expect(rail.getByRole("button", { name: /^Public meeting poster/ })).toBeVisible();
+  await expect(rail.getByRole("button", { name: /^Summer menu/ })).toHaveCount(0);
+  await rail.getByRole("button", { name: "Food" }).click();
+  await expect(rail.getByRole("button", { name: /^Biryani menu/ })).toBeVisible();
+});
+
 test("importing an image opens it as a design, other kinds say so", async ({ page }) => {
   await page.goto("/app");
   const bytes = await page.evaluate(async () => {
