@@ -10,13 +10,17 @@ export const SetInfo = z.object({
   licence: z.string(),
   kind: Kind,
   vb: z.number().positive(),
+  cats: z.array(z.string()).optional(),
 });
 
-// one row per item: name, set index, style index, chunk index (icons) or -1 (svg files)
+// one row per item: name, set index, style index, chunk index (icons) or -1 (svg files),
+// then the item's category index in its set's cats when the set has them
 export const Library = z.object({
   v: z.literal(1),
   sets: z.array(SetInfo),
-  items: z.array(z.tuple([z.string(), z.number().int(), z.number().int(), z.number().int()])),
+  items: z.array(
+    z.tuple([z.string(), z.number().int(), z.number().int(), z.number().int()]).rest(z.number()),
+  ),
 });
 
 // mono icons: mode (f fill, s stroke), path data, stroke width, 1 when evenodd

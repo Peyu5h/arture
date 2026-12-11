@@ -6,6 +6,7 @@ import { cn, Input } from "@arture/ui";
 import { Search, X } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type { Viewport } from "../viewport";
+import { ShapeGroups } from "./groups";
 import { loadLibrary } from "./library";
 import { PhotosTab } from "./photos";
 import { place } from "./place";
@@ -25,7 +26,17 @@ const TABS: Record<
     title: "Elements",
     kinds: ["shape", "illustration"],
     cols: 4,
-    ideas: ["star", "arrow", "badge", "blob", "frame", "line", "speech", "idea", "chart"],
+    ideas: [
+      "diwali",
+      "wedding",
+      "price",
+      "frame",
+      "divider",
+      "badge",
+      "pattern",
+      "arrow",
+      "speech",
+    ],
   },
   icons: {
     title: "Icons",
@@ -251,6 +262,12 @@ function Browse({
           <p className="px-2 py-6 text-center text-fg-muted text-xs">
             Nothing for “{q}”. Try a shorter word or one of the ideas above.
           </p>
+        ) : tab === "elements" && !q && !set ? (
+          <ShapeGroups
+            hits={result.hits}
+            vb={(e) => lib.sets.get(e.set)?.vb ?? 100}
+            onPick={onPick}
+          />
         ) : (
           <>
             <p className="px-1 pb-1.5 text-fg-subtle text-xs">
