@@ -14,7 +14,7 @@ test("create from a preset, rename, and see it in recent", async ({ page }) => {
   await expect(page).toHaveURL(/\/app\/d\/[\w-]+$/);
   await expect(page.getByText("Saved on this device")).toBeVisible();
   const inspector = page.getByLabel("Inspector");
-  await expect(inspector.getByLabel("H")).toHaveValue("1920");
+  await expect(inspector.getByLabel("H", { exact: true })).toHaveValue("1920");
 
   const title = page.getByLabel("Design title");
   await title.fill("Launch story");
@@ -83,7 +83,7 @@ test("a template opens as an editable design", async ({ page }) => {
   await rail.getByRole("button", { name: /Quarterly review/ }).click();
   await expect(page).toHaveURL(/\/app\/d\/[\w-]+$/);
   await expect(page.getByLabel("Design title")).toHaveValue("Quarterly review");
-  await expect(page.getByLabel("Inspector").getByLabel("W")).toHaveValue("1920");
+  await expect(page.getByLabel("Inspector").getByLabel("W", { exact: true })).toHaveValue("1920");
   await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
   expect(errors).toEqual([]);
 });
@@ -129,7 +129,7 @@ test("importing an image opens it as a design, other kinds say so", async ({ pag
   });
   await expect(page).toHaveURL(/\/app\/d\/[\w-]+$/);
   await expect(page.getByLabel("Design title")).toHaveValue("green");
-  await expect(page.getByLabel("Inspector").getByLabel("W")).toHaveValue("600");
+  await expect(page.getByLabel("Inspector").getByLabel("W", { exact: true })).toHaveValue("600");
   await expect
     .poll(() =>
       page.evaluate(() => {
