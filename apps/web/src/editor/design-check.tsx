@@ -41,7 +41,7 @@ export function DesignCheck({ engine, pageId }: { engine: Engine; pageId: string
         {issues && issues.length > 0 && (
           <span className="font-normal text-fg-muted tabular-nums">
             {errors ? `${errors} to fix` : ""}
-            {errors && issues.length > errors ? ", " : ""}
+            {errors > 0 && issues.length > errors ? ", " : ""}
             {issues.length > errors ? `${issues.length - errors} to consider` : ""}
           </span>
         )}

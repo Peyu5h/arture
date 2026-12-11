@@ -37,7 +37,9 @@ test("exports png, svg and a multi page pdf", async ({ page }) => {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/app?template=weekend-sale");
   await expect(page.getByLabel("Design title")).toHaveValue("Weekend sale");
-  const w = Number(await page.getByLabel("Inspector").getByLabel("W").inputValue());
+  const w = Number(
+    await page.getByLabel("Inspector").getByLabel("W", { exact: true }).inputValue(),
+  );
 
   const png = await exportAs(page, "PNG", { size: "1x" });
   expect(png.name).toBe("Weekend sale.png");

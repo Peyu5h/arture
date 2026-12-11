@@ -8,17 +8,19 @@ import { Effects } from "./effects";
 import { fitText } from "./text/fit";
 import type { UiState, Viewport } from "./viewport";
 
-export function Inspector({
-  engine,
-  pageId,
-  vp,
-  ui,
-}: {
-  engine: Engine;
-  pageId: string;
-  vp: Viewport;
-  ui: UiState;
-}) {
+type Props = { engine: Engine; pageId: string; vp: Viewport; ui: UiState };
+
+// the design check stays below whatever is selected, so fixing an issue keeps the list in view
+export function Inspector(props: Props) {
+  return (
+    <>
+      <Selected {...props} />
+      <DesignCheck engine={props.engine} pageId={props.pageId} />
+    </>
+  );
+}
+
+function Selected({ engine, pageId, vp, ui }: Props) {
   const nodes = ui.selection.map((id) => engine.store.get(id)).filter((n): n is Node => !!n);
   const page = engine.store.get(pageId);
   const update = (id: string, props: Record<string, unknown>) =>
@@ -26,17 +28,14 @@ export function Inspector({
 
   if (nodes.length === 0 && page?.type === "page") {
     return (
-      <>
-        <Section title="Page">
-          <Geometry node={page} onCommit={(p) => update(page.id, p)} sizeOnly />
-          <ColorRow
-            label="Background"
-            value={page.background}
-            onCommit={(c) => update(page.id, { background: c })}
-          />
-        </Section>
-        <DesignCheck engine={engine} pageId={pageId} />
-      </>
+      <Section title="Page">
+        <Geometry node={page} onCommit={(p) => update(page.id, p)} sizeOnly />
+        <ColorRow
+          label="Background"
+          value={page.background}
+          onCommit={(c) => update(page.id, { background: c })}
+        />
+      </Section>
     );
   }
   if (nodes.length > 1) {

@@ -19,7 +19,7 @@ test("draw a rectangle, edit it, undo, and keep it after reload", async ({ page 
 
   const inspector = page.getByLabel("Inspector");
   await expect(inspector.getByRole("heading", { name: "Rect" })).toBeVisible();
-  const w = inspector.getByLabel("W");
+  const w = inspector.getByLabel("W", { exact: true });
   await w.fill("300");
   await w.press("Enter");
   await expect(w).toHaveValue("300");
@@ -105,7 +105,7 @@ test("context menu groups, palette aligns, selection bar fits a phone", async ({
   await page.keyboard.press("ControlOrMeta+k");
   await page.getByPlaceholder("Search actions").fill("align left");
   await page.keyboard.press("Enter");
-  await expect(page.getByLabel("Inspector").getByLabel("X")).toHaveValue("0");
+  await expect(page.getByLabel("Inspector").getByLabel("X", { exact: true })).toHaveValue("0");
 
   await page.setViewportSize({ width: 375, height: 740 });
   const bar = page.getByRole("toolbar", { name: "Selection" });
@@ -154,4 +154,17 @@ test("text edits in place with mixed styles and undoes in one step", async ({ pa
   await page.keyboard.press("Backspace");
   await page.keyboard.press("Escape");
   await expect(page.getByText("Empty page.")).toBeVisible();
+});
+
+test("design check flags a layer moved off the page", async ({ page }) => {
+  await page.goto("/app?template=wedding-invite");
+  const check = page.getByRole("region", { name: "Design check" });
+  await expect(check.getByText("No issues found.")).toBeVisible();
+  await page.getByLabel("Layers").getByText("Couple", { exact: true }).click();
+  const x = page.getByLabel("Inspector").getByLabel("X", { exact: true });
+  await x.fill("2000");
+  await x.press("Enter");
+  await expect(check.getByRole("button", { name: /Couple/ }).first()).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(check.getByText("No issues found.")).toBeVisible();
 });
