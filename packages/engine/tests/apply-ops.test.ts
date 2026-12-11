@@ -123,6 +123,6 @@ describe("applyOps", () => {
       lint(engine.store, page)
         .map((i) => i.kind)
         .sort(),
-    ).toEqual(["low_contrast", "off_page", "tiny_text"]);
+    ).toEqual(["low_contrast", "off_page", "tight_margin", "tiny_text"]);
   });
 });
