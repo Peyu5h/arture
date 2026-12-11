@@ -12,10 +12,10 @@
   },
   "dependencies": {
     "@arture/assets": "workspace:*",
+    "@arture/engine": "workspace:*",
     "@arture/schema": "workspace:*"
   },
   "devDependencies": {
-    "@arture/engine": "workspace:*",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
   }
