@@ -1,9 +1,9 @@
-import type { Template } from "./types";
+import type { TemplateDef } from "./types";
 
 const INK = "#1a1814";
 
 // softer ones: warm serifs, quotes, numbers with room around them
-export const QUIET: Template[] = [
+export const QUIET: TemplateDef[] = [
   {
     slug: "slow-mornings",
     title: "Slow mornings cafe",
@@ -15,9 +15,9 @@ export const QUIET: Template[] = [
     draw: (k) => {
       const cream = "#f3e6d3";
       const clay = "#d9825b";
-      k.ellipse({ name: "Cup", x: 240, y: 260, w: 600, h: 600, fill: clay });
-      k.ellipse({ name: "Crema", x: 340, y: 360, w: 400, h: 400, fill: "#6b3f2a" });
-      k.ellipse({ name: "Foam", x: 470, y: 490, w: 140, h: 140, fill: cream });
+      k.ellipse({ name: "Cup", x: 240, y: 340, w: 600, h: 600, fill: clay });
+      k.ellipse({ name: "Crema", x: 340, y: 440, w: 400, h: 400, fill: "#6b3f2a" });
+      k.ellipse({ name: "Foam", x: 470, y: 570, w: 140, h: 140, fill: cream });
       k.text({
         name: "Headline",
         text: "Slow\nmornings",
@@ -25,7 +25,7 @@ export const QUIET: Template[] = [
         weight: 400,
         italic: true,
         x: 80,
-        y: 980,
+        y: 1060,
         w: 920,
         h: 380,
         size: 190,
@@ -34,22 +34,22 @@ export const QUIET: Template[] = [
         color: cream,
       });
       k.text({
-        text: "Oat flat white · cardamom bun · 7.50",
+        text: "Oat flat white · cardamom bun · ₹320",
         font: "soft",
         x: 80,
-        y: 1420,
+        y: 1500,
         w: 920,
         h: 50,
         size: 40,
         align: "center",
         color: clay,
       });
-      k.rect({ name: "Rule", x: 440, y: 1540, w: 200, h: 2, fill: cream, opacity: 0.6 });
+      k.rect({ name: "Rule", x: 440, y: 1620, w: 200, h: 2, fill: cream, opacity: 0.6 });
       k.text({
-        text: "OPEN 7 TO 3 · RUA DO NORTE 12",
+        text: "OPEN 7 TO 3 · INDIRANAGAR, BENGALURU",
         font: "mono",
         x: 80,
-        y: 1600,
+        y: 1680,
         w: 920,
         h: 40,
         size: 26,
@@ -97,13 +97,13 @@ export const QUIET: Template[] = [
         y: 300,
         w: 1280,
         h: 440,
-        size: 190,
+        size: 168,
         lh: 0.92,
         spacing: -6,
         color: INK,
       });
       k.text({
-        text: "Mara Lind · Head of Design, Fieldnote",
+        text: "Meera Iyer · Head of Design, Fieldnote",
         font: "grotesk",
         weight: 500,
         x: 120,
@@ -112,6 +112,17 @@ export const QUIET: Template[] = [
         h: 50,
         size: 40,
         color: INK,
+      });
+      k.text({
+        text: "MAIN STAGE\n11:30 IST",
+        font: "mono",
+        x: 1540,
+        y: 860,
+        w: 300,
+        h: 100,
+        size: 30,
+        lh: 1.4,
+        color: "#d7f25c",
       });
     },
   },
@@ -129,10 +140,10 @@ export const QUIET: Template[] = [
         text: "“",
         font: "soft",
         x: 80,
-        y: 40,
+        y: 70,
         w: 300,
-        h: 300,
-        size: 340,
+        h: 290,
+        size: 260,
         color: "#e8a87c",
       });
       k.text({
@@ -142,20 +153,20 @@ export const QUIET: Template[] = [
         weight: 400,
         italic: true,
         x: 90,
-        y: 330,
+        y: 340,
         w: 900,
         h: 440,
         size: 84,
         lh: 1.08,
         color: sage,
       });
-      k.rect({ name: "Rule", x: 90, y: 860, w: 80, h: 3, fill: "#e8a87c" });
+      k.rect({ name: "Rule", x: 90, y: 820, w: 80, h: 3, fill: "#e8a87c" });
       k.text({
         text: "Notes on product craft, no. 12",
         font: "grotesk",
         weight: 500,
         x: 90,
-        y: 890,
+        y: 850,
         w: 900,
         h: 44,
         size: 32,
@@ -181,7 +192,7 @@ export const QUIET: Template[] = [
         h: 40,
         size: 28,
         spacing: 3,
-        color: "#8a857a",
+        color: "#6b665c",
       });
       k.text({
         name: "Title",
@@ -203,20 +214,20 @@ export const QUIET: Template[] = [
       ] as const;
       stats.forEach(([value, label, color], i) => {
         const x = 120 + i * 580;
-        k.rect({ name: "Rule", x, y: 520, w: 520, h: 2, fill: INK });
+        k.rect({ name: "Rule", x, y: 460, w: 520, h: 2, fill: INK });
         k.text({
           text: value,
           font: "grotesk",
           weight: 800,
           x,
-          y: 560,
+          y: 500,
           w: 560,
           h: 210,
           size: 180,
           spacing: -6,
           color,
         });
-        k.text({ text: label, font: "mono", x, y: 800, w: 520, h: 40, size: 30, color: "#57524a" });
+        k.text({ text: label, font: "mono", x, y: 740, w: 520, h: 40, size: 30, color: "#57524a" });
       });
     },
   },

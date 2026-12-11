@@ -1,7 +1,7 @@
-import type { Template } from "./types";
+import type { TemplateDef } from "./types";
 
 // regional menus and shop offers; shop names are made up
-export const INDIA_MENUS: Template[] = [
+export const INDIA_MENUS: TemplateDef[] = [
   {
     slug: "biryani-menu-telugu",
     title: "Biryani menu",
@@ -13,7 +13,16 @@ export const INDIA_MENUS: Template[] = [
     draw: (k) => {
       const saffron = "#f2a541";
       const cream = "#f7ecd9";
-      k.shape({ shape: "arch", name: "Arch", x: 660, y: 0, w: 340, h: 320, fill: "#3d2618" });
+      k.shape({
+        shape: "mandala",
+        name: "Mandala",
+        x: 700,
+        y: 60,
+        w: 300,
+        h: 300,
+        fill: saffron,
+        opacity: 0.16,
+      });
       k.text({
         text: "బిర్యానీ",
         font: "teluguBanner",
@@ -53,13 +62,12 @@ export const INDIA_MENUS: Template[] = [
           h: 34,
           size: 24,
           weight: 400,
-          color: cream,
-          opacity: 0.6,
+          color: "#c9b8a2",
         });
         k.text({
           text: price,
           x: 760,
-          y: y + 6,
+          y: y + 2,
           w: 240,
           h: 56,
           size: 44,
@@ -203,8 +211,7 @@ export const INDIA_MENUS: Template[] = [
           h: 30,
           size: 20,
           weight: 400,
-          color: green,
-          opacity: 0.7,
+          color: "#3d5c45",
         });
         k.text({
           text: price,

@@ -1,7 +1,7 @@
-import type { Template } from "./types";
+import type { TemplateDef } from "./types";
 
 // ward election banners and civic posters; candidates, wards and symbols are made up
-export const INDIA_CIVIC: Template[] = [
+export const INDIA_CIVIC: TemplateDef[] = [
   {
     slug: "ward-banner-telugu",
     title: "Ward candidate banner",
@@ -30,7 +30,7 @@ export const INDIA_CIVIC: Template[] = [
         text: "వార్డు 12 కౌన్సిలర్ అభ్యర్థి",
         font: "telugu",
         x: 440,
-        y: 50,
+        y: 36,
         w: 1000,
         h: 56,
         size: 38,
@@ -42,7 +42,7 @@ export const INDIA_CIVIC: Template[] = [
         text: "కె. లక్ష్మి",
         font: "teluguBanner",
         x: 440,
-        y: 100,
+        y: 112,
         w: 700,
         h: 170,
         size: 108,
@@ -53,7 +53,7 @@ export const INDIA_CIVIC: Template[] = [
         text: "12",
         font: "teluguBanner",
         x: 1160,
-        y: 20,
+        y: 40,
         w: 320,
         h: 400,
         size: 340,
@@ -71,14 +71,14 @@ export const INDIA_CIVIC: Template[] = [
         size: 56,
         color: "#ffd28a",
       });
-      k.rect({ name: "Strip", x: 0, y: 430, w: 1500, h: 70, fill: coral });
+      k.rect({ name: "Strip", x: 0, y: 410, w: 1500, h: 90, fill: coral });
       k.text({
         text: "పోలింగ్ రోజు ఉదయం 7 నుండి సాయంత్రం 6 వరకు",
         font: "telugu",
         x: 440,
-        y: 430,
+        y: 410,
         w: 1000,
-        h: 70,
+        h: 90,
         size: 30,
         weight: 500,
         valign: "middle",
@@ -177,7 +177,7 @@ export const INDIA_CIVIC: Template[] = [
       const navy = "#1d3557";
       const saffron = "#e76f1e";
       k.text({
-        text: "ಮತದಾನ ನಮ್ಮ ಹಕ್ಕು",
+        text: "ಮತದಾನ\nನಮ್ಮ ಹಕ್ಕು",
         font: "kannadaBanner",
         x: 80,
         y: 70,
@@ -218,8 +218,9 @@ export const INDIA_CIVIC: Template[] = [
         y: 660,
         w: 500,
         h: 160,
-        size: 120,
+        size: 100,
         align: "center",
+        valign: "middle",
         color: "#fff7e6",
       });
       k.text({
@@ -261,38 +262,28 @@ export const INDIA_CIVIC: Template[] = [
     draw: (k) => {
       const marigold = "#f59e0b";
       const cream = "#fff1dc";
-      for (let i = 0; i < 9; i++) {
+      for (let i = 0; i < 9; i++)
         k.shape({
           shape: "flower",
           name: "Marigold",
-          x: 20 + i * 118,
-          y: 30,
+          x: 80 + i * 103.75,
+          y: 60,
           w: 90,
           h: 90,
           fill: i % 2 ? "#f97316" : marigold,
         });
-        k.shape({
-          shape: "leaf",
-          name: "Mango leaf",
-          x: 50 + i * 118,
-          y: 118,
-          w: 30,
-          h: 70,
-          fill: "#3f7d3a",
-        });
-      }
       k.shape({
         shape: "arch",
         name: "Arch",
         x: 290,
-        y: 260,
+        y: 220,
         w: 500,
         h: 500,
         stroke: marigold,
         strokeWidth: 10,
         fill: "#7f1717",
       });
-      k.shape({ shape: "burst", name: "Halo", x: 415, y: 360, w: 250, h: 250, fill: marigold });
+      k.shape({ shape: "burst", name: "Halo", x: 415, y: 320, w: 250, h: 250, fill: marigold });
       k.text({
         text: "गणपती बाप्पा मोरया",
         font: "hindi",
@@ -356,13 +347,13 @@ export const INDIA_CIVIC: Template[] = [
       k.rect({ name: "Border", x: 0, y: 1020, w: 1080, h: 60, fill: red });
       k.rect({ name: "Border line", x: 0, y: 74, w: 1080, h: 8, fill: gold });
       k.rect({ name: "Border line", x: 0, y: 998, w: 1080, h: 8, fill: gold });
-      k.shape({ shape: "burst sharp", name: "Sun", x: 415, y: 150, w: 250, h: 250, fill: red });
-      k.ellipse({ name: "Bindi", x: 500, y: 235, w: 80, h: 80, fill: gold });
+      k.shape({ shape: "burst sharp", name: "Sun", x: 395, y: 130, w: 290, h: 290, fill: red });
+      k.ellipse({ name: "Bindi", x: 495, y: 230, w: 90, h: 90, fill: gold });
       k.text({
         text: "শুভ শারদীয়া",
         font: "bengali",
         x: 60,
-        y: 440,
+        y: 460,
         w: 960,
         h: 200,
         size: 150,
@@ -373,7 +364,7 @@ export const INDIA_CIVIC: Template[] = [
         text: "নবপল্লী সর্বজনীন দুর্গোৎসব",
         font: "bengali",
         x: 60,
-        y: 680,
+        y: 700,
         w: 960,
         h: 80,
         size: 54,
@@ -385,13 +376,13 @@ export const INDIA_CIVIC: Template[] = [
         text: "ষষ্ঠী থেকে দশমী",
         font: "bengali",
         x: 60,
-        y: 790,
+        y: 810,
         w: 960,
         h: 70,
         size: 44,
         weight: 500,
         align: "center",
-        color: gold,
+        color: "#8a5a00",
       });
     },
   },

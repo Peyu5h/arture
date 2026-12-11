@@ -8,12 +8,13 @@ import { kit } from "./kit";
 import { POSTS } from "./posts";
 import { QUIET } from "./quiet";
 import { TALL } from "./tall";
-import type { Template } from "./types";
+import type { Look, Template } from "./types";
 import { WIDE } from "./wide";
 
 export { CATEGORIES, type Category, inCategory } from "./categories";
+export * from "./design";
 export { FONTS, SANS, SERIF } from "./kit";
-export type { Format, Template } from "./types";
+export { type Format, LOOKS, type Look, type Template, type TemplateDef } from "./types";
 
 const ALL = [
   ...INDIA_FOOD,
@@ -27,46 +28,47 @@ const ALL = [
   ...QUIET,
 ];
 // mixed so neighbours in a rail never share a look
-const ORDER = [
-  "diwali-dhamaka",
-  "night-shift",
-  "tiffin-menu",
-  "open-studio",
-  "ward-banner-telugu",
-  "aaj-ki-thali",
-  "version-two",
-  "onam-offer",
-  "ganeshotsav-marathi",
-  "slow-mornings",
-  "voter-awareness-kannada",
-  "type-workshop",
-  "sharodiya-bengali",
-  "talk-title",
-  "biryani-menu-telugu",
-  "ward-banner-malayalam",
-  "festival-of-sweets",
-  "ward-banner-tamil",
-  "quote-card",
-  "weekend-sale",
-  "jan-sabha-hindi",
-  "fafda-jalebi-gujarati",
-  "form-follows",
-  "podcast-episode",
-  "metrics-slide",
-  "mumbai-launch",
-  "ward-banner-kannada",
-  "dhaba-menu-punjabi",
-  "flash-sale",
-  "new-season-drop",
-  "event-agenda",
-  "summer-menu",
-  "quarterly-review",
-  "hiring-banner",
-  "newsletter-header",
+const ORDER: [string, Look][] = [
+  ["diwali-dhamaka", "traditional"],
+  ["night-shift", "bold"],
+  ["tiffin-menu", "traditional"],
+  ["open-studio", "editorial"],
+  ["ward-banner-telugu", "civic"],
+  ["aaj-ki-thali", "traditional"],
+  ["version-two", "bold"],
+  ["onam-offer", "traditional"],
+  ["ganeshotsav-marathi", "traditional"],
+  ["slow-mornings", "minimal"],
+  ["voter-awareness-kannada", "civic"],
+  ["type-workshop", "bold"],
+  ["sharodiya-bengali", "traditional"],
+  ["talk-title", "bold"],
+  ["biryani-menu-telugu", "traditional"],
+  ["ward-banner-malayalam", "civic"],
+  ["festival-of-sweets", "editorial"],
+  ["ward-banner-tamil", "civic"],
+  ["quote-card", "minimal"],
+  ["weekend-sale", "bold"],
+  ["jan-sabha-hindi", "civic"],
+  ["fafda-jalebi-gujarati", "playful"],
+  ["form-follows", "minimal"],
+  ["podcast-episode", "minimal"],
+  ["metrics-slide", "corporate"],
+  ["mumbai-launch", "editorial"],
+  ["ward-banner-kannada", "civic"],
+  ["dhaba-menu-punjabi", "traditional"],
+  ["flash-sale", "bold"],
+  ["new-season-drop", "editorial"],
+  ["event-agenda", "corporate"],
+  ["summer-menu", "editorial"],
+  ["quarterly-review", "corporate"],
+  ["hiring-banner", "corporate"],
+  ["newsletter-header", "editorial"],
 ];
-export const TEMPLATES: readonly Template[] = ORDER.map(
-  (slug) => ALL.find((t) => t.slug === slug)!,
-);
+export const TEMPLATES: readonly Template[] = ORDER.map(([slug, look]) => ({
+  ...ALL.find((t) => t.slug === slug)!,
+  look,
+}));
 
 export function getTemplate(slug: string) {
   return TEMPLATES.find((t) => t.slug === slug);
