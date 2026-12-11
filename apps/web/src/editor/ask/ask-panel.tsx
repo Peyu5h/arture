@@ -5,7 +5,16 @@ import { Button, cn } from "@arture/ui";
 import { useAgentChat } from "@cloudflare/ai-chat/react";
 import { useAgent } from "agents/react";
 import { getToolName, isToolUIPart, type UIMessage } from "ai";
-import { ArrowUp, Check, FileSearch, Square, TriangleAlert, X } from "lucide-react";
+import {
+  ArrowUp,
+  Check,
+  FileSearch,
+  Palette,
+  Search,
+  Square,
+  TriangleAlert,
+  X,
+} from "lucide-react";
 import { Component, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { runTool } from "./tools";
@@ -289,7 +298,28 @@ function Message({
               {done ? "Read the page" : "Reading the page"}
             </Step>
           );
-        const label = z.object({ label: z.string() }).safeParse(p.input);
+        if (name === "design_kit" || name === "find_elements")
+          return (
+            <Step
+              key={p.toolCallId}
+              done={done}
+              icon={name === "design_kit" ? <Palette {...icon} /> : <Search {...icon} />}
+            >
+              {name === "design_kit"
+                ? done
+                  ? "Picked colours and type"
+                  : "Picking colours and type"
+                : done
+                  ? "Searched elements"
+                  : "Searching elements"}
+            </Step>
+          );
+        const label = z
+          .union([
+            z.object({ label: z.string() }),
+            z.object({ name: z.string() }).transform((x) => ({ label: `Add ${x.name}` })),
+          ])
+          .safeParse(p.input);
         const out = done ? Applied.safeParse(p.output) : null;
         const failed = p.state === "output-error" || (out?.success && !out.data.ok);
         return (

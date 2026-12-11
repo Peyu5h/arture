@@ -1,20 +1,97 @@
+import { entries, SHAPES, search } from "@arture/assets";
 import { applyOps, type Engine, outline } from "@arture/engine";
-import { OpBatch } from "@arture/schema";
+import { AddElement, DesignKitInput, FindElements, type Op, OpBatch } from "@arture/schema";
+import { designKit, SCALE } from "@arture/templates";
+import type { z } from "zod";
+import { checkDesign } from "../design-check";
+
+const SHAPE_ENTRIES = entries({ v: 1, sets: [], items: [] });
 
 // the browser side of the agent's tools; results go back to the model, so errors are readable text
 export function runTool(engine: Engine, pageId: string, name: string, input: unknown) {
+  const issues = () =>
+    checkDesign(engine, pageId)
+      .slice(0, 10)
+      .map(({ id, severity, message }) => ({ id, severity, message }));
+  const parse = <T extends z.ZodType>(schema: T) => {
+    const r = schema.safeParse(input);
+    return r.success
+      ? ({ ok: true, data: r.data } as const)
+      : ({ ok: false, error: r.error.message } as const);
+  };
+  const apply = (label: string, ops: Op[]) => {
+    const r = applyOps(engine, { label, ops }, { origin: "ai" });
+    const created = Object.values(r.ids);
+    if (created.length) engine.select(created);
+    return {
+      ok: r.errors.length === 0,
+      applied: r.applied,
+      ids: r.ids,
+      errors: r.errors,
+      issues: issues(),
+    };
+  };
+
   if (name === "read_doc") {
     const page = engine.store.get(pageId);
     if (!page) return { ok: false as const, error: "no page is open" };
-    return { pageId, page: { w: page.w, h: page.h }, items: outline(engine.store, pageId) };
+    return {
+      pageId,
+      page: { w: page.w, h: page.h },
+      items: outline(engine.store, pageId),
+      issues: issues(),
+    };
   }
   if (name === "apply_ops") {
-    const batch = OpBatch.safeParse(input);
-    if (!batch.success) return { ok: false as const, error: batch.error.message };
-    const r = applyOps(engine, batch.data, { origin: "ai" });
-    const created = Object.values(r.ids);
-    if (created.length) engine.select(created);
-    return { ok: r.errors.length === 0, applied: r.applied, ids: r.ids, errors: r.errors };
+    const batch = parse(OpBatch);
+    return batch.ok ? apply(batch.data.label, batch.data.ops) : batch;
+  }
+  if (name === "design_kit") {
+    const q = parse(DesignKitInput);
+    if (!q.ok) return q;
+    const page = engine.store.get(pageId);
+    const short = page ? Math.min(page.w, page.h) : 1080;
+    const sizes = Object.fromEntries(
+      Object.entries(SCALE).map(([k, f]) => [k, Math.round(f * short)]),
+    );
+    return { ok: true as const, ...designKit(q.data.query, q.data.script), sizes };
+  }
+  if (name === "find_elements") {
+    const q = parse(FindElements);
+    if (!q.ok) return q;
+    const hits = search(SHAPE_ENTRIES, q.data.query, {}, q.data.limit ?? 8).hits;
+    const shapes = hits.flatMap((h) => SHAPES.filter((s) => s.name === h.name));
+    return { ok: true as const, shapes: shapes.map(({ name, cat, use }) => ({ name, cat, use })) };
+  }
+  if (name === "add_element") {
+    const q = parse(AddElement);
+    if (!q.ok) return q;
+    const { name: shape, color, opacity = 1, rotation = 0, x, y, w, h } = q.data;
+    const lib = SHAPES.find((s) => s.name === shape);
+    if (!lib) return { ok: false as const, error: `no shape named "${shape}"; use find_elements` };
+    const paint = { t: "solid" as const, color };
+    return apply(`Add ${shape}`, [
+      {
+        op: "create",
+        id: "tmp_element",
+        type: "path",
+        parentId: pageId,
+        props: {
+          name: shape[0]!.toUpperCase() + shape.slice(1),
+          x,
+          y,
+          w,
+          h,
+          rotation,
+          opacity,
+          d: lib.d,
+          viewBox: [100, 100],
+          fillRule: lib.evenodd ? "evenodd" : "nonzero",
+          fills: lib.stroke ? [] : [paint],
+          strokes: lib.stroke ? [{ paint, width: 4 }] : [],
+        },
+      },
+    ]);
   }
   return { ok: false as const, error: `unknown tool ${name}` };
 }
