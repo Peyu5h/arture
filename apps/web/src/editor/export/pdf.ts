@@ -1,41 +1,33 @@
 import { drawLocal, type Engine, layoutText } from "@arture/engine";
 import type { Node, NodeOf, Paint } from "@arture/schema";
 import {
-  beginText,
   clip,
   concatTransformationMatrix as cm,
   drawObject,
   endPath,
-  endText,
   fill,
   LineCapStyle,
   LineJoinStyle,
   PDFDocument,
-  type PDFFont,
   type PDFName,
   PDFOperator,
   PDFOperatorNames,
   popGraphicsState,
   pushGraphicsState,
   StandardFonts,
-  setCharacterSqueeze,
   setFillingRgbColor,
-  setFontAndSize,
   setGraphicsState,
   setLineCap,
   setLineJoin,
   setLineWidth,
   setStrokingRgbColor,
-  setTextMatrix,
-  setTextRenderingMode,
-  showText,
   stroke,
-  TextRenderingMode,
 } from "pdf-lib";
 import { svgPathToOperators } from "pdf-lib/es/api/svgPath";
 import { fontFiles } from "@/lib/font-catalogue";
 import { images } from "@/lib/images";
 import type { Out } from "./files";
+import { HiddenText } from "./pdf-hidden";
 import { fonts, outline, outlined } from "./pdf-text";
 import { boxPath, ellipsePath } from "./shapes";
 
@@ -73,7 +65,7 @@ export async function pdfPages(engine: Engine, pageIds: string[], name: string):
   doc.setCreator("Arture");
   doc.setProducer("Arture");
   const helv = await doc.embedFont(StandardFonts.Helvetica);
-  const latin = new Set(helv.getCharacterSet());
+  const hiddenText = new HiddenText(doc, helv);
   const measure = document.createElement("canvas").getContext("2d")!;
 
   for (const pageId of pageIds) {
@@ -90,6 +82,7 @@ export async function pdfPages(engine: Engine, pageIds: string[], name: string):
       return setGraphicsState(s);
     };
     const fontKey = pdf.node.newFontDictionary("F", helv.ref);
+    hiddenText.page(pdf);
     const paths = (d: string, kind: "fill" | "evenodd" | "stroke"): Ops => [
       ...svgOps(d),
       kind === "fill"
@@ -157,7 +150,7 @@ export async function pdfPages(engine: Engine, pageIds: string[], name: string):
             italic: slant,
           });
           if (d) ops.push(...paths(d, "fill"));
-          ops.push(...hidden(helv, latin, fontKey, p.text, p.x, y, r.size, p.w));
+          ops.push(...hiddenText.ops(fontKey, p.text, p.x, y, r.size, p.w));
         }
       return ops;
     };
@@ -258,31 +251,7 @@ export async function pdfPages(engine: Engine, pageIds: string[], name: string):
     ops.push(popGraphicsState());
     pdf.pushOperators(...ops);
   }
+  hiddenText.finish();
   const bytes = await doc.save();
   return { name: `${name}.pdf`, blob: new Blob([bytes as BlobPart], { type: "application/pdf" }) };
-}
-
-// invisible text over the outlines so the pdf can be searched, selected and read aloud
-function hidden(
-  helv: PDFFont,
-  latin: Set<number>,
-  key: PDFName,
-  s: string,
-  x: number,
-  y: number,
-  size: number,
-  w: number,
-): Ops {
-  const str = [...s].filter((ch) => latin.has(ch.codePointAt(0)!)).join("");
-  const natural = str ? helv.widthOfTextAtSize(str, size) : 0;
-  if (!natural) return [];
-  return [
-    beginText(),
-    setFontAndSize(key, size),
-    setTextRenderingMode(TextRenderingMode.Invisible),
-    setCharacterSqueeze((w / natural) * 100),
-    setTextMatrix(1, 0, 0, -1, x, y),
-    showText(helv.encodeText(str)),
-    endText(),
-  ];
 }
