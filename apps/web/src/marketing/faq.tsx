@@ -9,7 +9,7 @@ const FAQ = [
   ],
   [
     "What works today?",
-    "The design canvas: frames, rectangles, ellipses, text, layers, the inspector, undo and redo, zoom, and saving on your device as you work. The home screen keeps every draft.",
+    "The design canvas: shapes, text you edit in place, images, layers, pages, 35 templates, undo and redo, and export to PNG, JPG, SVG and PDF. Your work saves on your device as you go.",
   ],
   ["Is it free?", "Yes. Everything in the preview is free, with no card and no account."],
   [
@@ -21,8 +21,12 @@ const FAQ = [
     "In your browser's storage on this device. Account sync is on the roadmap; nothing is uploaded until then.",
   ],
   [
+    "Does it work in Indian languages?",
+    "Yes. Hindi, Marathi, Tamil, Telugu, Kannada, Malayalam, Bengali, Gujarati and Punjabi type correctly on the canvas and in PDF and SVG exports, prices use the rupee sign, and there are templates for menus, festivals and ward elections.",
+  ],
+  [
     "When does the agent arrive?",
-    "It is the next phase of the build. It will propose edits you review, and a whole run will undo in one step.",
+    "Ask Arture is built into the editor and in testing now. It shows each step it takes, and a whole run undoes in one step.",
   ],
   [
     "Which AI models will it use?",
