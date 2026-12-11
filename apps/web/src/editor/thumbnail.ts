@@ -26,22 +26,38 @@ export function renderThumbnail(engine: Engine, pageId: string) {
 }
 
 // keeps the dashboard card in step with the canvas without blocking edits
-export function watchThumbnail(engine: Engine, pageId: string, save: (url: string) => void) {
+export function watchThumbnail(
+  engine: Engine,
+  pageId: string,
+  save: (url: string, edited: boolean) => void,
+) {
   let timer = 0;
+  let edited = false;
   const flush = () => {
     clearTimeout(timer);
     timer = 0;
     const url = renderThumbnail(engine, pageId);
-    if (url) save(url);
+    if (url) save(url, edited);
+    edited = false;
   };
-  const off = engine.store.subscribe(() => {
+  const later = () => {
     clearTimeout(timer);
     timer = window.setTimeout(flush, 800);
+  };
+  // a design opened and left alone still needs one, and late fonts and images change it
+  later();
+  const off = engine.store.subscribe(() => {
+    edited = true;
+    later();
   });
+  const offImages = images.onLoad(later);
+  document.fonts.addEventListener("loadingdone", later);
   const onHide = () => document.visibilityState === "hidden" && timer && flush();
   document.addEventListener("visibilitychange", onHide);
   return () => {
     off();
+    offImages();
+    document.fonts.removeEventListener("loadingdone", later);
     document.removeEventListener("visibilitychange", onHide);
     if (timer) flush();
   };

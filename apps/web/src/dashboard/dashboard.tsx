@@ -15,6 +15,7 @@ import { Plus, Search, Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { LogoMark } from "@/components/logo";
+import { isImageFile, storeFile } from "@/editor/upload";
 import { localDocs } from "@/lib/local-docs";
 import type { Format } from "@/lib/presets";
 import { AccountMenu } from "./account-menu";
@@ -89,15 +90,31 @@ export function Dashboard() {
   const open = (w: number, h: number, title: string, template?: string) =>
     router.push(`/app/d/${localDocs.create(w, h, title, template).id}`);
   const use = (t: Template) => open(t.w, t.h, t.title, t.slug);
-  const importFiles = (files: FileList | null) => {
-    if (!files?.length) return;
-    toast("Import is not available yet", {
-      description: `${files[0]!.name}${files.length > 1 ? ` and ${files.length - 1} more` : ""}. File import lands with the asset library; start from a format for now.`,
+  // images become a design with one page per image; other kinds are named honestly
+  const importFiles = async (list: FileList | null) => {
+    const files = [...(list ?? [])];
+    if (!files.length) return;
+    const pictures = files.filter(isImageFile);
+    const rest = files.filter((f) => !isImageFile(f));
+    if (rest.length)
+      toast(`${kindOf(rest[0]!)} import is coming later`, {
+        description: "For now you can import PNG, JPG, WebP, GIF and AVIF images.",
+      });
+    const stored = (await Promise.all(pictures.map(storeFile))).flatMap((r) => {
+      if (typeof r !== "string") return [r];
+      toast("Could not import file", { description: r });
+      return [];
     });
+    const first = stored[0];
+    if (!first) return;
+    const title = pictures[0]!.name.replace(/\.\w+$/, "") || "Imported image";
+    const images = stored.map((f) => ({ sha: f.sha, w: f.width, h: f.height }));
+    const doc = localDocs.create(first.width, first.height, title, undefined, images);
+    router.push(`/app/d/${doc.id}`);
   };
 
-  const importRef = useRef(importFiles);
-  importRef.current = importFiles;
+  const importRef = useRef((files: FileList | null) => void importFiles(files));
+  importRef.current = (files) => void importFiles(files);
 
   return (
     <div className="relative grid min-h-dvh grid-cols-1 bg-bg text-fg md:grid-cols-[240px_1fr]">
@@ -124,7 +141,7 @@ export function Dashboard() {
                   multiple
                   className="sr-only"
                   onChange={(e) => {
-                    importFiles(e.target.files);
+                    void importFiles(e.target.files);
                     e.target.value = "";
                   }}
                 />
@@ -202,3 +219,13 @@ function CustomSize({
     </Dialog>
   );
 }
+
+const KINDS: [RegExp, string][] = [
+  [/\.pdf$/i, "PDF"],
+  [/\.pptx?$/i, "PowerPoint"],
+  [/\.docx?$/i, "Word"],
+  [/\.xlsx?$|\.csv$/i, "Spreadsheet"],
+  [/\.(mp4|mov|webm)$/i, "Video"],
+  [/\.svg$/i, "SVG"],
+];
+const kindOf = (f: File) => KINDS.find(([re]) => re.test(f.name))?.[1] ?? "This file type's";

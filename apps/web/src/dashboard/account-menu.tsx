@@ -10,24 +10,14 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@arture/ui";
-import { LogIn, LogOut, UserRound } from "lucide-react";
+import { LogIn, LogOut, Settings, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 import { authClient } from "@/lib/auth-client";
-import { setTheme as setPalette, THEMES, type Theme, themeName } from "@/lib/theme";
+import { SWATCH, setTheme as setPalette, THEMES, type Theme, themeName } from "@/lib/theme";
 
 const icon = { size: 14, strokeWidth: 1.5, absoluteStrokeWidth: true };
-// swatch only: each theme's page tone and signature mark
-const SWATCH: Record<Theme, [string, string]> = {
-  graphite: ["#f7f5f0", "#e5482a"],
-  paper: ["#f7f4ec", "#3f3a2e"],
-  ink: ["#ffffff", "#000000"],
-  slate: ["#f6f8fb", "#334155"],
-  cobalt: ["#f7f9fd", "#2f5fe0"],
-  citron: ["#fbfbf2", "#c5e83c"],
-};
-
 export function AccountMenu() {
   const router = useRouter();
   const { data, isPending } = authClient.useSession();
@@ -91,6 +81,9 @@ export function AccountMenu() {
           ))}
         </MenuRadioGroup>
         <MenuSeparator />
+        <MenuItem onSelect={() => router.push("/app/settings")}>
+          <Settings {...icon} /> Settings
+        </MenuItem>
         {user ? (
           <MenuItem
             onSelect={async () => {
