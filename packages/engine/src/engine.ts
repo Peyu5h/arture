@@ -11,6 +11,9 @@ export class Engine {
   private selection: readonly string[] = [];
   private selectionListeners = new Set<() => void>();
 
+  // replaceable so evals can replay recorded edits against the same ids
+  newId: () => string = newId;
+
   constructor(readonly ydoc: Y.Doc = new Y.Doc()) {
     this.store = new DocStore(ydoc);
     this.history = new History(
@@ -76,7 +79,7 @@ export class Engine {
   }
 
   addPage(w: number, h: number, background = "#ffffff", after?: string) {
-    const id = newId();
+    const id = this.newId();
     this.transact(() =>
       this.writeNode({
         id,
@@ -103,12 +106,12 @@ export class Engine {
   duplicatePage(id: string) {
     const page = this.store.get(id);
     if (page?.type !== "page") return null;
-    const ids = new Map([[id, newId()]]);
+    const ids = new Map([[id, this.newId()]]);
     this.transact(() => {
       this.writeNode({ ...page, id: ids.get(id)!, index: this.indexFor(null, { after: id }) });
       for (const d of this.store.descendants(id)) {
         const n = this.store.get(d)!;
-        ids.set(d, newId());
+        ids.set(d, this.newId());
         this.writeNode({ ...n, id: ids.get(d)!, parentId: ids.get(n.parentId!)! });
       }
     });
