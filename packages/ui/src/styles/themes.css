@@ -275,7 +275,8 @@
 }
 
 :root[data-theme="citron"] {
-  --font-sans: var(--font-dm-sans, var(--font-geist-sans)), ui-sans-serif, system-ui, sans-serif;
+  --font-sans:
+    var(--font-dm-sans, var(--font-geist-sans)), "UI Indic", ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-dm-mono, var(--font-geist-mono)), ui-monospace, monospace;
   --radius-ctl: 4px; /* reference base radius 4px: keep it, never exceed 8px */
 }
