@@ -15,6 +15,11 @@ const FORMAT: Record<Template["format"], string> = {
   slides: "Presentation",
   a4: "A4 print",
   banner: "Web banner",
+  thumbnail: "Video thumbnail",
+  poster: "A3 poster",
+  invite: "Invitation",
+  card: "Business card",
+  cover: "Profile cover",
 };
 const LIST = TEMPLATES.slice(0, 6);
 const href = (t: Template) => `/app?template=${t.slug}`;

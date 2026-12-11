@@ -122,6 +122,56 @@ const ART: Record<ArtKind, React.ReactNode> = {
       <circle cx={112} cy={60} r={12} fill={INK} />
     </>
   ),
+  thumbnail: (
+    <>
+      <Page x={24} y={24} w={112} h={63} />
+      <rect x={24} y={24} width={56} height={63} rx="2" fill={INK} />
+      <rect x={30} y={36} width={40} height={8} rx="1" fill="#fafafa" />
+      <rect x={30} y={48} width={30} height={8} rx="1" fill="#fafafa" />
+      <rect x={30} y={70} width={26} height={8} rx="1" fill={ACCENT} />
+      <circle cx={108} cy={55} r={18} fill={BLOCK} />
+      <path d="M104 48 L 114 55 L 104 62 Z" fill={INK} />
+    </>
+  ),
+  poster: (
+    <>
+      <Page x={52} y={6} w={56} h={108} />
+      <circle cx={80} cy={36} r={18} fill={ACCENT} />
+      <rect x={58} y={64} width={44} height={8} rx="1" fill={INK} />
+      <rect x={58} y={75} width={32} height={8} rx="1" fill={INK} />
+      <rect x={58} y={92} width={44} height={1} fill={MID} />
+      <Lines x={58} y={97} w={44} n={2} />
+    </>
+  ),
+  invite: (
+    <>
+      <Page x={50} y={10} w={60} h={100} />
+      <rect x={55} y={15} width={50} height={90} rx="1" fill="none" stroke={MID} />
+      <circle cx={80} cy={32} r={7} fill="none" stroke={ACCENT} strokeWidth="1.5" />
+      <rect x={62} y={48} width={36} height={6} rx="1" fill={INK} />
+      <rect x={68} y={58} width={24} height={6} rx="1" fill={INK} />
+      <rect x={72} y={72} width={16} height={1} fill={ACCENT} />
+      <Lines x={62} y={80} w={36} n={3} />
+    </>
+  ),
+  card: (
+    <>
+      <Page x={30} y={32} w={100} h={57} />
+      <rect x={38} y={42} width={10} height={10} rx="1" fill={ACCENT} />
+      <rect x={38} y={62} width={44} height={5} rx="1" fill={INK} />
+      <Lines x={38} y={72} w={34} n={2} />
+      <Lines x={96} y={70} w={26} n={3} />
+    </>
+  ),
+  cover: (
+    <>
+      <Page x={10} y={40} w={140} h={35} />
+      <rect x={100} y={40} width={50} height={35} rx="2" fill={BLOCK} />
+      <rect x={20} y={50} width={50} height={6} rx="1" fill={INK} />
+      <Lines x={20} y={61} w={40} n={1} />
+      <circle cx={32} cy={88} r={12} fill={SOFT} stroke="var(--border)" />
+    </>
+  ),
   custom: (
     <>
       <rect
