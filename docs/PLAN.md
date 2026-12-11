@@ -282,7 +282,7 @@ tools/promo/    optional Remotion project for marketing videos (dev-time only, n
 
 Planned later packages: `sync` (Yjs binding, IndexedDB persistence, partyserver client, save-state machine), `editor` (React shell for design and slides), `ai-client` (chat dock, part renderers, client tools), `templates` (templates as code, manifests, thumbnail script), `auth` (Better Auth config if shared beyond web), `config` (tsconfig and biome presets).
 
-Dependency rules (enforced by a lint script): `schema` imports nothing internal. `engine` imports only `schema`. `db` imports only `schema`. `sync` imports `schema` and `engine`. `editor` and `ai-client` import `engine`, `sync`, `ui`, `schema`. `ui` imports nothing internal. Apps import packages; packages never import apps. `engine/ops` and `engine/layout` stay DOM-free so they run in Workers (headless agent edits, evals, thumbnails).
+Dependency rules (enforced by a lint script): `schema` imports nothing internal. `engine` imports only `schema`. `db` imports only `schema`. `sync` imports `schema` and `engine`. `editor` and `ai-client` import `engine`, `sync`, `ui`, `schema`; `ai-client` also imports `assets` and `templates` for the design tools. `ai-client/tools` (schemas and system prompt only) is what the agent Worker imports. `ui` imports nothing internal. Apps import packages; packages never import apps. `engine/ops` and `engine/layout` stay DOM-free so they run in Workers (headless agent edits, evals, thumbnails).
 
 ### 5.3 Data model (Postgres)
 

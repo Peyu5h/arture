@@ -1,6 +1,6 @@
 import { Engine } from "@arture/engine";
 import { expect, test } from "vitest";
-import { runTool } from "@/editor/ask/tools";
+import { runTool } from "../src";
 
 const setup = () => {
   const engine = new Engine();
