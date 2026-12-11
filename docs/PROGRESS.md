@@ -5,10 +5,26 @@ Tick items as they land, in the same commit as the work. Add one dated line to t
 
 ## Owner actions (not for the agent)
 
-- [ ] Set cloud agent environment secrets when Phase 2 live runs are needed. Free tiers first: Gemini and Groq keys are already in `.env`; `AI_GATEWAY_API_KEY` is the paid fallback (budget 5 USD per month). Azure is optional. Optional: Unsplash, Pexels, Google and GitHub OAuth.
+Everything the agent cannot do without you. The agent keeps this list current; each item says what it unblocks. Work that needs none of these keeps going.
+
+Keys and accounts
+- [ ] Vercel env for previews: add `PEXELS_API_KEY`, `PIXABAY_API_KEY`, `NEXT_PUBLIC_UNSPLASH_CLIENT_ID` (or `UNSPLASH_ACCESS_KEY`) and `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, either in the Vercel dashboard or by putting `VERCEL_TOKEN` in `.env` and running `pnpm env:vercel`. Unblocks: photo search, copying photos and uploads to Cloudinary on previews. Until then the Photos panel names the missing keys and uploads stay on the device.
+- [ ] Neon database for previews and production (`DATABASE_URL`, Vercel Marketplace, free tier). Unblocks: documents, uploads and accounts that survive between serverless instances. Today the server falls back to an in-memory PGlite per instance, so server-side lists are not durable on Vercel.
 - [ ] Rotate the Cloudinary secret and any Pexels, Pixabay or Unsplash keys that were exposed through `NEXT_PUBLIC_` variables in the old app.
+- [ ] Live AI runs (Phase 2): Gemini and Groq keys are already in `.env`; `AI_GATEWAY_API_KEY` is the paid fallback (budget 5 USD per month). Azure is optional.
+
+Approvals
+- [ ] Deploy the agent and sync Workers to your Cloudflare account (Workers Free). Unblocks: Ask Arture and cloud sync on previews. Until then both are built and tested locally against mock models.
+- [ ] Production deploys, domain and DNS.
+
+Decisions
 - [ ] Confirm or override the defaults in PLAN.md section 19 (landing look, accent, domain, old data).
-- [ ] Later: connect the Vercel project (root `apps/web`), add Neon via the Marketplace, Cloudflare Workers Free account for sync and agent deploys; code-signing certificates for desktop.
+
+Network for this agent environment (optional)
+- [ ] Allow api.cloudinary.com, res.cloudinary.com, api.unsplash.com, api.pexels.com, pixabay.com for the cloud agent so it can verify photo search and uploads end to end. Without it those paths are tested with mocks only.
+
+Later
+- [ ] Code-signing certificates for desktop.
 
 ## Phase 0. Foundation
 
@@ -89,7 +105,7 @@ Editor UI
 - [x] Pages: add, reorder, duplicate, delete
 
 Assets, templates, export
-- [ ] Uploads via presigned R2 PUT, content-hash dedupe
+- [x] Uploads via presigned R2 PUT, content-hash dedupe (done as local-first plus signed Cloudinary upload, see Decision changes 2026-12-11)
 - [ ] Stock photos (server-side Unsplash and Pexels), icons, shapes, curated fonts
   - [x] Asset build: icon, sticker and shape chunks plus search index (`packages/assets`)
   - [x] Insert panel: tabs, instant search, filters, related tags, click and drag to insert
@@ -188,6 +204,8 @@ Assets, templates, export
 
 (date, decision, reason, PLAN section updated)
 
+- 2026-12-11 Uploads are local first. A dropped, pasted or chosen image is stored in IndexedDB by sha256 and placed at once as `local:<sha>`, so it works offline, before sign-in and without Cloudinary keys; a background sync signs, uploads straight from the browser to Cloudinary, records the asset and swaps the reference with a non-undoable migration. Reason: no base64 in documents, no wait on the network, and the app stays usable while keys are missing. PLAN ED-9 and the uploads security line updated.
+
 - 2026-12-10 Asset storage moves from R2 to Cloudinary's free plan for user uploads and placed stock photos (keys already in `.env`, transforms keep bandwidth low, R2 stays reserved for exports if confirmed free). The built-in icon, sticker and shape library is static files built from npm packages and searched client-side, with no search server. PLAN ED-9 updated; research 13 added.
 
 - 2026-12-10 Template thumbnails are rendered by the engine in the browser and cached in memory, not by a build script. Reason: twelve small pages draw in a few milliseconds, the thumbnail can never drift from what opens, and there is no image build step or binary in the repo. PLAN TPL-2 updated.
@@ -255,3 +273,4 @@ Assets, templates, export
 - 2026-12-10 photos without keys: `GET /api/photos` returns which providers have no key (env names only) and skips the edge cache when it has nothing; the Photos panel tells "not connected yet" (names the keys), "could not load" and "no photos for x" apart, and the copy toast says when Cloudinary is not configured. New `pnpm env:vercel` (`scripts/env-vercel.mjs`, shared `parse-env.mjs`) pushes the photo and Cloudinary keys to Vercel by stdin once `VERCEL_TOKEN` is in `.env`. Test: no keys names them, is not cached, calls no provider.
 - 2026-12-10 editor commands: one registry (`editor/commands.ts`) drives keyboard shortcuts (matched by physical key), the right-click menu, the Mod K action palette (also a header button) and a More menu on the selection bar, with platform key labels. New: align to page or selection (six ways), distribute, group and ungroup that keep positions and order (`arrange.ts`), copy, cut and paste through the system clipboard with an internal format (same page steps 24px, another page keeps the place; plain text becomes a text layer; image files say uploads are coming) (`clipboard.ts`, duplicate now shares it), lock and hide toggles, page commands, and drag to reorder pages. Selection bar: order moves into More, font button narrows on phones, bar capped to the canvas width (it overflowed by 38px at 375). Esc in a menu no longer clears the selection. Tests: 5 unit (align, distribute, group round trip, paste, key matching), e2e for menu, palette and phone fit.
 - 2026-12-11 text editing: engine text layout rewritten (`render/text.ts`) for mixed runs (font, weight, size, colour, italic, underline, spacing per run), word breaks from `Intl.Segmenter` (scripts without spaces), no break where a style changes mid-word, CSS-like line boxes so mixed sizes share a baseline and the DOM matches the canvas, right-to-left paragraphs laid from the right, underline, and a per-node layout cache cleared when fonts load. `normalizeRuns` and `replaceText` keep styles around plain-text edits (the `text` op and the inspector use it). Editor: double-click, Enter, or a new text box opens a Tiptap 3.35 editor (core, MIT; one mark carries the whole run style) laid over the layer at the same zoom, rotation, box and line boxes (pixel diff against the canvas render at 200% shows no change); Esc or clicking the canvas closes, edits commit at idle and on close as one undo step, Mod Z stays inside the editor while it has focus, Mod B, I and U toggle, an emptied text layer is removed. The selection bar styles the selected characters while editing (whole layer when nothing is selected) and gains bold, italic and underline; auto-size text refits its box after edits (`text/fit.ts`). Viewport trimmed to 399 lines (snap maths to `snap.ts`, handles to `geometry.ts`). Tests: 6 layout, 2 run helper, 2 doc conversion, e2e for in-place editing, mixed bold, one-step undo and empty removal. Not verified here: Devanagari and Arabic glyphs (no such fonts in this container), real IME input (ProseMirror composition is relied on).
+- 2026-12-11 uploads: `assets` table (workspace, sha256 unique, url, size, dimensions; migration `0001_assets`), `/api/uploads` list, `sign` (type and size checked, returns the existing asset for a known hash, or names the missing Cloudinary keys) and `complete` (accepts only our cloud url for that workspace and hash). Session middleware and personal workspace moved to `server/session.ts`, Cloudinary signing shared in `server/cloudinary.ts`. Client: `lib/blobs.ts` (IndexedDB), `lib/images.ts` resolves `local:` refs and aliases the decoded image to the CDN url so the swap does not flash, `editor/upload.ts` (hash, size check, place at the drop point, background sync on add and when a design opens). New Uploads tab (upload button, drop area, this-device badge, cloud keys note, skeleton and empty states); files dropped on the canvas or pasted are placed. Tests: 2 server (missing keys, sign, foreign url refused, complete, dedupe, workspace isolation), e2e for upload, refusal, reload from the device and drop. Not verified here: the real Cloudinary round trip (host blocked in this environment).

@@ -12,12 +12,13 @@ import { place } from "./place";
 import { TemplateGrid } from "./templates";
 import { type TextPreset, TextPresets, textOps } from "./text-presets";
 import { Tile } from "./tile";
+import { UploadsTab } from "./uploads";
 
-export type Tab = "templates" | "elements" | "photos" | "icons" | "stickers" | "text";
+export type Tab = "templates" | "elements" | "text" | "uploads" | "photos" | "icons" | "stickers";
 type Lib = Awaited<ReturnType<typeof loadLibrary>>;
 
 const TABS: Record<
-  Exclude<Tab, "text" | "templates" | "photos">,
+  Exclude<Tab, "text" | "templates" | "photos" | "uploads">,
   { title: string; kinds: Kind[]; cols: number; ideas: string[] }
 > = {
   elements: {
@@ -43,6 +44,7 @@ const STEP = 120;
 const TITLE: Record<Tab, string> = {
   templates: "Templates",
   elements: "Elements",
+  uploads: "Uploads",
   photos: "Photos",
   icons: "Icons",
   stickers: "Stickers",
@@ -98,6 +100,8 @@ export function InsertPanel({
         <div className="min-h-0 flex-1 overflow-y-auto">
           <TemplateGrid />
         </div>
+      ) : tab === "uploads" ? (
+        <UploadsTab vp={vp} engine={engine} pageId={pageId} />
       ) : tab === "photos" ? (
         <PhotosTab vp={vp} engine={engine} pageId={pageId} />
       ) : tab === "text" ? (
@@ -120,7 +124,7 @@ function Browse({
   lib,
   onPick,
 }: {
-  tab: Exclude<Tab, "text" | "templates" | "photos">;
+  tab: Exclude<Tab, "text" | "templates" | "photos" | "uploads">;
   lib: Lib | null;
   onPick: (e: Entry) => void;
 }) {

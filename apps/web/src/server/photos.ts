@@ -1,6 +1,6 @@
-import { createHash } from "node:crypto";
 import { Hono } from "hono";
 import { z } from "zod";
+import { cloudinary, signUpload } from "./cloudinary";
 import { server } from "./context";
 import { Photo } from "./photos-schema";
 
@@ -180,30 +180,24 @@ export const photos = new Hono()
 
 // signed upload by remote url; the same public id is reused, so a photo is stored once
 async function toCloudinary(publicId: string, file: string) {
-  const {
-    CLOUDINARY_CLOUD_NAME: cloud,
-    CLOUDINARY_API_KEY: key,
-    CLOUDINARY_API_SECRET: secret,
-  } = process.env;
-  if (!cloud || !key || !secret) return { ok: false as const, error: "cloudinary not configured" };
-  const timestamp = Math.floor(Date.now() / 1000);
-  const params = `folder=arture&overwrite=false&public_id=${publicId}&timestamp=${timestamp}`;
-  const signature = createHash("sha1")
-    .update(params + secret)
-    .digest("hex");
-  const form = new FormData();
-  for (const [k, v] of Object.entries({
-    file,
+  const cfg = cloudinary();
+  if (!cfg) return { ok: false as const, error: "cloudinary not configured" };
+  const signed = {
     folder: "arture",
     overwrite: "false",
     public_id: publicId,
-    timestamp: String(timestamp),
-    api_key: key,
-    signature,
+    timestamp: String(Math.floor(Date.now() / 1000)),
+  };
+  const form = new FormData();
+  for (const [k, v] of Object.entries({
+    ...signed,
+    file,
+    api_key: cfg.key,
+    signature: signUpload(signed, cfg.secret),
   }))
     form.append(k, v);
   try {
-    const r = await fetch(`https://api.cloudinary.com/v1_1/${cloud}/image/upload`, {
+    const r = await fetch(`https://api.cloudinary.com/v1_1/${cfg.cloud}/image/upload`, {
       method: "POST",
       body: form,
       signal: AbortSignal.timeout(15000),
