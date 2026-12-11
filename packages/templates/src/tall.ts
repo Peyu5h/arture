@@ -1,8 +1,8 @@
-import type { Template } from "./types";
+import type { TemplateDef } from "./types";
 
 const INK = "#17160f";
 
-export const TALL: Template[] = [
+export const TALL: TemplateDef[] = [
   {
     slug: "mumbai-launch",
     title: "Mumbai launch week",
@@ -21,7 +21,7 @@ export const TALL: Template[] = [
         w: 800,
         h: 400,
         d: "M0 400 A400 400 0 0 1 800 400 Z",
-        gradient: [sun, "#e5762a", 90],
+        fill: sun,
       });
       k.rect({ name: "Horizon", x: 0, y: 660, w: 1080, h: 6, fill: sun });
       for (const [i, w] of [400, 280, 160].entries())
@@ -30,18 +30,17 @@ export const TALL: Template[] = [
           x: 540 - w / 2,
           y: 720 + i * 44,
           w,
-          h: 10,
+          h: 8,
           fill: sun,
-          opacity: 0.6,
         });
       k.text({
         name: "City",
         text: "Mumbai",
         font: "serif",
         x: 80,
-        y: 1000,
+        y: 900,
         w: 920,
-        h: 250,
+        h: 290,
         size: 250,
         color: paper,
       });
@@ -50,16 +49,16 @@ export const TALL: Template[] = [
         font: "serif",
         italic: true,
         x: 84,
-        y: 1240,
+        y: 1180,
         w: 920,
-        h: 170,
+        h: 180,
         size: 150,
         color: sun,
       });
       k.text({
         text: "14 to 18 May · Bandra Kurla Complex",
         x: 84,
-        y: 1480,
+        y: 1420,
         w: 920,
         h: 50,
         size: 36,
@@ -67,12 +66,12 @@ export const TALL: Template[] = [
         color: paper,
         opacity: 0.8,
       });
-      k.rect({ name: "Button", x: 80, y: 1700, w: 920, h: 110, fill: paper });
+      k.rect({ name: "Button", x: 84, y: 1620, w: 520, h: 110, fill: paper });
       k.text({
         text: "Save your seat",
-        x: 80,
-        y: 1700,
-        w: 920,
+        x: 84,
+        y: 1620,
+        w: 520,
         h: 110,
         size: 40,
         weight: 600,
@@ -108,7 +107,7 @@ export const TALL: Template[] = [
         text: "OFF EVERYTHING",
         font: "poster",
         x: 80,
-        y: 880,
+        y: 720,
         w: 920,
         h: 170,
         size: 132,
@@ -118,27 +117,27 @@ export const TALL: Template[] = [
         k.rect({
           name: "Stripe",
           x: 0,
-          y: 1150 + i * 64,
+          y: 990 + i * 64,
           w: 1080,
           h: 26,
           fill: INK,
           opacity: 1 - i * 0.22,
         });
       k.text({
-        text: "Weekend only · Code PAPER40",
+        text: "Weekend only · Code SALE40",
         x: 80,
-        y: 1500,
+        y: 1330,
         w: 920,
         h: 50,
         size: 38,
         weight: 400,
         color: light,
       });
-      k.rect({ name: "Button", x: 80, y: 1680, w: 920, h: 120, fill: INK });
+      k.rect({ name: "Button", x: 80, y: 1480, w: 920, h: 120, fill: INK });
       k.text({
         text: "Shop the sale",
         x: 80,
-        y: 1680,
+        y: 1480,
         w: 920,
         h: 120,
         size: 42,
@@ -166,7 +165,7 @@ export const TALL: Template[] = [
         y: 80,
         w: 190,
         h: 190,
-        gradient: ["#f2c14e", "#e5762a", 135],
+        fill: "#f2c14e",
       });
       k.text({
         name: "Title",
@@ -213,12 +212,12 @@ export const TALL: Template[] = [
         });
       });
       k.text({
-        text: "Served daily from noon · Casa Lumen",
+        text: "Served daily from noon · Casa Lumen, Panaji",
         x: 64,
-        y: 1040,
+        y: 1030,
         w: 666,
-        h: 30,
-        size: 18,
+        h: 34,
+        size: 22,
         weight: 400,
         align: "center",
         color: green,

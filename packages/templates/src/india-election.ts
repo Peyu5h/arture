@@ -1,5 +1,5 @@
 import type { FONTS } from "./kit";
-import type { Template } from "./types";
+import type { TemplateDef } from "./types";
 
 type Font = keyof typeof FONTS;
 interface Banner {
@@ -21,7 +21,7 @@ interface Banner {
 }
 
 // independent candidates only: no party names, real people or party symbols
-function banner(b: Banner): Template {
+function banner(b: Banner): TemplateDef {
   return {
     slug: b.slug,
     title: "Ward candidate banner",
@@ -37,10 +37,11 @@ function banner(b: Banner): Template {
         text: b.ward,
         font: b.display,
         x: 0,
-        y: 90,
+        y: 70,
         w: 300,
-        h: 260,
+        h: 280,
         size: 220,
+        valign: "middle",
         align: "center",
         color: b.ground,
       });
@@ -72,9 +73,9 @@ function banner(b: Banner): Template {
         font: b.font,
         x: 360,
         y: 250,
-        w: 760,
+        w: 790,
         h: 130,
-        size: 48,
+        size: 44,
         lh: 1.25,
         color: b.ink,
       });
@@ -116,7 +117,7 @@ function banner(b: Banner): Template {
   };
 }
 
-export const INDIA_ELECTION: Template[] = [
+export const INDIA_ELECTION: TemplateDef[] = [
   banner({
     slug: "ward-banner-malayalam",
     lang: "malayalam",
@@ -165,7 +166,7 @@ export const INDIA_ELECTION: Template[] = [
         text: "निर्दलीय प्रत्याशी",
         font: "hindi",
         x: 80,
-        y: 80,
+        y: 70,
         w: 920,
         h: 60,
         size: 40,
@@ -176,7 +177,7 @@ export const INDIA_ELECTION: Template[] = [
         text: "जन सभा",
         font: "hindiBanner",
         x: 72,
-        y: 150,
+        y: 160,
         w: 940,
         h: 300,
         size: 260,
@@ -187,7 +188,7 @@ export const INDIA_ELECTION: Template[] = [
         text: "सुनीता वर्मा से सीधी बात",
         font: "hindi",
         x: 80,
-        y: 470,
+        y: 450,
         w: 920,
         h: 90,
         size: 64,

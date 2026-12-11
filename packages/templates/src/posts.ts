@@ -1,9 +1,9 @@
-import type { Template } from "./types";
+import type { TemplateDef } from "./types";
 
 const INK = "#17160f";
 const CREAM = "#fff4d6";
 
-export const POSTS: Template[] = [
+export const POSTS: TemplateDef[] = [
   {
     slug: "festival-of-sweets",
     title: "Festival of sweets",
@@ -20,12 +20,23 @@ export const POSTS: Template[] = [
         y: 60,
         w: 360,
         h: 360,
-        gradient: ["#f7b733", "#e5482a", 135],
-        shadow: "soft",
+        fill: "#f7b733",
       });
-      k.shape({ shape: "heart", name: "Heart", x: 760, y: 185, w: 120, h: 110, fill: "#7a1f3d" });
       k.text({
-        text: "BAKERY LUMEN",
+        text: "20%\nOFF",
+        font: "grotesk",
+        x: 640,
+        y: 60,
+        w: 360,
+        h: 360,
+        size: 84,
+        lh: 0.95,
+        align: "center",
+        valign: "middle",
+        color: "#7a1f3d",
+      });
+      k.text({
+        text: "MITHAAS · BANDRA",
         x: 96,
         y: 112,
         w: 500,
@@ -95,9 +106,9 @@ export const POSTS: Template[] = [
       k.shape({
         shape: "squiggle",
         name: "Squiggle",
-        x: 640,
+        x: 660,
         y: 490,
-        w: 340,
+        w: 300,
         h: 60,
         stroke: INK,
         strokeWidth: 5,
@@ -164,10 +175,10 @@ export const POSTS: Template[] = [
       k.text({
         text: "01",
         font: "grotesk",
-        x: 40,
-        y: 300,
+        x: 50,
+        y: 270,
         w: 460,
-        h: 220,
+        h: 250,
         size: 210,
         weight: 700,
         color: "#f2f0ea",
@@ -197,6 +208,18 @@ export const POSTS: Template[] = [
         lh: 1.3,
         color: INK,
       });
+      k.text({
+        text: "4 sessions\nfrom ₹1,200",
+        font: "grotesk",
+        x: 50,
+        y: 900,
+        w: 460,
+        h: 120,
+        size: 44,
+        weight: 700,
+        lh: 1.1,
+        color: INK,
+      });
     },
   },
   {
@@ -208,21 +231,21 @@ export const POSTS: Template[] = [
     background: "#e9e4d8",
     tags: ["podcast", "audio", "minimal"],
     draw: (k) => {
-      for (const r of [360, 280, 200])
+      for (const r of [330, 258, 184])
         k.ellipse({
           name: "Ring",
           x: 540 - r,
-          y: 430 - r,
+          y: 400 - r,
           w: r * 2,
           h: r * 2,
           stroke: INK,
           strokeWidth: 2,
         });
-      k.ellipse({ name: "Core", x: 420, y: 310, w: 240, h: 240, fill: "#e5482a" });
+      k.ellipse({ name: "Core", x: 430, y: 290, w: 220, h: 220, fill: "#e5482a" });
       k.text({
         text: "EPISODE 42",
         x: 0,
-        y: 845,
+        y: 815,
         w: 1080,
         h: 34,
         size: 26,
@@ -237,7 +260,7 @@ export const POSTS: Template[] = [
         weight: 400,
         italic: true,
         x: 90,
-        y: 895,
+        y: 865,
         w: 900,
         h: 150,
         size: 70,
@@ -263,8 +286,8 @@ export const POSTS: Template[] = [
         x: 600,
         y: 92,
         w: 400,
-        h: 34,
-        size: 26,
+        h: 40,
+        size: 30,
         spacing: 6,
         align: "right",
         color: "#d7e3d4",
@@ -276,8 +299,7 @@ export const POSTS: Template[] = [
         y: 360,
         w: 380,
         h: 380,
-        gradient: ["#f6d5bd", "#e59a74", 160],
-        shadow: "soft",
+        fill: "#f2b48f",
       });
       k.shape({
         shape: "leaf",
@@ -299,6 +321,17 @@ export const POSTS: Template[] = [
         h: 520,
         size: 150,
         lh: 0.88,
+        color: green,
+      });
+      k.text({
+        text: "Cut in Jaipur from handloom linen. Breathes in May, layers in December.",
+        x: 70,
+        y: 660,
+        w: 420,
+        h: 180,
+        size: 32,
+        weight: 400,
+        lh: 1.35,
         color: green,
       });
       k.text({

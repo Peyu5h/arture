@@ -1,9 +1,9 @@
-import type { Template } from "./types";
+import type { TemplateDef } from "./types";
 
 const INK = "#17160f";
 const PAPER = "#f6efe0";
 
-export const WIDE: Template[] = [
+export const WIDE: TemplateDef[] = [
   {
     slug: "quarterly-review",
     title: "Quarterly review",
@@ -21,7 +21,7 @@ export const WIDE: Template[] = [
         h: 34,
         size: 26,
         spacing: 4,
-        color: "#8a8578",
+        color: "#6b665c",
       });
       k.text({
         name: "Title",
@@ -50,8 +50,8 @@ export const WIDE: Template[] = [
         text: "+32%",
         font: "serif",
         x: 1180,
-        y: 190,
-        w: 620,
+        y: 230,
+        w: 610,
         h: 170,
         size: 150,
         align: "right",
@@ -74,12 +74,22 @@ export const WIDE: Template[] = [
           x,
           y: 962,
           w: 90,
-          h: 30,
-          size: 22,
+          h: 34,
+          size: 26,
           weight: 400,
           align: "center",
-          color: "#8a8578",
+          color: "#6b665c",
         });
+      });
+      k.text({
+        text: "Source: finance team, January 2026",
+        x: 120,
+        y: 962,
+        w: 760,
+        h: 34,
+        size: 26,
+        weight: 400,
+        color: "#6b665c",
       });
     },
   },
@@ -114,9 +124,9 @@ export const WIDE: Template[] = [
         color: "#a39e92",
       });
       const talks = [
-        ["09:30", "Tokens that survive a rebrand", "Ana Ribeiro, Fieldnote"],
+        ["09:30", "Tokens that survive\na rebrand", "Ananya Rao, Fieldnote"],
         ["11:00", "Motion as a system", "Kenji Mori, Parcel"],
-        ["14:00", "Shipping the boring parts", "Sam Okafor, Northwind"],
+        ["14:00", "Shipping the\nboring parts", "Farhan Qureshi, Northwind"],
       ] as const;
       talks.forEach(([time, title, who], i) => {
         const x = 120 + i * 580;
@@ -135,6 +145,17 @@ export const WIDE: Template[] = [
           color: PAPER,
         });
         k.text({ text: who, x, y: 730, w: 520, h: 36, size: 26, weight: 400, color: "#a39e92" });
+      });
+      k.rect({ name: "Rule", x: 120, y: 900, w: 1680, h: 1, fill: "#a39e92", opacity: 0.4 });
+      k.text({
+        text: "Jio World Centre, Mumbai · Doors 09:00 · Lunch included",
+        x: 120,
+        y: 936,
+        w: 1680,
+        h: 40,
+        size: 30,
+        weight: 400,
+        color: PAPER,
       });
     },
   },
@@ -156,7 +177,6 @@ export const WIDE: Template[] = [
             w: 16,
             h: 16,
             fill: "#e5482a",
-            opacity: r === 3 && c > 2 ? 0.35 : 1,
           });
       k.text({
         text: "WE ARE HIRING",
@@ -223,7 +243,7 @@ export const WIDE: Template[] = [
         weight: 400,
         color: "#6b665b",
       });
-      k.rect({ name: "Rule", x: 96, y: 410, w: 920, h: 2, fill: INK });
+      k.rect({ name: "Rule", x: 96, y: 408, w: 1314, h: 2, fill: INK });
       k.rect({ name: "Block", x: 1110, y: 90, w: 300, h: 320, fill: INK });
       k.shape({
         shape: "asterisk",

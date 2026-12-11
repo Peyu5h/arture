@@ -1,9 +1,9 @@
-import type { Template } from "./types";
+import type { TemplateDef } from "./types";
 
 const INK = "#121212";
 
 // loud ones: condensed posters, wide tech type, swiss grids
-export const BOLD: Template[] = [
+export const BOLD: TemplateDef[] = [
   {
     slug: "night-shift",
     title: "Night shift",
@@ -21,7 +21,7 @@ export const BOLD: Template[] = [
           const x = 28 + c * 56 - s;
           dots += `M${x} ${28 + r * 56}a${s} ${s} 0 1 0 ${2 * s} 0a${s} ${s} 0 1 0 ${-2 * s} 0Z`;
         }
-      k.path({ name: "Halftone", d: dots, x: 592, y: 52, w: 392, h: 392, fill: INK });
+      k.path({ name: "Halftone", d: dots, x: 628, y: 60, w: 392, h: 392, fill: INK });
       k.text({
         name: "Headline",
         text: "NIGHT\nSHIFT",
@@ -136,16 +136,16 @@ export const BOLD: Template[] = [
     tags: ["sale", "retail", "banner"],
     draw: (k) => {
       for (let i = 0; i < 7; i++)
-        k.rect({ name: "Stripe", x: 940 + i * 80, y: 0, w: 40, h: 500, fill: INK, opacity: 0.9 });
-      k.rect({ name: "Badge", x: 1010, y: 130, w: 380, h: 240, fill: "#ff3b2f" });
+        k.rect({ name: "Stripe", x: 940 + i * 80, y: 0, w: 28, h: 500, fill: INK });
+      k.rect({ name: "Badge", x: 990, y: 130, w: 420, h: 240, fill: "#ff3b2f" });
       k.text({
         text: "-60%",
         font: "poster",
-        x: 1010,
+        x: 990,
         y: 130,
-        w: 380,
+        w: 420,
         h: 240,
-        size: 160,
+        size: 140,
         align: "center",
         valign: "middle",
         color: "#fff8e8",
@@ -192,7 +192,7 @@ export const BOLD: Template[] = [
         "#1f3fbf",
         "#f2c14e",
         INK,
-        "#efece4",
+        "#e5482a",
       ];
       cells.forEach((fill, i) => {
         const x = 60 + (i % 3) * 225;
@@ -206,7 +206,7 @@ export const BOLD: Template[] = [
         font: "grotesk",
         weight: 800,
         x: 56,
-        y: 760,
+        y: 780,
         w: 680,
         h: 220,
         size: 112,

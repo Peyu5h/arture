@@ -1,7 +1,7 @@
-import type { Template } from "./types";
+import type { TemplateDef } from "./types";
 
 // menus and festive sales in tamil, hindi and malayalam; names and shops are made up
-export const INDIA_FOOD: Template[] = [
+export const INDIA_FOOD: TemplateDef[] = [
   {
     slug: "tiffin-menu",
     title: "Tiffin menu",
@@ -65,8 +65,7 @@ export const INDIA_FOOD: Template[] = [
           h: 30,
           size: 20,
           weight: 400,
-          color: leaf,
-          opacity: 0.7,
+          color: "#3f5c46",
         });
         k.text({
           text: price,
@@ -87,7 +86,7 @@ export const INDIA_FOOD: Template[] = [
         text: "காலை 6 மணி முதல் 11 மணி வரை · 6 am to 11 am",
         font: "tamil",
         x: 48,
-        y: 1030,
+        y: 1040,
         w: 698,
         h: 44,
         size: 22,
@@ -128,7 +127,6 @@ export const INDIA_FOOD: Template[] = [
         weight: 500,
         align: "center",
         color: red,
-        opacity: 0.75,
       });
       k.ellipse({ name: "Plate rim", x: 280, y: 320, w: 520, h: 520, fill: "#c3c6cb" });
       k.ellipse({ name: "Plate", x: 300, y: 340, w: 480, h: 480, fill: "#e6e7e9" });
@@ -136,13 +134,12 @@ export const INDIA_FOOD: Template[] = [
         [370, 400, "#e0a526", "Dal"],
         [560, 400, "#d0611f", "Paneer"],
         [370, 590, "#6b8e23", "Sabzi"],
-        [560, 590, "#f7f4ec", "Raita"],
+        [560, 590, "#fdf3e1", "Raita"],
       ] as const;
       for (const [x, y, fill, name] of bowls) {
-        k.ellipse({ name: `${name} bowl`, x, y, w: 150, h: 150, fill: "#b4b7bc" });
+        k.ellipse({ name: `${name} bowl`, x, y, w: 150, h: 150, fill: "#c3c6cb" });
         k.ellipse({ name, x: x + 12, y: y + 12, w: 126, h: 126, fill });
       }
-      k.ellipse({ name: "Gulab jamun", x: 505, y: 548, w: 70, h: 70, fill: "#6e2a12" });
       k.text({
         text: "दाल · पनीर · सब्ज़ी · रायता · चावल · 2 रोटी · गुलाब जामुन",
         font: "hindi",
@@ -154,7 +151,7 @@ export const INDIA_FOOD: Template[] = [
         weight: 500,
         align: "center",
         lh: 1.35,
-        color: "#3a1408",
+        color: red,
       });
       k.rect({ name: "Price", x: 380, y: 1030, w: 320, h: 120, radius: 60, fill: red });
       k.text({
@@ -195,10 +192,8 @@ export const INDIA_FOOD: Template[] = [
       const gold = "#f5b83d";
       const cream = "#fff2d6";
       for (const [x, y, s] of [
-        [70, 70, 90],
-        [930, 110, 70],
-        [880, 520, 50],
-        [120, 560, 56],
+        [84, 96, 72],
+        [924, 96, 72],
       ] as const)
         k.shape({ shape: "sparkle", name: "Sparkle", x, y, w: s, h: s, fill: gold });
       k.text({
@@ -249,18 +244,16 @@ export const INDIA_FOOD: Template[] = [
         valign: "middle",
         color: "#4a0d1a",
       });
-      for (const x of [250, 490, 730]) {
-        k.shape({ shape: "leaf", name: "Flame", x: x + 30, y: 770, w: 40, h: 70, fill: "#ffb02e" });
-        k.ellipse({ name: "Diya", x, y: 840, w: 100, h: 44, fill: "#c2501c" });
-      }
+      for (const x of [260, 490, 720])
+        k.shape({ shape: "diya", name: "Diya", x, y: 770, w: 100, h: 100, fill: gold });
       k.text({
         text: "मधुर मिष्ठान भंडार · इंदौर",
         font: "hindi",
         x: 80,
-        y: 950,
+        y: 930,
         w: 920,
         h: 56,
-        size: 32,
+        size: 36,
         weight: 500,
         align: "center",
         color: gold,
@@ -328,27 +321,27 @@ export const INDIA_FOOD: Template[] = [
         text: "ഓണാശംസകൾ",
         font: "malayalam",
         x: 80,
-        y: 1460,
+        y: 1450,
         w: 920,
         h: 100,
         size: 68,
         align: "center",
-        color: kasavu,
+        color: "#8a6a00",
       });
       k.text({
         text: "ശ്രീ ലക്ഷ്മി സിൽക്സ്, തൃശ്ശൂർ",
         font: "malayalam",
         x: 80,
-        y: 1580,
+        y: 1560,
         w: 920,
         h: 60,
-        size: 36,
+        size: 38,
         weight: 500,
         align: "center",
         color: "#3d2a12",
       });
-      k.rect({ name: "Kasavu", x: 0, y: 1720, w: 1080, h: 44, fill: kasavu });
-      k.rect({ name: "Kasavu line", x: 0, y: 1790, w: 1080, h: 12, fill: kasavu });
+      k.rect({ name: "Kasavu line", x: 0, y: 1806, w: 1080, h: 10, fill: kasavu });
+      k.rect({ name: "Kasavu", x: 0, y: 1836, w: 1080, h: 84, fill: kasavu });
     },
   },
 ];
