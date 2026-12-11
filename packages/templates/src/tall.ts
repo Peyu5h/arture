@@ -4,8 +4,8 @@ const INK = "#17160f";
 
 export const TALL: Template[] = [
   {
-    slug: "lisbon-launch",
-    title: "Lisbon launch week",
+    slug: "mumbai-launch",
+    title: "Mumbai launch week",
     format: "story",
     w: 1080,
     h: 1920,
@@ -36,7 +36,7 @@ export const TALL: Template[] = [
         });
       k.text({
         name: "City",
-        text: "Lisbon",
+        text: "Mumbai",
         font: "serif",
         x: 80,
         y: 1000,
@@ -57,7 +57,7 @@ export const TALL: Template[] = [
         color: sun,
       });
       k.text({
-        text: "14 to 18 May · Beato Innovation District",
+        text: "14 to 18 May · Bandra Kurla Complex",
         x: 84,
         y: 1480,
         w: 920,
@@ -182,11 +182,11 @@ export const TALL: Template[] = [
       });
       k.rect({ name: "Rule", x: 64, y: 360, w: 666, h: 2, fill: green });
       const items = [
-        ["Peach and burrata", "14", "Basil oil, toasted seeds"],
-        ["Grilled corn", "9", "Lime butter, chilli salt"],
-        ["Tomato and sourdough", "11", "Old tomatoes, garlic, olive oil"],
-        ["Charred hispi cabbage", "12", "Miso, brown butter"],
-        ["Apricot almond tart", "8", "Crème fraîche"],
+        ["Aam panna spritz", "₹220", "Raw mango, mint, black salt"],
+        ["Bhutta, three ways", "₹260", "Lime butter, chilli salt"],
+        ["Rasam on sourdough", "₹290", "Tomato, curry leaf, ghee"],
+        ["Charred cabbage thoran", "₹340", "Coconut, mustard seed"],
+        ["Mango shrikhand tart", "₹280", "Cardamom, pistachio"],
       ] as const;
       items.forEach(([name, price, note], i) => {
         const y = 400 + i * 124;

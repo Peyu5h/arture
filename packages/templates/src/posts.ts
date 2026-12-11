@@ -126,7 +126,7 @@ export const POSTS: Template[] = [
         color: INK,
       });
       k.text({
-        text: "Rua das Flores 28, Lisbon",
+        text: "Shahpur Jat 28, New Delhi",
         x: 80,
         y: 1122,
         w: 600,
@@ -314,7 +314,7 @@ export const POSTS: Template[] = [
       });
       k.rect({ name: "Price tag", x: 70, y: 1150, w: 200, h: 80, fill: green });
       k.text({
-        text: "€89",
+        text: "₹2,499",
         x: 70,
         y: 1150,
         w: 200,

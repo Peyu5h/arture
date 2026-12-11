@@ -13,6 +13,18 @@ export const FONTS = {
   wide: { family: "Syne", weight: 700 },
   poster: { family: "Anton", weight: 400 },
   mono: { family: "JetBrains Mono", weight: 500 },
+  // indian scripts: catalogue families the web app loads on demand
+  hindi: { family: "Baloo 2", weight: 700 },
+  hindiBanner: { family: "Anek Devanagari", weight: 800 },
+  tamil: { family: "Baloo Thambi 2", weight: 700 },
+  tamilBanner: { family: "Anek Tamil", weight: 800 },
+  telugu: { family: "Baloo Tammudu 2", weight: 700 },
+  teluguBanner: { family: "Anek Telugu", weight: 800 },
+  kannada: { family: "Baloo Tamma 2", weight: 700 },
+  kannadaBanner: { family: "Anek Kannada", weight: 800 },
+  malayalam: { family: "Baloo Chettan 2", weight: 700 },
+  malayalamBanner: { family: "Anek Malayalam", weight: 800 },
+  bengali: { family: "Baloo Da 2", weight: 700 },
 } as const;
 
 type Box = { x: number; y: number; w: number; h: number; rotation?: number; opacity?: number };

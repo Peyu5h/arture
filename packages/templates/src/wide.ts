@@ -170,7 +170,7 @@ export const WIDE: Template[] = [
       });
       k.text({
         name: "Headline",
-        text: "Product designer,\nLisbon or remote",
+        text: "Product designer,\nBengaluru or remote",
         font: "grotesk",
         x: 90,
         y: 150,
