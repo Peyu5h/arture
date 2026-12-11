@@ -16,8 +16,10 @@ import {
   TextRenderingMode,
 } from "pdf-lib";
 
-// single byte codes whose helvetica widths stand in for the real glyphs; nothing is visible
-const SLOTS = [...Array(256).keys()].filter((b) => (b > 0x20 && b < 0x7f) || b > 0xa0);
+// single byte codes (no soft hyphen) whose helvetica widths stand in for the real glyphs; nothing is visible
+const SLOTS = [...Array(256).keys()].filter(
+  (b) => (b > 0x20 && b < 0x7f) || (b > 0xa0 && b !== 0xad),
+);
 const h2 = (n: number) => n.toString(16).padStart(2, "0");
 const utf16 = (ch: string) =>
   [...Array(ch.length).keys()].map((i) => ch.charCodeAt(i).toString(16).padStart(4, "0")).join("");

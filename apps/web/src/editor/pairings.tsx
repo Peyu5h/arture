@@ -15,19 +15,23 @@ const faces = (p: Pairing) => [p.display, p.text, ...(p.latin ? [p.latin] : [])]
 // pairings for latin and for the scripts on this page; previews load when the list opens
 export function Pairings({ engine, pageId, vp }: { engine: Engine; pageId: string; vp: Viewport }) {
   const [open, setOpen] = useState(false);
-  const scripts = new Set(
-    engine.store.descendants(pageId).flatMap((id) => {
-      const n = engine.store.get(id);
-      return n?.type === "text" ? n.runs.map((r) => scriptOf(r.text)) : [];
-    }),
-  );
-  const list = PAIRINGS.filter((p) => p.script === "latin" || scripts.has(p.script));
+  const [list, setList] = useState<readonly Pairing[]>([]);
   return (
     <Popover
       open={open}
       onOpenChange={(o) => {
         setOpen(o);
-        if (o) for (const p of list) void ensureFont(p.display.family);
+        if (!o) return;
+        // the page's scripts as they are when the list opens
+        const scripts = new Set(
+          engine.store.descendants(pageId).flatMap((id) => {
+            const n = engine.store.get(id);
+            return n?.type === "text" ? n.runs.map((r) => scriptOf(r.text)) : [];
+          }),
+        );
+        const next = PAIRINGS.filter((p) => p.script === "latin" || scripts.has(p.script));
+        setList(next);
+        for (const p of next) void ensureFont(p.display.family);
       }}
     >
       <PopoverTrigger className="flex h-7 w-full items-center justify-between rounded-sm border border-border-strong px-2 text-xs hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-ring">

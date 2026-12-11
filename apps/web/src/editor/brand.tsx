@@ -14,12 +14,16 @@ import type { Viewport } from "./viewport";
 
 // the user's colours and two faces, kept in this browser; apply is one undo step
 export function Brand({ engine, pageId, vp }: { engine: Engine; pageId: string; vp: Viewport }) {
-  const [kit, setKit] = useState<BrandKit>(DEFAULT_BRAND);
+  const [kit, setKit] = useState<BrandKit>();
   useEffect(() => setKit(loadBrand() ?? DEFAULT_BRAND), []);
-  const edit = (k: BrandKit) => {
-    setKit(k);
-    saveBrand(k);
-  };
+  // colour inputs fire while dragging, so the write waits for a pause
+  useEffect(() => {
+    if (!kit) return;
+    const t = setTimeout(() => saveBrand(kit), 300);
+    return () => clearTimeout(t);
+  }, [kit]);
+  if (!kit) return null;
+  const edit = setKit;
   const setColor = (i: number, c: string) =>
     edit({ ...kit, colors: kit.colors.map((x, j) => (j === i ? c : x)) });
 

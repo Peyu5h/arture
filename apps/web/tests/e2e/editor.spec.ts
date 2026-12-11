@@ -188,6 +188,9 @@ test("a brand kit is kept and applied as one undo step", async ({ page }) => {
   await inspector.getByLabel("Brand colour 1", { exact: true }).fill("#0f172a");
   await inspector.getByRole("button", { name: "Add brand colour" }).click();
   await inspector.getByLabel("Brand colour 3", { exact: true }).fill("#38bdf8");
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("arture-brand")))
+    .toContain("#38bdf8");
   await page.reload();
   await expect(inspector.getByLabel("Brand colour 3", { exact: true })).toHaveValue("#38bdf8");
   await inspector.getByRole("button", { name: "Apply brand" }).click();

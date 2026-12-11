@@ -19,6 +19,12 @@ export function loadBrand(): BrandKit | undefined {
   }
 }
 
+// private windows and full storage refuse writes; the kit then lives for this visit only
 export function saveBrand(kit: BrandKit) {
-  localStorage.setItem(KEY, JSON.stringify(BrandKit.parse(kit)));
+  try {
+    localStorage.setItem(KEY, JSON.stringify(BrandKit.parse(kit)));
+    return true;
+  } catch {
+    return false;
+  }
 }
