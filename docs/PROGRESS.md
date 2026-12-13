@@ -151,7 +151,7 @@ Assets, templates, export
 - [ ] Marketing layout, header with scene nav and theme switch, footer with wordmark reveal
 - [ ] Scroll engine (`<Scene>`, `useSceneProgress`), reduced-motion handling
 - [ ] Hero with prompt box and MiniCanvas scripted state machine (prompt box done 2026-12-13; the scripted Studio demo lives in the Design scene, an interactive hero canvas is left)
-- [ ] Proof strip (real numbers or changelog strip)
+- [x] Proof strip (real numbers or changelog strip) (2026-12-13: "Built in the open" strip of the last four shipped changes)
 - [ ] Module showcase with six live mini-UIs
 - [ ] AI section, bento, templates marquee, pricing teaser, FAQ with JSON-LD, closing CTA
 - [ ] Pages: pricing, templates gallery and template pages, changelog, privacy, terms
@@ -198,6 +198,7 @@ Assets, templates, export
 
 ## Decision changes
 
+- 2026-12-13 landing changelog strip under the hero, four dated shipped changes (`marketing/changelog.tsx`); video demo timecodes moved to fg-muted, they sat on a shaded band at 4.2:1.
 - 2026-12-13 landing Craft section: asymmetric bento of real editor crops (canvas, layers, brand, export, command palette) in light and dark, counts read from the palette and pairing lists so the copy stays true; scenes renumbered and Craft added to the header nav (`marketing/bento.tsx`, `scripts/landing-shots.mjs`, `public/landing/shots/`, 420 KB for all ten).
 - 2026-12-13 landing hero prompt: "Describe what to make" as a plain GET form to `/app?prompt=`, so it works before hydration, with three idea links; subline from 1280 px up (`marketing/hero-prompt.tsx`, `hero.tsx`); e2e in `dashboard.spec.ts`.
 - 2026-12-13 inspector: rotation and corner radius fields, a Border section (width and colour, between Fill and Effects), shadow presets on the segmented control like Fill; `NumberField` takes `max` and an icon `glyph` with the full label as its accessible name (`shape-props.tsx`, `inspector.tsx`, `effects.tsx`, `ui/number-field.tsx`); e2e `inspector.spec.ts`.

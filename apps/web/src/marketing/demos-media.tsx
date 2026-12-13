@@ -175,7 +175,7 @@ export function VideoDemo() {
             <Captions size={12} strokeWidth={1.5} absoluteStrokeWidth /> Auto captions
           </span>
         </div>
-        <div className="flex justify-between font-mono text-2xs text-fg-subtle tabular-nums">
+        <div className="flex justify-between font-mono text-2xs text-fg-muted tabular-nums">
           {["00:00", "00:06", "00:12", "00:18", "00:24"].map((t) => (
             <span key={t}>{t}</span>
           ))}
