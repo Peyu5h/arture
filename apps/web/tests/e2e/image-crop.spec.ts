@@ -61,5 +61,31 @@ test("uploads focus on the subject, and the crop can be moved and zoomed", async
   expect(Number(await pad.getAttribute("aria-valuenow"))).toBeGreaterThan(60);
   await page.keyboard.press("ControlOrMeta+z");
   await expect(pad).toHaveAttribute("aria-valuenow", "0");
+
+  // on the canvas: double-click, drag the photo left to bring its right side in, scroll to zoom
+  const c = (await page.getByLabel("Design canvas").boundingBox())!;
+  const [cx, cy] = [c.x + c.width / 2, c.y + c.height / 2];
+  await page.mouse.dblclick(cx, cy);
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  await page.mouse.move(cx - 300, cy, { steps: 6 });
+  await page.mouse.up();
+  await expect
+    .poll(async () => Number(await pad.getAttribute("aria-valuenow")))
+    .toBeGreaterThan(60);
+  await expect.poll(() => centre(page)).toBe("other");
+  await page.mouse.move(cx, cy);
+  await page.mouse.wheel(0, -200);
+  await expect
+    .poll(async () => Number(await inspector.getByLabel("Zoom").inputValue()))
+    .toBeGreaterThan(300);
+  // esc ends it, so a drag moves the layer again
+  const before = await field("X").inputValue();
+  await page.keyboard.press("Escape");
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  await page.mouse.move(cx + 40, cy, { steps: 4 });
+  await page.mouse.up();
+  await expect(field("X")).not.toHaveValue(before);
   expect(errors).toEqual([]);
 });

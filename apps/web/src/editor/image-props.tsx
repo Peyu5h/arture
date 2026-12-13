@@ -67,6 +67,9 @@ export function ImageProps({
               Auto focus
             </button>
           </div>
+          <p className="text-fg-subtle text-xs">
+            Double-click the photo on the canvas to drag it in its frame.
+          </p>
         </>
       )}
     </div>

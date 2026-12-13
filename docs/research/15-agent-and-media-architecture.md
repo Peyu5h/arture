@@ -84,6 +84,6 @@ Browsers kill tabs for memory long before CPU matters. Every rule below is about
 ## 5. Order of work
 
 1. Done: agent prompt, skills, plan and ask cards; image crop, zoom and auto focus.
-2. Next without keys: L0 intents; approval card; AI cursor and outlines; on-canvas image pan; slide-layout skill on the poster engine (pages as slides).
+2. Done next: L0 intents, approval card, AI cursor and outlines, on-canvas image pan. Still without keys: slide-layout skill on the poster engine (pages as slides), which needs a page tool in the agent's prefix budget.
 3. With a free-tier key: the first live eval baseline (Gemini key needs fixing, PROGRESS owner inputs), then tune skills by eval scores rather than by taste.
 4. Phase 4 to 7 in PLAN order, each module adding its skills and tools to the table in section 1 and its no-crash proof to its exit review.
