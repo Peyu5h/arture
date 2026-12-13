@@ -7,6 +7,8 @@ export type LocalFile = {
   bytes: number;
   width: number;
   height: number;
+  // the subject's centre (0..1), for crops; files stored before it have none
+  focus?: { x: number; y: number };
   createdAt: number;
   url?: string;
 };

@@ -3,6 +3,7 @@ import { toast } from "@arture/ui";
 import { z } from "zod";
 import { authClient } from "@/lib/auth-client";
 import { blobs, type LocalFile, localRef } from "@/lib/blobs";
+import { autoFocus } from "@/lib/focus";
 import { images } from "@/lib/images";
 import { MAX_UPLOAD, Signed, UPLOAD_MIME } from "@/server/uploads-schema";
 import type { Viewport } from "./viewport";
@@ -31,6 +32,7 @@ export async function storeFile(f: File): Promise<LocalFile | string> {
     bytes: f.size,
     width: bmp.width,
     height: bmp.height,
+    focus: autoFocus(bmp),
     createdAt: Date.now(),
   };
   bmp.close();
@@ -59,6 +61,7 @@ export function placeFile(vp: Viewport, engine: Engine, pageId: string, f: Local
         h,
         asset: f.url ?? localRef(f.sha),
         fit: "crop",
+        ...(f.focus && { crop: { ...f.focus, zoom: 1 } }),
       },
     },
   ]);

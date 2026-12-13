@@ -52,13 +52,14 @@ export function drawWithEffects(
   ctx.filter = "none";
 }
 
-// source rect for drawImage: fill stretches, fit letterboxes, crop covers
+// source rect for drawImage: fill stretches, fit letterboxes, crop covers around a focus point
 export function fitRect(
   sw: number,
   sh: number,
   w: number,
   h: number,
   fit: "fill" | "fit" | "crop",
+  crop?: { x: number; y: number; zoom: number },
 ) {
   if (fit === "fill" || !sw || !sh) return { sx: 0, sy: 0, sw, sh, dx: 0, dy: 0, dw: w, dh: h };
   if (fit === "fit") {
@@ -74,10 +75,12 @@ export function fitRect(
       dh: sh * k,
     };
   }
-  const k = Math.max(w / sw, h / sh);
+  const { x = 0.5, y = 0.5, zoom = 1 } = crop ?? {};
+  const k = Math.max(w / sw, h / sh) * zoom;
   const cw = w / k;
   const ch = h / k;
-  return { sx: (sw - cw) / 2, sy: (sh - ch) / 2, sw: cw, sh: ch, dx: 0, dy: 0, dw: w, dh: h };
+  const at = (f: number, c: number, s: number) => Math.min(s - c, Math.max(0, f * s - c / 2));
+  return { sx: at(x, cw, sw), sy: at(y, ch, sh), sw: cw, sh: ch, dx: 0, dy: 0, dw: w, dh: h };
 }
 
 export function sourceSize(src: CanvasImageSource) {

@@ -1,7 +1,8 @@
-import { type Engine, layoutText } from "@arture/engine";
+import { type Engine, fitRect, layoutText, sourceSize } from "@arture/engine";
 import type { Node, NodeOf, Paint } from "@arture/schema";
 import { blobs, LOCAL_PREFIX } from "@/lib/blobs";
 import { fallbackFiles, fontFiles } from "@/lib/font-catalogue";
+import { images } from "@/lib/images";
 import { FALLBACK_FAMILIES } from "@/lib/indic-fonts";
 import { dataUrl, type Out } from "./files";
 import { boxPath, ellipsePath, gradientLine } from "./shapes";
@@ -31,6 +32,7 @@ async function imageHref(ref: string) {
 
 export async function svgPage(engine: Engine, pageId: string, name: string): Promise<Out> {
   const page = engine.store.get(pageId) as NodeOf<"page">;
+  await images.ready(engine);
   const measure = document.createElement("canvas").getContext("2d")!;
   const defs: string[] = [];
   const fonts = new Map<string, string>();
@@ -161,6 +163,14 @@ export async function svgPage(engine: Engine, pageId: string, name: string): Pro
           n.fit === "fill" ? "none" : n.fit === "fit" ? "xMidYMid meet" : "xMidYMid slice";
         const c = id("c");
         defs.push(`<clipPath id="${c}"><path d="${boxPath(n)}"/></clipPath>`);
+        const src = n.fit === "crop" && n.crop ? images.get(n.asset) : undefined;
+        const size = src ? sourceSize(src) : { w: 0, h: 0 };
+        if (n.crop && size.w) {
+          // the whole photo scaled and shifted so the cropped part lands in the box
+          const r = fitRect(size.w, size.h, n.w, n.h, "crop", n.crop);
+          const k = n.w / r.sw;
+          return `<g clip-path="url(#${c})"><image href="${esc(await href)}" x="${num(-r.sx * k)}" y="${num(-r.sy * k)}" width="${num(size.w * k)}" height="${num(size.h * k)}" preserveAspectRatio="none"/></g>`;
+        }
         return `<image href="${esc(await href)}" width="${num(n.w)}" height="${num(n.h)}" preserveAspectRatio="${fit}" clip-path="url(#${c})"/>`;
       }
       case "text":

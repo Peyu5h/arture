@@ -33,7 +33,7 @@ export const SKILLS = {
   },
   image: {
     when: "placing, cropping or putting text over a photo",
-    body: `1. Photos fill their frame (fit crop) unless the user wants the whole photo.
+    body: `1. Photos fill their frame (fit crop) unless the user wants the whole photo. crop {x, y} (0..1 of the photo) is the point kept in view, zoom 1 to 8 tightens; uploads already focus on their subject, so keep crop unless asked.
 2. Text over a photo needs a solid band or a dark rectangle at 0.4 to 0.6 opacity behind it, never bare text on a busy area.
 3. Leave the subject's face and hands clear of text.
 4. Rounded corners at most 0.04 of the short side; no shadows.`,

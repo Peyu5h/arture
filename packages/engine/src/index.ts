@@ -5,6 +5,7 @@ export * from "./history";
 export * from "./lint";
 export * from "./outline";
 export * from "./render/canvas2d";
+export * from "./render/focus";
 export * from "./render/hit-test";
 export * from "./render/paint";
 export * from "./render/text";
