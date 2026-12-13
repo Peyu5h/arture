@@ -74,6 +74,15 @@ test("landing cta opens the app and a prompt link prefills", async ({ page }) =>
   await expect(page).toHaveURL(/\/app$/);
 });
 
+test("the hero prompt carries what you typed into the app", async ({ page }) => {
+  await page.goto("/");
+  const box = page.locator("#hero").getByLabel("Describe what to make");
+  await box.fill("Pongal greeting in Tamil");
+  await box.press("Enter");
+  await expect(page.getByLabel("Describe what to make")).toHaveValue("Pongal greeting in Tamil");
+  await expect(page).toHaveURL(/\/app$/);
+});
+
 test("a template opens as an editable design", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));

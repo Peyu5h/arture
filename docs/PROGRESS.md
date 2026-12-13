@@ -150,7 +150,7 @@ Assets, templates, export
 
 - [ ] Marketing layout, header with scene nav and theme switch, footer with wordmark reveal
 - [ ] Scroll engine (`<Scene>`, `useSceneProgress`), reduced-motion handling
-- [ ] Hero with prompt box and MiniCanvas scripted state machine
+- [ ] Hero with prompt box and MiniCanvas scripted state machine (prompt box done 2026-12-13; the scripted Studio demo lives in the Design scene, an interactive hero canvas is left)
 - [ ] Proof strip (real numbers or changelog strip)
 - [ ] Module showcase with six live mini-UIs
 - [ ] AI section, bento, templates marquee, pricing teaser, FAQ with JSON-LD, closing CTA
@@ -198,6 +198,7 @@ Assets, templates, export
 
 ## Decision changes
 
+- 2026-12-13 landing hero prompt: "Describe what to make" as a plain GET form to `/app?prompt=`, so it works before hydration, with three idea links; subline from 1280 px up (`marketing/hero-prompt.tsx`, `hero.tsx`); e2e in `dashboard.spec.ts`.
 - 2026-12-13 inspector: rotation and corner radius fields, a Border section (width and colour, between Fill and Effects), shadow presets on the segmented control like Fill; `NumberField` takes `max` and an icon `glyph` with the full label as its accessible name (`shape-props.tsx`, `inspector.tsx`, `effects.tsx`, `ui/number-field.tsx`); e2e `inspector.spec.ts`.
 - 2026-12-13 layers panel: frames and groups collapse, a row hovered outlines its layer on the canvas (`Viewport.setHover` made public), a canvas selection scrolls its row into view and opens collapsed parents, rows show a focus ring for keyboard users (`layers.tsx`); e2e `layers.spec.ts`. The inspector now caps at 62% of the side panel and scrolls, so layers always keep room (`editor.tsx`).
 - 2026-12-13 editor main menu: logo menu in the editor header with new design, rename (focuses the title), make a copy, export, search actions, settings and delete with confirm (`editor/file-menu.tsx`, `header.tsx`); e2e `file-menu.spec.ts`. Share waits for the sync Worker deploy.
