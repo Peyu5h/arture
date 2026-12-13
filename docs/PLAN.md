@@ -803,3 +803,4 @@ Comments and review mode; full multiplayer UI in every module; plugin SDK and pu
 | `research/13-assets-search-storage.md` | asset sources and licences, static library build, client search and filters, photo providers, Cloudinary storage |
 | `research/14-design-language.md` | palettes, type pairings, scale, house rules, lint checks, looks, catalogue tests, Indian font roles |
 | `research/15-agent-and-media-architecture.md` | one agent loop with skills and tools per module, image crop and focus, memory rules and soak tests for long video, order of work |
+| `research/16-agent-ui-kit.md` | agent component library: references (AI Elements, prompt-kit, assistant-ui), density and motion rules, mascot states, component list |
