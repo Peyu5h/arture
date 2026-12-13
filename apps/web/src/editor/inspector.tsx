@@ -6,6 +6,7 @@ import { NumberField } from "@arture/ui";
 import { Brand } from "./brand";
 import { DesignCheck } from "./design-check";
 import { Effects } from "./effects";
+import { ImageProps } from "./image-props";
 import { Pairings } from "./pairings";
 import { Palettes } from "./palettes";
 import { Border, Shape } from "./shape-props";
@@ -90,6 +91,14 @@ function Selected({ engine, pageId, vp, ui }: Props) {
                 { op: "text", id: n.id, text: n.runs.map((r) => r.text).join(""), color: c },
               ])
             }
+          />
+        </Section>
+      )}
+      {n.type === "image" && (
+        <Section title="Image">
+          <ImageProps
+            n={n}
+            onCommit={(label, props) => vp.apply(label, [{ op: "update", id: n.id, props }])}
           />
         </Section>
       )}

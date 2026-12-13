@@ -137,7 +137,7 @@ function drawNode(ctx: Ctx, n: Node, image?: ImageSource) {
       const src = image?.(n.asset);
       if (src) {
         const size = sourceSize(src);
-        const r = fitRect(size.w, size.h, n.w, n.h, n.fit);
+        const r = fitRect(size.w, size.h, n.w, n.h, n.fit, n.crop);
         if (n.radius) {
           ctx.beginPath();
           ctx.roundRect(0, 0, n.w, n.h, n.radius);

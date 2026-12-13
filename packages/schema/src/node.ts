@@ -132,6 +132,14 @@ export const ImageNode = z.object({
   type: z.literal("image"),
   asset: z.string(),
   fit: z.enum(["fill", "fit", "crop"]).default("fill"),
+  // crop mode: the source point kept in view (0..1) and how far in past cover
+  crop: z
+    .object({
+      x: z.number().min(0).max(1),
+      y: z.number().min(0).max(1),
+      zoom: z.number().min(1).max(8),
+    })
+    .optional(),
   radius: Radius.default(0),
 });
 export const GroupNode = z.object({ ...base, type: z.literal("group") });

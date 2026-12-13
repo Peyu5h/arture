@@ -15,6 +15,14 @@ describe("fitRect", () => {
     });
   });
 
+  it("crop keeps the focus point in view and clamps at the edges", () => {
+    expect(fitRect(200, 100, 100, 100, "crop", { x: 0.25, y: 0.5, zoom: 1 }).sx).toBe(0);
+    expect(fitRect(200, 100, 100, 100, "crop", { x: 0.7, y: 0.5, zoom: 1 }).sx).toBe(90);
+    expect(fitRect(200, 100, 100, 100, "crop", { x: 1, y: 0.5, zoom: 1 }).sx).toBe(100);
+    const z = fitRect(200, 100, 100, 100, "crop", { x: 0.5, y: 0.5, zoom: 2 });
+    expect([z.sx, z.sy, z.sw, z.sh]).toEqual([75, 25, 50, 50]);
+  });
+
   it("fit letterboxes inside the box", () => {
     const r = fitRect(200, 100, 100, 100, "fit");
     expect([r.dx, r.dy, r.dw, r.dh]).toEqual([0, 25, 100, 50]);
