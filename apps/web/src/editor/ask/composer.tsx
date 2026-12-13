@@ -83,7 +83,7 @@ export function Composer({
             scope ? "Ask for a change to the selection" : "Describe what to make or change"
           }
           aria-label="Message Arture"
-          className="block max-h-40 min-h-12 w-full resize-none bg-transparent px-2.5 py-1.5 text-sm outline-none placeholder:text-fg-muted"
+          className="block max-h-40 min-h-10 w-full resize-none bg-transparent px-2.5 py-1.5 text-sm outline-none placeholder:text-fg-muted"
         />
         <div className="flex items-center justify-between gap-2 px-2 pb-2">
           <span className="truncate text-2xs text-fg-subtle">
