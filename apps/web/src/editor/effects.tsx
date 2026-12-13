@@ -1,7 +1,7 @@
 "use client";
 
 import type { Effect, Node } from "@arture/schema";
-import { cn, SegmentedControl } from "@arture/ui";
+import { SegmentedControl } from "@arture/ui";
 import type { ReactNode } from "react";
 import type { Viewport } from "./viewport";
 
@@ -22,7 +22,16 @@ const SHADOWS: { label: string; e: Effect }[] = [
   { label: "Lift", e: { t: "shadow", x: 0, y: 4, blur: 10, color: "#0000004d" } },
 ];
 
-export function Effects({ node: n, vp }: { node: Node; vp: Viewport }) {
+export function Effects({
+  node: n,
+  vp,
+  children,
+}: {
+  node: Node;
+  vp: Viewport;
+  // sections that belong between fill and effects, like the border
+  children?: ReactNode;
+}) {
   const set = (label: string, props: Record<string, unknown>) =>
     vp.apply(label, [{ op: "update", id: n.id, props }]);
   const effects = n.effects ?? [];
@@ -148,6 +157,7 @@ export function Effects({ node: n, vp }: { node: Node; vp: Viewport }) {
           )}
         </Row>
       )}
+      {children}
       <Row title="Effects">
         <Slider
           label="Opacity"
@@ -156,20 +166,24 @@ export function Effects({ node: n, vp }: { node: Node; vp: Viewport }) {
           value={Math.round(n.opacity * 100)}
           onChange={(v) => set("Opacity", { opacity: v / 100 })}
         />
-        <div className="flex flex-wrap gap-1">
-          <Chip on={!shadow} onClick={() => set("Shadow", { effects: withEffect("shadow", null) })}>
-            No shadow
-          </Chip>
-          {SHADOWS.map((s) => (
-            <Chip
-              key={s.label}
-              on={!!shadow && JSON.stringify(shadow) === JSON.stringify(s.e)}
-              onClick={() => set("Shadow", { effects: withEffect("shadow", s.e) })}
-            >
-              {s.label}
-            </Chip>
-          ))}
-        </div>
+        <SegmentedControl
+          label="Shadow"
+          items={[
+            { value: "None", label: "None" },
+            ...SHADOWS.map((x) => ({ value: x.label, label: x.label })),
+          ]}
+          // a shadow set elsewhere matches no preset and leaves every option off
+          value={
+            shadow
+              ? SHADOWS.find((x) => JSON.stringify(x.e) === JSON.stringify(shadow))?.label
+              : "None"
+          }
+          onChange={(v) =>
+            set("Shadow", {
+              effects: withEffect("shadow", SHADOWS.find((x) => x.label === v)?.e ?? null),
+            })
+          }
+        />
         <Slider
           label="Blur"
           min={0}
@@ -219,23 +233,5 @@ function Slider({
       />
       <span className="w-7 text-right tabular-nums">{value}</span>
     </label>
-  );
-}
-
-function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: string }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={on}
-      onClick={onClick}
-      className={cn(
-        "h-6 rounded-sm border px-2 text-xs focus-visible:outline-2 focus-visible:outline-ring",
-        on
-          ? "border-fg bg-fg text-bg"
-          : "border-border text-fg-muted hover:border-border-strong hover:text-fg",
-      )}
-    >
-      {children}
-    </button>
   );
 }

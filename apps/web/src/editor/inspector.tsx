@@ -8,6 +8,7 @@ import { DesignCheck } from "./design-check";
 import { Effects } from "./effects";
 import { Pairings } from "./pairings";
 import { Palettes } from "./palettes";
+import { Border, Shape } from "./shape-props";
 import { fitText } from "./text/fit";
 import type { UiState, Viewport } from "./viewport";
 
@@ -65,6 +66,7 @@ function Selected({ engine, pageId, vp, ui }: Props) {
     <>
       <Section title={n.name ?? label(n.type)}>
         <Geometry node={n} onCommit={(p) => update(n.id, p)} />
+        <Shape n={n} onCommit={(p) => update(n.id, p)} />
       </Section>
       {n.type === "text" && (
         <Section title="Text">
@@ -91,7 +93,19 @@ function Selected({ engine, pageId, vp, ui }: Props) {
           />
         </Section>
       )}
-      <Effects node={n} vp={vp} />
+      <Effects node={n} vp={vp}>
+        {(n.type === "rect" || n.type === "ellipse" || n.type === "frame") && (
+          <Section title="Border">
+            <Border
+              n={n}
+              onCommit={(p) => update(n.id, p)}
+              colorRow={(value, onPick) => (
+                <ColorRow label="Border colour" value={value} onCommit={onPick} />
+              )}
+            />
+          </Section>
+        )}
+      </Effects>
     </>
   );
 }

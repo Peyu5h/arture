@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { cn } from "./cn";
 
 // inspector field: label glyph inside, commits on enter or blur, arrows step
@@ -10,6 +10,8 @@ export function NumberField({
   onCommit,
   step = 1,
   min,
+  max,
+  glyph,
   className,
 }: {
   label: string;
@@ -17,6 +19,9 @@ export function NumberField({
   onCommit: (value: number) => void;
   step?: number;
   min?: number;
+  max?: number;
+  // shown in place of the label when the label is too long for the field
+  glyph?: ReactNode;
   className?: string;
 }) {
   const [draft, setDraft] = useState(String(round(value)));
@@ -25,7 +30,7 @@ export function NumberField({
   const commit = (raw: string) => {
     const n = Number(raw);
     if (!Number.isFinite(n)) return setDraft(String(round(value)));
-    const next = min === undefined ? n : Math.max(min, n);
+    const next = Math.min(max ?? n, Math.max(min ?? n, n));
     if (next !== value) onCommit(next);
     setDraft(String(round(next)));
   };
@@ -37,8 +42,11 @@ export function NumberField({
         className,
       )}
     >
-      <span className="w-3 shrink-0 text-2xs text-fg-subtle">{label}</span>
+      <span className="flex w-3 shrink-0 justify-center text-2xs text-fg-subtle">
+        {glyph ?? label}
+      </span>
       <input
+        aria-label={glyph ? label : undefined}
         inputMode="decimal"
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
