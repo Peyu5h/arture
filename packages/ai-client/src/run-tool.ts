@@ -19,6 +19,8 @@ import {
   SCALE,
 } from "@arture/templates";
 import type { z } from "zod";
+import { SKILLS } from "./skills";
+import { AskUser, LoadSkill, ShowPlan } from "./tools";
 
 const SHAPE_ENTRIES = entries({ v: 1, sets: [], items: [] });
 
@@ -59,12 +61,28 @@ export function runTool(
   if (name === "read_doc") {
     const page = engine.store.get(pageId);
     if (!page) return { ok: false as const, error: "no page is open" };
+    const items = outline(engine.store, pageId);
+    const ids = new Set(items.map((i) => i.id));
     return {
       pageId,
       page: { w: page.w, h: page.h },
-      items: outline(engine.store, pageId),
+      selected: engine.selected.filter((id) => ids.has(id)),
+      items,
       issues: issues(),
     };
+  }
+  if (name === "load_skill") {
+    const q = parse(LoadSkill);
+    return q.ok ? { ok: true as const, guide: SKILLS[q.data.id].body } : q;
+  }
+  if (name === "show_plan") {
+    const q = parse(ShowPlan);
+    return q.ok ? { ok: true as const, shown: true } : q;
+  }
+  // the browser answers from the user; evals and headless runs take the recommended option
+  if (name === "ask_user") {
+    const q = parse(AskUser);
+    return q.ok ? { ok: true as const, answer: q.data.options[q.data.recommended ?? 0] } : q;
   }
   if (name === "apply_ops") {
     const batch = parse(OpBatch);

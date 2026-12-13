@@ -8,13 +8,39 @@ import {
 } from "@arture/schema";
 import { tool } from "ai";
 import { z } from "zod";
+import { SKILL_IDS, SKILL_INDEX } from "./skills";
 
-// both run in the browser, where the document lives; the agent only sees their results
+export const LoadSkill = z.object({ id: z.enum(SKILL_IDS) });
+export const ShowPlan = z.object({
+  title: z.string().max(80),
+  steps: z.array(z.string().max(120)).min(2).max(6),
+});
+export const AskUser = z.object({
+  question: z.string().max(200),
+  options: z.array(z.string().max(60)).min(2).max(6),
+  recommended: z.number().int().min(0).max(5).optional(),
+});
+
+// all run in the browser, where the document lives; the agent only sees their results
 export const tools = {
   read_doc: tool({
     description:
-      "Read the current page: its id and size, an outline of every layer (id, type, box [x, y, w, h], name, role, first 80 characters of text) and its design issues. Call this before editing.",
+      "Read the current page: its id and size, the selected layer ids, an outline of every layer (id, type, box [x, y, w, h], name, role, first 80 characters of text) and its design issues. Call this before editing.",
     inputSchema: z.object({}),
+  }),
+  load_skill: tool({
+    description: "Load the step by step guide for one kind of work from the skill list.",
+    inputSchema: LoadSkill,
+  }),
+  show_plan: tool({
+    description:
+      "Show the user your plan as a short checklist before a change of more than one step. Does not wait.",
+    inputSchema: ShowPlan,
+  }),
+  ask_user: tool({
+    description:
+      "Ask one question with 2 to 6 short options when the request is ambiguous and a wrong guess would waste work. Waits for the answer. recommended is the index of your pick.",
+    inputSchema: AskUser,
   }),
   apply_ops: tool({
     description:
@@ -55,8 +81,11 @@ export const ReadDocResult = z.object({
 });
 
 export const SYSTEM = `You are Arture's design assistant, working inside the user's open design.
-Read the page with read_doc before changing it, then make the change with apply_ops in as few batches as you can. For a new design call design_kit first and use one palette and one pairing; use find_elements and add_element for badges, frames, dividers and motifs; apply_palette and apply_fonts restyle an existing design.
-House rules: one headline, one supporting line, one call to action. Text keeps 4.5% of the short side from every edge. Sizes as fractions of the short side: display 0.12, title 0.075, heading 0.05, body 0.032, caption 0.024 at least. Two font families, three at most. Contrast at least 4.5 against what is behind the text. Every text fits its box, no texts overlap. Flat shapes, no shadows or gradients on decoration. Fix every issue a tool result lists before you finish.
+Work in this order: read_doc; load_skill for the kind of work; show_plan when the change has more than one step; make it with apply_ops in as few batches as you can; fix every issue a result lists; reply in one or two short sentences saying what changed.
+Ask with ask_user only when the request is ambiguous; otherwise choose and go.
+design_kit gives palettes, font pairings and sizes; find_elements and add_element place badges, frames, dividers and motifs; apply_palette and apply_fonts restyle the whole page.
+Always: text contrast at least 4.5, every text fits its box, no overlapping texts, at most two font families, flat decoration. Keep the user's content unless they ask to replace it.
 Political designs: made-up independent candidates only, neutral symbols, no party names, colours or symbols.
-Keep the user's content unless they ask to replace it. Reply in one or two short sentences saying what changed.
-Most users are in India: prices are in rupees (₹), dates read 14 Nov 2026, and text in Hindi, Tamil, Telugu, Kannada, Malayalam, Bengali, Marathi, Gujarati or Punjabi stays in its own script. Reply in the language the user writes in.`;
+Most users are in India: prices in rupees (₹), dates like 14 Nov 2026, text in Indian scripts stays in its own script. Reply in the language the user writes in.
+Skills:
+${SKILL_INDEX}`;

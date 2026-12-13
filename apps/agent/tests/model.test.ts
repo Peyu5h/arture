@@ -48,21 +48,31 @@ test("google roles run on the gemini key", () => {
   });
 });
 
-test("the mock reads the page, adds the request as a heading, then reports", () => {
-  const first = nextStep([user]);
-  expect(first[0]).toMatchObject({ type: "tool-call", toolName: "read_doc" });
+const doc = { pageId: "p1", page: { w: 1000, h: 500 }, items: [] };
+const firstCall = (parts: ReturnType<typeof nextStep>) =>
+  parts[0] as { type: string; toolName: string; input: string };
 
-  const doc = { pageId: "p1", page: { w: 1000, h: 500 }, items: [] };
-  const second = nextStep([user, result("read_doc", doc)]);
-  expect(second[0]).toMatchObject({ type: "tool-call", toolName: "apply_ops" });
-  const batch = JSON.parse((second[0] as { input: string }).input);
-  expect(batch.ops[0]).toMatchObject({
+test("the mock reads, plans, adds the request as a heading, then reports", () => {
+  expect(firstCall(nextStep([user])).toolName).toBe("read_doc");
+  const read = [user, result("read_doc", doc)];
+  expect(firstCall(nextStep(read)).toolName).toBe("show_plan");
+  const planned = [...read, result("show_plan", { ok: true })];
+  const add = firstCall(nextStep(planned));
+  expect(add.toolName).toBe("apply_ops");
+  expect(JSON.parse(add.input).ops[0]).toMatchObject({
     parentId: "p1",
     text: "Diwali sale at my bakery",
     props: { x: 100, w: 800 },
   });
+  const end = nextStep([...planned, result("apply_ops", { ok: true })]);
+  expect(end.some((p) => p.type === "text-delta")).toBe(true);
+  expect(end.at(-1)).toMatchObject({ type: "finish", finishReason: { unified: "stop" } });
+});
 
-  const third = nextStep([user, result("read_doc", doc), result("apply_ops", { ok: true })]);
-  expect(third.some((p) => p.type === "text-delta")).toBe(true);
-  expect(third.at(-1)).toMatchObject({ type: "finish", finishReason: { unified: "stop" } });
+test("a question makes the mock ask, and the answer lands in the heading", () => {
+  const q: typeof user = { role: "user", content: [{ type: "text", text: "Diwali sale?" }] };
+  const planned = [q, result("read_doc", doc), result("show_plan", { ok: true })];
+  expect(firstCall(nextStep(planned)).toolName).toBe("ask_user");
+  const add = firstCall(nextStep([...planned, result("ask_user", { ok: true, answer: "Calm" })]));
+  expect(JSON.parse(add.input).ops[0].text).toBe("Diwali sale? (Calm)");
 });

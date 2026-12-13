@@ -101,3 +101,28 @@ test("apply fonts sets a pairing and rejects unknown ids", () => {
   for (const f of fonts) expect(["Playfair Display", "DM Sans"]).toContain(f);
   expect(run("apply_fonts", { id: "nope" })).toMatchObject({ ok: false });
 });
+
+test("skills load by id, plans show, and questions take the recommended answer headless", () => {
+  const { run } = setup();
+  expect(run("load_skill", { id: "poster" })).toMatchObject({ ok: true });
+  expect((run("load_skill", { id: "poster" }) as { guide: string }).guide).toContain("design_kit");
+  expect(run("load_skill", { id: "nope" })).toMatchObject({ ok: false });
+  expect(run("show_plan", { title: "Poster", steps: ["Layout", "Colours"] })).toEqual({
+    ok: true,
+    shown: true,
+  });
+  expect(run("show_plan", { title: "x", steps: ["one"] })).toMatchObject({ ok: false });
+  expect(
+    run("ask_user", { question: "Which mood?", options: ["Bold", "Calm"], recommended: 1 }),
+  ).toEqual({ ok: true, answer: "Calm" });
+});
+
+test("read doc lists the selection on this page", () => {
+  const { engine, page, run } = setup();
+  const r = applyOps(engine, {
+    label: "x",
+    ops: [{ op: "create", id: "tmp_a", type: "rect", parentId: page, props: { w: 10, h: 10 } }],
+  });
+  engine.select([r.ids.tmp_a!, "elsewhere"]);
+  expect((run("read_doc", {}) as { selected: string[] }).selected).toEqual([r.ids.tmp_a]);
+});
