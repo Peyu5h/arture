@@ -103,7 +103,7 @@ export function AssistantDemo() {
                 Accept all
               </span>
               <span className="border border-border-strong px-2 py-1">Review</span>
-              <span data-s="accepted" className="ml-auto text-success">
+              <span data-s="accepted" className="ml-auto text-success-text">
                 Applied
               </span>
             </div>
@@ -211,7 +211,7 @@ export function FlowDemo() {
       <div className="flex h-9 items-center gap-2 border-border border-b px-3">
         <span className="font-medium">Launch kit</span>
         <span className="text-fg-subtle">Flow</span>
-        <span data-s="status" className="ml-auto flex items-center gap-1 text-success">
+        <span data-s="status" className="ml-auto flex items-center gap-1 text-success-text">
           <Check size={12} strokeWidth={2} absoluteStrokeWidth /> 3 files saved
         </span>
         <span data-s="run" className="flex items-center gap-1 bg-fg px-2 py-1 font-medium text-bg">

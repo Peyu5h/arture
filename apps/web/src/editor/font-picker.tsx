@@ -61,7 +61,7 @@ export function FontPicker({
   return (
     <Popover>
       <PopoverTrigger
-        aria-label={label}
+        aria-label={`${label}: ${value}`}
         className="flex h-7 w-24 shrink-0 items-center justify-between gap-1 rounded-sm px-1.5 text-left text-xs sm:w-36 hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-ring"
       >
         <span className="truncate" style={{ fontFamily: `"${value}"` }}>

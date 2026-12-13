@@ -53,7 +53,7 @@ export function Faq() {
     <section id="faq" aria-labelledby="faq-title" className="border-border border-t">
       <div className="mx-auto grid max-w-360 gap-10 px-6 py-28 md:px-10 lg:grid-cols-12">
         <div className="self-start lg:sticky lg:top-24 lg:col-span-4">
-          <p className="font-mono text-brand text-xs">07 / Questions</p>
+          <p className="font-mono text-highlight-fg text-xs">07 / Questions</p>
           <h2 id="faq-title" className="mt-4 font-display text-6xl">
             Asked often<span className="text-brand">.</span>
           </h2>

@@ -124,6 +124,17 @@
   }
 }
 
+/* printed pages stay light in dark mode, so their text keeps light-mode ink */
 .paper {
   background: #fdfbf6;
+}
+.paper,
+.studio.sheet {
+  color-scheme: light;
+  color: var(--fg);
+  --fg: oklch(0.21 0.011 85);
+  --fg-muted: oklch(0.46 0.007 85);
+  --fg-subtle: oklch(0.52 0.007 85);
+  --border: oklch(0.89 0.007 85);
+  --border-strong: oklch(0.855 0.007 85);
 }

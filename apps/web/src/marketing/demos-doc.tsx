@@ -87,7 +87,7 @@ export function DocDemo() {
             className="absolute top-6 left-0 z-10 w-36 border border-border bg-surface-raised p-1"
             style={{ opacity: 0 }}
           >
-            <span data-s="hl" className="absolute inset-x-1 top-1 h-6 bg-surface-hover" />
+            <li aria-hidden data-s="hl" className="absolute inset-x-1 top-1 h-6 bg-surface-hover" />
             {MENU.map((m, i) => (
               <li
                 key={m.name}
