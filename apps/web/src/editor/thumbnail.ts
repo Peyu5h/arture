@@ -1,4 +1,5 @@
 import { type Engine, renderPage } from "@arture/engine";
+import type { Node } from "@arture/schema";
 import { images } from "@/lib/images";
 
 const SIZE = 320;
@@ -9,6 +10,7 @@ export function drawThumbnail(
   pageId: string,
   canvas: HTMLCanvasElement,
   size: number,
+  preview?: Map<string, Partial<Node>>,
 ) {
   const page = engine.store.get(pageId);
   const ctx = canvas.getContext("2d");
@@ -16,7 +18,7 @@ export function drawThumbnail(
   const zoom = size / Math.max(page.w, page.h);
   canvas.width = Math.round(page.w * zoom);
   canvas.height = Math.round(page.h * zoom);
-  renderPage(ctx, engine.store, pageId, { x: 0, y: 0, zoom, dpr: 1 }, undefined, images.get);
+  renderPage(ctx, engine.store, pageId, { x: 0, y: 0, zoom, dpr: 1 }, preview, images.get);
   return true;
 }
 

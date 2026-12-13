@@ -76,3 +76,20 @@ test("a question makes the mock ask, and the answer lands in the heading", () =>
   const add = firstCall(nextStep([...planned, result("ask_user", { ok: true, answer: "Calm" })]));
   expect(JSON.parse(add.input).ops[0].text).toBe("Diwali sale? (Calm)");
 });
+
+test("clear deletes the top-level layers and reports a decline", () => {
+  const ask: LanguageModelV4Prompt[number] = {
+    role: "user",
+    content: [{ type: "text", text: "clear the page" }],
+  };
+  const items = [
+    { id: "a", parent: "p1" },
+    { id: "b", parent: "a" },
+  ];
+  const del = firstCall(nextStep([ask, result("read_doc", { ...doc, items })]));
+  expect(del.toolName).toBe("apply_ops");
+  expect(JSON.parse(del.input).ops).toEqual([{ op: "delete", id: "a" }]);
+  const declined = [ask, result("read_doc", doc), result("apply_ops", { declined: true })];
+  const said = nextStep(declined).flatMap((p) => (p.type === "text-delta" ? [p.delta] : []));
+  expect(said.join("")).toBe("I kept the page as it was.");
+});

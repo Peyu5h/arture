@@ -104,3 +104,37 @@ test("plain commands run in the chat without the agent", async ({ page, request 
   await expect(dock.getByText("Undone")).toBeVisible();
   await expect(dock.getByText(/I added your request/)).toHaveCount(1);
 });
+
+test("deletes wait for approval with before and after previews", async ({ page, request }) => {
+  const { agentHost } = (await (await request.get("/api/config")).json()) as {
+    agentHost: string | null;
+  };
+  test.skip(!agentHost, "no agent configured");
+  await page.goto(`/app/d/e2e-ask-approve-${Date.now()}`);
+  await expect(page.getByText("Saved on this device")).toBeVisible();
+  await page.getByRole("button", { name: "Ask Arture" }).click();
+  const dock = page.getByRole("region", { name: "Ask Arture" });
+  const box = dock.getByLabel("Message Arture");
+  await box.fill("Diwali sale");
+  await box.press("Enter");
+  await expect(dock.getByText(/I added your request/)).toBeVisible({ timeout: 15000 });
+
+  await box.fill("clear the page");
+  await box.press("Enter");
+  const card = dock.getByRole("region", { name: "Approve “Clear the page”?" });
+  await expect(card.getByText("Delete 1 layer: Note")).toBeVisible({ timeout: 15000 });
+  await expect(card.getByLabel("After preview")).toBeVisible();
+  await card.getByRole("button", { name: "Keep as is" }).click();
+  await expect(dock.getByText("Kept as is, skipped “Clear the page”")).toBeVisible();
+  await expect(dock.getByText("I kept the page as it was.")).toBeVisible();
+  await expect(page.getByText("Empty page.")).toHaveCount(0);
+
+  await box.fill("clear the page");
+  await box.press("Enter");
+  await dock
+    .getByRole("region", { name: "Approve “Clear the page”?" })
+    .getByRole("button", { name: "Approve" })
+    .click({ timeout: 15000 });
+  await expect(dock.getByText("I cleared the page.")).toBeVisible();
+  await expect(page.getByText("Empty page.")).toBeVisible();
+});

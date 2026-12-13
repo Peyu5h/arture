@@ -1,9 +1,10 @@
+import { needsApproval } from "@arture/ai-client";
 import { PAIRINGS, PALETTES } from "@arture/templates";
 import { cn } from "@arture/ui";
 import { getToolName, isToolUIPart, type UIMessage } from "ai";
-import { BookOpen, Check, FileSearch, Palette, Search, TriangleAlert, Zap } from "lucide-react";
+import { BookOpen, Check, FileSearch, Palette, Search, TriangleAlert, X, Zap } from "lucide-react";
 import { z } from "zod";
-import { AskCard, PlanCard } from "./cards";
+import { ApproveCard, AskCard, PlanCard } from "./cards";
 import { touched } from "./focus";
 
 const icon = { size: 14, strokeWidth: 1.5, absoluteStrokeWidth: true };
@@ -12,8 +13,16 @@ const WRITES = new Set(["apply_ops", "apply_palette", "apply_fonts", "add_elemen
 const Applied = z.object({
   ok: z.boolean(),
   applied: z.number().optional(),
+  declined: z.boolean().optional(),
   errors: z.array(z.object({ message: z.string() })).optional(),
 });
+
+export type Approval = {
+  describe: (input: unknown) => string;
+  draw: (canvas: HTMLCanvasElement, input: unknown, after: boolean) => void;
+  approve: (toolCallId: string, input: unknown) => void;
+  deny: (toolCallId: string) => void;
+};
 
 export function Message({
   m,
@@ -21,12 +30,14 @@ export function Message({
   onUndo,
   onAnswer,
   onHover,
+  approval,
 }: {
   m: UIMessage;
   undone: ReadonlySet<string>;
   onUndo: (toolCallId: string) => void;
   onAnswer?: (toolCallId: string, answer: string) => void;
   onHover?: (ids: string[] | null) => void;
+  approval?: Approval;
 }) {
   if (m.role === "user")
     return (
@@ -101,6 +112,20 @@ export function Message({
                   : "Searching elements"}
             </Step>
           );
+        if (approval && p.state === "input-available" && needsApproval(name, p.input)) {
+          const input = p.input;
+          const l = z.object({ label: z.string() }).safeParse(input);
+          return (
+            <ApproveCard
+              key={p.toolCallId}
+              label={l.success ? l.data.label : "this change"}
+              summary={approval.describe(input)}
+              draw={(c, after) => approval.draw(c, input, after)}
+              onApprove={() => approval.approve(p.toolCallId, input)}
+              onDeny={() => approval.deny(p.toolCallId)}
+            />
+          );
+        }
         const label = z
           .union([
             z.object({ label: z.string() }),
@@ -114,16 +139,31 @@ export function Message({
           ])
           .safeParse(p.input);
         const out = done ? Applied.safeParse(p.output) : null;
+        const declined = out?.success && out.data.declined;
         const failed = p.state === "output-error" || (out?.success && !out.data.ok);
         return (
           <Step
             key={p.toolCallId}
             done={done && !failed}
-            icon={failed ? <TriangleAlert {...icon} /> : <Check {...icon} />}
+            icon={
+              declined ? (
+                <X {...icon} />
+              ) : failed ? (
+                <TriangleAlert {...icon} />
+              ) : (
+                <Check {...icon} />
+              )
+            }
             onHover={(on) => onHover?.(on ? touched(p) : null)}
           >
             <span className="min-w-0 flex-1 truncate">
-              {failed ? "Could not apply" : done ? "Applied" : "Applying"}{" "}
+              {declined
+                ? "Kept as is, skipped"
+                : failed
+                  ? "Could not apply"
+                  : done
+                    ? "Applied"
+                    : "Applying"}{" "}
               {label.success ? `“${label.data.label}”` : "changes"}
             </span>
             {done && !failed && undone.has(p.toolCallId) && (

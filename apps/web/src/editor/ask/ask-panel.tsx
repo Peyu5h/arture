@@ -1,5 +1,6 @@
 "use client";
 
+import { DECLINED, needsApproval } from "@arture/ai-client";
 import { Button } from "@arture/ui";
 import { useAgentChat } from "@cloudflare/ai-chat/react";
 import { useAgent } from "agents/react";
@@ -10,7 +11,8 @@ import type { Ctx } from "../commands";
 import { AskEmpty } from "./ask-empty";
 import { agentFocus, touched } from "./focus";
 import { instant } from "./intents";
-import { Instant, Message } from "./message";
+import { type Approval, Instant, Message } from "./message";
+import { describeBatch, drawBatch } from "./preview";
 import { runTool } from "./tools";
 
 const icon = { size: 14, strokeWidth: 1.5, absoluteStrokeWidth: true };
@@ -114,8 +116,9 @@ function Chat({ host, ctx, docId }: { host: string; ctx: Ctx; docId: string }) {
   const { messages, sendMessage, status, stop, error, addToolOutput } = useAgentChat({
     agent,
     onToolCall: ({ toolCall, addToolOutput }) => {
-      // questions wait for the user's pick in the card
+      // questions wait for the user's pick, deletes and bulk edits for approval, both in a card
       if (toolCall.toolName === "ask_user") return;
+      if (needsApproval(toolCall.toolName, toolCall.input)) return;
       addToolOutput({
         toolCallId: toolCall.toolCallId,
         output: runTool(engine, c.current.pageId, toolCall.toolName, toolCall.input),
@@ -131,6 +134,13 @@ function Chat({ host, ctx, docId }: { host: string; ctx: Ctx; docId: string }) {
     agentFocus.set(focus ? focus.split(",") : [], busy && !hover);
   }, [focus, busy, hover]);
   useEffect(() => () => agentFocus.set([], false), []);
+  const approval: Approval = {
+    describe: (input) => describeBatch(engine, input),
+    draw: (canvas, input, after) => drawBatch(engine, c.current.pageId, canvas, input, after),
+    approve: (toolCallId, input) =>
+      addToolOutput({ toolCallId, output: runTool(engine, c.current.pageId, "apply_ops", input) }),
+    deny: (toolCallId) => addToolOutput({ toolCallId, output: DECLINED }),
+  };
   const undo = (id: string) => {
     engine.history.undo();
     setUndone((u) => new Set(u).add(id));
@@ -178,6 +188,7 @@ function Chat({ host, ctx, docId }: { host: string; ctx: Ctx; docId: string }) {
                 undone={undone}
                 onUndo={undo}
                 onHover={setHover}
+                approval={approval}
                 onAnswer={(toolCallId, answer) =>
                   addToolOutput({ toolCallId, output: { ok: true, answer } })
                 }
