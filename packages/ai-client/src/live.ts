@@ -1,0 +1,76 @@
+import { applyOps, type Engine, lint, type OpError } from "@arture/engine";
+import { OpBatch } from "@arture/schema";
+import { z } from "zod";
+import { needsApproval } from "./approval";
+
+type Measure = Parameters<typeof lint>[2];
+
+export function issuesOf(engine: Engine, pageId: string, measure?: Measure) {
+  return lint(engine.store, pageId, measure)
+    .slice(0, 10)
+    .map(({ id, severity, message }) => ({ id, severity, message }));
+}
+
+const Partial = z.object({ ops: z.array(z.unknown()) });
+
+// applies an apply_ops batch while the model is still writing it: every op before the last is
+// complete, so it lands on the canvas at once; all of it is one undo step. deletes and bulk
+// batches never stream, they wait for approval
+export function liveBatch(engine: Engine, pageId: string, measure?: Measure) {
+  const ids: Record<string, string> = {};
+  const errors: OpError[] = [];
+  let applied = 0;
+  let done = 0;
+  let started = false;
+  let held = false;
+  const run = (ops: unknown[]) => {
+    if (!ops.length) return;
+    if (!started) engine.history.beginGroup();
+    started = true;
+    const r = applyOps(engine, { label: "live", ops }, { origin: "ai", ids });
+    applied += r.applied;
+    for (const e of r.errors) errors.push({ ...e, index: e.index < 0 ? -1 : e.index + done });
+    done += ops.length;
+  };
+  const cancel = () => {
+    if (started) engine.history.undo();
+    started = false;
+    done = 0;
+  };
+  return {
+    get ids(): Readonly<Record<string, string>> {
+      return ids;
+    },
+    push(partial: unknown) {
+      const p = Partial.safeParse(partial);
+      if (held || !p.success) return;
+      if (
+        needsApproval("apply_ops", { label: "live", ops: p.data.ops }) ||
+        p.data.ops.length > 30
+      ) {
+        held = true;
+        return cancel();
+      }
+      run(p.data.ops.slice(done, Math.max(done, p.data.ops.length - 1)));
+    },
+    cancel,
+    finish(input: unknown) {
+      const b = OpBatch.safeParse(input);
+      if (!b.success) {
+        cancel();
+        return { ok: false as const, error: b.error.message };
+      }
+      run(b.data.ops.slice(done));
+      engine.history.endGroup();
+      const created = Object.values(ids);
+      if (created.length) engine.select(created);
+      return {
+        ok: errors.length === 0,
+        applied,
+        ids,
+        errors,
+        issues: issuesOf(engine, pageId, measure),
+      };
+    },
+  };
+}

@@ -1,10 +1,9 @@
 import type { LanguageModelV4Prompt, LanguageModelV4StreamPart } from "@ai-sdk/provider";
-import { ReadDocResult } from "@arture/ai-client/tools";
+import { Answers, ReadDocResult } from "@arture/ai-client/tools";
 import { simulateReadableStream } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { z } from "zod";
 
-const Answer = z.object({ answer: z.string() });
 const Item = z.object({ id: z.string(), parent: z.string().nullable().optional() });
 const Declined = z.object({ declined: z.literal(true) });
 
@@ -37,6 +36,26 @@ const call = (toolName: string, input: unknown): LanguageModelV4StreamPart[] => 
   finish("tool-calls"),
 ];
 
+// streams the input like a live model does, so the editor can draw edits as they arrive
+const streamed = (toolName: string, input: unknown): LanguageModelV4StreamPart[] => {
+  const id = `call_${toolName}_${Date.now()}`;
+  const json = JSON.stringify(input);
+  const deltas = json.match(/[\s\S]{1,24}/g) ?? [];
+  return [
+    { type: "tool-input-start", id, toolName },
+    ...deltas.map((delta) => ({ type: "tool-input-delta" as const, id, delta })),
+    { type: "tool-input-end", id },
+    { type: "tool-call", toolCallId: id, toolName, input: json },
+    finish("tool-calls"),
+  ];
+};
+
+const thought = (t: string): LanguageModelV4StreamPart[] => [
+  { type: "reasoning-start", id: "r1" },
+  ...t.split(/(?<= )/).map((delta) => ({ type: "reasoning-delta" as const, id: "r1", delta })),
+  { type: "reasoning-end", id: "r1" },
+];
+
 function lastUserText(prompt: LanguageModelV4Prompt) {
   for (let i = prompt.length - 1; i >= 0; i--) {
     const m = prompt[i]!;
@@ -59,23 +78,29 @@ export function nextStep(prompt: LanguageModelV4Prompt): LanguageModelV4StreamPa
   const done = results(prompt);
   const last = prompt.at(-1)?.role === "tool" ? done.at(-1) : undefined;
   const ask = lastUserText(prompt).slice(0, 120) || "Your idea";
-  if (!last) return call("read_doc", {});
+  if (!last)
+    return [
+      ...thought(`They want "${ask}" on the page. I will read it first, then add their words.`),
+      ...call("read_doc", {}),
+    ];
   if (/^clear\b/i.test(ask)) return clear(done, last);
   if (last.toolName === "read_doc")
     return call("show_plan", { title: "Add a note", steps: ["Read the page", "Add your words"] });
   if (last.toolName === "show_plan" && ask.endsWith("?"))
     return call("ask_user", {
-      question: "Which tone?",
-      options: ["Bold", "Calm"],
-      recommended: 0,
+      questions: [
+        { q: "Which tone?", options: ["Bold", "Calm"], recommended: 0 },
+        { q: "Which day is it on?", kind: "date" },
+      ],
     });
   if (last.toolName === "show_plan" || last.toolName === "ask_user") {
     const read = done.find((r) => r.toolName === "read_doc")?.output;
     const doc = ReadDocResult.safeParse(read?.type === "json" ? read.value : null);
     if (!doc.success) return text("I could not read the page, so I left it as it was.");
-    const answer = last.output.type === "json" ? Answer.safeParse(last.output.value) : null;
+    const answers = last.output.type === "json" ? Answers.safeParse(last.output.value) : null;
+    const picked = answers?.success ? answers.data.answers.map((x) => [x.a].flat().join(" ")) : [];
     const { pageId, page } = doc.data;
-    return call("apply_ops", {
+    return streamed("apply_ops", {
       label: "Add note",
       ops: [
         {
@@ -84,12 +109,26 @@ export function nextStep(prompt: LanguageModelV4Prompt): LanguageModelV4StreamPa
           type: "text",
           parentId: pageId,
           textRole: "h2",
-          text: answer?.success ? `${ask} (${answer.data.answer})` : ask,
+          text: picked.length ? `${ask} (${picked.join(", ")})` : ask,
           props: {
             name: "Note",
             x: Math.round(page.w * 0.1),
             y: Math.round(page.h * 0.1),
             w: Math.round(page.w * 0.8),
+          },
+        },
+        {
+          op: "create",
+          id: "tmp_rule",
+          type: "rect",
+          parentId: pageId,
+          props: {
+            name: "Rule",
+            x: Math.round(page.w * 0.1),
+            y: Math.round(page.h * 0.1) - 16,
+            w: Math.round(page.w * 0.12),
+            h: 6,
+            fills: [{ t: "solid", color: "#c2410c" }],
           },
         },
       ],

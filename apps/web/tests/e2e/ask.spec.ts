@@ -20,16 +20,25 @@ test("ask arture edits the design through the agent, one undo step", async ({ pa
 
   await dock.getByLabel("Message Arture").fill("Spring open day");
   await dock.getByLabel("Message Arture").press("Enter");
-  await expect(dock.getByText("Read the page")).toBeVisible({ timeout: 15000 });
-  await expect(dock.getByRole("region", { name: "Plan" })).toContainText("Add your words");
-  await expect(dock.getByText("Applied “Add note”")).toBeVisible();
-  await expect(dock.getByText(/I added your request/)).toBeVisible();
+  await expect(dock.getByText(/I added your request/)).toBeVisible({ timeout: 15000 });
+  await expect(dock.getByRole("region", { name: "Plan" })).toContainText("2/2");
   await expect(page.getByText("Empty page.")).toHaveCount(0);
+
+  // finished steps fold into work logs that open to show each call
+  const logs = dock.getByRole("button", { name: /Worked through/ });
+  await expect(logs).toHaveCount(2);
+  await logs.first().click();
+  await expect(dock.getByText("Thought it through")).toBeVisible();
+  await expect(dock.getByRole("button", { name: /^Read the page/ })).toBeVisible();
+  await logs.last().click();
+  const edit = dock.getByRole("button", { name: /Edited/ });
+  await edit.click();
+  await expect(dock.locator("pre").filter({ hasText: '"label": "Add note"' })).toBeVisible();
 
   // hovering a step outlines the layers it touched on the canvas
   const outlines = page.getByTestId("agent-outlines").locator("div");
-  await dock.getByText("Applied “Add note”").hover();
-  await expect(outlines).toHaveCount(1);
+  await edit.hover();
+  await expect(outlines).toHaveCount(2);
   await dock.getByText(/I added your request/).hover();
   await expect(outlines).toHaveCount(0);
 
@@ -52,13 +61,21 @@ test("the agent asks with options and carries the pick into the design", async (
   const dock = page.getByRole("region", { name: "Ask Arture" });
   await dock.getByLabel("Message Arture").fill("Holi party?");
   await dock.getByLabel("Message Arture").press("Enter");
-  const card = dock.getByRole("region", { name: "Which tone?" });
-  await expect(card.getByText("Recommended")).toBeVisible({ timeout: 15000 });
-  await card.getByRole("button", { name: "Calm" }).click();
-  await expect(card.getByRole("button", { name: "Calm" })).toHaveAttribute("aria-pressed", "true");
-  await expect(dock.getByText("Applied “Add note”")).toBeVisible();
+  const card = dock.getByRole("region", { name: "2 quick questions" });
+  await expect(card.getByText("Suggested")).toBeVisible({ timeout: 15000 });
+  await expect(dock.getByText("Waiting for you")).toBeVisible();
+  const sendAnswers = card.getByRole("button", { name: "Send" });
+  await expect(sendAnswers).toBeDisabled();
+  await card.getByRole("button", { name: /^Calm/ }).click();
+  await expect(card.getByRole("button", { name: /^Calm/ })).toHaveAttribute("aria-pressed", "true");
+  await card.getByRole("button", { name: "Tomorrow" }).click();
+  await sendAnswers.click();
+  await expect(dock.getByText(/I added your request/)).toBeVisible();
   await expect(dock.getByRole("region", { name: "Plan" })).toContainText("2/2");
-  await expect(card.getByRole("button", { name: "Bold" })).toBeDisabled();
+  // the card turns into a summary of the answers
+  const summary = dock.getByRole("region", { name: "2 quick questions" });
+  await expect(summary).toContainText("Calm");
+  await expect(summary.getByRole("button")).toHaveCount(0);
 });
 
 test("an unreachable agent leaves the editor working", async ({ page, request }) => {
@@ -119,16 +136,17 @@ test("deletes wait for approval with before and after previews", async ({ page, 
   await box.press("Enter");
   await expect(dock.getByText(/I added your request/)).toBeVisible({ timeout: 15000 });
 
+  await expect(dock.getByRole("button", { name: "Send" })).toBeAttached();
   await box.fill("clear the page");
   await box.press("Enter");
   const card = dock.getByRole("region", { name: "Approve “Clear the page”?" });
-  await expect(card.getByText("Delete 1 layer: Note")).toBeVisible({ timeout: 15000 });
+  await expect(card.getByText("Delete 2 layers: Note, Rule")).toBeVisible({ timeout: 15000 });
   await expect(card.getByLabel("After preview")).toBeVisible();
   await card.getByRole("button", { name: "Keep as is" }).click();
-  await expect(dock.getByText("Kept as is, skipped “Clear the page”")).toBeVisible();
   await expect(dock.getByText("I kept the page as it was.")).toBeVisible();
   await expect(page.getByText("Empty page.")).toHaveCount(0);
 
+  await expect(dock.getByText("Ready")).toBeVisible();
   await box.fill("clear the page");
   await box.press("Enter");
   await dock

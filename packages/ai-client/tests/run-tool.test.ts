@@ -113,8 +113,21 @@ test("skills load by id, plans show, and questions take the recommended answer h
   });
   expect(run("show_plan", { title: "x", steps: ["one"] })).toMatchObject({ ok: false });
   expect(
-    run("ask_user", { question: "Which mood?", options: ["Bold", "Calm"], recommended: 1 }),
-  ).toEqual({ ok: true, answer: "Calm" });
+    run("ask_user", {
+      questions: [
+        { q: "Which mood?", options: ["Bold", "Calm"], recommended: 1 },
+        { q: "Which days?", kind: "many", options: ["Sat", "Sun"] },
+        { q: "When?", kind: "date" },
+      ],
+    }),
+  ).toEqual({
+    ok: true,
+    answers: [
+      { q: "Which mood?", a: "Calm" },
+      { q: "Which days?", a: ["Sat"] },
+      { q: "When?", a: "your choice" },
+    ],
+  });
 });
 
 test("read doc lists the selection on this page", () => {

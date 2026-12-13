@@ -1,5 +1,5 @@
 import { entries, SHAPES, search } from "@arture/assets";
-import { applyOps, type Engine, lint, outline } from "@arture/engine";
+import { applyOps, type Engine, type lint, outline } from "@arture/engine";
 import {
   AddElement,
   ApplyFonts,
@@ -7,7 +7,6 @@ import {
   DesignKitInput,
   FindElements,
   type Op,
-  OpBatch,
 } from "@arture/schema";
 import {
   applyPairing,
@@ -19,6 +18,7 @@ import {
   SCALE,
 } from "@arture/templates";
 import type { z } from "zod";
+import { issuesOf, liveBatch } from "./live";
 import { SKILLS } from "./skills";
 import { AskUser, LoadSkill, ShowPlan } from "./tools";
 
@@ -35,10 +35,7 @@ export function runTool(
   input: unknown,
   measure?: Measure,
 ) {
-  const issues = () =>
-    lint(engine.store, pageId, measure)
-      .slice(0, 10)
-      .map(({ id, severity, message }) => ({ id, severity, message }));
+  const issues = () => issuesOf(engine, pageId, measure);
   const parse = <T extends z.ZodType>(schema: T) => {
     const r = schema.safeParse(input);
     return r.success
@@ -82,12 +79,14 @@ export function runTool(
   // the browser answers from the user; evals and headless runs take the recommended option
   if (name === "ask_user") {
     const q = parse(AskUser);
-    return q.ok ? { ok: true as const, answer: q.data.options[q.data.recommended ?? 0] } : q;
+    if (!q.ok) return q;
+    const answers = q.data.questions.map(({ q: text, kind, options = [], recommended = 0 }) => {
+      const pick = options[recommended] ?? options[0] ?? "your choice";
+      return { q: text, a: kind === "many" ? [pick] : pick };
+    });
+    return { ok: true as const, answers };
   }
-  if (name === "apply_ops") {
-    const batch = parse(OpBatch);
-    return batch.ok ? apply(batch.data.label, batch.data.ops) : batch;
-  }
+  if (name === "apply_ops") return liveBatch(engine, pageId, measure).finish(input);
   if (name === "design_kit") {
     const q = parse(DesignKitInput);
     if (!q.ok) return q;

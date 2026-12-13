@@ -22,14 +22,15 @@ type Step = { ok: true } | { ok: false; error: string };
 export function applyOps(
   engine: Engine,
   input: unknown,
-  opts: { origin?: Origin; style?: StyleContext } = {},
+  // ids carries tmp ids across batches that stream in as parts of one change
+  opts: { origin?: Origin; style?: StyleContext; ids?: Record<string, string> } = {},
 ): ApplyResult {
   const parsed = OpBatch.safeParse(input);
   if (!parsed.success) {
     return { applied: 0, errors: [{ index: -1, message: parsed.error.message }], ids: {} };
   }
   const style = opts.style ?? DEFAULT_STYLE;
-  const ids: Record<string, string> = {};
+  const ids = opts.ids ?? {};
   const errors: OpError[] = [];
   let applied = 0;
   const resolveId = (id: string) => (isTmpId(id) ? ids[id] : id);
