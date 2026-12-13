@@ -16,8 +16,8 @@
   --n-11: oklch(0.46 0.007 85);
   --n-12: oklch(0.21 0.011 85);
   --white: oklch(0.988 0.007 85); /* raised surfaces are warm paper, never pure white */
-  --accent: oklch(0.6 0.19 34);
-  --accent-hover: oklch(0.55 0.19 33);
+  --accent: oklch(0.555 0.19 33);
+  --accent-hover: oklch(0.51 0.18 32);
   --accent-fg: oklch(0.995 0.003 85);
   --highlight: oklch(0.95 0.035 45);
   --highlight-fg: oklch(0.45 0.15 35);
@@ -41,8 +41,8 @@
   --n-11: oklch(0.775 0.006 85);
   --n-12: oklch(0.955 0.01 85);
   --white: oklch(1 0 0);
-  --accent: oklch(0.66 0.19 36);
-  --accent-hover: oklch(0.71 0.17 38);
+  --accent: oklch(0.56 0.19 34);
+  --accent-hover: oklch(0.6 0.19 35);
   --accent-fg: oklch(0.995 0.003 85);
   --highlight: oklch(0.3 0.07 35);
   --highlight-fg: oklch(0.85 0.08 45);

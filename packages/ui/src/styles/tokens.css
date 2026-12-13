@@ -119,7 +119,8 @@
   --border-control: var(--n-8); /* interactive control edge (>= 1.9:1 light / adequate with fill) */
   --fg: var(--n-12);
   --fg-muted: var(--n-11);
-  --fg-subtle: var(--n-9); /* placeholder, icons, disabled fg; never body text */
+  /* captions and meta text; a step above n-9 so small text still reads at 4.5:1 */
+  --fg-subtle: color-mix(in oklch, var(--n-9) 45%, var(--n-11));
   --fg-disabled: var(--n-8);
   --canvas-bg: var(--n-3);
   --canvas-grid: var(--a-4);
