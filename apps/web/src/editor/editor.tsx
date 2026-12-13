@@ -19,6 +19,7 @@ import { Rail } from "./rail";
 import { bindCommands } from "./shortcuts";
 import { TextEditor } from "./text/text-editor";
 import { watchThumbnail } from "./thumbnail";
+import { Tools, Zoom } from "./toolbar";
 import { addFiles, sync } from "./upload";
 import { type UiState, Viewport } from "./viewport";
 
@@ -195,6 +196,13 @@ export function Editor({ docId }: { docId: string }) {
                   className="absolute inset-0 size-full touch-none outline-none"
                 />
               </CanvasMenu>
+              {vp && doc && (
+                <div className="absolute top-2 left-1/2 z-10 flex -translate-x-1/2 items-center gap-0.5 rounded-md border border-border bg-surface p-0.5 md:hidden">
+                  <Tools vp={vp} ui={ui} />
+                  <span className="mx-0.5 h-5 w-px bg-border" />
+                  <Zoom vp={vp} ui={ui} />
+                </div>
+              )}
               {!doc && !error && <CanvasSkeleton />}
               {error && (
                 <div role="alert" className="absolute inset-0 grid place-items-center">

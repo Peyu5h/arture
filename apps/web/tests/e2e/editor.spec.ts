@@ -73,11 +73,13 @@ test("pages strip adds, duplicates, switches and deletes pages", async ({ page }
   await page.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2 + 40, { steps: 3 });
   await page.mouse.up();
   await pages.getByRole("button", { name: "Page 1", exact: true }).hover();
-  await pages.getByRole("button", { name: "Duplicate page 1" }).click();
+  await pages.getByRole("button", { name: "Page 1 actions" }).click();
+  await page.getByRole("menuitem", { name: "Duplicate page" }).click();
   await expect(pages.getByRole("button", { name: /^Page \d$/ })).toHaveCount(3);
   await expect(page.getByLabel("Layers").getByText("rect")).toBeVisible();
   await pages.getByRole("button", { name: "Page 2", exact: true }).hover();
-  await pages.getByRole("button", { name: "Delete page 2" }).click();
+  await pages.getByRole("button", { name: "Page 2 actions" }).click();
+  await page.getByRole("menuitem", { name: "Delete page" }).click();
   await expect(pages.getByRole("button", { name: /^Page \d$/ })).toHaveCount(2);
 });
 
