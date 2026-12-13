@@ -1,7 +1,7 @@
 import { PAIRINGS, PALETTES } from "@arture/templates";
 import { cn } from "@arture/ui";
 import { getToolName, isToolUIPart, type UIMessage } from "ai";
-import { BookOpen, Check, FileSearch, Palette, Search, TriangleAlert } from "lucide-react";
+import { BookOpen, Check, FileSearch, Palette, Search, TriangleAlert, Zap } from "lucide-react";
 import { z } from "zod";
 import { AskCard, PlanCard } from "./cards";
 
@@ -126,18 +126,50 @@ export function Message({
               <span className="px-1 text-fg-subtle text-xs">Undone</span>
             )}
             {done && !failed && !undone.has(p.toolCallId) && (
-              <button
-                type="button"
-                onClick={() => onUndo(p.toolCallId)}
-                className="rounded-sm px-1 text-fg-muted text-xs hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring"
-              >
-                Undo
-              </button>
+              <UndoButton onClick={() => onUndo(p.toolCallId)} />
             )}
           </Step>
         );
       })}
     </div>
+  );
+}
+
+// an editor command typed into the chat, run without the agent
+export function Instant(p: {
+  text: string;
+  reply: string;
+  ok: boolean;
+  undo: boolean;
+  undone: boolean;
+  onUndo: () => void;
+}) {
+  return (
+    <>
+      <div className="ml-6 rounded-md bg-surface-active px-3 py-2">
+        <p>{p.text}</p>
+      </div>
+      <Step done icon={p.ok ? <Zap {...icon} /> : <TriangleAlert {...icon} />}>
+        <span className="min-w-0 flex-1 truncate">{p.reply}</span>
+        {p.undone ? (
+          <span className="px-1 text-fg-subtle text-xs">Undone</span>
+        ) : (
+          p.undo && <UndoButton onClick={p.onUndo} />
+        )}
+      </Step>
+    </>
+  );
+}
+
+function UndoButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="rounded-sm px-1 text-fg-muted text-xs hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring"
+    >
+      Undo
+    </button>
   );
 }
 
