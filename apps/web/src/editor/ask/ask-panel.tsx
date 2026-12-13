@@ -18,16 +18,11 @@ import {
 } from "lucide-react";
 import { Component, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import { z } from "zod";
+import { AskEmpty } from "./ask-empty";
 import { runTool } from "./tools";
 
 const icon = { size: 14, strokeWidth: 1.5, absoluteStrokeWidth: true };
 const Config = z.object({ agentHost: z.string().nullable() });
-const IDEAS = [
-  "Make a poster for a Diwali sale at my sweet shop",
-  "Add a Tamil heading for our tiffin menu",
-  "Add the price ₹199 under the title",
-];
-
 export function AskPanel(props: {
   engine: Engine;
   pageId: string;
@@ -166,25 +161,7 @@ function Chat({
             reconnects on its own.
           </Notice>
         )}
-        {messages.length === 0 && !down && (
-          <div className="pt-6">
-            <p className="text-fg-muted text-xs">
-              Describe a change and Arture edits this design. Every change is one undo step.
-            </p>
-            <div className="mt-3 flex flex-col items-start gap-1.5">
-              {IDEAS.map((i) => (
-                <button
-                  key={i}
-                  type="button"
-                  onClick={() => send(i)}
-                  className="rounded-sm border border-border px-2 py-1 text-left text-fg-muted text-xs hover:border-border-strong hover:text-fg focus-visible:outline-2 focus-visible:outline-ring"
-                >
-                  {i}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+        {messages.length === 0 && !down && <AskEmpty onPick={send} />}
         {messages.map((m) => (
           <Message
             key={m.id}

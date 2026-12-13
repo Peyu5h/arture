@@ -61,7 +61,7 @@ Runs next, alongside the Phase 1 spikes. Each item is ticked only after the PLAN
 - [ ] Editor chrome pass: file menu, layers panel, context toolbar, page strip, share and export entry points, against Figma and Canva
 - [ ] Landing rebuilt to PLAN 9.2 with real product visuals and motion: MiniCanvas hero, module loops, scroll scenes, product shots from `pnpm shots`
 - [x] Glitch sweep: layout shift, theme or font flash, overlaps, clipped text, missing states, at 1280, 1440, 1920 and mobile (first pass 2026-12-11; leftovers fixed 2026-12-13: hero copy and set square at 1440, hero card and pointer at 390, phone editor tools and zoom, page strip actions, axe in e2e)
-- [ ] Visual-reviewer subagent pass on dashboard, editor and landing against references; findings fixed (first pass 2026-12-11: P1s fixed; P2/P3 left: landing hero density and scene gaps, Elements chips and coloured previews, Ask empty state layout, control heights 24/28/32, settings selected-theme style, low-contrast `Soon` and prompt tabs in dark)
+- [x] Visual-reviewer subagent pass on dashboard, editor and landing against references; findings fixed (first pass 2026-12-11: P1s fixed; P2/P3 left: landing hero density and scene gaps, Elements chips and coloured previews, Ask empty state layout, control heights 24/28/32, settings selected-theme style, low-contrast `Soon` and prompt tabs in dark; 2026-12-13 all closed except landing density, which moves to the landing rebuild item)
 
 ## Phase 1. Engine and design editor
 
@@ -198,6 +198,7 @@ Assets, templates, export
 
 ## Decision changes
 
+- 2026-12-13 visual review leftovers: Ask empty state sits above the input with a titled list of ideas (`ask/ask-empty.tsx`, keeps `ask-panel.tsx` under 400 lines), element tiles get a soft ground and gap, selected theme shows a check with a single fg border, control heights already on 24/28/32, dark `Soon` and prompt tabs pass after the fg-subtle change.
 - 2026-12-13 `--fg-subtle` is no longer n-9 at about 3.5:1. The product uses it for small captions and meta text across landing, dashboard and editor, and axe flagged every one, so it is now a mix of n-9 and n-11 at 4.5:1 or more in every mode (07-design-system.md updated). The Arture accent fill is a little deeper (light oklch 0.555, dark 0.56) so white labels meet the 4.5:1 the design system already asked for.
 
 - 2026-12-11 Design language as code. Palettes with roles, type pairings, a type scale and house rules live in `packages/templates/src/design`. Engine lint grows to twelve checks with errors and warnings, and is measured with real text layout in the browser. Templates carry a look, and tests hold the catalogue to variety and to zero lint errors. Reason: the visual review found the same faults across templates, and an agent needs rules it can check, not taste. PLAN TPL-6 and 7.3 updated; research 14 added.
