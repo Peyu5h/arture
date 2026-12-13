@@ -1,6 +1,7 @@
 "use client";
 
 import { DECLINED, liveBatch, needsApproval } from "@arture/ai-client";
+import { Conversation, Mascot, type Mood, Pending, Shimmer } from "@arture/ui/agent";
 import { useAgentChat } from "@cloudflare/ai-chat/react";
 import { useAgent } from "agents/react";
 import { getToolName, isToolUIPart } from "ai";
@@ -14,7 +15,6 @@ import { Composer } from "./composer";
 import { DockHeader, Guard, Loading, Notice } from "./dock-chrome";
 import { agentFocus, touched } from "./focus";
 import { instant } from "./intents";
-import { Mascot, type Mood } from "./mascot";
 import { type Approval, Instant, Message } from "./message";
 import { describeBatch, drawBatch } from "./preview";
 import { runTool } from "./tools";
@@ -80,11 +80,11 @@ function Chat({ host, ctx, docId, onClose }: { host: string } & Props) {
   const [local, setLocal] = useState<Local[]>([]);
   const [hover, setHover] = useState<string[] | null>(null);
   const [cheer, setCheer] = useState(false);
+  const [typing, setTyping] = useState(false);
   const c = useRef(ctx);
   c.current = ctx;
   const { engine } = ctx;
   const lives = useRef(new Map<string, Live>());
-  const end = useRef<HTMLDivElement>(null);
   const agent = useAgent({
     agent: "ArtureAgent",
     name: docId,
@@ -164,7 +164,9 @@ function Chat({ host, ctx, docId, onClose }: { host: string } & Props) {
             ? ["thinking", "Thinking"]
             : cheer
               ? ["happy", "Done"]
-              : ["idle", "Ready"];
+              : typing
+                ? ["typing", "Listening"]
+                : ["idle", "Ready"];
 
   const approval: Approval = {
     describe: (input) => describeBatch(engine, input),
@@ -177,10 +179,6 @@ function Chat({ host, ctx, docId, onClose }: { host: string } & Props) {
     engine.history.undo();
     setUndone((u) => new Set(u).add(id));
   };
-
-  useEffect(() => {
-    if (messages.length) end.current?.scrollIntoView({ block: "end", behavior: "smooth" });
-  }, [messages]);
 
   // returns whether the text was taken, so the composer can clear
   const send = (text: string) => {
@@ -207,7 +205,7 @@ function Chat({ host, ctx, docId, onClose }: { host: string } & Props) {
   return (
     <>
       <DockHeader mood={mood} status={label} onClose={onClose} />
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3 text-sm">
+      <Conversation>
         {down && (
           <Notice title="Cannot reach the agent">
             Tried <code className="font-mono text-fg">{host}</code>. It may still be starting; this
@@ -238,10 +236,14 @@ function Chat({ host, ctx, docId, onClose }: { host: string } & Props) {
           </Fragment>
         ))}
         {busy && !last && (
-          <div className="flex items-center gap-2 text-xs">
-            <Mascot mood="thinking" size={18} />
-            <span className="shimmer-text font-medium">Thinking</span>
-          </div>
+          <Pending
+            label={
+              <span className="flex items-center gap-1.5">
+                <Mascot mood="thinking" size={18} />
+                <Shimmer>Thinking</Shimmer>
+              </span>
+            }
+          />
         )}
         {error && (
           <p role="alert" className="flex items-start gap-1.5 text-danger text-xs">
@@ -249,14 +251,14 @@ function Chat({ host, ctx, docId, onClose }: { host: string } & Props) {
             {error.message || "Something went wrong. Try again."}
           </p>
         )}
-        <div ref={end} />
-      </div>
+      </Conversation>
       <Composer
         engine={engine}
         busy={busy}
         offline={down}
         onSend={send}
         onStop={() => stop()}
+        onTyping={setTyping}
         canInstant={(t) => !!instant(t)}
       />
     </>

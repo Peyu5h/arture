@@ -64,10 +64,12 @@ test("the agent asks with options and carries the pick into the design", async (
   const card = dock.getByRole("region", { name: "2 quick questions" });
   await expect(card.getByText("Suggested")).toBeVisible({ timeout: 15000 });
   await expect(dock.getByText("Waiting for you")).toBeVisible();
+  // one question at a time; a pick-one answer moves straight on
+  await expect(card.getByText("Question 1 of 2")).toBeVisible();
+  await card.getByRole("button", { name: /^\d?\s*Calm/ }).click();
+  await expect(card.getByText("Question 2 of 2")).toBeVisible();
   const sendAnswers = card.getByRole("button", { name: "Send" });
   await expect(sendAnswers).toBeDisabled();
-  await card.getByRole("button", { name: /^Calm/ }).click();
-  await expect(card.getByRole("button", { name: /^Calm/ })).toHaveAttribute("aria-pressed", "true");
   await card.getByRole("button", { name: "Tomorrow" }).click();
   await sendAnswers.click();
   await expect(dock.getByText(/I added your request/)).toBeVisible();
