@@ -594,7 +594,7 @@ Exit (M6): import an XLSX, add formulas and a chart, ask AI "which region grew f
 
 ### Phase 7. Image and video (about 8 to 12 agent-days)
 Image: WebGL2 compositor behind `Renderer`, layers, crop, about 12 adjustments, local background removal (verify model weights licence), AI generate and inpaint. Video MVP per research 05 section 5: mediabunny import, 2 to 6 tracks, cut/trim/split/ripple, keyframes, transitions, overlays, audio mix, Whisper captions with word highlighting, MP4 export via WebCodecs, OPFS cache and proxies.
-Exit (M7): cut a 60 s reel with captions and export 1080p MP4 in Chrome.
+Exit (M7): cut a 60 s reel with captions and export 1080p MP4 in Chrome; the 2-hour soak test in `research/15-agent-and-media-architecture.md` section 3 holds heap and open frames flat.
 
 ### Phase 8. Sites (about 4 to 6 agent-days)
 Puck with blocks built from our design system; AI "page from brief"; responsive preview; publish static to R2 under a subdomain; custom domains later. v2 code-backed builder is future scope.
@@ -802,3 +802,4 @@ Comments and review mode; full multiplayer UI in every module; plugin SDK and pu
 | `research/11-platform-stack.md` | framework, hosting, database, auth, realtime, desktop, tooling, Drizzle schema, security, budgets |
 | `research/13-assets-search-storage.md` | asset sources and licences, static library build, client search and filters, photo providers, Cloudinary storage |
 | `research/14-design-language.md` | palettes, type pairings, scale, house rules, lint checks, looks, catalogue tests, Indian font roles |
+| `research/15-agent-and-media-architecture.md` | one agent loop with skills and tools per module, image crop and focus, memory rules and soak tests for long video, order of work |
