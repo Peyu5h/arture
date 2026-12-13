@@ -1,7 +1,7 @@
 "use client";
 
 import { Button, SegmentedControl } from "@arture/ui";
-import { ChevronLeft } from "lucide-react";
+import { Check, ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
@@ -65,7 +65,7 @@ function Appearance() {
             return (
               <label
                 key={t}
-                className="cursor-pointer rounded-md border border-border p-2 transition-colors duration-(--duration-fast) hover:border-border-strong has-checked:border-fg has-checked:ring-1 has-checked:ring-fg has-focus-visible:outline-2 has-focus-visible:outline-ring"
+                className="group cursor-pointer rounded-md border border-border p-2 transition-colors duration-(--duration-fast) hover:border-border-strong active:bg-surface-hover has-checked:border-fg has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
               >
                 <input
                   type="radio"
@@ -86,7 +86,14 @@ function Appearance() {
                   <span className="h-1.5 w-8 rounded-full bg-black/20" />
                   <span className="ml-auto size-4 rounded-sm" style={{ background: mark }} />
                 </span>
-                <span className="mt-2 block font-medium text-xs">{themeName(t)}</span>
+                <span className="mt-2 flex items-center justify-between font-medium text-xs">
+                  {themeName(t)}
+                  <Check
+                    aria-hidden
+                    strokeWidth={2}
+                    className="hidden size-3.5 text-fg group-has-checked:block"
+                  />
+                </span>
               </label>
             );
           })}

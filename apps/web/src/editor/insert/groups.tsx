@@ -41,7 +41,7 @@ export function ShapeGroups({
     .map(([title, list]) => (
       <section key={title} aria-label={title} className="pb-3">
         <h3 className="px-1 pb-1.5 text-fg-subtle text-xs">{title}</h3>
-        <div className="grid grid-cols-4">
+        <div className="grid grid-cols-4 gap-1">
           {list.map((e) => (
             <Tile key={e.id} e={e} vb={vb(e)} big onPick={onPick} />
           ))}

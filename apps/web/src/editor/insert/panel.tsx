@@ -274,7 +274,7 @@ function Browse({
               {q ? "Best matches" : tab === "elements" ? "Shapes and illustrations" : "Popular"}
             </p>
             <div
-              className="grid"
+              className="grid gap-1"
               style={{ gridTemplateColumns: `repeat(${cfg.cols}, minmax(0, 1fr))` }}
             >
               {result.hits.map((e) => (
