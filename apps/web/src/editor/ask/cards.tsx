@@ -1,7 +1,7 @@
 import { AskUser, ShowPlan } from "@arture/ai-client";
-import { cn } from "@arture/ui";
-import { Check, CircleHelp, ListChecks } from "lucide-react";
-import { useId } from "react";
+import { Button, cn } from "@arture/ui";
+import { Check, CircleHelp, ListChecks, ShieldCheck } from "lucide-react";
+import { useEffect, useId, useRef } from "react";
 import { z } from "zod";
 
 const icon = { size: 14, strokeWidth: 1.5, absoluteStrokeWidth: true };
@@ -100,5 +100,64 @@ export function AskCard({
       </div>
       {!answered.success && !onAnswer && <p className="px-2 pb-2 text-fg-subtle">Not answered</p>}
     </section>
+  );
+}
+
+// destructive or bulk writes wait here; before and after are drawn from the live page
+export function ApproveCard({
+  label,
+  summary,
+  draw,
+  onApprove,
+  onDeny,
+}: {
+  label: string;
+  summary: string;
+  draw: (canvas: HTMLCanvasElement, after: boolean) => void;
+  onApprove: () => void;
+  onDeny: () => void;
+}) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className="rounded-sm border border-fg text-xs">
+      <header className="flex items-start gap-2 px-2 pt-2 pb-1.5">
+        <ShieldCheck {...icon} className="mt-px shrink-0 text-fg-muted" />
+        <div className="min-w-0">
+          <h3 id={id} className="font-medium leading-snug">
+            Approve “{label}”?
+          </h3>
+          <p className="mt-0.5 text-fg-muted">{summary}</p>
+        </div>
+      </header>
+      <div className="grid grid-cols-2 gap-2 px-2">
+        <Thumb title="Before" draw={(c) => draw(c, false)} />
+        <Thumb title="After" draw={(c) => draw(c, true)} />
+      </div>
+      <div className="flex justify-end gap-1 p-2">
+        <Button size="sm" variant="secondary" onClick={onDeny}>
+          Keep as is
+        </Button>
+        <Button size="sm" variant="primary" onClick={onApprove}>
+          Approve
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+function Thumb({ title, draw }: { title: string; draw: (c: HTMLCanvasElement) => void }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const paint = useRef(draw);
+  paint.current = draw;
+  useEffect(() => {
+    if (ref.current) paint.current(ref.current);
+  }, []);
+  return (
+    <figure className="space-y-1">
+      <div className="grid aspect-square place-items-center rounded-sm border border-border bg-surface-hover p-1">
+        <canvas ref={ref} aria-label={`${title} preview`} className="max-h-full max-w-full" />
+      </div>
+      <figcaption className="text-fg-subtle">{title}</figcaption>
+    </figure>
   );
 }

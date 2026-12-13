@@ -5,6 +5,8 @@ import { MockLanguageModelV4 } from "ai/test";
 import { z } from "zod";
 
 const Answer = z.object({ answer: z.string() });
+const Item = z.object({ id: z.string(), parent: z.string().nullable().optional() });
+const Declined = z.object({ declined: z.literal(true) });
 
 const usage = {
   inputTokens: { total: 0, noCache: 0, cacheRead: undefined, cacheWrite: undefined },
@@ -58,6 +60,7 @@ export function nextStep(prompt: LanguageModelV4Prompt): LanguageModelV4StreamPa
   const last = prompt.at(-1)?.role === "tool" ? done.at(-1) : undefined;
   const ask = lastUserText(prompt).slice(0, 120) || "Your idea";
   if (!last) return call("read_doc", {});
+  if (/^clear\b/i.test(ask)) return clear(done, last);
   if (last.toolName === "read_doc")
     return call("show_plan", { title: "Add a note", steps: ["Read the page", "Add your words"] });
   if (last.toolName === "show_plan" && ask.endsWith("?"))
@@ -95,6 +98,28 @@ export function nextStep(prompt: LanguageModelV4Prompt): LanguageModelV4StreamPa
   return text(
     "I added your request to the page as a heading. This is the offline model, so it can only do that; with a live model connected I make the real design.",
   );
+}
+
+// "clear ..." deletes every top-level layer, which waits for the user's approval
+function clear(done: ReturnType<typeof results>, last: ReturnType<typeof results>[number]) {
+  const json = (o: (typeof done)[number]["output"]) => (o.type === "json" ? o.value : null);
+  if (last.toolName === "apply_ops")
+    return text(
+      Declined.safeParse(json(last.output)).success
+        ? "I kept the page as it was."
+        : "I cleared the page.",
+    );
+  const doc = ReadDocResult.safeParse(json(last.output));
+  if (!doc.success) return text("I could not read the page, so I left it as it was.");
+  const ids = doc.data.items.flatMap((i) => {
+    const it = Item.safeParse(i);
+    return it.success && it.data.parent === doc.data.pageId ? [it.data.id] : [];
+  });
+  if (!ids.length) return text("The page is already empty.");
+  return call("apply_ops", {
+    label: "Clear the page",
+    ops: ids.map((id) => ({ op: "delete", id })),
+  });
 }
 
 // deterministic agent for tests, ci and local dev without spend
