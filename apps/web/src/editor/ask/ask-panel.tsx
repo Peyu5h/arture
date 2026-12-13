@@ -8,6 +8,7 @@ import { Component, Fragment, type ReactNode, Suspense, useEffect, useRef, useSt
 import { z } from "zod";
 import type { Ctx } from "../commands";
 import { AskEmpty } from "./ask-empty";
+import { agentFocus, touched } from "./focus";
 import { instant } from "./intents";
 import { Instant, Message } from "./message";
 import { runTool } from "./tools";
@@ -122,6 +123,14 @@ function Chat({ host, ctx, docId }: { host: string; ctx: Ctx; docId: string }) {
     },
   });
   const busy = status === "submitted" || status === "streaming";
+  const [hover, setHover] = useState<string[] | null>(null);
+  const last = messages.at(-1);
+  const working = busy && last?.role === "assistant" ? last.parts.flatMap(touched) : [];
+  const focus = (hover ?? working).join();
+  useEffect(() => {
+    agentFocus.set(focus ? focus.split(",") : [], busy && !hover);
+  }, [focus, busy, hover]);
+  useEffect(() => () => agentFocus.set([], false), []);
   const undo = (id: string) => {
     engine.history.undo();
     setUndone((u) => new Set(u).add(id));
@@ -168,6 +177,7 @@ function Chat({ host, ctx, docId }: { host: string; ctx: Ctx; docId: string }) {
                 m={m}
                 undone={undone}
                 onUndo={undo}
+                onHover={setHover}
                 onAnswer={(toolCallId, answer) =>
                   addToolOutput({ toolCallId, output: { ok: true, answer } })
                 }

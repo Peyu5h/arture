@@ -26,6 +26,13 @@ test("ask arture edits the design through the agent, one undo step", async ({ pa
   await expect(dock.getByText(/I added your request/)).toBeVisible();
   await expect(page.getByText("Empty page.")).toHaveCount(0);
 
+  // hovering a step outlines the layers it touched on the canvas
+  const outlines = page.getByTestId("agent-outlines").locator("div");
+  await dock.getByText("Applied “Add note”").hover();
+  await expect(outlines).toHaveCount(1);
+  await dock.getByText(/I added your request/).hover();
+  await expect(outlines).toHaveCount(0);
+
   await dock.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByText("Empty page.")).toBeVisible();
   expect(errors).toEqual([]);
