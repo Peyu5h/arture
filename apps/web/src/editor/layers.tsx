@@ -4,6 +4,7 @@ import type { Engine } from "@arture/engine";
 import type { Node } from "@arture/schema";
 import { cn } from "@arture/ui";
 import {
+  ChevronRight,
   Circle,
   Eye,
   EyeOff,
@@ -15,7 +16,7 @@ import {
   Square,
   Type,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { UiState, Viewport } from "./viewport";
 
 const ICON = {
@@ -43,6 +44,8 @@ function label(n: Node) {
   return n.type === "rect" ? "Rectangle" : n.type[0]?.toUpperCase() + n.type.slice(1);
 }
 
+const isParent = (n: Node) => n.type === "frame" || n.type === "group";
+
 // top of the stack first, like every design tool
 const DRAG = "application/x-arture-layer";
 
@@ -57,18 +60,39 @@ export function Layers({
   vp: Viewport;
   ui: UiState;
 }) {
+  const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
   const rows: [Node, number][] = [];
   const walk = (parent: string, depth: number) => {
     for (const id of [...engine.store.childIds(parent)].reverse()) {
       const n = engine.store.get(id);
       if (!n) continue;
       rows.push([n, depth]);
-      if (n.type === "frame" || n.type === "group") walk(id, depth + 1);
+      if (isParent(n) && !closed.has(id)) walk(id, depth + 1);
     }
   };
   walk(pageId, 0);
   const [editing, setEditing] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const last = ui.selection.at(-1);
+  // selecting on the canvas brings the row into view, and opens its parents
+  useEffect(() => {
+    if (!last) return;
+    const up: string[] = [];
+    let p = engine.store.get(last)?.parentId;
+    while (p && p !== pageId) {
+      up.push(p);
+      p = engine.store.get(p)?.parentId;
+    }
+    setClosed((c) =>
+      up.some((id) => c.has(id)) ? new Set([...c].filter((id) => !up.includes(id))) : c,
+    );
+    requestAnimationFrame(() =>
+      list.current
+        ?.querySelector(`[data-id="${CSS.escape(last)}"]`)
+        ?.scrollIntoView({ block: "nearest" }),
+    );
+  }, [last, engine, pageId]);
   // rows are drawn top first, so dropping above a row puts the layer in front of it
   const drop = (dragged: string, target: Node) => {
     const d = engine.store.get(dragged);
@@ -84,7 +108,11 @@ export function Layers({
           Shapes, text and images you add are listed here.
         </p>
       ) : (
-        <ul className="min-h-0 flex-1 overflow-y-auto px-1.5 pb-3">
+        <ul
+          ref={list}
+          onPointerLeave={() => vp.setHover(null)}
+          className="min-h-0 flex-1 overflow-y-auto px-1.5 pb-3"
+        >
           {rows.map(([n, depth]) => {
             const Icon = ICON[n.type as keyof typeof ICON] ?? Square;
             const on = ui.selection.includes(n.id);
@@ -93,6 +121,8 @@ export function Layers({
             return (
               <li
                 key={n.id}
+                data-id={n.id}
+                onPointerEnter={() => vp.setHover(n.id)}
                 draggable={editing !== n.id}
                 onDragStart={(e) => {
                   e.dataTransfer.setData(DRAG, n.id);
@@ -110,15 +140,41 @@ export function Layers({
                   drop(e.dataTransfer.getData(DRAG), n);
                 }}
                 className={cn(
-                  "group flex h-7 items-center gap-1.5 rounded-sm pr-1 text-xs",
+                  "group flex h-7 items-center gap-1 rounded-sm pr-1 text-xs has-focus-visible:outline-2 has-focus-visible:outline-ring has-focus-visible:-outline-offset-2",
                   over === n.id && "shadow-[inset_0_2px_0_var(--selection)]",
                   on
                     ? "bg-selection/12 text-fg"
                     : "text-fg-muted hover:bg-surface-hover hover:text-fg",
                   !n.visible && "opacity-50",
                 )}
-                style={{ paddingLeft: 8 + depth * 14 }}
+                style={{ paddingLeft: 2 + depth * 14 }}
               >
+                {isParent(n) ? (
+                  <button
+                    type="button"
+                    aria-label={closed.has(n.id) ? "Expand" : "Collapse"}
+                    aria-expanded={!closed.has(n.id)}
+                    onClick={() =>
+                      setClosed((c) => {
+                        const next = new Set(c);
+                        if (!next.delete(n.id)) next.add(n.id);
+                        return next;
+                      })
+                    }
+                    className="grid size-5 shrink-0 place-items-center rounded-xs text-fg-subtle hover:bg-surface-active hover:text-fg"
+                  >
+                    <ChevronRight
+                      size={12}
+                      strokeWidth={1.5}
+                      className={cn(
+                        "transition-transform duration-(--duration-fast)",
+                        !closed.has(n.id) && "rotate-90",
+                      )}
+                    />
+                  </button>
+                ) : (
+                  <span className="size-5 shrink-0" />
+                )}
                 {editing === n.id ? (
                   <input
                     aria-label="Layer name"

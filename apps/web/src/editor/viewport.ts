@@ -252,7 +252,7 @@ export class Viewport {
     return hitTest(this.engine.store, this.pageId, p.x, p.y);
   }
 
-  private setHover(id: string | null) {
+  setHover(id: string | null) {
     if (id === this.hover) return;
     this.hover = id;
     this.invalidate();

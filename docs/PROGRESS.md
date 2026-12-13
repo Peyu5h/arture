@@ -198,6 +198,7 @@ Assets, templates, export
 
 ## Decision changes
 
+- 2026-12-13 layers panel: frames and groups collapse, a row hovered outlines its layer on the canvas (`Viewport.setHover` made public), a canvas selection scrolls its row into view and opens collapsed parents, rows show a focus ring for keyboard users (`layers.tsx`); e2e `layers.spec.ts`. Follow-up: the layers list gets little height under a tall inspector.
 - 2026-12-13 editor main menu: logo menu in the editor header with new design, rename (focuses the title), make a copy, export, search actions, settings and delete with confirm (`editor/file-menu.tsx`, `header.tsx`); e2e `file-menu.spec.ts`. Share waits for the sync Worker deploy.
 - 2026-12-13 visual review leftovers: Ask empty state sits above the input with a titled list of ideas (`ask/ask-empty.tsx`, keeps `ask-panel.tsx` under 400 lines), element tiles get a soft ground and gap, selected theme shows a check with a single fg border, control heights already on 24/28/32, dark `Soon` and prompt tabs pass after the fg-subtle change.
 - 2026-12-13 `--fg-subtle` is no longer n-9 at about 3.5:1. The product uses it for small captions and meta text across landing, dashboard and editor, and axe flagged every one, so it is now a mix of n-9 and n-11 at 4.5:1 or more in every mode (07-design-system.md updated). The Arture accent fill is a little deeper (light oklch 0.555, dark 0.56) so white labels meet the 4.5:1 the design system already asked for.
