@@ -1,9 +1,9 @@
 "use client";
 
+import { Mascot, type Mood, Shimmer } from "@arture/ui/agent";
 import { X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { Component, type ReactNode } from "react";
-import { Mascot, type Mood } from "./mascot";
 
 const icon = { size: 14, strokeWidth: 1.5, absoluteStrokeWidth: true };
 
@@ -17,10 +17,10 @@ export function DockHeader({
   onClose: () => void;
 }) {
   return (
-    <header className="flex h-12 shrink-0 items-center gap-2.5 border-border border-b px-3">
-      <Mascot mood={mood} size={26} />
+    <header className="flex h-11 shrink-0 items-center gap-2 border-border border-b pr-1.5 pl-2.5">
+      <Mascot mood={mood} size={28} />
       <div className="min-w-0 flex-1 leading-tight">
-        <h2 className="font-medium text-sm">Arture</h2>
+        <h2 className="font-medium text-[13px]">Arture</h2>
         <AnimatePresence mode="wait" initial={false}>
           <motion.p
             key={status}
@@ -29,13 +29,9 @@ export function DockHeader({
             exit={{ opacity: 0, y: -3 }}
             transition={{ duration: 0.15 }}
             aria-live="polite"
-            className={
-              mood === "thinking" || mood === "working"
-                ? "shimmer-text truncate text-2xs"
-                : "truncate text-2xs text-fg-muted"
-            }
+            className="truncate text-2xs text-fg-muted"
           >
-            {status}
+            <Shimmer active={mood === "thinking" || mood === "working"}>{status}</Shimmer>
           </motion.p>
         </AnimatePresence>
       </div>

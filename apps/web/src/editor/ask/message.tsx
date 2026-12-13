@@ -1,7 +1,7 @@
 import { needsApproval } from "@arture/ai-client";
+import { AssistantTurn, Response, UserBubble } from "@arture/ui/agent";
 import { getToolName, isToolUIPart, type UIMessage } from "ai";
 import { TriangleAlert, Zap } from "lucide-react";
-import { motion } from "motion/react";
 import { z } from "zod";
 import { ApproveCard, PlanCard } from "./cards";
 import { QuestionCard } from "./questions";
@@ -59,20 +59,16 @@ export function Message({
 }) {
   if (m.role === "user")
     return (
-      <motion.div
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="ml-8 rounded-md bg-surface-active px-3 py-2"
-      >
-        {m.parts.map((p, i) =>
-          // biome-ignore lint/suspicious/noArrayIndexKey: message parts only ever append
-          p.type === "text" ? <p key={i}>{p.text}</p> : null,
-        )}
-      </motion.div>
+      <UserBubble>
+        {m.parts
+          .filter((p) => p.type === "text")
+          .map((p) => p.text)
+          .join("\n")}
+      </UserBubble>
     );
   const segs = segments(m.parts);
   return (
-    <div className="space-y-2">
+    <AssistantTurn>
       {segs.map((s, i) => {
         if ("log" in s)
           return (
@@ -90,9 +86,9 @@ export function Message({
         if (p.type === "text")
           return (
             // biome-ignore lint/suspicious/noArrayIndexKey: message parts only ever append
-            <p key={`t${i}`} className="leading-relaxed">
+            <Response key={`t${i}`} streaming={running && p.state === "streaming"}>
               {p.text}
-            </p>
+            </Response>
           );
         if (!isToolUIPart(p)) return null;
         const name = getToolName(p);
@@ -133,7 +129,7 @@ export function Message({
           />
         );
       })}
-    </div>
+    </AssistantTurn>
   );
 }
 
@@ -148,10 +144,8 @@ export function Instant(p: {
 }) {
   return (
     <>
-      <div className="ml-8 rounded-md bg-surface-active px-3 py-2">
-        <p>{p.text}</p>
-      </div>
-      <div className="flex items-center gap-2 rounded-md border border-border px-2.5 py-2 text-xs">
+      <UserBubble>{p.text}</UserBubble>
+      <div className="flex h-6 items-center gap-2 px-1 text-xs">
         {p.ok ? (
           <Zap {...icon} className="shrink-0 text-fg-subtle" />
         ) : (
