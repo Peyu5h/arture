@@ -5,6 +5,7 @@ import { cn } from "@arture/ui";
 import { motion, useSpring, useTransform } from "motion/react";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { TemplateThumb } from "@/components/template-thumb";
+import { HeroPrompt } from "./hero-prompt";
 import { Cta } from "./magnetic";
 import { PenPath, SetSquare, SwatchFan } from "./objects";
 import { Pointer } from "./pointer";
@@ -141,11 +142,14 @@ export function Hero() {
         </div>
 
         <div className="absolute inset-x-0 bottom-0 mx-auto flex max-w-360 flex-wrap items-end justify-between gap-6 px-6 pb-10 md:px-10">
-          <p className="max-w-md text-pretty font-display lg:max-w-sm text-fg-muted text-xl leading-snug">
+          <p className="max-w-md text-pretty font-display text-fg-muted text-xl leading-snug max-xl:hidden xl:max-w-sm">
             Design posters, slides and social posts on a fast canvas, with an agent that drafts in
             real layers and waits for your approval. Free in preview, no account needed.
           </p>
-          <Cta />
+          <HeroPrompt />
+          <div className="max-md:hidden">
+            <Cta />
+          </div>
         </div>
       </motion.div>
     </section>
