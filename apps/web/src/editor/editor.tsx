@@ -250,7 +250,7 @@ export function Editor({ docId }: { docId: string }) {
               />
             ) : doc && vp ? (
               <>
-                <div className="shrink-0">
+                <div className="max-h-[62%] shrink-0 overflow-y-auto overscroll-contain border-border border-b">
                   <Inspector engine={doc.engine} pageId={pageId} vp={vp} ui={ui} />
                 </div>
                 <Layers engine={doc.engine} pageId={pageId} vp={vp} ui={ui} />
