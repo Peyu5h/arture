@@ -1,8 +1,7 @@
-import { AskUser, ShowPlan } from "@arture/ai-client";
+import { ShowPlan } from "@arture/ai-client";
 import { Button, cn } from "@arture/ui";
-import { Check, CircleHelp, ListChecks, ShieldCheck } from "lucide-react";
+import { Check, ListChecks, ShieldCheck } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
-import { z } from "zod";
 
 const icon = { size: 14, strokeWidth: 1.5, absoluteStrokeWidth: true };
 
@@ -41,64 +40,6 @@ export function PlanCard({ input, done }: { input: unknown; done: number }) {
           );
         })}
       </ol>
-    </section>
-  );
-}
-
-const Answered = z.object({ answer: z.string() });
-
-export function AskCard({
-  input,
-  output,
-  onAnswer,
-}: {
-  input: unknown;
-  output: unknown;
-  onAnswer?: (answer: string) => void;
-}) {
-  const id = useId();
-  const q = AskUser.safeParse(input);
-  if (!q.success) return null;
-  const answered = Answered.safeParse(output);
-  const pending = !answered.success && onAnswer;
-  return (
-    <section
-      aria-labelledby={id}
-      className={cn("rounded-sm border text-xs", pending ? "border-fg" : "border-border")}
-    >
-      <header className="flex items-start gap-2 px-2 pt-2 pb-1.5">
-        <CircleHelp {...icon} className="mt-px shrink-0 text-fg-muted" />
-        <h3 id={id} className="font-medium leading-snug">
-          {q.data.question}
-        </h3>
-      </header>
-      <div className="flex flex-wrap gap-1 px-2 pb-2">
-        {q.data.options.map((o, i) => {
-          const picked = answered.success && answered.data.answer === o;
-          const rec = i === (q.data.recommended ?? -1);
-          return (
-            <button
-              key={o}
-              type="button"
-              disabled={!pending}
-              aria-pressed={picked}
-              onClick={() => onAnswer?.(o)}
-              className={cn(
-                "rounded-sm border px-2 py-1 text-left",
-                picked
-                  ? "border-fg bg-fg text-bg"
-                  : "border-border hover:border-border-strong hover:bg-surface-hover active:bg-surface-active",
-                "focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-default",
-                !pending && !picked && "text-fg-subtle hover:border-border hover:bg-transparent",
-              )}
-            >
-              {o}
-              {rec && pending && <span className="ml-1 text-fg-subtle">Recommended</span>}
-            </button>
-          );
-        })}
-      </div>
-      {!answered.success && !onAnswer && <p className="px-2 pb-2 text-fg-subtle">Not answered</p>}
     </section>
   );
 }

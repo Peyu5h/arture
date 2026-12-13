@@ -239,7 +239,7 @@ export function Editor({ docId }: { docId: string }) {
             className={cn(
               "flex shrink-0 flex-col border-border border-l bg-surface",
               ask
-                ? "w-[320px] max-lg:fixed max-lg:inset-0 max-lg:top-12 max-lg:z-30 max-lg:w-auto"
+                ? "w-[360px] max-lg:fixed max-lg:inset-0 max-lg:top-12 max-lg:z-30 max-lg:w-auto"
                 : "w-[264px] max-lg:hidden",
             )}
           >

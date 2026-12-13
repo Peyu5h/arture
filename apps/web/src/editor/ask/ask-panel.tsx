@@ -1,23 +1,29 @@
 "use client";
 
-import { DECLINED, needsApproval } from "@arture/ai-client";
-import { Button } from "@arture/ui";
+import { DECLINED, liveBatch, needsApproval } from "@arture/ai-client";
 import { useAgentChat } from "@cloudflare/ai-chat/react";
 import { useAgent } from "agents/react";
-import { ArrowUp, Square, TriangleAlert, X } from "lucide-react";
-import { Component, Fragment, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
+import { getToolName, isToolUIPart } from "ai";
+import { TriangleAlert } from "lucide-react";
+import { Fragment, Suspense, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import type { Ctx } from "../commands";
+import { measureContext } from "../design-check";
 import { AskEmpty } from "./ask-empty";
+import { Composer } from "./composer";
+import { DockHeader, Guard, Loading, Notice } from "./dock-chrome";
 import { agentFocus, touched } from "./focus";
 import { instant } from "./intents";
+import { Mascot, type Mood } from "./mascot";
 import { type Approval, Instant, Message } from "./message";
 import { describeBatch, drawBatch } from "./preview";
 import { runTool } from "./tools";
+import { WRITES } from "./work-log";
 
-const icon = { size: 14, strokeWidth: 1.5, absoluteStrokeWidth: true };
 const Config = z.object({ agentHost: z.string().nullable() });
-export function AskPanel(props: { ctx: Ctx; docId: string; onClose: () => void }) {
+type Props = { ctx: Ctx; docId: string; onClose: () => void };
+
+export function AskPanel(props: Props) {
   const [host, setHost] = useState<string | null>();
   useEffect(() => {
     fetch("/api/config")
@@ -25,6 +31,13 @@ export function AskPanel(props: { ctx: Ctx; docId: string; onClose: () => void }
       .then((j) => setHost(Config.parse(j).agentHost))
       .catch(() => setHost(null));
   }, []);
+  const idle = (
+    <DockHeader
+      mood={host === null ? "sad" : "idle"}
+      status="Not connected"
+      onClose={props.onClose}
+    />
+  );
   return (
     <section
       aria-label="Ask Arture"
@@ -33,27 +46,22 @@ export function AskPanel(props: { ctx: Ctx; docId: string; onClose: () => void }
         if (e.key === "Escape") props.onClose();
       }}
     >
-      <header className="flex h-10 shrink-0 items-center justify-between border-border border-b px-3">
-        <h2 className="font-medium text-sm">Ask Arture</h2>
-        <button
-          type="button"
-          aria-label="Close Ask Arture"
-          onClick={props.onClose}
-          className="grid size-6 place-items-center rounded-sm text-fg-muted hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          <X {...icon} />
-        </button>
-      </header>
       {host === undefined ? (
-        <Loading />
+        <>
+          <DockHeader mood="idle" status="Connecting" onClose={props.onClose} />
+          <Loading />
+        </>
       ) : host === null ? (
-        <Notice title="Ask Arture is not connected on this server">
-          The agent runs as its own service. Locally, start it with{" "}
-          <code className="font-mono text-fg">pnpm --filter @arture/agent dev</code> and set{" "}
-          <code className="font-mono text-fg">AGENT_HOST</code>; previews need the agent deployed.
-        </Notice>
+        <>
+          {idle}
+          <Notice title="Ask Arture is not connected on this server">
+            The agent runs as its own service. Locally, start it with{" "}
+            <code className="font-mono text-fg">pnpm --filter @arture/agent dev</code> and set{" "}
+            <code className="font-mono text-fg">AGENT_HOST</code>; previews need the agent deployed.
+          </Notice>
+        </>
       ) : (
-        <Guard host={host}>
+        <Guard host={host} header={idle}>
           <Suspense fallback={<Loading />}>
             <Chat host={host} {...props} />
           </Suspense>
@@ -63,48 +71,19 @@ export function AskPanel(props: { ctx: Ctx; docId: string; onClose: () => void }
   );
 }
 
-function Loading() {
-  return (
-    <div aria-hidden className="space-y-2 p-3">
-      <div className="h-4 w-3/4 animate-pulse rounded-sm bg-surface-hover" />
-      <div className="h-4 w-1/2 animate-pulse rounded-sm bg-surface-hover" />
-    </div>
-  );
-}
-
-// history fetch throws through suspense when the agent is down; keep the editor alive
-class Guard extends Component<{ host: string; children: ReactNode }, { failed: boolean }> {
-  override state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  override render() {
-    if (!this.state.failed) return this.props.children;
-    return (
-      <Notice title="Cannot reach the agent">
-        Tried <code className="font-mono text-fg">{this.props.host}</code>.{" "}
-        <button
-          type="button"
-          onClick={() => this.setState({ failed: false })}
-          className="underline underline-offset-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          Try again
-        </button>
-      </Notice>
-    );
-  }
-}
-
 type Local = { id: string; text: string; reply: string; ok: boolean; undo: boolean; at: number };
+type Live = ReturnType<typeof liveBatch>;
 
-function Chat({ host, ctx, docId }: { host: string; ctx: Ctx; docId: string }) {
+function Chat({ host, ctx, docId, onClose }: { host: string } & Props) {
   const [down, setDown] = useState(false);
-  const [draft, setDraft] = useState("");
   const [undone, setUndone] = useState<ReadonlySet<string>>(new Set());
   const [local, setLocal] = useState<Local[]>([]);
+  const [hover, setHover] = useState<string[] | null>(null);
+  const [cheer, setCheer] = useState(false);
   const c = useRef(ctx);
   c.current = ctx;
   const { engine } = ctx;
+  const lives = useRef(new Map<string, Live>());
   const end = useRef<HTMLDivElement>(null);
   const agent = useAgent({
     agent: "ArtureAgent",
@@ -116,24 +95,77 @@ function Chat({ host, ctx, docId }: { host: string; ctx: Ctx; docId: string }) {
   const { messages, sendMessage, status, stop, error, addToolOutput } = useAgentChat({
     agent,
     onToolCall: ({ toolCall, addToolOutput }) => {
-      // questions wait for the user's pick, deletes and bulk edits for approval, both in a card
-      if (toolCall.toolName === "ask_user") return;
-      if (needsApproval(toolCall.toolName, toolCall.input)) return;
-      addToolOutput({
-        toolCallId: toolCall.toolCallId,
-        output: runTool(engine, c.current.pageId, toolCall.toolName, toolCall.input),
-      });
+      const { toolCallId, toolName, input } = toolCall;
+      const live = lives.current.get(toolCallId);
+      lives.current.delete(toolCallId);
+      // questions wait for the user's answers, deletes and bulk edits for approval, both in a card
+      if (toolName === "ask_user") return;
+      if (needsApproval(toolName, input)) return live?.cancel();
+      const output =
+        toolName === "apply_ops"
+          ? (live ?? liveBatch(engine, c.current.pageId, measureContext())).finish(input)
+          : runTool(engine, c.current.pageId, toolName, input);
+      addToolOutput({ toolCallId, output });
     },
   });
   const busy = status === "submitted" || status === "streaming";
-  const [hover, setHover] = useState<string[] | null>(null);
-  const last = messages.at(-1);
-  const working = busy && last?.role === "assistant" ? last.parts.flatMap(touched) : [];
+  const last = messages.at(-1)?.role === "assistant" ? messages.at(-1) : undefined;
+
+  // edits land on the canvas while the model is still writing them
+  useEffect(() => {
+    for (const p of last?.parts ?? []) {
+      if (!isToolUIPart(p) || getToolName(p) !== "apply_ops" || p.state !== "input-streaming")
+        continue;
+      let live = lives.current.get(p.toolCallId);
+      if (!live) {
+        live = liveBatch(engine, c.current.pageId, measureContext());
+        lives.current.set(p.toolCallId, live);
+      }
+      live.push(p.input);
+    }
+  }, [last, engine]);
+
+  const streaming = [...lives.current.values()].flatMap((l) => Object.values(l.ids));
+  const working = busy ? [...(last?.parts.flatMap(touched) ?? []), ...streaming] : [];
   const focus = (hover ?? working).join();
   useEffect(() => {
     agentFocus.set(focus ? focus.split(",") : [], busy && !hover);
   }, [focus, busy, hover]);
   useEffect(() => () => agentFocus.set([], false), []);
+
+  const waiting = last?.parts.some(
+    (p) =>
+      isToolUIPart(p) &&
+      p.state === "input-available" &&
+      (getToolName(p) === "ask_user" || !!needsApproval(getToolName(p), p.input)),
+  );
+  const writing =
+    busy &&
+    last?.parts.some(
+      (p) => isToolUIPart(p) && WRITES.has(getToolName(p)) && p.state !== "output-available",
+    );
+  const was = useRef(busy);
+  useEffect(() => {
+    const finished = was.current && !busy && !error;
+    was.current = busy;
+    if (!finished) return;
+    setCheer(true);
+    const t = setTimeout(() => setCheer(false), 1600);
+    return () => clearTimeout(t);
+  }, [busy, error]);
+  const [mood, label]: [Mood, string] =
+    down || error
+      ? ["sad", down ? "Offline, reconnecting" : "Something went wrong"]
+      : waiting
+        ? ["asking", "Waiting for you"]
+        : writing
+          ? ["working", "Editing the canvas"]
+          : busy
+            ? ["thinking", "Thinking"]
+            : cheer
+              ? ["happy", "Done"]
+              : ["idle", "Ready"];
+
   const approval: Approval = {
     describe: (input) => describeBatch(engine, input),
     draw: (canvas, input, after) => drawBatch(engine, c.current.pageId, canvas, input, after),
@@ -147,14 +179,17 @@ function Chat({ host, ctx, docId }: { host: string; ctx: Ctx; docId: string }) {
   };
 
   useEffect(() => {
-    if (messages.length) end.current?.scrollIntoView({ block: "end" });
+    if (messages.length) end.current?.scrollIntoView({ block: "end", behavior: "smooth" });
   }, [messages]);
 
+  // returns whether the text was taken, so the composer can clear
   const send = (text: string) => {
     const t = text.trim();
-    if (!t || busy) return;
+    if (!t) return false;
     const cmd = instant(t);
+    // typed commands need no agent; they only wait while an edit is being written
     if (cmd) {
+      if (writing) return false;
       const ok = cmd.when?.(c.current) ?? true;
       const before = engine.store.version;
       if (ok) cmd.run(c.current);
@@ -162,17 +197,17 @@ function Chat({ host, ctx, docId }: { host: string; ctx: Ctx; docId: string }) {
       const reply = ok ? cmd.label.replace("…", "") : "Select a layer first.";
       const at = messages.length;
       setLocal((l) => [...l, { id: `local_${l.length}`, text: t, reply, ok, undo, at }]);
-      setDraft("");
-      return;
+      return true;
     }
-    if (down) return;
+    if (busy || down) return false;
     void sendMessage({ role: "user", parts: [{ type: "text", text: t }] });
-    setDraft("");
+    return true;
   };
 
   return (
     <>
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3 text-sm" aria-live="polite">
+      <DockHeader mood={mood} status={label} onClose={onClose} />
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3 text-sm">
         {down && (
           <Notice title="Cannot reach the agent">
             Tried <code className="font-mono text-fg">{host}</code>. It may still be starting; this
@@ -185,12 +220,13 @@ function Chat({ host, ctx, docId }: { host: string; ctx: Ctx; docId: string }) {
             {m && (
               <Message
                 m={m}
+                running={busy && m === last}
                 undone={undone}
                 onUndo={undo}
                 onHover={setHover}
                 approval={approval}
-                onAnswer={(toolCallId, answer) =>
-                  addToolOutput({ toolCallId, output: { ok: true, answer } })
+                onAnswer={(toolCallId, answers) =>
+                  addToolOutput({ toolCallId, output: { ok: true, answers } })
                 }
               />
             )}
@@ -201,71 +237,28 @@ function Chat({ host, ctx, docId }: { host: string; ctx: Ctx; docId: string }) {
               ))}
           </Fragment>
         ))}
-        {busy && messages.at(-1)?.role === "user" && (
-          <p className="animate-pulse text-fg-subtle text-xs">Thinking</p>
+        {busy && !last && (
+          <div className="flex items-center gap-2 text-xs">
+            <Mascot mood="thinking" size={18} />
+            <span className="shimmer-text font-medium">Thinking</span>
+          </div>
         )}
         {error && (
           <p role="alert" className="flex items-start gap-1.5 text-danger text-xs">
-            <TriangleAlert {...icon} className="mt-px shrink-0" />
+            <TriangleAlert size={14} strokeWidth={1.5} className="mt-px shrink-0" />
             {error.message || "Something went wrong. Try again."}
           </p>
         )}
         <div ref={end} />
       </div>
-      <form
-        className="shrink-0 border-border border-t p-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          send(draft);
-        }}
-      >
-        <div className="flex items-end gap-1 rounded-md border border-border bg-bg p-1 focus-within:border-border-strong">
-          <textarea
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                e.preventDefault();
-                send(draft);
-              }
-            }}
-            rows={2}
-            placeholder="Ask for a change"
-            aria-label="Message Arture"
-            className="max-h-40 min-h-9 flex-1 resize-none bg-transparent px-1.5 py-1 text-sm outline-none placeholder:text-fg-muted"
-          />
-          {busy ? (
-            <Button
-              type="button"
-              size="icon"
-              variant="secondary"
-              aria-label="Stop"
-              onClick={() => stop()}
-            >
-              <Square {...icon} />
-            </Button>
-          ) : (
-            <Button
-              type="submit"
-              size="icon"
-              variant="primary"
-              aria-label="Send"
-              disabled={!draft.trim() || (down && !instant(draft))}
-            >
-              <ArrowUp {...icon} />
-            </Button>
-          )}
-        </div>
-      </form>
+      <Composer
+        engine={engine}
+        busy={busy}
+        offline={down}
+        onSend={send}
+        onStop={() => stop()}
+        canInstant={(t) => !!instant(t)}
+      />
     </>
-  );
-}
-
-function Notice({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div role="status" className="m-3 space-y-1 rounded-sm border border-border p-3 text-xs">
-      <p className="font-medium text-fg">{title}</p>
-      <p className="text-fg-muted leading-relaxed">{children}</p>
-    </div>
   );
 }

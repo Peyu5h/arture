@@ -50,15 +50,19 @@ test("google roles run on the gemini key", () => {
 
 const doc = { pageId: "p1", page: { w: 1000, h: 500 }, items: [] };
 const firstCall = (parts: ReturnType<typeof nextStep>) =>
-  parts[0] as { type: string; toolName: string; input: string };
+  parts.find((p) => p.type === "tool-call") as { type: string; toolName: string; input: string };
 
 test("the mock reads, plans, adds the request as a heading, then reports", () => {
-  expect(firstCall(nextStep([user])).toolName).toBe("read_doc");
+  const first = nextStep([user]);
+  expect(first[0]?.type).toBe("reasoning-start");
+  expect(firstCall(first).toolName).toBe("read_doc");
   const read = [user, result("read_doc", doc)];
   expect(firstCall(nextStep(read)).toolName).toBe("show_plan");
   const planned = [...read, result("show_plan", { ok: true })];
   const add = firstCall(nextStep(planned));
   expect(add.toolName).toBe("apply_ops");
+  // edits stream in as input deltas before the call
+  expect(nextStep(planned).filter((p) => p.type === "tool-input-delta").length).toBeGreaterThan(5);
   expect(JSON.parse(add.input).ops[0]).toMatchObject({
     parentId: "p1",
     text: "Diwali sale at my bakery",
@@ -73,8 +77,12 @@ test("a question makes the mock ask, and the answer lands in the heading", () =>
   const q: typeof user = { role: "user", content: [{ type: "text", text: "Diwali sale?" }] };
   const planned = [q, result("read_doc", doc), result("show_plan", { ok: true })];
   expect(firstCall(nextStep(planned)).toolName).toBe("ask_user");
-  const add = firstCall(nextStep([...planned, result("ask_user", { ok: true, answer: "Calm" })]));
-  expect(JSON.parse(add.input).ops[0].text).toBe("Diwali sale? (Calm)");
+  const answers = [
+    { q: "Which tone?", a: "Calm" },
+    { q: "Which day is it on?", a: "2026-11-08" },
+  ];
+  const add = firstCall(nextStep([...planned, result("ask_user", { ok: true, answers })]));
+  expect(JSON.parse(add.input).ops[0].text).toBe("Diwali sale? (Calm, 2026-11-08)");
 });
 
 test("clear deletes the top-level layers and reports a decline", () => {
