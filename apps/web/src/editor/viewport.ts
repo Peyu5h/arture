@@ -2,19 +2,19 @@ import { applyOps, type Engine, hitTest, LOCAL, renderPage } from "@arture/engin
 import type { Node } from "@arture/schema";
 import { onFontLoad } from "@/lib/font-catalogue";
 import { images } from "@/lib/images";
+import { cropMode } from "./crop";
 import { drawOps } from "./draw";
 import { type Box, corners, nodeBox, normalize, resizeBox } from "./geometry";
 import { on, typing } from "./on";
 import { drawOverlay } from "./overlay";
 import { shortcut } from "./shortcuts";
 import { snapMove, union } from "./snap";
+import { fitView, zoomAt } from "./view";
 import type { Drag, Tool, UiState } from "./viewport-types";
 
 export type { Tool, UiState } from "./viewport-types";
 
 const HANDLE = 8;
-const MIN_ZOOM = 0.05;
-const MAX_ZOOM = 32;
 
 // owns the canvas, view and pointer tools; react only reads ui state
 export class Viewport {
@@ -63,6 +63,7 @@ export class Viewport {
       on(canvas, "wheel", (e) => this.wheel(e), { passive: false }),
       on(window, "keydown", (e) => this.key(e, true)),
       on(window, "keyup", (e) => this.key(e, false)),
+      cropMode(canvas, this, engine),
     );
     this.resize();
     this.fit();
@@ -105,26 +106,16 @@ export class Viewport {
   }
 
   zoomTo(zoom: number, cx = this.canvas.clientWidth / 2, cy = this.canvas.clientHeight / 2) {
-    const z = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
     this.fitted = false;
-    const wx = this.view.x + cx / this.view.zoom;
-    const wy = this.view.y + cy / this.view.zoom;
-    this.view.zoom = z;
-    this.view.x = wx - cx / z;
-    this.view.y = wy - cy / z;
-    this.emit({ zoom: z });
+    this.emit({ zoom: zoomAt(this.view, zoom, cx, cy) });
   }
 
   fit() {
     const page = this.engine.store.get(this.pageId);
     const { clientWidth: cw, clientHeight: ch } = this.canvas;
     if (!page || !cw || !ch) return;
-    const z = Math.min((cw - 96) / page.w, (ch - 96) / page.h, 1);
     this.fitted = true;
-    this.view.zoom = z;
-    this.view.x = page.w / 2 - cw / 2 / z;
-    this.view.y = page.h / 2 - ch / 2 / z;
-    this.emit({ zoom: z });
+    this.emit({ zoom: fitView(this.view, page.w, page.h, cw, ch) });
   }
 
   apply(label: string, ops: unknown[]) {
@@ -147,6 +138,13 @@ export class Viewport {
     this.editAll = all;
     if (id) this.engine.select([id]);
     this.emit({ editing: id });
+  }
+
+  // live props drawn over a node until an op commits them; null clears
+  setPreview(id: string, props: Partial<Node> | null) {
+    if (props) this.preview.set(id, props);
+    else this.preview.delete(id);
+    this.invalidate();
   }
 
   // a node's box in canvas pixels, for dom chrome laid over it
@@ -247,7 +245,7 @@ export class Viewport {
     return { sx, sy, x: this.view.x + sx / this.view.zoom, y: this.view.y + sy / this.view.zoom };
   }
 
-  private hitAt(e: { clientX: number; clientY: number }) {
+  hitAt(e: { clientX: number; clientY: number }) {
     const p = this.toWorld(e);
     return hitTest(this.engine.store, this.pageId, p.x, p.y);
   }
