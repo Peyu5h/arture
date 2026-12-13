@@ -4,6 +4,7 @@ import { getToolName, isToolUIPart, type UIMessage } from "ai";
 import { BookOpen, Check, FileSearch, Palette, Search, TriangleAlert, Zap } from "lucide-react";
 import { z } from "zod";
 import { AskCard, PlanCard } from "./cards";
+import { touched } from "./focus";
 
 const icon = { size: 14, strokeWidth: 1.5, absoluteStrokeWidth: true };
 const WRITES = new Set(["apply_ops", "apply_palette", "apply_fonts", "add_element"]);
@@ -19,11 +20,13 @@ export function Message({
   undone,
   onUndo,
   onAnswer,
+  onHover,
 }: {
   m: UIMessage;
   undone: ReadonlySet<string>;
   onUndo: (toolCallId: string) => void;
   onAnswer?: (toolCallId: string, answer: string) => void;
+  onHover?: (ids: string[] | null) => void;
 }) {
   if (m.role === "user")
     return (
@@ -117,6 +120,7 @@ export function Message({
             key={p.toolCallId}
             done={done && !failed}
             icon={failed ? <TriangleAlert {...icon} /> : <Check {...icon} />}
+            onHover={(on) => onHover?.(on ? touched(p) : null)}
           >
             <span className="min-w-0 flex-1 truncate">
               {failed ? "Could not apply" : done ? "Applied" : "Applying"}{" "}
@@ -177,13 +181,18 @@ function Step({
   done,
   icon: i,
   children,
+  onHover,
 }: {
   done: boolean;
   icon: React.ReactNode;
   children: React.ReactNode;
+  onHover?: (on: boolean) => void;
 }) {
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: hover only previews on the canvas
     <div
+      onMouseEnter={() => onHover?.(true)}
+      onMouseLeave={() => onHover?.(false)}
       className={cn(
         "flex items-center gap-2 rounded-sm border border-border px-2 py-1.5 text-xs",
         !done && "animate-pulse text-fg-muted",

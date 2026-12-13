@@ -4,6 +4,7 @@ import { Button, cn, TooltipProvider } from "@arture/ui";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { localDocs } from "@/lib/local-docs";
+import { AgentLayer } from "./agent-layer";
 import { bindClipboard } from "./clipboard";
 import type { Ctx } from "./commands";
 import { ContextBar } from "./context-bar";
@@ -227,6 +228,7 @@ export function Editor({ docId }: { docId: string }) {
               {ctx && ui.editing && (
                 <TextEditor key={ui.editing} vp={ctx.vp} engine={ctx.engine} id={ui.editing} />
               )}
+              {ctx && <AgentLayer vp={ctx.vp} engine={ctx.engine} />}
               {ctx && <ContextBar ctx={ctx} ui={ui} />}
             </div>
             {vp && engine && <Pages engine={engine} vp={vp} ui={ui} />}
