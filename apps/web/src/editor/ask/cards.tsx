@@ -11,15 +11,15 @@ export function PlanCard({ input, done }: { input: unknown; done: number }) {
   if (!plan.success) return null;
   const { title, steps } = plan.data;
   return (
-    <section aria-label="Plan" className="rounded-sm border border-border text-xs">
-      <header className="flex items-center gap-2 border-border border-b px-2 py-1.5">
+    <section aria-label="Plan" className="border-border border-y text-xs">
+      <header className="flex items-center gap-2 border-border border-b py-1.5">
         <ListChecks {...icon} className="shrink-0 text-fg-muted" />
         <h3 className="min-w-0 flex-1 truncate font-medium">{title}</h3>
         <span className="text-fg-subtle tabular-nums">
           {Math.min(done, steps.length)}/{steps.length}
         </span>
       </header>
-      <ol className="space-y-1 p-2">
+      <ol className="space-y-1 py-2">
         {steps.map((s, i) => {
           const ok = i < done;
           const now = i === done;
@@ -78,7 +78,12 @@ export function ApproveCard({
         <Button size="sm" variant="secondary" onClick={onDeny}>
           Keep as is
         </Button>
-        <Button size="sm" variant="primary" onClick={onApprove}>
+        <Button
+          size="sm"
+          variant="primary"
+          className="bg-fg text-bg hover:bg-fg/85"
+          onClick={onApprove}
+        >
           Approve
         </Button>
       </div>

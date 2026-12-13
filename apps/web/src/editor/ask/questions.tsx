@@ -73,7 +73,7 @@ export function QuestionCard({
 
   if (done.success || !onAnswer)
     return (
-      <section aria-labelledby={id} className="rounded-md border border-border text-xs">
+      <section aria-labelledby={id} className="border-border border-y text-xs">
         <h3 id={id} className="sr-only">
           {title}
         </h3>
@@ -81,7 +81,7 @@ export function QuestionCard({
           {qs.map((q, i) => {
             const a = done.success ? done.data.answers[i]?.a : undefined;
             return (
-              <li key={q.q} className="flex gap-2 px-2.5 py-1.5">
+              <li key={q.q} className="flex gap-2 py-1.5">
                 <span className="min-w-0 flex-1 text-fg-muted">{q.q}</span>
                 <span className="text-right font-medium">
                   {a === undefined ? "Not answered" : shown(a) || "Skipped"}
@@ -130,6 +130,7 @@ export function QuestionCard({
           <Button
             size="sm"
             variant="primary"
+            className="bg-fg text-bg hover:bg-fg/85"
             disabled={!answers.every(filled)}
             onClick={() => send(answers)}
           >
@@ -145,7 +146,6 @@ export function QuestionCard({
 function Field({ q, value, onChange }: { q: Q; value: A; onChange: (a: A) => void }) {
   const kind = q.kind ?? "one";
   const opts = q.options ?? [];
-  const rec = (o: string) => o === q.options?.[q.recommended ?? -1];
   if (kind === "one" || kind === "many") {
     const list = [value].flat();
     return (
@@ -163,14 +163,14 @@ function Field({ q, value, onChange }: { q: Q; value: A; onChange: (a: A) => voi
               className={cn(chip, picked ? on : off)}
             >
               {o}
-              {rec(o) && (
-                <span className={cn("ml-1", picked ? "text-bg/70" : "text-fg-subtle")}>
-                  Suggested
-                </span>
-              )}
             </button>
           );
         })}
+        {q.options?.[q.recommended ?? -1] && (
+          <span className="self-center pl-1 text-2xs text-fg-subtle">
+            Suggested: {q.options[q.recommended ?? 0]}
+          </span>
+        )}
       </div>
     );
   }
@@ -193,7 +193,7 @@ function Field({ q, value, onChange }: { q: Q; value: A; onChange: (a: A) => voi
           aria-label={q.q}
           value={typeof value === "string" ? value : ""}
           onChange={(e) => onChange(e.target.value)}
-          className="h-7 rounded-sm border border-border bg-bg px-1.5 text-xs focus-visible:outline-2 focus-visible:outline-ring"
+          className="h-7 w-36 rounded-sm border border-border bg-bg px-1.5 text-fg text-xs [color-scheme:light] focus-visible:outline-2 focus-visible:outline-ring dark:[color-scheme:dark]"
         />
       </div>
     );

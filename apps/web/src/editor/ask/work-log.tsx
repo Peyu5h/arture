@@ -172,12 +172,12 @@ export function WorkLog({
   const now = rows.at(-1);
   const edits = parts.filter((p) => isToolUIPart(p) && WRITES.has(getToolName(p))).length;
   return (
-    <div className="rounded-md border border-border text-xs">
+    <div className="text-xs">
       <button
         type="button"
         aria-expanded={shown}
         onClick={() => setOpen(!shown)}
-        className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-ring"
+        className="-mx-1 flex w-[calc(100%+0.5rem)] items-center gap-1.5 rounded-sm px-1 py-1 text-left hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-ring active:bg-surface-active"
       >
         <ChevronRight
           {...icon}
@@ -187,10 +187,10 @@ export function WorkLog({
           )}
         />
         {active && now ? (
-          <span className="shimmer-text min-w-0 flex-1 truncate font-medium">{now.title}</span>
+          <span className="shimmer-text min-w-0 flex-1 truncate font-medium">Working</span>
         ) : (
           <span className="min-w-0 flex-1 truncate text-fg-muted">
-            Worked through {parts.length} step{parts.length === 1 ? "" : "s"}
+            {parts.length} step{parts.length === 1 ? "" : "s"}
             {edits ? `, ${edits} edit${edits === 1 ? "" : "s"}` : ""}
           </span>
         )}
@@ -202,7 +202,7 @@ export function WorkLog({
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
-            className="overflow-hidden border-border border-t"
+            className="mt-0.5 ml-[6px] overflow-hidden border-border border-l pl-2.5"
           >
             {parts.map((p, i) => (
               <Step
@@ -254,7 +254,7 @@ function Step({
         : "";
   return (
     <li onMouseEnter={() => tool && onHover?.(touched(tool))} onMouseLeave={() => onHover?.(null)}>
-      <div className="flex items-center gap-2 px-2.5 py-1.5">
+      <div className="flex items-center gap-2 py-1">
         <Icon {...icon} className="shrink-0 text-fg-subtle" />
         <button
           type="button"
@@ -294,7 +294,7 @@ function Step({
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.18 }}
-            className="mx-2.5 mb-2 max-h-40 overflow-auto whitespace-pre-wrap rounded-sm bg-surface-hover px-2 py-1.5 font-mono text-[11px] text-fg-muted leading-relaxed"
+            className="mb-1.5 max-h-40 overflow-auto whitespace-pre-wrap rounded-sm border border-border px-2 py-1.5 font-mono text-[11px] text-fg-muted leading-relaxed"
           >
             {body}
           </motion.pre>

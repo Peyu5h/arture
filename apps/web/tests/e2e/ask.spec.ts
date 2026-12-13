@@ -25,7 +25,7 @@ test("ask arture edits the design through the agent, one undo step", async ({ pa
   await expect(page.getByText("Empty page.")).toHaveCount(0);
 
   // finished steps fold into work logs that open to show each call
-  const logs = dock.getByRole("button", { name: /Worked through/ });
+  const logs = dock.getByRole("button", { name: /^\d+ steps?/ });
   await expect(logs).toHaveCount(2);
   await logs.first().click();
   await expect(dock.getByText("Thought it through")).toBeVisible();
