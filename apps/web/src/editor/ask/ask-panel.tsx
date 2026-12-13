@@ -1,24 +1,14 @@
 "use client";
 
 import type { Engine } from "@arture/engine";
-import { PAIRINGS, PALETTES } from "@arture/templates";
-import { Button, cn } from "@arture/ui";
+import { Button } from "@arture/ui";
 import { useAgentChat } from "@cloudflare/ai-chat/react";
 import { useAgent } from "agents/react";
-import { getToolName, isToolUIPart, type UIMessage } from "ai";
-import {
-  ArrowUp,
-  Check,
-  FileSearch,
-  Palette,
-  Search,
-  Square,
-  TriangleAlert,
-  X,
-} from "lucide-react";
+import { ArrowUp, Square, TriangleAlert, X } from "lucide-react";
 import { Component, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { AskEmpty } from "./ask-empty";
+import { Message } from "./message";
 import { runTool } from "./tools";
 
 const icon = { size: 14, strokeWidth: 1.5, absoluteStrokeWidth: true };
@@ -130,9 +120,11 @@ function Chat({
     onOpen: () => setDown(false),
     onClose: () => setDown(true),
   });
-  const { messages, sendMessage, status, stop, error } = useAgentChat({
+  const { messages, sendMessage, status, stop, error, addToolOutput } = useAgentChat({
     agent,
     onToolCall: ({ toolCall, addToolOutput }) => {
+      // questions wait for the user's pick in the card
+      if (toolCall.toolName === "ask_user") return;
       addToolOutput({
         toolCallId: toolCall.toolCallId,
         output: runTool(engine, page.current, toolCall.toolName, toolCall.input),
@@ -171,6 +163,9 @@ function Chat({
               engine.history.undo();
               setUndone((u) => new Set(u).add(id));
             }}
+            onAnswer={(toolCallId, answer) =>
+              addToolOutput({ toolCallId, output: { ok: true, answer } })
+            }
           />
         ))}
         {busy && messages.at(-1)?.role === "user" && (
@@ -230,130 +225,6 @@ function Chat({
         </div>
       </form>
     </>
-  );
-}
-
-const Applied = z.object({
-  ok: z.boolean(),
-  applied: z.number().optional(),
-  errors: z.array(z.object({ message: z.string() })).optional(),
-});
-
-function Message({
-  m,
-  undone,
-  onUndo,
-}: {
-  m: UIMessage;
-  undone: ReadonlySet<string>;
-  onUndo: (toolCallId: string) => void;
-}) {
-  if (m.role === "user")
-    return (
-      <div className="ml-6 rounded-md bg-surface-active px-3 py-2">
-        {m.parts.map((p, i) =>
-          // biome-ignore lint/suspicious/noArrayIndexKey: message parts only ever append
-          p.type === "text" ? <p key={i}>{p.text}</p> : null,
-        )}
-      </div>
-    );
-  return (
-    <div className="space-y-2">
-      {m.parts.map((p, i) => {
-        if (p.type === "text")
-          return (
-            // biome-ignore lint/suspicious/noArrayIndexKey: message parts only ever append
-            <p key={i} className="leading-relaxed">
-              {p.text}
-            </p>
-          );
-        if (!isToolUIPart(p)) return null;
-        const name = getToolName(p);
-        const done = p.state === "output-available";
-        if (name === "read_doc")
-          return (
-            <Step key={p.toolCallId} done={done} icon={<FileSearch {...icon} />}>
-              {done ? "Read the page" : "Reading the page"}
-            </Step>
-          );
-        if (name === "design_kit" || name === "find_elements")
-          return (
-            <Step
-              key={p.toolCallId}
-              done={done}
-              icon={name === "design_kit" ? <Palette {...icon} /> : <Search {...icon} />}
-            >
-              {name === "design_kit"
-                ? done
-                  ? "Picked colours and type"
-                  : "Picking colours and type"
-                : done
-                  ? "Searched elements"
-                  : "Searching elements"}
-            </Step>
-          );
-        const label = z
-          .union([
-            z.object({ label: z.string() }),
-            z.object({ name: z.string() }).transform((x) => ({ label: `Add ${x.name}` })),
-            z.object({ colors: z.array(z.string()) }).transform(() => ({ label: "Brand colours" })),
-            z.object({ id: z.string() }).transform((x) => ({
-              label:
-                (name === "apply_fonts" ? PAIRINGS : PALETTES).find((s) => s.id === x.id)?.name ??
-                x.id,
-            })),
-          ])
-          .safeParse(p.input);
-        const out = done ? Applied.safeParse(p.output) : null;
-        const failed = p.state === "output-error" || (out?.success && !out.data.ok);
-        return (
-          <Step
-            key={p.toolCallId}
-            done={done && !failed}
-            icon={failed ? <TriangleAlert {...icon} /> : <Check {...icon} />}
-          >
-            <span className="min-w-0 flex-1 truncate">
-              {failed ? "Could not apply" : done ? "Applied" : "Applying"}{" "}
-              {label.success ? `“${label.data.label}”` : "changes"}
-            </span>
-            {done && !failed && undone.has(p.toolCallId) && (
-              <span className="px-1 text-fg-subtle text-xs">Undone</span>
-            )}
-            {done && !failed && !undone.has(p.toolCallId) && (
-              <button
-                type="button"
-                onClick={() => onUndo(p.toolCallId)}
-                className="rounded-sm px-1 text-fg-muted text-xs hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring"
-              >
-                Undo
-              </button>
-            )}
-          </Step>
-        );
-      })}
-    </div>
-  );
-}
-
-function Step({
-  done,
-  icon: i,
-  children,
-}: {
-  done: boolean;
-  icon: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <div
-      className={cn(
-        "flex items-center gap-2 rounded-sm border border-border px-2 py-1.5 text-xs",
-        !done && "animate-pulse text-fg-muted",
-      )}
-    >
-      <span className="shrink-0 text-fg-muted">{i}</span>
-      {children}
-    </div>
   );
 }
 

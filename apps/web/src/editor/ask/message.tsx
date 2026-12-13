@@ -1,0 +1,164 @@
+import { PAIRINGS, PALETTES } from "@arture/templates";
+import { cn } from "@arture/ui";
+import { getToolName, isToolUIPart, type UIMessage } from "ai";
+import { BookOpen, Check, FileSearch, Palette, Search, TriangleAlert } from "lucide-react";
+import { z } from "zod";
+import { AskCard, PlanCard } from "./cards";
+
+const icon = { size: 14, strokeWidth: 1.5, absoluteStrokeWidth: true };
+const WRITES = new Set(["apply_ops", "apply_palette", "apply_fonts", "add_element"]);
+
+const Applied = z.object({
+  ok: z.boolean(),
+  applied: z.number().optional(),
+  errors: z.array(z.object({ message: z.string() })).optional(),
+});
+
+export function Message({
+  m,
+  undone,
+  onUndo,
+  onAnswer,
+}: {
+  m: UIMessage;
+  undone: ReadonlySet<string>;
+  onUndo: (toolCallId: string) => void;
+  onAnswer?: (toolCallId: string, answer: string) => void;
+}) {
+  if (m.role === "user")
+    return (
+      <div className="ml-6 rounded-md bg-surface-active px-3 py-2">
+        {m.parts.map((p, i) =>
+          // biome-ignore lint/suspicious/noArrayIndexKey: message parts only ever append
+          p.type === "text" ? <p key={i}>{p.text}</p> : null,
+        )}
+      </div>
+    );
+  return (
+    <div className="space-y-2">
+      {m.parts.map((p, i) => {
+        if (p.type === "text")
+          return (
+            // biome-ignore lint/suspicious/noArrayIndexKey: message parts only ever append
+            <p key={i} className="leading-relaxed">
+              {p.text}
+            </p>
+          );
+        if (!isToolUIPart(p)) return null;
+        const name = getToolName(p);
+        const done = p.state === "output-available";
+        if (name === "show_plan") {
+          const after = m.parts.slice(i + 1);
+          const steps = after.some((x) => x.type === "text" && x.text.trim())
+            ? Number.POSITIVE_INFINITY
+            : after.filter(
+                (x) =>
+                  isToolUIPart(x) && x.state === "output-available" && WRITES.has(getToolName(x)),
+              ).length + 1;
+          return <PlanCard key={p.toolCallId} input={p.input} done={steps} />;
+        }
+        if (name === "ask_user")
+          return (
+            <AskCard
+              key={p.toolCallId}
+              input={p.input}
+              output={done ? p.output : undefined}
+              onAnswer={
+                p.state === "input-available" && onAnswer
+                  ? (a) => onAnswer(p.toolCallId, a)
+                  : undefined
+              }
+            />
+          );
+        if (name === "load_skill")
+          return (
+            <Step key={p.toolCallId} done={done} icon={<BookOpen {...icon} />}>
+              {done ? "Read the guide" : "Reading the guide"}
+            </Step>
+          );
+        if (name === "read_doc")
+          return (
+            <Step key={p.toolCallId} done={done} icon={<FileSearch {...icon} />}>
+              {done ? "Read the page" : "Reading the page"}
+            </Step>
+          );
+        if (name === "design_kit" || name === "find_elements")
+          return (
+            <Step
+              key={p.toolCallId}
+              done={done}
+              icon={name === "design_kit" ? <Palette {...icon} /> : <Search {...icon} />}
+            >
+              {name === "design_kit"
+                ? done
+                  ? "Picked colours and type"
+                  : "Picking colours and type"
+                : done
+                  ? "Searched elements"
+                  : "Searching elements"}
+            </Step>
+          );
+        const label = z
+          .union([
+            z.object({ label: z.string() }),
+            z.object({ name: z.string() }).transform((x) => ({ label: `Add ${x.name}` })),
+            z.object({ colors: z.array(z.string()) }).transform(() => ({ label: "Brand colours" })),
+            z.object({ id: z.string() }).transform((x) => ({
+              label:
+                (name === "apply_fonts" ? PAIRINGS : PALETTES).find((s) => s.id === x.id)?.name ??
+                x.id,
+            })),
+          ])
+          .safeParse(p.input);
+        const out = done ? Applied.safeParse(p.output) : null;
+        const failed = p.state === "output-error" || (out?.success && !out.data.ok);
+        return (
+          <Step
+            key={p.toolCallId}
+            done={done && !failed}
+            icon={failed ? <TriangleAlert {...icon} /> : <Check {...icon} />}
+          >
+            <span className="min-w-0 flex-1 truncate">
+              {failed ? "Could not apply" : done ? "Applied" : "Applying"}{" "}
+              {label.success ? `“${label.data.label}”` : "changes"}
+            </span>
+            {done && !failed && undone.has(p.toolCallId) && (
+              <span className="px-1 text-fg-subtle text-xs">Undone</span>
+            )}
+            {done && !failed && !undone.has(p.toolCallId) && (
+              <button
+                type="button"
+                onClick={() => onUndo(p.toolCallId)}
+                className="rounded-sm px-1 text-fg-muted text-xs hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                Undo
+              </button>
+            )}
+          </Step>
+        );
+      })}
+    </div>
+  );
+}
+
+function Step({
+  done,
+  icon: i,
+  children,
+}: {
+  done: boolean;
+  icon: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      className={cn(
+        "flex items-center gap-2 rounded-sm border border-border px-2 py-1.5 text-xs",
+        !done && "animate-pulse text-fg-muted",
+      )}
+    >
+      <span className="shrink-0 text-fg-muted">{i}</span>
+      {children}
+    </div>
+  );
+}

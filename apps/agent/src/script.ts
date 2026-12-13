@@ -2,6 +2,9 @@ import type { LanguageModelV4Prompt, LanguageModelV4StreamPart } from "@ai-sdk/p
 import { ReadDocResult } from "@arture/ai-client/tools";
 import { simulateReadableStream } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
+import { z } from "zod";
+
+const Answer = z.object({ answer: z.string() });
 
 const usage = {
   inputTokens: { total: 0, noCache: 0, cacheRead: undefined, cacheWrite: undefined },
@@ -44,18 +47,31 @@ function lastUserText(prompt: LanguageModelV4Prompt) {
   return "";
 }
 
-// the step after the last tool result decides what the mock does next
+const results = (prompt: LanguageModelV4Prompt) =>
+  prompt.flatMap((m) =>
+    m.role === "tool" ? m.content.flatMap((p) => (p.type === "tool-result" ? [p] : [])) : [],
+  );
+
+// read, plan, ask when the message is a question, add one heading, report
 export function nextStep(prompt: LanguageModelV4Prompt): LanguageModelV4StreamPart[] {
-  const last = prompt[prompt.length - 1];
-  const result =
-    last?.role === "tool" ? last.content.find((p) => p.type === "tool-result") : undefined;
-  if (!result) return call("read_doc", {});
-  if (result.toolName === "read_doc") {
-    const out = result.output;
-    const doc = ReadDocResult.safeParse(out.type === "json" ? out.value : null);
+  const done = results(prompt);
+  const last = prompt.at(-1)?.role === "tool" ? done.at(-1) : undefined;
+  const ask = lastUserText(prompt).slice(0, 120) || "Your idea";
+  if (!last) return call("read_doc", {});
+  if (last.toolName === "read_doc")
+    return call("show_plan", { title: "Add a note", steps: ["Read the page", "Add your words"] });
+  if (last.toolName === "show_plan" && ask.endsWith("?"))
+    return call("ask_user", {
+      question: "Which tone?",
+      options: ["Bold", "Calm"],
+      recommended: 0,
+    });
+  if (last.toolName === "show_plan" || last.toolName === "ask_user") {
+    const read = done.find((r) => r.toolName === "read_doc")?.output;
+    const doc = ReadDocResult.safeParse(read?.type === "json" ? read.value : null);
     if (!doc.success) return text("I could not read the page, so I left it as it was.");
+    const answer = last.output.type === "json" ? Answer.safeParse(last.output.value) : null;
     const { pageId, page } = doc.data;
-    const ask = lastUserText(prompt).slice(0, 120) || "Your idea";
     return call("apply_ops", {
       label: "Add note",
       ops: [
@@ -65,7 +81,7 @@ export function nextStep(prompt: LanguageModelV4Prompt): LanguageModelV4StreamPa
           type: "text",
           parentId: pageId,
           textRole: "h2",
-          text: ask,
+          text: answer?.success ? `${ask} (${answer.data.answer})` : ask,
           props: {
             name: "Note",
             x: Math.round(page.w * 0.1),
@@ -81,7 +97,7 @@ export function nextStep(prompt: LanguageModelV4Prompt): LanguageModelV4StreamPa
   );
 }
 
-// deterministic agent for tests, ci and local dev without spend: read the page, add one text layer, report
+// deterministic agent for tests, ci and local dev without spend
 export function scriptedModel() {
   return new MockLanguageModelV4({
     doStream: async ({ prompt }) => ({

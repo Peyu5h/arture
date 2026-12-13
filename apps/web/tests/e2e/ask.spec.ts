@@ -21,6 +21,7 @@ test("ask arture edits the design through the agent, one undo step", async ({ pa
   await dock.getByLabel("Message Arture").fill("Spring open day");
   await dock.getByLabel("Message Arture").press("Enter");
   await expect(dock.getByText("Read the page")).toBeVisible({ timeout: 15000 });
+  await expect(dock.getByRole("region", { name: "Plan" })).toContainText("Add your words");
   await expect(dock.getByText("Applied “Add note”")).toBeVisible();
   await expect(dock.getByText(/I added your request/)).toBeVisible();
   await expect(page.getByText("Empty page.")).toHaveCount(0);
@@ -28,6 +29,29 @@ test("ask arture edits the design through the agent, one undo step", async ({ pa
   await dock.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByText("Empty page.")).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test("the agent asks with options and carries the pick into the design", async ({
+  page,
+  request,
+}) => {
+  const { agentHost } = (await (await request.get("/api/config")).json()) as {
+    agentHost: string | null;
+  };
+  test.skip(!agentHost, "no agent configured");
+  await page.goto(`/app/d/e2e-ask-q-${Date.now()}`);
+  await expect(page.getByText("Saved on this device")).toBeVisible();
+  await page.getByRole("button", { name: "Ask Arture" }).click();
+  const dock = page.getByRole("region", { name: "Ask Arture" });
+  await dock.getByLabel("Message Arture").fill("Holi party?");
+  await dock.getByLabel("Message Arture").press("Enter");
+  const card = dock.getByRole("region", { name: "Which tone?" });
+  await expect(card.getByText("Recommended")).toBeVisible({ timeout: 15000 });
+  await card.getByRole("button", { name: "Calm" }).click();
+  await expect(card.getByRole("button", { name: "Calm" })).toHaveAttribute("aria-pressed", "true");
+  await expect(dock.getByText("Applied “Add note”")).toBeVisible();
+  await expect(dock.getByRole("region", { name: "Plan" })).toContainText("2/2");
+  await expect(card.getByRole("button", { name: "Bold" })).toBeDisabled();
 });
 
 test("an unreachable agent leaves the editor working", async ({ page, request }) => {
