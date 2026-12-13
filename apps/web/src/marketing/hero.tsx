@@ -12,7 +12,7 @@ import { Poster } from "./poster";
 import { usePinned } from "./scene";
 
 type Kind = "poster" | "chip" | "mono" | "swatch" | "you" | "agent" | "key";
-// x/y in vw/vh from centre, r degrees, z parallax depth; m = also shown on phones.
+// x/y in vw/vh from centre, r degrees, z parallax depth; m = also shown on phones, xm its x there.
 // posters are real templates drawn by the engine; t is the slug, h the height in px
 const FRAGS: {
   t: string;
@@ -22,9 +22,10 @@ const FRAGS: {
   r: number;
   z: number;
   m?: boolean;
+  xm?: number;
   h?: number;
 }[] = [
-  { t: "festival-of-sweets", k: "poster", x: -31, y: -24, r: -4, z: 14, h: 150, m: true },
+  { t: "festival-of-sweets", k: "poster", x: -31, y: -24, r: -4, z: 14, h: 150, m: true, xm: -14 },
   { t: "Brand kit", k: "chip", x: -21, y: -15, r: -6, z: 22 },
   { t: "1080 × 1080", k: "mono", x: 4, y: -36, r: 0, z: 8 },
   { t: "talk-title", k: "poster", x: 21, y: -28, r: 2, z: 12, h: 92 },
@@ -33,7 +34,7 @@ const FRAGS: {
   { t: "metrics-slide", k: "poster", x: -22, y: 30, r: 3, z: 16, h: 84 },
   { t: "Auto layout", k: "chip", x: -4, y: 31, r: -2, z: 26 },
   { t: "You", k: "you", x: 27, y: 17, r: 0, z: 30 },
-  { t: "Agent", k: "agent", x: -12, y: -26, r: 0, z: 30, m: true },
+  { t: "Agent", k: "agent", x: -12, y: -26, r: 0, z: 30, m: true, xm: 30 },
   { t: "⌘ Z", k: "key", x: 33, y: 1, r: 4, z: 18 },
   { t: "mumbai-launch", k: "poster", x: 39, y: -6, r: 3, z: 10, h: 210 },
   { t: "W 888   H 240", k: "mono", x: 24, y: 31, r: 0, z: 8 },
@@ -42,7 +43,14 @@ const FRAGS: {
 ];
 
 function Frag({ f, i }: { f: (typeof FRAGS)[number]; i: number }) {
-  const style = { "--x": f.x, "--y": f.y, "--r": f.r, "--z": f.z, "--i": i } as CSSProperties;
+  const style = {
+    "--x": f.x,
+    "--xm": f.xm ?? f.x,
+    "--y": f.y,
+    "--r": f.r,
+    "--z": f.z,
+    "--i": i,
+  } as CSSProperties;
   const body =
     f.k === "you" || f.k === "agent" ? (
       <Pointer label={f.t} agent={f.k === "agent"} />
@@ -107,13 +115,13 @@ export function Hero() {
         className="sticky top-0 h-svh overflow-hidden"
       >
         <div aria-hidden className="absolute inset-0">
-          <span className="guide-v left-1/3" />
-          <span className="guide-v right-1/3" style={{ transitionDelay: "0.2s" }} />
+          <span className="guide-v left-1/3 max-md:hidden" />
+          <span className="guide-v right-1/3 max-md:hidden" style={{ transitionDelay: "0.2s" }} />
           <span className="guide-h top-1/4" style={{ transitionDelay: "0.35s" }} />
-          <span className="guide-h bottom-1/4" style={{ transitionDelay: "0.5s" }} />
+          <span className="guide-h bottom-1/4 max-md:hidden" style={{ transitionDelay: "0.5s" }} />
           <span className="guide-circle" />
           <SwatchFan className="top-20 right-24 w-44 max-md:hidden" r={8} />
-          <SetSquare className="bottom-32 left-10 w-48 max-md:hidden" r={-10} z={30} />
+          <SetSquare className="bottom-56 left-10 w-48 max-md:hidden" r={-10} z={30} />
           <PenPath className="top-28 left-1/4 w-36 opacity-80 max-lg:hidden" z={10} />
           {FRAGS.map((f, i) => (
             <Frag key={f.t} f={f} i={i} />
@@ -121,10 +129,10 @@ export function Hero() {
         </div>
 
         <div className="hero-head absolute inset-x-0 top-1/2 -translate-y-1/2 px-6 text-center">
-          <h1 id="hero-title" className="hero-title font-display">
+          <h1 id="hero-title" className="hero-title text-balance font-display">
             The creative suite
             <br />
-            <em className="text-brand">that designs with you</em>
+            <em className="inline-block text-balance text-brand">that designs with you</em>
           </h1>
         </div>
 
@@ -133,7 +141,7 @@ export function Hero() {
         </div>
 
         <div className="absolute inset-x-0 bottom-0 mx-auto flex max-w-360 flex-wrap items-end justify-between gap-6 px-6 pb-10 md:px-10">
-          <p className="max-w-md text-pretty font-display text-fg-muted text-xl leading-snug">
+          <p className="max-w-md text-pretty font-display lg:max-w-sm text-fg-muted text-xl leading-snug">
             Design posters, slides and social posts on a fast canvas, with an agent that drafts in
             real layers and waits for your approval. Free in preview, no account needed.
           </p>

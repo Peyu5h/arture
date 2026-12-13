@@ -137,17 +137,23 @@
     scale 1.8s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .frag {
+  --xx: var(--x);
   position: absolute;
   left: 50%;
   top: 50%;
   white-space: nowrap;
   transform: translate(-50%, -50%)
     translate(
-      calc(var(--x) * (1 - var(--c, 0)) * 1vw + var(--mx, 0) * var(--z) * 1px),
+      calc(var(--xx) * (1 - var(--c, 0)) * 1vw + var(--mx, 0) * var(--z) * 1px),
       calc(var(--y) * (1 - var(--c, 0)) * 1vh + var(--my, 0) * var(--z) * 1px)
     )
     rotate(calc(var(--r) * (1 - var(--c, 0)) * 1deg)) scale(calc(1 - var(--c, 0) * 0.55));
   opacity: calc(1 - clamp(0, (var(--c, 0) - 0.55) * 2.6, 1));
+}
+@media (max-width: 767px) {
+  .frag {
+    --xx: var(--xm, var(--x));
+  }
 }
 .frag-in {
   animation: frag-in 1.2s cubic-bezier(0.16, 1, 0.3, 1) both;

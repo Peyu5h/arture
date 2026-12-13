@@ -1,8 +1,8 @@
 "use client";
 
 import type { Engine } from "@arture/engine";
-import { cn, Tooltip } from "@arture/ui";
-import { Copy, Plus, Trash2 } from "lucide-react";
+import { cn, Menu, MenuContent, MenuItem, MenuTrigger, Tooltip } from "@arture/ui";
+import { Copy, Ellipsis, Plus, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { images } from "@/lib/images";
 import { drawThumbnail } from "./thumbnail";
@@ -77,40 +77,40 @@ export function Pages({ engine, vp, ui }: { engine: Engine; vp: Viewport; ui: Ui
             <span className="pointer-events-none absolute bottom-0.5 left-1 rounded-xs bg-surface/90 px-1 text-[10px] text-fg-muted tabular-nums">
               {i + 1}
             </span>
-            <div
-              className={cn(
-                "absolute -top-2 -right-2 flex gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100",
-                p.id === ui.page && "pointer-coarse:opacity-100",
-              )}
-            >
-              <Tooltip label="Duplicate page">
-                <button
-                  type="button"
-                  aria-label={`Duplicate page ${i + 1}`}
-                  className={act}
-                  onClick={() => {
+            <Menu>
+              <MenuTrigger
+                aria-label={`Page ${i + 1} actions`}
+                className={cn(
+                  act,
+                  "absolute top-0.5 right-0.5 size-5 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100",
+                  p.id === ui.page && "pointer-coarse:opacity-100",
+                )}
+              >
+                <Ellipsis {...ic} />
+              </MenuTrigger>
+              <MenuContent align="start" side="top">
+                <MenuItem
+                  onSelect={() => {
                     const id = engine.duplicatePage(p.id);
                     if (id) vp.setPage(id);
                   }}
                 >
                   <Copy {...ic} />
-                </button>
-              </Tooltip>
-              <Tooltip label="Delete page">
-                <button
-                  type="button"
-                  aria-label={`Delete page ${i + 1}`}
-                  className={act}
+                  Duplicate page
+                </MenuItem>
+                <MenuItem
+                  variant="danger"
                   disabled={pages.length < 2}
-                  onClick={() => {
+                  onSelect={() => {
                     const next = pages[i + 1] ?? pages[i - 1];
                     if (engine.removePage(p.id) && next && p.id === ui.page) vp.setPage(next.id);
                   }}
                 >
                   <Trash2 {...ic} />
-                </button>
-              </Tooltip>
-            </div>
+                  Delete page
+                </MenuItem>
+              </MenuContent>
+            </Menu>
           </li>
         ))}
       </ol>
