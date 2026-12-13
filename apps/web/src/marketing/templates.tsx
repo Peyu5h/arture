@@ -30,7 +30,7 @@ export function TemplatesScene() {
     <section id="templates" aria-label="Templates" className="border-border border-t py-28">
       <div className="mx-auto flex max-w-360 flex-wrap items-end justify-between gap-8 px-6 md:px-10">
         <Word text="Begin" />
-        <Caption n="06" word="Templates">
+        <Caption n="07" word="Templates">
           Originals drawn on our own canvas. Open one and every layer, word and colour is yours.
         </Caption>
       </div>
@@ -68,7 +68,7 @@ function HoverList() {
               onFocus={() => setActive(null)}
               className="group grid grid-cols-[2.5rem_1fr_auto] items-baseline gap-4 py-6 focus-visible:outline-2 focus-visible:outline-ring md:grid-cols-[4rem_7rem_1fr_12rem_8rem_2rem] md:py-6"
             >
-              <span className="font-mono text-2xs text-fg-subtle">06.{i + 1}</span>
+              <span className="font-mono text-2xs text-fg-subtle">07.{i + 1}</span>
               <span className="hidden h-20 items-center justify-center self-center bg-canvas p-2 md:flex">
                 <TemplateThumb template={t} className="ring-1 ring-a-5" />
               </span>
