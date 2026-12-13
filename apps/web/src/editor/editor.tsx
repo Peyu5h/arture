@@ -241,13 +241,8 @@ export function Editor({ docId }: { docId: string }) {
                 : "w-[264px] max-lg:hidden",
             )}
           >
-            {ask && doc ? (
-              <AskPanel
-                engine={doc.engine}
-                pageId={pageId}
-                docId={docId}
-                onClose={() => setAsk(false)}
-              />
+            {ask && ctx ? (
+              <AskPanel ctx={ctx} docId={docId} onClose={() => setAsk(false)} />
             ) : doc && vp ? (
               <>
                 <div className="max-h-[62%] shrink-0 overflow-y-auto overscroll-contain border-border border-b">

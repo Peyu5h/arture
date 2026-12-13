@@ -1,24 +1,20 @@
 "use client";
 
-import type { Engine } from "@arture/engine";
 import { Button } from "@arture/ui";
 import { useAgentChat } from "@cloudflare/ai-chat/react";
 import { useAgent } from "agents/react";
 import { ArrowUp, Square, TriangleAlert, X } from "lucide-react";
-import { Component, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
+import { Component, Fragment, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import { z } from "zod";
+import type { Ctx } from "../commands";
 import { AskEmpty } from "./ask-empty";
-import { Message } from "./message";
+import { instant } from "./intents";
+import { Instant, Message } from "./message";
 import { runTool } from "./tools";
 
 const icon = { size: 14, strokeWidth: 1.5, absoluteStrokeWidth: true };
 const Config = z.object({ agentHost: z.string().nullable() });
-export function AskPanel(props: {
-  engine: Engine;
-  pageId: string;
-  docId: string;
-  onClose: () => void;
-}) {
+export function AskPanel(props: { ctx: Ctx; docId: string; onClose: () => void }) {
   const [host, setHost] = useState<string | null>();
   useEffect(() => {
     fetch("/api/config")
@@ -96,22 +92,16 @@ class Guard extends Component<{ host: string; children: ReactNode }, { failed: b
   }
 }
 
-function Chat({
-  host,
-  engine,
-  pageId,
-  docId,
-}: {
-  host: string;
-  engine: Engine;
-  pageId: string;
-  docId: string;
-}) {
+type Local = { id: string; text: string; reply: string; ok: boolean; undo: boolean; at: number };
+
+function Chat({ host, ctx, docId }: { host: string; ctx: Ctx; docId: string }) {
   const [down, setDown] = useState(false);
   const [draft, setDraft] = useState("");
   const [undone, setUndone] = useState<ReadonlySet<string>>(new Set());
-  const page = useRef(pageId);
-  page.current = pageId;
+  const [local, setLocal] = useState<Local[]>([]);
+  const c = useRef(ctx);
+  c.current = ctx;
+  const { engine } = ctx;
   const end = useRef<HTMLDivElement>(null);
   const agent = useAgent({
     agent: "ArtureAgent",
@@ -127,11 +117,15 @@ function Chat({
       if (toolCall.toolName === "ask_user") return;
       addToolOutput({
         toolCallId: toolCall.toolCallId,
-        output: runTool(engine, page.current, toolCall.toolName, toolCall.input),
+        output: runTool(engine, c.current.pageId, toolCall.toolName, toolCall.input),
       });
     },
   });
   const busy = status === "submitted" || status === "streaming";
+  const undo = (id: string) => {
+    engine.history.undo();
+    setUndone((u) => new Set(u).add(id));
+  };
 
   useEffect(() => {
     if (messages.length) end.current?.scrollIntoView({ block: "end" });
@@ -139,7 +133,20 @@ function Chat({
 
   const send = (text: string) => {
     const t = text.trim();
-    if (!t || busy || down) return;
+    if (!t || busy) return;
+    const cmd = instant(t);
+    if (cmd) {
+      const ok = cmd.when?.(c.current) ?? true;
+      const before = engine.store.version;
+      if (ok) cmd.run(c.current);
+      const undo = ok && cmd.group !== "View" && engine.store.version !== before;
+      const reply = ok ? cmd.label.replace("…", "") : "Select a layer first.";
+      const at = messages.length;
+      setLocal((l) => [...l, { id: `local_${l.length}`, text: t, reply, ok, undo, at }]);
+      setDraft("");
+      return;
+    }
+    if (down) return;
     void sendMessage({ role: "user", parts: [{ type: "text", text: t }] });
     setDraft("");
   };
@@ -153,20 +160,25 @@ function Chat({
             reconnects on its own.
           </Notice>
         )}
-        {messages.length === 0 && !down && <AskEmpty onPick={send} />}
-        {messages.map((m) => (
-          <Message
-            key={m.id}
-            m={m}
-            undone={undone}
-            onUndo={(id) => {
-              engine.history.undo();
-              setUndone((u) => new Set(u).add(id));
-            }}
-            onAnswer={(toolCallId, answer) =>
-              addToolOutput({ toolCallId, output: { ok: true, answer } })
-            }
-          />
+        {messages.length + local.length === 0 && !down && <AskEmpty onPick={send} />}
+        {[undefined, ...messages].map((m, i) => (
+          <Fragment key={m?.id ?? "start"}>
+            {m && (
+              <Message
+                m={m}
+                undone={undone}
+                onUndo={undo}
+                onAnswer={(toolCallId, answer) =>
+                  addToolOutput({ toolCallId, output: { ok: true, answer } })
+                }
+              />
+            )}
+            {local
+              .filter((l) => l.at === i)
+              .map((l) => (
+                <Instant key={l.id} {...l} undone={undone.has(l.id)} onUndo={() => undo(l.id)} />
+              ))}
+          </Fragment>
         ))}
         {busy && messages.at(-1)?.role === "user" && (
           <p className="animate-pulse text-fg-subtle text-xs">Thinking</p>
@@ -217,7 +229,7 @@ function Chat({
               size="icon"
               variant="primary"
               aria-label="Send"
-              disabled={!draft.trim() || down}
+              disabled={!draft.trim() || (down && !instant(draft))}
             >
               <ArrowUp {...icon} />
             </Button>

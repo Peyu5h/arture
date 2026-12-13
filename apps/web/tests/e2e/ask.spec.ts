@@ -70,3 +70,30 @@ test("an unreachable agent leaves the editor working", async ({ page, request })
   await expect(page.getByRole("button", { name: "Export", exact: true })).toBeEnabled();
   expect(errors).toEqual([]);
 });
+
+test("plain commands run in the chat without the agent", async ({ page, request }) => {
+  const { agentHost } = (await (await request.get("/api/config")).json()) as {
+    agentHost: string | null;
+  };
+  test.skip(!agentHost, "no agent configured");
+  await page.goto(`/app/d/e2e-ask-l0-${Date.now()}`);
+  await expect(page.getByText("Saved on this device")).toBeVisible();
+  await page.getByRole("button", { name: "Ask Arture" }).click();
+  const dock = page.getByRole("region", { name: "Ask Arture" });
+  const box = dock.getByLabel("Message Arture");
+  await box.fill("delete it");
+  await box.press("Enter");
+  await expect(dock.getByText("Select a layer first.")).toBeVisible();
+
+  await box.fill("Diwali sale");
+  await box.press("Enter");
+  await expect(dock.getByText(/I added your request/)).toBeVisible({ timeout: 15000 });
+  await box.fill("Delete this, please.");
+  await box.press("Enter");
+  await expect(dock.getByText("Delete", { exact: true })).toBeVisible();
+  await expect(page.getByText("Empty page.")).toBeVisible();
+  await dock.getByRole("button", { name: "Undo" }).last().click();
+  await expect(page.getByText("Empty page.")).toHaveCount(0);
+  await expect(dock.getByText("Undone")).toBeVisible();
+  await expect(dock.getByText(/I added your request/)).toHaveCount(1);
+});
