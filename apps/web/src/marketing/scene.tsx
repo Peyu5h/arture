@@ -113,7 +113,7 @@ export function Caption({
       viewport={{ once: true, amount: 0.8 }}
       transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
     >
-      <p className="flex items-center gap-2 font-mono text-brand text-xs">
+      <p className="flex items-center gap-2 font-mono text-highlight-fg text-xs">
         {n} / {word}
         {tag && (
           <span className="rounded-xs border border-border-strong px-1.5 py-px font-mono text-2xs text-fg-muted uppercase tracking-wide">
