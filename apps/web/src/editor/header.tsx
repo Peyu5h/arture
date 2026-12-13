@@ -15,6 +15,7 @@ import { useSyncExternalStore } from "react";
 import { ModeSwitch } from "@/components/theme-switch";
 import { localDocs } from "@/lib/local-docs";
 import { ExportMenu } from "./export/panel";
+import { FileMenu, TITLE_ID } from "./file-menu";
 import { iconBtn, Tools, Zoom } from "./toolbar";
 import type { UiState, Viewport } from "./viewport";
 
@@ -57,6 +58,12 @@ export function EditorHeader({
             </Link>
           </Button>
         </Tooltip>
+        <FileMenu
+          docId={docId}
+          canExport={canExport}
+          onExport={() => onExporting(true)}
+          onPalette={onPalette}
+        />
         <TitleField docId={docId} />
         <span
           title={ready ? "Saved on this device" : "Opening"}
@@ -147,6 +154,7 @@ function TitleField({ docId }: { docId: string }) {
   const title = docs.find((d) => d.id === docId)?.title ?? "Untitled design";
   return (
     <input
+      id={TITLE_ID}
       aria-label="Design title"
       defaultValue={title}
       key={title}
