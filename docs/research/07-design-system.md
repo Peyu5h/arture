@@ -162,7 +162,7 @@ Step roles (Radix contract): 1 app bg, 2 subtle bg, 3 element, 4 hover, 5 active
   --border-control: var(--n-8);       /* interactive control edge (>= 1.9:1 light / adequate with fill) */
   --fg: var(--n-12);
   --fg-muted: var(--n-11);
-  --fg-subtle: var(--n-9);            /* placeholder, icons, disabled fg; never body text */
+  --fg-subtle: color-mix(in oklch, var(--n-9) 45%, var(--n-11)); /* captions, meta, placeholder, icons; 4.5:1 so small text reads (was n-9, changed 2026-12-13) */
   --fg-disabled: var(--n-8);
   --canvas-bg: var(--n-3);
   --canvas-grid: var(--a-4);
@@ -713,7 +713,7 @@ Rules: animate only `opacity`, `transform`, colour; scale 0.98 -> 1 + 4px transl
 ## 9. Accessibility checklist
 
 - WCAG 2.2 AA minimum: text 4.5:1 (3:1 >= 24px/18.66px bold), UI components and focus indicators 3:1, focus not obscured (2.4.11), target size >= 24px (2.5.8), no colour-only status (always icon/text).
-- APCA guidance (advisory, WCAG 2 stays the legal bar): body 13-14px text >= Lc 75 (use `--fg`, `--fg-muted` ~ Lc 65-75 acceptable for secondary), >= 16px 500 weight Lc 60, placeholder/disabled/icons Lc 45 (`--fg-subtle`), hairline decoration exempt. Validate generated themes with `apca-w3` + `culori` in a test that loops theme x mode and fails below: `fg/bg` 7:1, `fg-muted/surface` 4.5:1, `fg-subtle/bg` 3:1, `accent-fg/accent` 4.5:1, `*-text/*-subtle` 4.5:1, `ring/bg` 3:1, `ring/surface-raised` 3:1.
+- APCA guidance (advisory, WCAG 2 stays the legal bar): body 13-14px text >= Lc 75 (use `--fg`, `--fg-muted` ~ Lc 65-75 acceptable for secondary), >= 16px 500 weight Lc 60, placeholder/disabled/icons Lc 45 (`--fg-subtle`), hairline decoration exempt. Validate generated themes with `apca-w3` + `culori` in a test that loops theme x mode and fails below: `fg/bg` 7:1, `fg-muted/surface` 4.5:1, `fg-subtle/bg` 4.5:1, `accent-fg/accent` 4.5:1, `*-text/*-subtle` 4.5:1, `ring/bg` 3:1, `ring/surface-raised` 3:1.
 - Focus ring: 2px, offset 1px, `--ring` >= 3:1 vs both adjacent colours (Graphite blue passes on n-1 and n-12 fills; on a primary button add `outline-offset: 2px`).
 - `prefers-reduced-motion`, `prefers-contrast: more` (border/muted steps bump), `forced-colors` handled in base layer; `color-scheme` set; `:focus-visible` only.
 - Keyboard-first: every action in the command registry, visible shortcut in tooltip/menu, roving tabindex in toolbars/trees (`role=toolbar`, `treegrid`), Esc closes top layer only, `?` opens shortcuts dialog, no keyboard traps in canvas (Tab leaves; arrows nudge only when canvas focused).
