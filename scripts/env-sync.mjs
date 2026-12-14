@@ -1,7 +1,7 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { parseEnv } from "./parse-env.mjs";
+import { existsSync, writeFileSync } from "node:fs";
+import { readEnv } from "./parse-env.mjs";
 
-// copies keys from the committed root .env into gitignored per-app files; never prints values
+// copies keys from the root .env and .env.local into gitignored per-app files; never prints values
 const targets = {
   "apps/web/.env.local": [
     "BETTER_AUTH_SECRET",
@@ -43,7 +43,7 @@ const targets = {
   ],
 };
 
-const env = parseEnv(readFileSync(".env", "utf8"));
+const env = readEnv();
 for (const [file, keys] of Object.entries(targets)) {
   const dir = file.split("/").slice(0, 2).join("/");
   if (!existsSync(dir)) continue;

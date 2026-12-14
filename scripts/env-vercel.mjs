@@ -1,6 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { parseEnv } from "./parse-env.mjs";
+import { readEnv } from "./parse-env.mjs";
 
 // pushes the photo and cloudinary keys from the root .env to the linked vercel project (preview and
 // development); values go through stdin and are never printed. `--prod` adds production too.
@@ -13,7 +12,7 @@ const KEYS = [
   "CLOUDINARY_API_KEY",
   "CLOUDINARY_API_SECRET",
 ];
-const env = parseEnv(readFileSync(".env", "utf8"));
+const env = readEnv();
 const token = process.env.VERCEL_TOKEN || env.VERCEL_TOKEN;
 if (!token) {
   console.error(

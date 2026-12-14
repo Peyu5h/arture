@@ -16,14 +16,22 @@ const PRICE: Record<string, [number, number]> = {
   "google:gemini-2.5-flash": [0, 0],
   "google:gemini-2.5-flash-lite": [0, 0],
   "gateway:openai/gpt-5-mini": [0.25, 2],
+  // azure deployments, keyed by deployment name; openai list prices
+  "azure:gpt-5-nano": [0.05, 0.4],
+  "azure:gpt-5-mini": [0.25, 2],
+  "azure:gpt-4.1-nano": [0.1, 0.4],
+  "azure:gpt-4.1-mini": [0.4, 1.6],
+  "azure:gpt-4o-mini": [0.15, 0.6],
 };
 
 const args = process.argv.slice(2);
 const live = args.includes("--live");
 const only = args.filter((a) => !a.startsWith("--"));
-const env: ModelEnv & { AI_LIVE_DAILY_CAP_USD?: string } = parseEnv(
-  readFileSync(join(ROOT, ".env"), "utf8"),
-);
+const local = join(ROOT, ".env.local");
+const env: ModelEnv & { AI_LIVE_DAILY_CAP_USD?: string } = {
+  ...parseEnv(readFileSync(join(ROOT, ".env"), "utf8")),
+  ...(existsSync(local) ? parseEnv(readFileSync(local, "utf8")) : {}),
+};
 
 async function main() {
   const spec = roleSpec("worker", { ...env, AI_LIVE: process.env.AI_LIVE });

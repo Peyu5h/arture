@@ -1,3 +1,4 @@
+import { createAzure } from "@ai-sdk/azure";
 import { createGateway } from "@ai-sdk/gateway";
 import { createGoogle } from "@ai-sdk/google";
 import type { LanguageModel } from "ai";
@@ -8,6 +9,8 @@ export type ModelEnv = Partial<Record<`AI_ROLE_${Uppercase<Role>}`, string>> & {
   AI_LIVE?: string;
   AI_GATEWAY_API_KEY?: string;
   GEMINI_API_KEY?: string;
+  AZURE_OPENAI_ENDPOINT?: string;
+  AZURE_OPENAI_API_KEY?: string;
 };
 export type Live = { ok: true; model: LanguageModel; id: string } | { ok: false; error: string };
 
@@ -18,7 +21,7 @@ export function roleSpec(role: Role, env: ModelEnv) {
     : "mock";
 }
 
-// role strings: gateway:<provider>/<model> | google:<model>
+// role strings: gateway:<provider>/<model> | google:<model> | azure:<deployment>
 export function liveModel(spec: string, env: ModelEnv): Live {
   const [provider, ...rest] = spec.split(":");
   const name = rest.join(":");
@@ -29,6 +32,14 @@ export function liveModel(spec: string, env: ModelEnv): Live {
   if (provider === "google") {
     if (!env.GEMINI_API_KEY) return { ok: false, error: "GEMINI_API_KEY is not set" };
     return { ok: true, model: createGoogle({ apiKey: env.GEMINI_API_KEY })(name), id: spec };
+  }
+  if (provider === "azure") {
+    const { AZURE_OPENAI_ENDPOINT: url, AZURE_OPENAI_API_KEY: apiKey } = env;
+    if (!url || !apiKey)
+      return { ok: false, error: "AZURE_OPENAI_ENDPOINT or AZURE_OPENAI_API_KEY is not set" };
+    // the v1 api needs no api-version; the model name is the deployment name
+    const baseURL = `${url.replace(/\/+$/, "")}/openai/v1`;
+    return { ok: true, model: createAzure({ baseURL, apiKey })(name), id: spec };
   }
   return { ok: false, error: `provider "${provider}" is not wired yet` };
 }
