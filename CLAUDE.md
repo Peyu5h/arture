@@ -1,10 +1,10 @@
 # Arture
 
-AI-native creative suite: design canvas first, then slides, docs, sheets, image/video, site builder. The old Next 15 + Fabric 5 + Mongo app is being replaced on branch `rebuild`. Start with `docs/HANDOFF.md` (setup, env, deploy, first tasks), then `docs/PLAN.md`, then `docs/PROGRESS.md` for where things stand. Research behind every decision is in `docs/research/` (index at the end of PLAN.md).
+AI-native creative suite: design canvas first, then slides, docs, sheets, image/video, site builder. v2 replaced the old Next 15 + Fabric 5 + Mongo app and now lives on `main`. Start with `docs/HANDOFF.md` (setup, env, deploy, first tasks), then `docs/PLAN.md`, then `docs/PROGRESS.md` for where things stand. Research behind every decision is in `docs/research/` (index at the end of PLAN.md).
 
 ## Git (non-negotiable)
 
-1. Work on branch `rebuild`. Never commit to `main`, never force-push, never rewrite pushed history. Push after every green unit of work.
+1. Work on branch `main` (the owner merged `rebuild` into it on 2026-12-14). Never force-push, never rewrite pushed history. Push after every green unit of work; every push to `main` is a Vercel production deploy, so push only green work.
 2. Every commit is authored and committed as the owner, never as Claude. Once per clone:
    ```bash
    git config user.name "Piyush Bagul"
@@ -14,7 +14,7 @@ AI-native creative suite: design canvas first, then slides, docs, sheets, image/
 3. Commit message = one subject line, 2 to 6 words, lowercase, `area: what`. Examples: `engine: op history`, `web: landing hero`, `api: presigned uploads`, `agent: apply_ops tool`. No body, no description, no trailers, no `Co-Authored-By`, no "Generated with", no mention of Claude or AI, no emoji, no em dashes. Use `git commit -m "<subject>"` only. The `.githooks/commit-msg` hook rejects anything else.
 4. One logical change per commit. Commit early and often (every passing slice), not one giant commit per day.
 5. This repo is private. The root `.env` is committed on purpose by the owner and is the source of every secret. Read values from it (copy into each app's gitignored `.dev.vars` / `.env.local` with a script), never print them, never paste them into code, logs, docs, commits or any external request, never add new secrets anywhere else, and never push this repo to a public remote. No other secret files and no large binaries (>1 MB) outside `docs/research/shots` and test fixtures.
-6. Deploys: preview deploys of `apps/web` to Vercel are allowed and expected for verification (section "Deploy and verify" in `docs/HANDOFF.md`), via the Vercel CLI (`vercel deploy --token $VERCEL_TOKEN`) or the Vercel MCP. Once the Vercel project is connected, preview deploys also happen automatically from pushes to `rebuild`. Production deploys (`--prod`), Cloudflare `wrangler deploy` to production, DNS and billing changes only when the owner asks.
+6. Deploys: preview deploys of `apps/web` to Vercel are allowed and expected for verification (section "Deploy and verify" in `docs/HANDOFF.md`), via the Vercel CLI (`vercel deploy --token $VERCEL_TOKEN`) or the Vercel MCP. Once the Vercel project is connected, pushes to `main` deploy production and other branches deploy previews. Manual production deploys (`--prod`), Cloudflare `wrangler deploy` to production, DNS and billing changes only when the owner asks.
 
 ## Working loop
 
@@ -28,7 +28,7 @@ AI-native creative suite: design canvas first, then slides, docs, sheets, image/
 ## Parallel work and subagents
 
 - Split work by the workstreams in PLAN.md section 12. Each workstream owns its directories; do not edit another workstream's files except through the shared contracts in `packages/schema` and `packages/ui/tokens`.
-- Use git worktrees (`isolation: worktree`) for parallel coding agents; rebase onto `rebuild` before merging; root files (`package.json`, `pnpm-lock.yaml`, `turbo.json`, `biome.json`) are changed by one agent at a time.
+- Use git worktrees (`isolation: worktree`) for parallel coding agents; rebase onto `main` before merging; root files (`package.json`, `pnpm-lock.yaml`, `turbo.json`, `biome.json`) are changed by one agent at a time.
 - Use `model: sonnet` subagents for everything that is not core coding: research, reading docs, version checks, licence checks, QA walks with Playwright, screenshot and visual review against references, accessibility and performance audits, test fixture writing, code review. Keep the main session for engine, sync, agent and UI implementation.
 - A subagent's output is a claim until verified. Re-run its check yourself before ticking an item.
 

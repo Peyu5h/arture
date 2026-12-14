@@ -7,7 +7,7 @@
     "library": "node --experimental-strip-types ../../packages/assets/scripts/build.ts public/assets/library",
     "predev": "pnpm library",
     "dev": "next dev --port 3000",
-    "prebuild": "pnpm library",
+    "prebuild": "pnpm library && pnpm --filter @arture/db migrate",
     "build": "next build",
     "start": "next start",
     "typecheck": "next typegen && tsc -p .",

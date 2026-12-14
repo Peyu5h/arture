@@ -4,7 +4,7 @@ Written 2026-12-05. You are rebuilding Arture from scratch into an AI-native cre
 
 ## State right now
 
-- `main` holds the old Next 15 + Fabric 5 + Mongo app (do not fix it; it is being replaced) plus the new docs. v2 lives on `rebuild`.
+- v2 lives on `main` since 2026-12-14 (merged from `rebuild`, which is kept for history). The old app is gone.
 - Phase 0 is mostly built (2026-12-05): `packages/schema`, `packages/engine` core, `packages/ui` tokens and themes. In progress: `apps/web` (Next.js 16 shell, Hono API, Better Auth), `packages/db`, `apps/sync` and `apps/agent` Workers.
 - Layout: `apps/web` (Next UI + API + Better Auth), `apps/sync` (Worker, DocRoom DO), `apps/agent` (Worker, chat agent), `packages/schema`, `packages/engine`, `packages/ui`, `packages/db`. Later packages are created when needed. There is no `apps/api`.
 
@@ -20,7 +20,7 @@ Everything runs on free tiers: Vercel Hobby, Cloudflare Workers Free (Durable Ob
 git config user.name "Piyush Bagul"
 git config user.email "piyushvbagul916@gmail.com"
 git config core.hooksPath .githooks
-git switch rebuild || git switch -c rebuild
+git switch main
 ```
 1. Read `CLAUDE.md` fully. The commit rules are enforced by `.githooks/commit-msg`: owner as author and committer, one subject line of 2 to 6 words, no body, no co-author, no AI mention. `.claude/settings.json` turns off attribution.
 2. Read `docs/PLAN.md` sections 0 to 12, then skim the research file for whatever you start.
@@ -54,7 +54,7 @@ pnpm check        # lint, dependency rules, typecheck, tests
 - Install command: `pnpm install --frozen-lockfile` (runs from the repo root; keep "include files outside the root directory" enabled).
 - Build command: the default (`next build`); Turborepo builds workspace dependencies.
 - Env vars: set in the Vercel project (Neon `DATABASE_URL` comes from the Marketplace integration). Hobby plan only.
-- Once the project is connected to the repo, pushes to `rebuild` produce preview deploys automatically.
+- Once the project is connected to the repo, pushes to `main` deploy production and other branches deploy previews. The build runs `pnpm --filter @arture/db migrate` against Neon when `DATABASE_URL` is a postgres url.
 
 ## Deploy and verify
 
