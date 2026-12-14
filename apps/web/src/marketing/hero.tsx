@@ -5,11 +5,10 @@ import { cn } from "@arture/ui";
 import { motion, useSpring, useTransform } from "motion/react";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { TemplateThumb } from "@/components/template-thumb";
-import { HeroPrompt } from "./hero-prompt";
 import { Cta } from "./magnetic";
 import { PenPath, SetSquare, SwatchFan } from "./objects";
 import { Pointer } from "./pointer";
-import { Poster } from "./poster";
+import { Blank } from "./poster";
 import { usePinned } from "./scene";
 
 type Kind = "poster" | "chip" | "mono" | "swatch" | "you" | "agent" | "key";
@@ -26,20 +25,20 @@ const FRAGS: {
   xm?: number;
   h?: number;
 }[] = [
-  { t: "festival-of-sweets", k: "poster", x: -31, y: -24, r: -4, z: 14, h: 150, m: true, xm: -14 },
-  { t: "Brand kit", k: "chip", x: -21, y: -15, r: -6, z: 22 },
+  { t: "new-season-drop", k: "poster", x: -31, y: -22, r: -4, z: 14, h: 170, m: true, xm: -14 },
+  { t: "Brand kit", k: "chip", x: -24, y: -6, r: -6, z: 22 },
   { t: "1080 × 1080", k: "mono", x: 4, y: -36, r: 0, z: 8 },
   { t: "talk-title", k: "poster", x: 21, y: -28, r: 2, z: 12, h: 92 },
-  { t: "Instrument Serif · 96", k: "mono", x: -41, y: -7, r: 0, z: 6 },
-  { t: "#E5482A", k: "swatch", x: -33, y: 11, r: -4, z: 20, m: true },
-  { t: "metrics-slide", k: "poster", x: -22, y: 30, r: 3, z: 16, h: 84 },
-  { t: "Auto layout", k: "chip", x: -4, y: 31, r: -2, z: 26 },
+  { t: "Instrument Serif · 96", k: "mono", x: -41, y: -36, r: 0, z: 6 },
+  { t: "#E5482A", k: "swatch", x: -36, y: 9, r: -4, z: 20, m: true },
+  { t: "quarterly-review", k: "poster", x: -24, y: 20, r: 3, z: 16, h: 96 },
+  { t: "Auto layout", k: "chip", x: -6, y: 25, r: -2, z: 26 },
   { t: "You", k: "you", x: 27, y: 17, r: 0, z: 30 },
   { t: "Agent", k: "agent", x: -12, y: -26, r: 0, z: 30, m: true, xm: 30 },
-  { t: "⌘ Z", k: "key", x: 33, y: 1, r: 4, z: 18 },
-  { t: "mumbai-launch", k: "poster", x: 39, y: -6, r: 3, z: 10, h: 210 },
-  { t: "W 888   H 240", k: "mono", x: 24, y: 31, r: 0, z: 8 },
-  { t: "night-shift", k: "poster", x: 40, y: 29, r: -3, z: 12, h: 150 },
+  { t: "⌘ Z", k: "key", x: 36, y: 13, r: 4, z: 18 },
+  { t: "form-follows", k: "poster", x: 39, y: -8, r: 3, z: 10, h: 200 },
+  { t: "W 1500   H 500", k: "mono", x: 12, y: 25, r: 0, z: 8 },
+  { t: "hiring-banner", k: "poster", x: 31, y: 27, r: -3, z: 12, h: 84 },
   { t: "Export PDF", k: "chip", x: 21, y: -14, r: 5, z: 24 },
 ];
 
@@ -137,19 +136,16 @@ export function Hero() {
           </h1>
         </div>
 
-        <div className="hero-poster absolute top-1/2 left-1/2 w-72 md:w-80">
-          <Poster className="sheet" />
+        <div className="hero-poster absolute top-1/2 left-1/2 w-64 md:w-72">
+          <Blank />
         </div>
 
         <div className="absolute inset-x-0 bottom-0 mx-auto flex max-w-360 flex-wrap items-end justify-between gap-6 px-6 pb-10 md:px-10">
-          <p className="max-w-md text-pretty font-display text-fg-muted text-xl leading-snug max-xl:hidden xl:max-w-sm">
+          <p className="max-w-[26rem] text-pretty font-display text-fg-muted text-xl leading-snug max-md:text-lg">
             Design posters, slides and social posts on a fast canvas, with an agent that drafts in
             real layers and waits for your approval. Free in preview, no account needed.
           </p>
-          <HeroPrompt />
-          <div className="max-md:hidden">
-            <Cta />
-          </div>
+          <Cta />
         </div>
       </motion.div>
     </section>

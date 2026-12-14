@@ -13,7 +13,7 @@ const SHOTS = {
   palette: [1120, 536],
 } as const;
 
-function Shot({
+export function Shot({
   name,
   alt,
   sizes,
@@ -76,7 +76,7 @@ export function BentoScene() {
     <section id="craft" aria-label="Craft" className="border-border border-t py-28">
       <div className="mx-auto flex max-w-360 flex-wrap items-end justify-between gap-8 px-6 md:px-10">
         <Word text="Craft" />
-        <Caption n="05" word="Craft" tag="Shipped">
+        <Caption n="03" word="Craft" tag="Shipped">
           The editor as it is today, captured from the running app. No mockups.
         </Caption>
       </div>

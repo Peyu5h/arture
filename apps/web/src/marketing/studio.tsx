@@ -14,7 +14,7 @@ const TOOLS = [
   { id: "text", icon: Type },
   { id: "pen", icon: PenTool },
 ];
-const SWATCHES = ["#7a1f3d", "#f7b733", "#e5482a", "#17160f"];
+const SWATCHES = ["#10192b", "#f7b733", "#e5482a", "#f4efe4"];
 // wireframe blocks sit where the finished layers land
 const WIRE = ["wire-sun", "wire-kicker", "wire-title", "wire-title2", "wire-line", "wire-cta"];
 const LAYERS = ["s-bg", "s-sun", "s-arch", "s-kicker", "s-title", "s-line", "s-cta"];
@@ -23,7 +23,7 @@ const LAYERS = ["s-bg", "s-sun", "s-arch", "s-kicker", "s-title", "s-line", "s-c
 export function Studio({ className }: { className?: string }) {
   const scope = useLoop(({ q, point, go, press, w, h }) => {
     const tool = (id: string, at = "<"): AnimationSequence => [
-      ["[data-s=tool-hi]", { y: (q(`tool-${id}`)?.offsetTop ?? 0) - 4 }, { duration: 0.25, at }],
+      ["[data-s=tool-hi]", { y: q(`tool-${id}`)?.offsetTop ?? 0 }, { duration: 0.25, at }],
     ];
     const hidden = "inset(-12% 100% -12% -12%)";
     const shown = "inset(-12% -12% -12% -12%)";
@@ -42,7 +42,7 @@ export function Studio({ className }: { className?: string }) {
       ["[data-s=sw-ring]", { opacity: 0 }, t0],
       ["[data-s=pin]", { opacity: 0, scale: 0.8 }, t0],
       ["[data-s=s-title]", { y: 0, scale: 1 }, t0],
-      ["[data-s=s-cta]", { backgroundColor: "#f7b733", color: "#3b0d1f" }, t0],
+      ["[data-s=s-cta]", { backgroundColor: "#f7b733", color: "#10192b" }, t0],
       ...LAYERS.map((l): AnimationSequence[number] => [`[data-s=${l}]`, { clipPath: hidden }, t0]),
       [setSize, [96, 96], t0],
       ["[data-s=board]", { opacity: [0, 1] }, { duration: 0.4 }],
@@ -65,13 +65,17 @@ export function Studio({ className }: { className?: string }) {
       ]),
       ["[data-s=agent]", { opacity: [1, 0] }, { duration: 0.3, at: "+0.2" }],
       ["[data-s=you]", { opacity: [0, 1] }, { duration: 0.2 }],
-      ...tool("move"),
+      ...go("you", point("tool-move"), 0.7),
+      ...press("you"),
+      ...tool("move", "<"),
       ...go("you", title, 0.9),
       ...press("you"),
       ["[data-s=sel]", { opacity: [0, 1] }, { duration: 0.12, at: "<" }],
       ["[data-s=s-title]", { y: [0, lift] }, { duration: 0.6, ease: hand }],
       ...go("you", { x: title.x, y: title.y + lift }, 0.6, "<"),
-      ...tool("text", "+0.1"),
+      ...go("you", point("tool-text"), 0.7),
+      ...press("you"),
+      ...tool("text", "<"),
       ...go("you", point("size"), 0.8),
       ...press("you"),
       [setSize, [96, 120], { duration: 0.7 }],
@@ -81,7 +85,7 @@ export function Studio({ className }: { className?: string }) {
       ["[data-s=sw-ring]", { opacity: [0, 1] }, { duration: 0.15, at: "<" }],
       [
         "[data-s=s-cta]",
-        { backgroundColor: ["#f7b733", "#e5482a"], color: ["#3b0d1f", "#fff4d6"] },
+        { backgroundColor: ["#f7b733", "#e5482a"], color: ["#10192b", "#ffffff"] },
         { duration: 0.3, at: "<" },
       ],
       ["[data-s=agent]", { opacity: [0, 1] }, { duration: 0.2, at: "+0.3" }],
@@ -98,8 +102,8 @@ export function Studio({ className }: { className?: string }) {
   return (
     <div ref={scope} className={cn("studio sheet relative overflow-hidden rounded-md", className)}>
       <div className="flex h-9 items-center gap-3 border-border border-b px-3 text-xs">
-        <span className="font-medium">Diwali poster</span>
-        <span className="text-fg-subtle">Bakery Lumen</span>
+        <span className="font-medium">Design week poster</span>
+        <span className="text-fg-subtle">Studio Lumen</span>
         <span className="ml-auto flex items-center gap-1.5 text-fg-muted">
           <span className="size-1.5 rounded-full bg-success" /> Saved
         </span>
@@ -134,12 +138,12 @@ export function Studio({ className }: { className?: string }) {
             <div data-s="s-sun" className="poster-sun" />
             <div data-s="s-arch" className="poster-arch" />
             <div data-s="s-kicker" className="poster-kicker">
-              Bakery Lumen
+              Studio Lumen · 2027
             </div>
             <div data-s="s-title" className="poster-title origin-top-left font-display">
-              Festival
+              Design
               <br />
-              of sweets
+              week
               <span data-s="sel" className="studio-sel">
                 <i className="handle -top-1 -left-1" />
                 <i className="handle -top-1 -right-1" />
@@ -148,14 +152,14 @@ export function Studio({ className }: { className?: string }) {
               </span>
             </div>
             <div data-s="s-line" className="poster-line">
-              Every box 20 percent off this week
+              Talks and open studios, 14 to 18 Feb
             </div>
             <div
               data-s="s-cta"
               className="poster-cta"
-              style={{ background: "#e5482a", color: "#fff4d6" }}
+              style={{ background: "#e5482a", color: "#ffffff" }}
             >
-              Order now
+              Get passes
             </div>
             <div data-s="wire" className="studio-wire" style={{ opacity: 0 }}>
               {WIRE.map((w) => (
@@ -197,7 +201,7 @@ export function Studio({ className }: { className?: string }) {
           </div>
           <p className="mt-4 font-medium text-fg-muted">Layers</p>
           <ul className="mt-1.5 space-y-0.5 text-fg-muted">
-            {["Button", "Offer", "Headline", "Kicker", "Arch", "Sun", "Background"].map((l) => (
+            {["Button", "Dates", "Headline", "Kicker", "Ring", "Sun", "Background"].map((l) => (
               <li key={l} className="flex h-5 items-center">
                 {l}
               </li>
