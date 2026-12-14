@@ -1,3 +1,4 @@
+import { issueTicket } from "@arture/ai-client/ticket";
 import { schema } from "@arture/db";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { Hono } from "hono";
@@ -58,6 +59,12 @@ export const api = new Hono()
         (process.env.NODE_ENV === "development" ? "localhost:8788" : null),
     }),
   )
+  // the agent worker spends model credit, so it only serves holders of a fresh signed ticket
+  .get("/agent/ticket", requireSession, async (c) => {
+    const secret = process.env.WS_TICKET_SECRET;
+    if (!secret) return c.json({ ok: false as const, error: "WS_TICKET_SECRET is not set" }, 503);
+    return c.json({ ok: true as const, ticket: await issueTicket(secret, c.var.session.user.id) });
+  })
   .on(["GET", "POST"], "/auth/*", async (c) => (await server()).auth.handler(c.req.raw))
   .route("/documents", documents)
   .route("/photos", photos)

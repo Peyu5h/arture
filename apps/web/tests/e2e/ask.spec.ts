@@ -1,4 +1,25 @@
-import { expect, test } from "@playwright/test";
+import { join } from "node:path";
+import { test as base, expect } from "@playwright/test";
+
+// one guest per worker: a fresh anonymous sign-in per test trips the auth rate limit
+const test = base.extend<object, { guest: string }>({
+  guest: [
+    async ({ playwright }, use, info) => {
+      const baseURL = info.project.use.baseURL;
+      const file = join(info.project.outputDir, `guest-${info.workerIndex}.json`);
+      const ctx = await playwright.request.newContext({ baseURL });
+      await ctx.post("/api/auth/sign-in/anonymous", {
+        data: {},
+        headers: { origin: baseURL ?? "" },
+      });
+      await ctx.storageState({ path: file });
+      await ctx.dispose();
+      await use(file);
+    },
+    { scope: "worker" },
+  ],
+  storageState: ({ guest }, use) => use(guest),
+});
 
 test("ask arture edits the design through the agent, one undo step", async ({ page, request }) => {
   const errors: string[] = [];
@@ -39,7 +60,7 @@ test("ask arture edits the design through the agent, one undo step", async ({ pa
   const outlines = page.getByTestId("agent-outlines").locator("div");
   await edit.hover();
   await expect(outlines).toHaveCount(2);
-  await dock.getByText(/I added your request/).hover();
+  await dock.getByLabel("Message Arture").hover();
   await expect(outlines).toHaveCount(0);
 
   await dock.getByRole("button", { name: "Undo" }).click();

@@ -1,15 +1,22 @@
+import { checkTicket } from "@arture/ai-client/ticket";
 import { routeAgentRequest } from "agents";
 import type { Env } from "./runtime";
 
 export { ArtureAgent } from "./runtime";
 
-// only the web app may talk to the agent; ticket auth per connection comes with phase 2
+// only the web app may talk to the agent, and only with a ticket it signed for a session
 const allowed = (env: Env, origin: string | null) =>
   !!origin &&
   (env.WEB_ORIGINS ?? "")
     .split(",")
     .map((s) => s.trim())
     .includes(origin);
+
+async function guard(req: Request, env: Env) {
+  if (!env.WS_TICKET_SECRET) return new Response("agent not configured", { status: 503 });
+  const t = await checkTicket(env.WS_TICKET_SECRET, new URL(req.url).searchParams.get("ticket"));
+  if (!t.ok) return new Response(t.error, { status: 401 });
+}
 
 export default {
   async fetch(request, env) {
@@ -25,8 +32,11 @@ export default {
         }
       : false;
     return (
-      (await routeAgentRequest(request, env, { cors })) ??
-      new Response("not found", { status: 404 })
+      (await routeAgentRequest(request, env, {
+        cors,
+        onBeforeConnect: (r) => guard(r, env),
+        onBeforeRequest: (r) => guard(r, env),
+      })) ?? new Response("not found", { status: 404 })
     );
   },
 } satisfies ExportedHandler<Env>;
