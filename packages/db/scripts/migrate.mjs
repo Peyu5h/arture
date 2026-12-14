@@ -24,7 +24,9 @@ const TABLES = [
 const JOURNAL = "arture_migrations";
 const sql = neon(url);
 // first run on a shared database: the owner chose to drop leftover tables with our names
-const [{ ok }] = await sql.query("select to_regclass('drizzle.arture_migrations') is not null as ok");
+const [{ ok }] = await sql.query(
+  "select to_regclass('drizzle.arture_migrations') is not null as ok",
+);
 if (!ok) {
   const rows = await sql.query(
     "select tablename from pg_tables where schemaname = 'public' and tablename = any($1)",
