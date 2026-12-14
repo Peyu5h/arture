@@ -10,7 +10,8 @@
   "scripts": {
     "typecheck": "tsc -p .",
     "test": "vitest run",
-    "generate": "drizzle-kit generate"
+    "generate": "drizzle-kit generate",
+    "migrate": "node scripts/migrate.mjs"
   },
   "dependencies": {
     "@better-auth/passkey": "1.7.29",
