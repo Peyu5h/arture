@@ -30,7 +30,7 @@ export function DesignScene() {
   );
 }
 
-const PROMPT = "A warm poster for the Diwali sale at my bakery";
+const PROMPT = "A bold poster for our design week in Mumbai";
 
 export function PromptScene() {
   return (

@@ -6,6 +6,20 @@
 
 @source "../../../../packages/ui/src";
 
+/* tailwind 4 resets buttons to the default cursor; anything clickable shows the hand */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"],
+  [role="menuitem"],
+  [role="option"],
+  summary,
+  select,
+  label:has(input[type="checkbox"], input[type="radio"]) {
+    cursor: pointer;
+  }
+}
+
 @utility dot-grid {
   background-image: radial-gradient(var(--border-strong) 1px, transparent 1px);
   background-size: 16px 16px;

@@ -1,11 +1,10 @@
 import { BentoScene } from "@/marketing/bento";
 import { Changelog } from "@/marketing/changelog";
 import { Closing, Faq } from "@/marketing/faq";
+import { FeaturesScene } from "@/marketing/features";
 import { Hero } from "@/marketing/hero";
 import { DesignScene, PromptScene } from "@/marketing/scenes-make";
-import { ApproveScene, ResizeScene } from "@/marketing/scenes-review";
 import { SuiteScene } from "@/marketing/suite";
-import { TemplatesScene } from "@/marketing/templates";
 
 export default function Home() {
   return (
@@ -14,11 +13,9 @@ export default function Home() {
       <Changelog />
       <DesignScene />
       <PromptScene />
-      <ApproveScene />
-      <ResizeScene />
       <BentoScene />
       <SuiteScene />
-      <TemplatesScene />
+      <FeaturesScene />
       <Faq />
       <Closing />
     </>

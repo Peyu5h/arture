@@ -9,16 +9,24 @@ import { ensureFont, ensureScripts } from "@/lib/font-catalogue";
 
 const SIZE = 480;
 const cache = new Map<string, Promise<string | null>>();
+// one render at a time, each after the browser goes idle, so scrolling never stalls
+let queue: Promise<unknown> = Promise.resolve();
+const idle = () =>
+  new Promise<void>((r) =>
+    "requestIdleCallback" in window
+      ? requestIdleCallback(() => r(), { timeout: 300 })
+      : setTimeout(r, 16),
+  );
 
 // drawn by the real engine so a thumbnail always matches what opens; loaded lazily for the landing
 function render(t: Template) {
   const hit = cache.get(t.slug);
   if (hit) return hit;
-  const job = Promise.all([
-    import("@arture/engine"),
-    import("@arture/templates"),
-    loadCanvasFonts(),
-  ])
+  const job = queue
+    .then(idle)
+    .then(() =>
+      Promise.all([import("@arture/engine"), import("@arture/templates"), loadCanvasFonts()]),
+    )
     .then(async ([{ applyOps, Engine, renderPage }, { templateBatch }, fonts]) => {
       // a thumbnail drawn with fallback fonts is shown but not kept
       if (!fonts) cache.delete(t.slug);
@@ -43,6 +51,7 @@ function render(t: Template) {
       cache.delete(t.slug);
       return null;
     });
+  queue = job;
   cache.set(t.slug, job);
   return job;
 }
@@ -50,7 +59,7 @@ function render(t: Template) {
 export function TemplateThumb({ template, className }: { template: Template; className?: string }) {
   const [src, setSrc] = useState<string | null>(null);
   const ref = useRef<HTMLSpanElement>(null);
-  const near = useInView(ref, { once: true, margin: "400px" });
+  const near = useInView(ref, { once: true, margin: "800px" });
   useEffect(() => {
     if (!near) return;
     let live = true;
@@ -61,12 +70,19 @@ export function TemplateThumb({ template, className }: { template: Template; cla
   }, [template, near]);
   return src ? (
     // biome-ignore lint/performance/noImgElement: engine-rendered data url
-    <img src={src} alt="" className={cn("h-auto max-h-full w-auto max-w-full", className)} />
+    <img
+      src={src}
+      alt=""
+      className={cn(
+        "h-auto max-h-full w-auto max-w-full animate-in fade-in duration-300",
+        className,
+      )}
+    />
   ) : (
     <span
       ref={ref}
       aria-hidden
-      className={cn("block max-h-full max-w-full animate-pulse bg-surface-hover", className)}
+      className={cn("block max-h-full max-w-full bg-surface-hover", className)}
       style={{ aspectRatio: `${template.w} / ${template.h}`, height: "100%" }}
     />
   );
