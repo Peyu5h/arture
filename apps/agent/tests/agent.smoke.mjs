@@ -1,6 +1,20 @@
 // smoke: node tests/agent.smoke.mjs [host]; one chat turn over websocket on the mock model, which asks the browser to read the page first
+import { createHmac } from "node:crypto";
+import { readFileSync } from "node:fs";
+
 const host = process.argv[2] ?? "localhost:8788";
-const ws = new WebSocket(`ws://${host}/agents/arture-agent/smoke-${Date.now()}`);
+// same ticket the web app signs (packages/ai-client/src/ticket.ts)
+const secret =
+  process.env.WS_TICKET_SECRET ??
+  readFileSync(new URL("../.dev.vars", import.meta.url), "utf8").match(
+    /^WS_TICKET_SECRET="?([^"\n]+)/m,
+  )?.[1];
+const body = `smoke.${Date.now() + 600_000}`;
+const ticket = `${body}.${createHmac("sha256", secret).update(body).digest("base64url")}`;
+const scheme = host.startsWith("localhost") ? "ws" : "wss";
+const ws = new WebSocket(
+  `${scheme}://${host}/agents/arture-agent/smoke-${Date.now()}?ticket=${ticket}`,
+);
 const messages = [{ id: "u1", role: "user", parts: [{ type: "text", text: "hi" }] }];
 let tool = "";
 let text = "";

@@ -17,6 +17,7 @@ import { agentFocus, touched } from "./focus";
 import { instant } from "./intents";
 import { type Approval, Instant, Message } from "./message";
 import { describeBatch, drawBatch } from "./preview";
+import { agentTicket } from "./ticket";
 import { runTool } from "./tools";
 import { WRITES } from "./work-log";
 
@@ -89,6 +90,9 @@ function Chat({ host, ctx, docId, onClose }: { host: string } & Props) {
     agent: "ArtureAgent",
     name: docId,
     host,
+    query: agentTicket,
+    // tickets live ten minutes; fetch a new one well before
+    cacheTtl: 5 * 60_000,
     onOpen: () => setDown(false),
     onClose: () => setDown(true),
   });

@@ -22,6 +22,8 @@ const PRICE: Record<string, [number, number]> = {
   "azure:gpt-4.1-nano": [0.1, 0.4],
   "azure:gpt-4.1-mini": [0.4, 1.6],
   "azure:gpt-4o-mini": [0.15, 0.6],
+  // no published price known here; a deliberately high ceiling so the daily cap errs safe
+  "azure:gpt-5.4-mini": [0.75, 4.5],
 };
 
 const args = process.argv.slice(2);

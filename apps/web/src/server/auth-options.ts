@@ -33,6 +33,8 @@ export function buildAuth(
     database: drizzleAdapter(db, { provider: "pg", schema }),
     socialProviders,
     advanced: { useSecureCookies: baseURL?.startsWith("https://") },
+    // guests are minted on demand, often many behind one nat
+    rateLimit: { customRules: { "/sign-in/anonymous": { window: 60, max: 30 } } },
     plugins: [
       anonymous(),
       magicLink({
