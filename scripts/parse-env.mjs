@@ -1,3 +1,11 @@
+import { existsSync, readFileSync } from "node:fs";
+
+// root .env (tracked) with the gitignored .env.local on top, for keys that stay off git
+export function readEnv() {
+  const local = existsSync(".env.local") ? parseEnv(readFileSync(".env.local", "utf8")) : {};
+  return { ...parseEnv(readFileSync(".env", "utf8")), ...local };
+}
+
 export function parseEnv(text) {
   const out = {};
   for (const line of text.split(/\r?\n/)) {

@@ -13,6 +13,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@ai-sdk/azure": "4.0.142",
     "@ai-sdk/gateway": "4.0.162",
     "@ai-sdk/google": "4.0.138",
     "@arture/assets": "workspace:*",
