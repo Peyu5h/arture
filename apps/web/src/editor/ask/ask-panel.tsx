@@ -202,7 +202,9 @@ function Chat({ host, ctx, docId, onClose }: { host: string } & Props) {
       return true;
     }
     if (busy || down) return false;
-    void sendMessage({ role: "user", parts: [{ type: "text", text: t }] });
+    // the design rides along so the agent can act without asking for it first
+    const doc = runTool(engine, c.current.pageId, "read_doc", {});
+    void sendMessage({ role: "user", parts: [{ type: "text", text: t }] }, { body: { doc } });
     return true;
   };
 
