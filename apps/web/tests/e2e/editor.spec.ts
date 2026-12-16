@@ -217,3 +217,34 @@ test("font pairings follow the page's scripts and shrink text that no longer fit
   await page.getByRole("button", { name: "Fonts: Hindi classic" }).click();
   await expect(page.getByRole("region", { name: "Design check" })).not.toContainText("fit");
 });
+
+test("the pointer shows what it will do and the page stays in view", async ({ page }) => {
+  await page.goto(`/app/d/e2e-cursor-${Date.now()}`);
+  const canvas = page.getByLabel("Design canvas");
+  await expect(page.getByText("Saved on this device")).toBeVisible();
+  const box = (await canvas.boundingBox())!;
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  const cursor = () => canvas.evaluate((c) => (c as HTMLElement).style.cursor);
+
+  await page.getByRole("button", { name: "Rectangle" }).click();
+  await expect.poll(cursor).toBe("crosshair");
+  await page.mouse.move(cx - 60, cy - 60);
+  await page.mouse.down();
+  await page.mouse.move(cx + 60, cy + 60, { steps: 4 });
+  await page.mouse.up();
+
+  await page.mouse.move(cx, cy);
+  await expect.poll(cursor).toBe("move");
+  await page.mouse.move(cx - 60, cy - 60);
+  await expect.poll(cursor).toBe("nwse-resize");
+  await page.mouse.move(cx + 60, cy - 60);
+  await expect.poll(cursor).toBe("nesw-resize");
+
+  // a huge scroll cannot push the page off screen: the selection bar stays over the canvas
+  await page.mouse.move(cx, cy);
+  for (let i = 0; i < 5; i++) await page.mouse.wheel(4000, 9000);
+  const bar = (await page.getByRole("toolbar", { name: "Selection" }).boundingBox())!;
+  expect(bar.y).toBeGreaterThan(box.y - bar.height);
+  expect(bar.y).toBeLessThan(box.y + box.height);
+});

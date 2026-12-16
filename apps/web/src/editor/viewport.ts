@@ -3,13 +3,14 @@ import type { Node } from "@arture/schema";
 import { onFontLoad } from "@/lib/font-catalogue";
 import { images } from "@/lib/images";
 import { cropMode } from "./crop";
+import { cursorFor } from "./cursor";
 import { drawOps } from "./draw";
 import { type Box, corners, nodeBox, normalize, resizeBox } from "./geometry";
 import { on, typing } from "./on";
 import { drawOverlay } from "./overlay";
 import { shortcut } from "./shortcuts";
 import { snapMove, union } from "./snap";
-import { fitView, zoomAt } from "./view";
+import { clampView, fitView, sizeCanvas, wheelPan, zoomAt } from "./view";
 import type { Drag, Tool, UiState } from "./viewport-types";
 
 export type { Tool, UiState } from "./viewport-types";
@@ -101,13 +102,14 @@ export class Viewport {
 
   setTool(tool: Tool) {
     this.emit({ tool });
-    this.canvas.style.cursor =
-      tool === "hand" ? "grab" : tool === "select" ? "default" : "crosshair";
+    this.canvas.style.cursor = cursorFor(tool);
   }
 
   zoomTo(zoom: number, cx = this.canvas.clientWidth / 2, cy = this.canvas.clientHeight / 2) {
     this.fitted = false;
-    this.emit({ zoom: zoomAt(this.view, zoom, cx, cy) });
+    const z = zoomAt(this.view, zoom, cx, cy);
+    this.clamp();
+    this.emit({ zoom: z });
   }
 
   fit() {
@@ -181,16 +183,7 @@ export class Viewport {
   }
 
   private resize() {
-    const dpr = window.devicePixelRatio || 1;
-    const { clientWidth: w, clientHeight: h } = this.canvas;
-    // keep what was in the middle in the middle when panels open or close
-    if (!this.fitted) {
-      this.view.x += (this.canvas.width / this.view.dpr - w) / 2 / this.view.zoom;
-      this.view.y += (this.canvas.height / this.view.dpr - h) / 2 / this.view.zoom;
-    }
-    this.canvas.width = Math.round(w * dpr);
-    this.canvas.height = Math.round(h * dpr);
-    this.view.dpr = dpr;
+    sizeCanvas(this.canvas, this.view, this.fitted);
     if (this.fitted) this.fit();
     else this.invalidate();
   }
@@ -217,6 +210,20 @@ export class Viewport {
       },
     });
     for (const l of this.painted) l();
+  }
+
+  private clamp() {
+    const page = this.engine.store.get(this.pageId);
+    const { clientWidth: cw, clientHeight: ch } = this.canvas;
+    if (page && cw && ch) clampView(this.view, page.w, page.h, cw, ch);
+  }
+
+  private handleAt(p: { sx: number; sy: number }) {
+    const [id, more] = this.state.selection;
+    if (!id || more) return null;
+    const near = ([, x, y]: readonly [unknown, number, number]) =>
+      Math.abs(x - p.sx) <= HANDLE && Math.abs(y - p.sy) <= HANDLE;
+    return corners(this.screenBox(id)).find(near)?.[0] ?? null;
   }
 
   private boxOf(id: string): Box | null {
@@ -279,22 +286,11 @@ export class Viewport {
       return;
     }
     const sel = this.state.selection;
-    if (sel.length === 1) {
-      const handle = corners(this.screenBox(sel[0]!)).find(
-        ([, hx, hy]) => Math.abs(hx - p.sx) <= HANDLE && Math.abs(hy - p.sy) <= HANDLE,
-      );
-      if (handle) {
-        const n = this.engine.store.get(sel[0]!)!;
-        this.drag = {
-          kind: "resize",
-          id: n.id,
-          handle: handle[0],
-          sx: p.x,
-          sy: p.y,
-          start: nodeBox(n),
-        };
-        return;
-      }
+    const handle = this.handleAt(p);
+    if (handle) {
+      const n = this.engine.store.get(sel[0]!)!;
+      this.drag = { kind: "resize", id: n.id, handle, sx: p.x, sy: p.y, start: nodeBox(n) };
+      return;
     }
     const hit = this.hitAt(e);
     if (!hit) {
@@ -316,13 +312,19 @@ export class Viewport {
     const p = this.toWorld(e);
     const d = this.drag;
     if (!d) {
-      if (this.state.tool === "select" && !this.space) this.setHover(this.hitAt(e));
+      if (this.state.tool !== "select" || this.space) return;
+      const hit = this.hitAt(e);
+      this.setHover(hit);
+      const node = hit ? this.engine.store.get(hit) : null;
+      const selected = !!hit && this.state.selection.includes(hit);
+      this.canvas.style.cursor = cursorFor("select", { handle: this.handleAt(p), node, selected });
       return;
     }
     if (d.kind === "pan") {
       this.fitted = false;
       this.view.x = d.vx - (p.sx - d.sx) / this.view.zoom;
       this.view.y = d.vy - (p.sy - d.sy) / this.view.zoom;
+      this.clamp();
       this.invalidate();
       return;
     }
@@ -374,21 +376,18 @@ export class Viewport {
   private wheel(e: WheelEvent) {
     e.preventDefault();
     const p = this.toWorld(e);
-    if (e.ctrlKey || e.metaKey) {
-      this.zoomTo(this.view.zoom * Math.exp(-e.deltaY * 0.01), p.sx, p.sy);
-    } else {
-      this.fitted = false;
-      this.view.x += e.deltaX / this.view.zoom;
-      this.view.y += e.deltaY / this.view.zoom;
-      this.invalidate();
-    }
+    this.fitted = false;
+    const zoom = wheelPan(this.view, e);
+    if (zoom) return this.zoomTo(zoom, p.sx, p.sy);
+    this.clamp();
+    this.invalidate();
   }
 
   private key(e: KeyboardEvent, down: boolean) {
     if (typing(e.target)) return;
     if (e.code === "Space") {
       this.space = down;
-      this.canvas.style.cursor = down ? "grab" : "";
+      this.canvas.style.cursor = cursorFor(this.state.tool, { space: down });
       if (down) e.preventDefault();
       return;
     }
