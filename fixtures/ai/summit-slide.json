@@ -1,0 +1,417 @@
+{
+  "brief": "summit-slide",
+  "model": "azure:gpt-5.4-mini",
+  "recorded": "2026-12-16",
+  "score": 0.9,
+  "results": [
+    {
+      "content": [
+        {
+          "type": "tool-call",
+          "toolCallId": "call_AQV2WqMME39WstVEyeFkgqp3",
+          "toolName": "load_skill",
+          "input": "{\"id\":\"slides\"}",
+          "providerMetadata": {
+            "azure": {
+              "itemId": "fc_0672beb90e29d20e006b231bcee72087d193aca521af4469c6"
+            }
+          }
+        }
+      ],
+      "finishReason": {
+        "unified": "tool-calls"
+      },
+      "usage": {
+        "inputTokens": {
+          "total": 1852,
+          "noCache": 316,
+          "cacheRead": 1536,
+          "cacheWrite": 0
+        },
+        "outputTokens": {
+          "total": 18,
+          "text": 18,
+          "reasoning": 0
+        },
+        "raw": {
+          "input_tokens": 1852,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 1536
+          },
+          "output_tokens": 18,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 1870
+        }
+      },
+      "providerMetadata": {
+        "azure": {
+          "responseId": "resp_0672beb90e29d20e006b231bce42ac87d19dfdab16328332bd",
+          "serviceTier": "default",
+          "reasoningContext": "current_turn"
+        }
+      },
+      "warnings": [
+        {
+          "type": "compatibility",
+          "feature": "JSON Schema propertyNames",
+          "details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+        }
+      ]
+    },
+    {
+      "content": [
+        {
+          "type": "tool-call",
+          "toolCallId": "call_V8UsswJ8gkRy6FJIVFwhDiLl",
+          "toolName": "show_plan",
+          "input": "{\"title\":\"Create title slide\",\"steps\":[\"Check the current slide and its issues\",\"Set a calm, high-contrast palette and font pairing\",\"Update the title, speaker, event, and date\",\"Tidy spacing and alignment for a clean title layout\"]}",
+          "providerMetadata": {
+            "azure": {
+              "itemId": "fc_08fee2e5e9e11150006b231bd7312c87d18774e45154e559af"
+            }
+          }
+        }
+      ],
+      "finishReason": {
+        "unified": "tool-calls"
+      },
+      "usage": {
+        "inputTokens": {
+          "total": 1981,
+          "noCache": 445,
+          "cacheRead": 1536,
+          "cacheWrite": 0
+        },
+        "outputTokens": {
+          "total": 65,
+          "text": 65,
+          "reasoning": 0
+        },
+        "raw": {
+          "input_tokens": 1981,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 1536
+          },
+          "output_tokens": 65,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 2046
+        }
+      },
+      "providerMetadata": {
+        "azure": {
+          "responseId": "resp_08fee2e5e9e11150006b231bd6937087d1b3fd1b37aaa24c59",
+          "serviceTier": "default",
+          "reasoningContext": "current_turn"
+        }
+      },
+      "warnings": [
+        {
+          "type": "compatibility",
+          "feature": "JSON Schema propertyNames",
+          "details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+        }
+      ]
+    },
+    {
+      "content": [
+        {
+          "type": "tool-call",
+          "toolCallId": "call_mu4cn6wFxKNtoJrbFMGCH20U",
+          "toolName": "read_doc",
+          "input": "{}",
+          "providerMetadata": {
+            "azure": {
+              "itemId": "fc_0c3e8f0490ec5175006b231bdfeaa087d1bdde2e4b8e9d6960"
+            }
+          }
+        }
+      ],
+      "finishReason": {
+        "unified": "tool-calls"
+      },
+      "usage": {
+        "inputTokens": {
+          "total": 2066,
+          "noCache": 530,
+          "cacheRead": 1536,
+          "cacheWrite": 0
+        },
+        "outputTokens": {
+          "total": 14,
+          "text": 14,
+          "reasoning": 0
+        },
+        "raw": {
+          "input_tokens": 2066,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 1536
+          },
+          "output_tokens": 14,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 2080
+        }
+      },
+      "providerMetadata": {
+        "azure": {
+          "responseId": "resp_0c3e8f0490ec5175006b231bdf59e487d19f6c76cd9de87653",
+          "serviceTier": "default",
+          "reasoningContext": "current_turn"
+        }
+      },
+      "warnings": [
+        {
+          "type": "compatibility",
+          "feature": "JSON Schema propertyNames",
+          "details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+        }
+      ]
+    },
+    {
+      "content": [
+        {
+          "type": "tool-call",
+          "toolCallId": "call_B4N1f5n0Egbj1yB3ly1Pv63Z",
+          "toolName": "design_kit",
+          "input": "{\"query\":\"calm modern tech keynote slide, slow networks, clean editorial\",\"script\":\"latin\"}",
+          "providerMetadata": {
+            "azure": {
+              "itemId": "fc_03111b29212f1c22006b231be80f7087d18a5c26639c7b89fd"
+            }
+          }
+        }
+      ],
+      "finishReason": {
+        "unified": "tool-calls"
+      },
+      "usage": {
+        "inputTokens": {
+          "total": 2122,
+          "noCache": 586,
+          "cacheRead": 1536,
+          "cacheWrite": 0
+        },
+        "outputTokens": {
+          "total": 34,
+          "text": 34,
+          "reasoning": 0
+        },
+        "raw": {
+          "input_tokens": 2122,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 1536
+          },
+          "output_tokens": 34,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 2156
+        }
+      },
+      "providerMetadata": {
+        "azure": {
+          "responseId": "resp_03111b29212f1c22006b231be7839887d19716ccebca399ee1",
+          "serviceTier": "default",
+          "reasoningContext": "current_turn"
+        }
+      },
+      "warnings": [
+        {
+          "type": "compatibility",
+          "feature": "JSON Schema propertyNames",
+          "details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+        }
+      ]
+    },
+    {
+      "content": [
+        {
+          "type": "tool-call",
+          "toolCallId": "call_0epMSM2kzLqw8PhJDaQvcMnl",
+          "toolName": "apply_palette",
+          "input": "{\"id\":\"paper-vermilion\"}",
+          "providerMetadata": {
+            "azure": {
+              "itemId": "fc_03bf35e43de67302006b231bf0b5a887d186c6f28b50f5408b"
+            }
+          }
+        },
+        {
+          "type": "tool-call",
+          "toolCallId": "call_mDEJSzQxCq2K8vybgDdOf2Or",
+          "toolName": "apply_fonts",
+          "input": "{\"id\":\"editorial\"}",
+          "providerMetadata": {
+            "azure": {
+              "itemId": "fc_03bf35e43de67302006b231bf0b5bc87d1be44dde563d0ed16"
+            }
+          }
+        }
+      ],
+      "finishReason": {
+        "unified": "tool-calls"
+      },
+      "usage": {
+        "inputTokens": {
+          "total": 2581,
+          "noCache": 533,
+          "cacheRead": 2048,
+          "cacheWrite": 0
+        },
+        "outputTokens": {
+          "total": 52,
+          "text": 52,
+          "reasoning": 0
+        },
+        "raw": {
+          "input_tokens": 2581,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 2048
+          },
+          "output_tokens": 52,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 2633
+        }
+      },
+      "providerMetadata": {
+        "azure": {
+          "responseId": "resp_03bf35e43de67302006b231befd95887d1b8c0b71ea1ab5cc7",
+          "serviceTier": "default",
+          "reasoningContext": "current_turn"
+        }
+      },
+      "warnings": [
+        {
+          "type": "compatibility",
+          "feature": "JSON Schema propertyNames",
+          "details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+        }
+      ]
+    },
+    {
+      "content": [
+        {
+          "type": "tool-call",
+          "toolCallId": "call_bGty1qNrco8ulPGCnw9Ei0dd",
+          "toolName": "apply_ops",
+          "input": "{\"label\":\"Build title slide\",\"ops\":[{\"op\":\"create\",\"id\":\"tmp_title\",\"type\":\"text\",\"parentId\":\"ev0000000001\",\"props\":{\"x\":160,\"y\":170,\"w\":1600,\"h\":180,\"font\":\"Instrument Serif\",\"size\":92,\"color\":\"#1f1d1a\",\"align\":\"left\",\"verticalAlign\":\"middle\"},\"textRole\":\"h1\",\"text\":\"Designing for slow networks\"},{\"op\":\"create\",\"id\":\"tmp_speaker\",\"type\":\"text\",\"parentId\":\"ev0000000001\",\"props\":{\"x\":160,\"y\":390,\"w\":1200,\"h\":70,\"font\":\"Geist\",\"size\":40,\"color\":\"#5f5a50\",\"align\":\"left\",\"verticalAlign\":\"middle\"},\"textRole\":\"body\",\"text\":\"Sam Ortiz • Frontend Summit • May 2027\"}]}",
+          "providerMetadata": {
+            "azure": {
+              "itemId": "fc_0982e881b5d96d21006b231bf936bc87d1aaa33f1b2c2ad478"
+            }
+          }
+        }
+      ],
+      "finishReason": {
+        "unified": "tool-calls"
+      },
+      "usage": {
+        "inputTokens": {
+          "total": 2776,
+          "noCache": 216,
+          "cacheRead": 2560,
+          "cacheWrite": 0
+        },
+        "outputTokens": {
+          "total": 197,
+          "text": 197,
+          "reasoning": 0
+        },
+        "raw": {
+          "input_tokens": 2776,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 2560
+          },
+          "output_tokens": 197,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 2973
+        }
+      },
+      "providerMetadata": {
+        "azure": {
+          "responseId": "resp_0982e881b5d96d21006b231bf8765887d1aa7cc2ca389b2cc6",
+          "serviceTier": "default",
+          "reasoningContext": "current_turn"
+        }
+      },
+      "warnings": [
+        {
+          "type": "compatibility",
+          "feature": "JSON Schema propertyNames",
+          "details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+        }
+      ]
+    },
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "Done — I created a clean title slide for “Designing for slow networks” with Sam Ortiz, Frontend Summit, May 2027.",
+          "providerMetadata": {
+            "azure": {
+              "itemId": "msg_0d2edeb42bca42d3006b231c0219a087d1863ce175501be347",
+              "phase": "final_answer"
+            }
+          }
+        }
+      ],
+      "finishReason": {
+        "unified": "stop"
+      },
+      "usage": {
+        "inputTokens": {
+          "total": 3022,
+          "noCache": 462,
+          "cacheRead": 2560,
+          "cacheWrite": 0
+        },
+        "outputTokens": {
+          "total": 33,
+          "text": 33,
+          "reasoning": 0
+        },
+        "raw": {
+          "input_tokens": 3022,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 2560
+          },
+          "output_tokens": 33,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 3055
+        }
+      },
+      "providerMetadata": {
+        "azure": {
+          "responseId": "resp_0d2edeb42bca42d3006b231c0174c087d18f06587f66f9df62",
+          "serviceTier": "default",
+          "reasoningContext": "current_turn"
+        }
+      },
+      "warnings": [
+        {
+          "type": "compatibility",
+          "feature": "JSON Schema propertyNames",
+          "details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+        }
+      ]
+    }
+  ]
+}

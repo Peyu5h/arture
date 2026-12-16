@@ -1,0 +1,479 @@
+{
+  "brief": "jazz-poster",
+  "model": "azure:gpt-5.4-mini",
+  "recorded": "2026-12-16",
+  "score": 0.91,
+  "results": [
+    {
+      "content": [
+        {
+          "type": "tool-call",
+          "toolCallId": "call_W7duLOWcnR6RfR7KvVh2DdFq",
+          "toolName": "load_skill",
+          "input": "{\"id\":\"poster\"}",
+          "providerMetadata": {
+            "azure": {
+              "itemId": "fc_081aa682d267d06e006b231b4c35a087d1a36fda3613f784f9"
+            }
+          }
+        }
+      ],
+      "finishReason": {
+        "unified": "tool-calls"
+      },
+      "usage": {
+        "inputTokens": {
+          "total": 1851,
+          "noCache": 315,
+          "cacheRead": 1536,
+          "cacheWrite": 0
+        },
+        "outputTokens": {
+          "total": 18,
+          "text": 18,
+          "reasoning": 0
+        },
+        "raw": {
+          "input_tokens": 1851,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cache_write_tokens_details": {
+              "ttl_12h_tokens": 0,
+              "ttl_30m_tokens": 0
+            },
+            "cached_tokens": 1536
+          },
+          "output_tokens": 18,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 1869
+        }
+      },
+      "providerMetadata": {
+        "azure": {
+          "responseId": "resp_081aa682d267d06e006b231b4bbcc487d1ab2b239dec4b68a6",
+          "serviceTier": "default",
+          "reasoningContext": "current_turn",
+          "inputTransformations": []
+        }
+      },
+      "warnings": [
+        {
+          "type": "compatibility",
+          "feature": "JSON Schema propertyNames",
+          "details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+        }
+      ]
+    },
+    {
+      "content": [
+        {
+          "type": "tool-call",
+          "toolCallId": "call_kuou5PKcOIxvEU2JSHpgdKc5",
+          "toolName": "design_kit",
+          "input": "{\"query\":\"jazz night poster, evening music event, elegant and moody\",\"script\":\"latin\"}",
+          "providerMetadata": {
+            "azure": {
+              "itemId": "fc_08de926fec4aa9c7006b231b573bb887d19f8a35ac80593a26"
+            }
+          }
+        }
+      ],
+      "finishReason": {
+        "unified": "tool-calls"
+      },
+      "usage": {
+        "inputTokens": {
+          "total": 2091,
+          "noCache": 555,
+          "cacheRead": 1536,
+          "cacheWrite": 0
+        },
+        "outputTokens": {
+          "total": 35,
+          "text": 35,
+          "reasoning": 0
+        },
+        "raw": {
+          "input_tokens": 2091,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 1536
+          },
+          "output_tokens": 35,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 2126
+        }
+      },
+      "providerMetadata": {
+        "azure": {
+          "responseId": "resp_08de926fec4aa9c7006b231b548e6c87d18743a9dda61c6f1f",
+          "serviceTier": "default",
+          "reasoningContext": "current_turn"
+        }
+      },
+      "warnings": [
+        {
+          "type": "compatibility",
+          "feature": "JSON Schema propertyNames",
+          "details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+        }
+      ]
+    },
+    {
+      "content": [
+        {
+          "type": "tool-call",
+          "toolCallId": "call_tNXWda4cZCjxHkZC12L28ZiG",
+          "toolName": "apply_palette",
+          "input": "{\"id\":\"midnight-emerald\"}",
+          "providerMetadata": {
+            "azure": {
+              "itemId": "fc_0423e028cae86fb6006b231b5fe6ec87d18adc481328de3dbd"
+            }
+          }
+        },
+        {
+          "type": "tool-call",
+          "toolCallId": "call_FglZJCXrt8YLDvIiS5ul344j",
+          "toolName": "apply_fonts",
+          "input": "{\"id\":\"retro\"}",
+          "providerMetadata": {
+            "azure": {
+              "itemId": "fc_0423e028cae86fb6006b231b5fe70487d1bbe938186e41b89c"
+            }
+          }
+        }
+      ],
+      "finishReason": {
+        "unified": "tool-calls"
+      },
+      "usage": {
+        "inputTokens": {
+          "total": 2553,
+          "noCache": 505,
+          "cacheRead": 2048,
+          "cacheWrite": 0
+        },
+        "outputTokens": {
+          "total": 52,
+          "text": 52,
+          "reasoning": 0
+        },
+        "raw": {
+          "input_tokens": 2553,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 2048
+          },
+          "output_tokens": 52,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 2605
+        }
+      },
+      "providerMetadata": {
+        "azure": {
+          "responseId": "resp_0423e028cae86fb6006b231b5f0e2c87d19493343e11bc1325",
+          "serviceTier": "default",
+          "reasoningContext": "current_turn"
+        }
+      },
+      "warnings": [
+        {
+          "type": "compatibility",
+          "feature": "JSON Schema propertyNames",
+          "details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+        }
+      ]
+    },
+    {
+      "content": [
+        {
+          "type": "tool-call",
+          "toolCallId": "call_koQlTfa5IYX2ydGRNZIHdNpA",
+          "toolName": "apply_ops",
+          "input": "{\"label\":\"Create jazz night poster\",\"ops\":[{\"op\":\"create\",\"id\":\"tmp_bg\",\"type\":\"rect\",\"parentId\":\"page\",\"props\":{\"x\":0,\"y\":0,\"w\":1080,\"h\":1350,\"fill\":\"#0d1b2a\"}},{\"op\":\"create\",\"id\":\"tmp_deco\",\"type\":\"ellipse\",\"parentId\":\"page\",\"props\":{\"x\":760,\"y\":110,\"w\":240,\"h\":240,\"fill\":\"#3ccf91\",\"opacity\":0.12}},{\"op\":\"create\",\"id\":\"tmp_title\",\"type\":\"text\",\"parentId\":\"page\",\"textRole\":\"h1\",\"text\":\"JAZZ NIGHT\",\"props\":{\"x\":86,\"y\":120,\"w\":740,\"h\":150,\"fill\":\"#f4efe2\",\"font\":\"Abril Fatface\",\"size\":130,\"align\":\"left\"}},{\"op\":\"create\",\"id\":\"tmp_venue\",\"type\":\"text\",\"parentId\":\"page\",\"textRole\":\"h2\",\"text\":\"The Lantern Hall\",\"props\":{\"x\":90,\"y\":310,\"w\":620,\"h\":70,\"fill\":\"#f4efe2\",\"font\":\"Inter\",\"size\":54,\"align\":\"left\"}},{\"op\":\"create\",\"id\":\"tmp_detail\",\"type\":\"text\",\"parentId\":\"page\",\"textRole\":\"body\",\"text\":\"Friday 14 March · 9 pm\",\"props\":{\"x\":90,\"y\":930,\"w\":620,\"h\":48,\"fill\":\"#b9c2cc\",\"font\":\"Inter\",\"size\":35,\"align\":\"left\"}},{\"op\":\"create\",\"id\":\"tmp_price\",\"type\":\"text\",\"parentId\":\"page\",\"textRole\":\"button\",\"text\":\"Tickets $15\",\"props\":{\"x\":90,\"y\":1005,\"w\":360,\"h\":62,\"fill\":\"#e7c35a\",\"font\":\"Inter\",\"size\":35,\"align\":\"left\"}},{\"op\":\"create\",\"id\":\"tmp_line\",\"type\":\"rect\",\"parentId\":\"page\",\"props\":{\"x\":90,\"y\":885,\"w\":420,\"h\":4,\"fill\":\"#3ccf91\"}}]}",
+          "providerMetadata": {
+            "azure": {
+              "itemId": "fc_0e073ebf541e88b5006b231b6896a487d19d955c2df37973ab"
+            }
+          }
+        }
+      ],
+      "finishReason": {
+        "unified": "tool-calls"
+      },
+      "usage": {
+        "inputTokens": {
+          "total": 2748,
+          "noCache": 700,
+          "cacheRead": 2048,
+          "cacheWrite": 0
+        },
+        "outputTokens": {
+          "total": 457,
+          "text": 457,
+          "reasoning": 0
+        },
+        "raw": {
+          "input_tokens": 2748,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 2048
+          },
+          "output_tokens": 457,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 3205
+        }
+      },
+      "providerMetadata": {
+        "azure": {
+          "responseId": "resp_0e073ebf541e88b5006b231b67e51487d197ed8eb842fb17c3",
+          "serviceTier": "default",
+          "reasoningContext": "current_turn"
+        }
+      },
+      "warnings": [
+        {
+          "type": "compatibility",
+          "feature": "JSON Schema propertyNames",
+          "details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+        }
+      ]
+    },
+    {
+      "content": [
+        {
+          "type": "tool-call",
+          "toolCallId": "call_ldXdpViv9P26OTSfU0qHlTI5",
+          "toolName": "read_doc",
+          "input": "{}",
+          "providerMetadata": {
+            "azure": {
+              "itemId": "fc_0b2189a21417ce5e006b231b72a17887d19376d009ceae07dd"
+            }
+          }
+        }
+      ],
+      "finishReason": {
+        "unified": "tool-calls"
+      },
+      "usage": {
+        "inputTokens": {
+          "total": 3363,
+          "noCache": 803,
+          "cacheRead": 2560,
+          "cacheWrite": 0
+        },
+        "outputTokens": {
+          "total": 14,
+          "text": 14,
+          "reasoning": 0
+        },
+        "raw": {
+          "input_tokens": 3363,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 2560
+          },
+          "output_tokens": 14,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 3377
+        }
+      },
+      "providerMetadata": {
+        "azure": {
+          "responseId": "resp_0b2189a21417ce5e006b231b71ec4c87d18d8199d4df6f7f41",
+          "serviceTier": "default",
+          "reasoningContext": "current_turn"
+        }
+      },
+      "warnings": [
+        {
+          "type": "compatibility",
+          "feature": "JSON Schema propertyNames",
+          "details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+        }
+      ]
+    },
+    {
+      "content": [
+        {
+          "type": "tool-call",
+          "toolCallId": "call_5Zl6fEfE7rjX0fJxRHaXtUZZ",
+          "toolName": "apply_ops",
+          "input": "{\"label\":\"Create jazz night poster\",\"ops\":[{\"op\":\"create\",\"id\":\"tmp_bg\",\"type\":\"rect\",\"parentId\":\"ev0000000001\",\"props\":{\"x\":0,\"y\":0,\"w\":1080,\"h\":1350,\"fill\":\"#0d1b2a\"}},{\"op\":\"create\",\"id\":\"tmp_deco\",\"type\":\"ellipse\",\"parentId\":\"ev0000000001\",\"props\":{\"x\":760,\"y\":110,\"w\":240,\"h\":240,\"fill\":\"#3ccf91\",\"opacity\":0.12}},{\"op\":\"create\",\"id\":\"tmp_title\",\"type\":\"text\",\"parentId\":\"ev0000000001\",\"props\":{\"x\":86,\"y\":120,\"w\":740,\"h\":150,\"fill\":\"#f4efe2\",\"font\":\"Abril Fatface\",\"size\":130,\"align\":\"left\"},\"textRole\":\"h1\",\"text\":\"JAZZ NIGHT\"},{\"op\":\"create\",\"id\":\"tmp_venue\",\"type\":\"text\",\"parentId\":\"ev0000000001\",\"props\":{\"x\":90,\"y\":310,\"w\":620,\"h\":70,\"fill\":\"#f4efe2\",\"font\":\"Inter\",\"size\":54,\"align\":\"left\"},\"textRole\":\"h2\",\"text\":\"The Lantern Hall\"},{\"op\":\"create\",\"id\":\"tmp_detail\",\"type\":\"text\",\"parentId\":\"ev0000000001\",\"props\":{\"x\":90,\"y\":930,\"w\":620,\"h\":48,\"fill\":\"#b9c2cc\",\"font\":\"Inter\",\"size\":35,\"align\":\"left\"},\"textRole\":\"body\",\"text\":\"Friday 14 March · 9 pm\"},{\"op\":\"create\",\"id\":\"tmp_price\",\"type\":\"text\",\"parentId\":\"ev0000000001\",\"props\":{\"x\":90,\"y\":1005,\"w\":360,\"h\":62,\"fill\":\"#e7c35a\",\"font\":\"Inter\",\"size\":35,\"align\":\"left\"},\"textRole\":\"button\",\"text\":\"Tickets $15\"},{\"op\":\"create\",\"id\":\"tmp_line\",\"type\":\"rect\",\"parentId\":\"ev0000000001\",\"props\":{\"x\":90,\"y\":885,\"w\":420,\"h\":4,\"fill\":\"#3ccf91\"}}]}",
+          "providerMetadata": {
+            "azure": {
+              "itemId": "fc_0c609f4862a68aa1006b231b7b422c87d1b8ab953ef44ffebd"
+            }
+          }
+        }
+      ],
+      "finishReason": {
+        "unified": "tool-calls"
+      },
+      "usage": {
+        "inputTokens": {
+          "total": 3419,
+          "noCache": 347,
+          "cacheRead": 3072,
+          "cacheWrite": 0
+        },
+        "outputTokens": {
+          "total": 485,
+          "text": 485,
+          "reasoning": 0
+        },
+        "raw": {
+          "input_tokens": 3419,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 3072
+          },
+          "output_tokens": 485,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 3904
+        }
+      },
+      "providerMetadata": {
+        "azure": {
+          "responseId": "resp_0c609f4862a68aa1006b231b7a7d3c87d18d8239422e9b08bb",
+          "serviceTier": "default",
+          "reasoningContext": "current_turn"
+        }
+      },
+      "warnings": [
+        {
+          "type": "compatibility",
+          "feature": "JSON Schema propertyNames",
+          "details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+        }
+      ]
+    },
+    {
+      "content": [
+        {
+          "type": "tool-call",
+          "toolCallId": "call_t7FBObWPTi9Hxzim4rQsU8Mh",
+          "toolName": "apply_ops",
+          "input": "{\"label\":\"Fix ticket size\",\"ops\":[{\"op\":\"update\",\"id\":\"ev0000000007\",\"props\":{\"size\":26}}]}",
+          "providerMetadata": {
+            "azure": {
+              "itemId": "fc_095d88e0ae39ce7a006b231b851d9487d199a0366914aff63c"
+            }
+          }
+        }
+      ],
+      "finishReason": {
+        "unified": "tool-calls"
+      },
+      "usage": {
+        "inputTokens": {
+          "total": 4029,
+          "noCache": 445,
+          "cacheRead": 3584,
+          "cacheWrite": 0
+        },
+        "outputTokens": {
+          "total": 42,
+          "text": 42,
+          "reasoning": 0
+        },
+        "raw": {
+          "input_tokens": 4029,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 3584
+          },
+          "output_tokens": 42,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 4071
+        }
+      },
+      "providerMetadata": {
+        "azure": {
+          "responseId": "resp_095d88e0ae39ce7a006b231b84759487d1a6527527088602e5",
+          "serviceTier": "default",
+          "reasoningContext": "current_turn"
+        }
+      },
+      "warnings": [
+        {
+          "type": "compatibility",
+          "feature": "JSON Schema propertyNames",
+          "details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+        }
+      ]
+    },
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "Done — I created a moody jazz night poster for The Lantern Hall with the date, time, and $15 tickets.",
+          "providerMetadata": {
+            "azure": {
+              "itemId": "msg_0b9b9618b4001754006b231b8db94087d1af8b9d11d0c0ef8e",
+              "phase": "final_answer"
+            }
+          }
+        }
+      ],
+      "finishReason": {
+        "unified": "stop"
+      },
+      "usage": {
+        "inputTokens": {
+          "total": 4102,
+          "noCache": 518,
+          "cacheRead": 3584,
+          "cacheWrite": 0
+        },
+        "outputTokens": {
+          "total": 29,
+          "text": 29,
+          "reasoning": 0
+        },
+        "raw": {
+          "input_tokens": 4102,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 3584
+          },
+          "output_tokens": 29,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 4131
+        }
+      },
+      "providerMetadata": {
+        "azure": {
+          "responseId": "resp_0b9b9618b4001754006b231b8d09a087d18a66ea8937aefe1a",
+          "serviceTier": "default",
+          "reasoningContext": "current_turn"
+        }
+      },
+      "warnings": [
+        {
+          "type": "compatibility",
+          "feature": "JSON Schema propertyNames",
+          "details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+        }
+      ]
+    }
+  ]
+}
