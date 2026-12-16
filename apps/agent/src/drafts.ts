@@ -1,6 +1,7 @@
 import { runTool } from "@arture/ai-client";
 import { SYSTEM, tools } from "@arture/ai-client/tools";
-import { copyOps, Engine } from "@arture/engine";
+import { applyOps, copyOps, Engine } from "@arture/engine";
+import { designKit, PAIRINGS, PALETTES, restyle } from "@arture/templates";
 import { isStepCount, type LanguageModel, streamText, type Tool, tool } from "ai";
 import { z } from "zod";
 
@@ -25,7 +26,7 @@ const DIRECTIONS = [
 const RULES = `
 You are making one of three draft options the user will pick from; the other two are made separately.
 Make exactly one design that fills the whole page. Never ask questions; choose.
-Use design_kit for the direction, build the design in one or two apply_ops batches, then reply "done".`;
+Use the palette and fonts given (no design_kit), build the design in one or two apply_ops batches, then reply "done".`;
 
 const ASK =
   /^\s*(?:(?:give|show|make|send|create|design)(?:\s+me)?\s+)?(?:(?:some|a few|few|several|\d+|two|three|four|five)\s+)?(?:different\s+)?(?:options|variants|versions|ideas|alternatives|choices|drafts)\s*(?:for|of|:)\s*/i;
@@ -35,11 +36,33 @@ export function subject(brief: string) {
   return brief.replace(ASK, "").trim() || brief;
 }
 
+// a different palette and pairing per direction, ranked for the brief; latin unless it is written in an indian script
+export function seeds(brief: string) {
+  const script = /[\u0900-\u0dff]/.test(brief) ? undefined : "latin";
+  const used = new Set<string>();
+  const pick = <T extends { id: string }>(ranked: readonly T[], all: readonly T[]) => {
+    const x = [...ranked, ...all].find((c) => !used.has(c.id))!;
+    used.add(x.id);
+    return x;
+  };
+  return DIRECTIONS.map(([, style]) => {
+    const kit = designKit(`${brief} ${style}`, script);
+    return {
+      palette: pick(kit.palettes, PALETTES),
+      pairing: pick(
+        kit.pairings,
+        PAIRINGS.filter((x) => !script || x.script === script),
+      ),
+    };
+  });
+}
+
 // one draft on a throwaway page; the result is create ops aimed at the user's real page
 async function draft(
   model: LanguageModel,
   req: DraftRequest,
   [name, style]: (typeof DIRECTIONS)[number],
+  { palette: c, pairing: f }: ReturnType<typeof seeds>[number],
 ) {
   const engine = new Engine();
   const pageId = engine.addPage(req.page.w, req.page.h, req.page.bg);
@@ -55,12 +78,17 @@ async function draft(
   const run = streamText({
     model,
     system: SYSTEM + RULES,
-    prompt: `${subject(req.brief)}\nDirection: ${name}, ${style}.`,
+    prompt: `${subject(req.brief)}
+Direction: ${name}, ${style}.
+Colours: background ${c.bg}, surface ${c.surface}, ink ${c.ink}, muted ${c.muted}, accent ${c.accent}, pop ${c.pop}.
+Fonts: ${f.display.family} ${f.display.weight} for headlines, ${f.text.family} ${f.text.weight} for the rest.`,
     tools: live,
     stopWhen: isStepCount(10),
     maxOutputTokens: 4096,
   });
   await run.consumeStream();
+  // colours are safe to settle afterwards; fonts are not, since the worker cannot measure text
+  applyOps(engine, { label: c.name, ops: restyle(engine.store, pageId, c) });
   const page = engine.store.get(pageId);
   return {
     label: name,
@@ -70,5 +98,6 @@ async function draft(
 }
 
 export function drafts(model: LanguageModel, req: DraftRequest) {
-  return Promise.all(DIRECTIONS.map((d) => draft(model, req, d)));
+  const s = seeds(subject(req.brief));
+  return Promise.all(DIRECTIONS.map((d, i) => draft(model, req, d, s[i]!)));
 }

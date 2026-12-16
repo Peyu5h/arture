@@ -1,6 +1,6 @@
 import { applyOps, Engine } from "@arture/engine";
 import { expect, test } from "vitest";
-import { DraftRequest, drafts, subject } from "../src/drafts";
+import { DraftRequest, drafts, seeds, subject } from "../src/drafts";
 import { scriptedModel } from "../src/script";
 
 test("three drafts come back as ops that rebuild on the user's page", async () => {
@@ -27,4 +27,16 @@ test("a request for options reaches each draft as one design", () => {
   expect(subject("A poster with two options for lunch")).toBe(
     "A poster with two options for lunch",
   );
+});
+
+test("each direction gets its own palette and fonts, and keeps its colours", async () => {
+  const s = seeds("a jazz night poster");
+  expect(new Set(s.map((x) => x.palette.id)).size).toBe(3);
+  expect(new Set(s.map((x) => x.pairing.id)).size).toBe(3);
+  expect(s.every((x) => x.pairing.script === "latin")).toBe(true);
+  const out = await drafts(
+    scriptedModel(),
+    DraftRequest.parse({ brief: "Jazz night poster", pageId: "p", page: { w: 1080, h: 1350 } }),
+  );
+  expect(out.map((d) => d.background)).toEqual(seeds("Jazz night poster").map((x) => x.palette.bg));
 });
