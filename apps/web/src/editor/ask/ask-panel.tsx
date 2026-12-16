@@ -13,6 +13,7 @@ import { measureContext } from "../design-check";
 import { AskEmpty } from "./ask-empty";
 import { Composer } from "./composer";
 import { DockHeader, Guard, Loading, Notice } from "./dock-chrome";
+import { DraftPicker } from "./drafts";
 import { explain } from "./explain";
 import { agentFocus, touched } from "./focus";
 import { instant } from "./intents";
@@ -74,6 +75,8 @@ export function AskPanel(props: Props) {
   );
 }
 
+const OPTIONS = /\b(options|variants|versions|ideas|alternatives|choices|drafts)\b/i;
+
 type Local = { id: string; text: string; reply: string; ok: boolean; undo: boolean; at: number };
 type Live = ReturnType<typeof liveBatch>;
 
@@ -120,6 +123,7 @@ function Chat({ host, ctx, docId, onClose }: { host: string } & Props) {
   const pending = useRef<unknown>(undefined);
   const [, bump] = useState(0);
   const [styles, setStyles] = useState(false);
+  const [draft, setDraft] = useState<string | null>(null);
   useEffect(() => {
     if (pending.current === undefined) return;
     const u = messages.findLast((m) => m.role === "user");
@@ -225,6 +229,11 @@ function Chat({ host, ctx, docId, onClose }: { host: string } & Props) {
       return true;
     }
     if (busy || down) return false;
+    // asking for options on an empty page drafts three of them instead of one
+    if (OPTIONS.test(t) && engine.store.childIds(c.current.pageId).length === 0) {
+      setDraft(t);
+      return true;
+    }
     // the design rides along so the agent can act without asking for it first
     const doc = runTool(engine, c.current.pageId, "read_doc", {});
     pending.current = engine.history.mark();
@@ -240,6 +249,16 @@ function Chat({ host, ctx, docId, onClose }: { host: string } & Props) {
         onClose={onClose}
         onStyles={busy ? undefined : () => setStyles((v) => !v)}
       />
+      {draft && (
+        <DraftPicker
+          engine={engine}
+          pageId={c.current.pageId}
+          host={host}
+          docId={docId}
+          brief={draft}
+          onClose={() => setDraft(null)}
+        />
+      )}
       {styles && (
         <Variants engine={engine} pageId={c.current.pageId} onClose={() => setStyles(false)} />
       )}

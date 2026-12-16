@@ -216,3 +216,21 @@ test("try other styles previews four looks and applies one as a single undo step
   await expect(styles).toHaveCount(0);
   await expect(undo).toBeEnabled();
 });
+
+test("asking for options on an empty page drafts three and applies the pick", async ({ page }) => {
+  await page.goto(`/app/d/e2e-drafts-${Date.now()}`);
+  await expect(page.getByText("Saved on this device")).toBeVisible();
+  await page.getByRole("button", { name: "Ask Arture" }).click();
+  const dock = page.getByRole("region", { name: "Ask Arture" });
+  await dock.getByLabel("Message Arture").fill("Three options for a jazz night poster");
+  await dock.getByLabel("Message Arture").press("Enter");
+  const drafts = dock.getByRole("region", { name: "Three drafts" });
+  const picks = drafts.getByRole("button", { name: /^Use the .* draft$/ });
+  await expect(picks).toHaveCount(3, { timeout: 20000 });
+  await expect(page.getByText("Empty page.")).toBeVisible();
+  await picks.first().click();
+  await expect(drafts).toHaveCount(0);
+  await expect(page.getByText("Empty page.")).toHaveCount(0);
+  await page.getByRole("banner").getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByText("Empty page.")).toBeVisible();
+});

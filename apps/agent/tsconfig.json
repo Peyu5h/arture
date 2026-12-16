@@ -1,5 +1,6 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "lib": ["ES2023"], "types": ["@cloudflare/workers-types"] },
+  // DOM only for types: shared engine code names canvas types; the Worker never draws
+  "compilerOptions": { "lib": ["ES2023", "DOM"], "types": ["@cloudflare/workers-types"] },
   "include": ["src", "tests"]
 }
