@@ -22,6 +22,8 @@ export function renderPage(
   view: View,
   preview: Preview = new Map(),
   image?: ImageSource,
+  // false draws over what is there, so several pages can share one canvas
+  clear = true,
 ) {
   const base = store.get(pageId);
   if (base?.type !== "page") return;
@@ -29,7 +31,7 @@ export function renderPage(
   const page = { ...base, ...preview.get(pageId) } as typeof base;
   const { canvas } = ctx;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (clear) ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.setTransform(
     view.zoom * view.dpr,
     0,
