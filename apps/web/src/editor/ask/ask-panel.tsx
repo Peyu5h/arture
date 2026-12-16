@@ -20,6 +20,7 @@ import { type Approval, Instant, Message } from "./message";
 import { describeBatch, drawBatch } from "./preview";
 import { agentTicket } from "./ticket";
 import { runTool } from "./tools";
+import { Variants } from "./variants";
 import { WRITES } from "./work-log";
 
 const Config = z.object({ agentHost: z.string().nullable() });
@@ -118,6 +119,7 @@ function Chat({ host, ctx, docId, onClose }: { host: string } & Props) {
   const marks = useRef(new Map<string, unknown>());
   const pending = useRef<unknown>(undefined);
   const [, bump] = useState(0);
+  const [styles, setStyles] = useState(false);
   useEffect(() => {
     if (pending.current === undefined) return;
     const u = messages.findLast((m) => m.role === "user");
@@ -232,7 +234,15 @@ function Chat({ host, ctx, docId, onClose }: { host: string } & Props) {
 
   return (
     <>
-      <DockHeader mood={mood} status={label} onClose={onClose} />
+      <DockHeader
+        mood={mood}
+        status={label}
+        onClose={onClose}
+        onStyles={busy ? undefined : () => setStyles((v) => !v)}
+      />
+      {styles && (
+        <Variants engine={engine} pageId={c.current.pageId} onClose={() => setStyles(false)} />
+      )}
       <Conversation>
         {down && (
           <Notice title="Cannot reach the agent">
