@@ -23,6 +23,24 @@ test("live gateway roles need a key and unknown providers return a readable erro
   });
 });
 
+test("a fallback role wraps the worker, and is skipped when unset or the same", () => {
+  const env = {
+    AI_LIVE: "1",
+    AI_ROLE_WORKER: "azure:gpt-5.4-mini",
+    AZURE_OPENAI_ENDPOINT: "https://example.invalid",
+    AZURE_OPENAI_API_KEY: "k",
+  };
+  expect(resolveModel("worker", env)).toMatchObject({ ok: true, id: "azure:gpt-5.4-mini" });
+  expect(resolveModel("worker", { ...env, AI_ROLE_FALLBACK: "azure:gpt-4.1-mini" })).toMatchObject({
+    ok: true,
+    id: "azure:gpt-5.4-mini>azure:gpt-4.1-mini",
+  });
+  expect(resolveModel("worker", { ...env, AI_ROLE_FALLBACK: "azure:gpt-5.4-mini" })).toMatchObject({
+    ok: true,
+    id: "azure:gpt-5.4-mini",
+  });
+});
+
 const user: LanguageModelV4Prompt[number] = {
   role: "user",
   content: [{ type: "text", text: "Diwali sale at my bakery" }],

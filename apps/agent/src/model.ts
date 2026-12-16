@@ -1,4 +1,11 @@
-import { liveModel, type ModelEnv, type Role, roleSpec } from "@arture/ai-client/models";
+import {
+  liveModel,
+  type ModelEnv,
+  type Role,
+  roleSpec,
+  type V4Model,
+  withFallback,
+} from "@arture/ai-client/models";
 import type { LanguageModel } from "ai";
 import { scriptedModel } from "./script";
 
@@ -11,5 +18,15 @@ export function resolveModel(role: Role, env: ModelEnv): Resolved {
   const spec = roleSpec(role, env);
   if (spec === "mock") return { ok: true, model: scriptedModel(), id: "mock" };
   const live = liveModel(spec, env);
-  return live.ok ? live : { ok: false, error: `${live.error} (role ${role})` };
+  if (!live.ok) return { ok: false, error: `${live.error} (role ${role})` };
+  // a second model takes over when the main one errors before answering
+  const alt = roleSpec("fallback", env);
+  const backup = alt !== "mock" && alt !== spec ? liveModel(alt, env) : null;
+  if (!backup?.ok || !v4(live.model) || !v4(backup.model)) return live;
+  const warn = (e: unknown) =>
+    console.warn(JSON.stringify({ fallback: alt, error: String(e).slice(0, 200) }));
+  return { ok: true, model: withFallback(live.model, backup.model, warn), id: `${spec}>${alt}` };
 }
+
+const v4 = (m: LanguageModel): m is V4Model =>
+  typeof m === "object" && m.specificationVersion === "v4";
