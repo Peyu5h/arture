@@ -31,7 +31,7 @@ export const Answers = z.object({
 export const tools = {
   read_doc: tool({
     description:
-      "Read the page: id, size, selected ids, every layer (id, type, box [x, y, w, h], name, role, text start) and its design issues. Call before editing.",
+      "Read the page: id, size, selected ids, every layer (id, type, box [x, y, w, h], name, role, text start) and its design issues.",
     inputSchema: z.object({}),
   }),
   load_skill: tool({
@@ -50,7 +50,7 @@ export const tools = {
   }),
   apply_ops: tool({
     description:
-      "Apply one batch of edits to the document as one undo step. Ids from read_doc, or tmp_<name> for layers created in the same batch. Returns the ids created, any errors, and the page's design issues to fix next.",
+      "Apply one batch of edits to the document as one undo step. Ids from read_doc, or tmp_<name> for layers created in the same batch. Update takes box, fill; text: color, size, font, text. Returns the ids created, any errors, and the page's design issues to fix next.",
     inputSchema: OpBatch,
   }),
   design_kit: tool({
