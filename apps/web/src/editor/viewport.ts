@@ -20,7 +20,7 @@ import {
   stackBounds,
   stackOf,
 } from "./stack";
-import { clampView, fitView, sizeCanvas, wheelPan, zoomAt } from "./view";
+import { clampView, fitView, sizeCanvas, zoomAt } from "./view";
 import type { Drag, Tool, UiState } from "./viewport-types";
 
 export type { Tool, UiState } from "./viewport-types";
