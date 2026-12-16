@@ -28,7 +28,7 @@ git switch main
 
 ## Secrets and env
 
-- The root `.env` is committed on purpose (private repo). Never print values or copy them anywhere except gitignored per-app files.
+- The repo is public: the root `.env` and `.env.local` are gitignored and hold every secret on your machine; production values live in Vercel (project `artureee`) and in the `arture-agent` Worker settings. Never print values or copy them anywhere except gitignored per-app files.
 - `pnpm env:sync` writes the needed keys from the root `.env` into `apps/sync/.dev.vars`, `apps/agent/.dev.vars` and `apps/web/.env.local` (all gitignored).
 - `pnpm env:vercel` pushes the photo and Cloudinary keys from the root `.env` to the linked Vercel project (preview and development; `--prod` adds production) through stdin, never printing them. Needs `VERCEL_TOKEN` in `.env` or the shell. Without the keys the Photos panel says which ones are missing.
 - Present: Gemini (4 keys, free tier), OpenRouter (3), Groq (free tier), `AI_GATEWAY_API_KEY`, Cloudflare account id and AI token, Google OAuth, Unsplash, Pexels and Pixabay, Cloudinary (old assets only), and the generated `WS_TICKET_SECRET` and `BYOK_ENCRYPTION_KEY`. Pinecone and Pusher are present but unused in v2.

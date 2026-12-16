@@ -1,10 +1,10 @@
 # Arture
 
-AI-native creative suite: design canvas first, then slides, docs, sheets, image/video, site builder. v2 replaced the old Next 15 + Fabric 5 + Mongo app and now lives on `main`. Start with `docs/HANDOFF.md` (setup, env, deploy, first tasks), then `docs/PLAN.md`, then `docs/PROGRESS.md` for where things stand. Research behind every decision is in `docs/research/` (index at the end of PLAN.md).
+AI-native creative suite: design canvas first, then slides, docs, sheets, image/video, site builder. v2 replaced the old Next 15 + Fabric 5 + Mongo app and lives on `main` of `Peyu5h/arture` (public), deployed by the Vercel project `artureee` to arture.peyush.in. Start with `docs/HANDOFF.md` (setup, env, deploy, first tasks), then `docs/PLAN.md`, then `docs/PROGRESS.md` for where things stand. Research behind every decision is in `docs/research/` (index at the end of PLAN.md).
 
 ## Git (non-negotiable)
 
-1. Work on branch `main` (the owner merged `rebuild` into it on 2026-12-14). Never force-push, never rewrite pushed history. Push after every green unit of work; every push to `main` is a Vercel production deploy, so push only green work.
+1. Work on branch `main` of `Peyu5h/arture` (v2 moved here from the private `arture-v2` repo on 2026-12-16). Never force-push, never rewrite pushed history. Push after every green unit of work; every push to `main` is a Vercel production deploy, so push only green work.
 2. Every commit is authored and committed as the owner, never as Claude. Once per clone:
    ```bash
    git config user.name "Piyush Bagul"
@@ -13,7 +13,7 @@ AI-native creative suite: design canvas first, then slides, docs, sheets, image/
    ```
 3. Commit message = one subject line, 2 to 6 words, lowercase, `area: what`. Examples: `engine: op history`, `web: landing hero`, `api: presigned uploads`, `agent: apply_ops tool`. No body, no description, no trailers, no `Co-Authored-By`, no "Generated with", no mention of Claude or AI, no emoji, no em dashes. Use `git commit -m "<subject>"` only. The `.githooks/commit-msg` hook rejects anything else.
 4. One logical change per commit. Commit early and often (every passing slice), not one giant commit per day.
-5. This repo is private. The root `.env` is committed on purpose by the owner and is the source of every secret. Read values from it (copy into each app's gitignored `.dev.vars` / `.env.local` with a script), never print them, never paste them into code, logs, docs, commits or any external request, never add new secrets anywhere else, and never push this repo to a public remote. No other secret files and no large binaries (>1 MB) outside `docs/research/shots` and test fixtures.
+5. This repo is public. Secrets never go in git: they live in the gitignored root `.env` and `.env.local` on each machine, in Vercel and in the Cloudflare Worker settings. `pnpm env:sync` copies them into each app's gitignored `.dev.vars` / `.env.local`. Never print them, never paste them into code, logs, docs, commits or any external request. No other secret files and no large binaries (>1 MB) outside `docs/research/shots` and test fixtures.
 6. Deploys: preview deploys of `apps/web` to Vercel are allowed and expected for verification (section "Deploy and verify" in `docs/HANDOFF.md`), via the Vercel CLI (`vercel deploy --token $VERCEL_TOKEN`) or the Vercel MCP. Once the Vercel project is connected, pushes to `main` deploy production and other branches deploy previews. Manual production deploys (`--prod`), Cloudflare `wrangler deploy` to production, DNS and billing changes only when the owner asks.
 
 ## Working loop
@@ -63,7 +63,7 @@ Follow `docs/research/07-design-system.md`. Banned in product and marketing: pur
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm env:sync         # copy keys from root .env into gitignored per-app files
+pnpm env:sync         # copy keys from the gitignored root .env and .env.local into per-app files
 pnpm check            # biome + dependency rules + typecheck + unit tests (all packages)
 pnpm lint && pnpm typecheck && pnpm test
 pnpm --filter @arture/web build

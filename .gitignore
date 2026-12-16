@@ -6,6 +6,8 @@ out
 coverage
 .wrangler
 .dev.vars
+# secrets never go in git: the repo is public
+.env
 .env.local
 .env*.local
 .data
