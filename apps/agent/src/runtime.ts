@@ -1,5 +1,5 @@
-import { SYSTEM, tools } from "@arture/ai-client/tools";
-import { AIChatAgent } from "@cloudflare/ai-chat";
+import { ReadDocResult, SYSTEM, tools } from "@arture/ai-client/tools";
+import { AIChatAgent, type OnChatMessageOptions } from "@cloudflare/ai-chat";
 import { convertToModelMessages, isStepCount, streamText } from "ai";
 import { type ModelEnv, resolveModel } from "./model";
 
@@ -15,7 +15,7 @@ const TURNS_PER_HOUR = 30;
 
 // the one place that knows the agent runtime; phase 2 swaps this for think
 export class ArtureAgent extends AIChatAgent<Env> {
-  override async onChatMessage() {
+  override async onChatMessage(_done: unknown, options?: OnChatMessageOptions) {
     const resolved = resolveModel("worker", this.env);
     if (!resolved.ok) return new Response(resolved.error, { status: 503 });
     const now = Date.now();
@@ -27,6 +27,12 @@ export class ArtureAgent extends AIChatAgent<Env> {
         status: 429,
       });
     await this.ctx.storage.put("turns", [...recent, now]);
+    // the browser sends the design with each request, which saves a read_doc round trip;
+    // it goes after the fixed prompt so the cached prefix stays the same
+    const doc = ReadDocResult.safeParse(options?.body?.doc);
+    const system = doc.success
+      ? `${SYSTEM}\n\nDesign when the user asked (same as read_doc; your edits since are in the tool results): ${JSON.stringify(doc.data)}`
+      : SYSTEM;
     const result = streamText({
       maxOutputTokens: 4096,
       onStepFinish: ({ usage }) =>
@@ -39,7 +45,7 @@ export class ArtureAgent extends AIChatAgent<Env> {
           }),
         ),
       model: resolved.model,
-      system: SYSTEM,
+      system,
       messages: await convertToModelMessages(this.messages),
       tools,
       stopWhen: isStepCount(8),
