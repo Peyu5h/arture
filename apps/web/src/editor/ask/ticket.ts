@@ -1,9 +1,10 @@
 import { authClient } from "@/lib/auth-client";
 
 async function once(): Promise<string | null> {
-  const get = () => fetch("/api/agent/ticket", { credentials: "same-origin" });
-  let r = await get();
-  if (r.status === 401) r = await authClient.signIn.anonymous().then(get);
+  // ask for the session first: a 401 from the ticket route would land in the console
+  const { data } = await authClient.getSession();
+  if (!data) await authClient.signIn.anonymous();
+  const r = await fetch("/api/agent/ticket", { credentials: "same-origin" });
   const body = (await r.json().catch(() => null)) as { ok?: boolean; ticket?: string } | null;
   return body?.ok && body.ticket ? body.ticket : null;
 }

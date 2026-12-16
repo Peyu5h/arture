@@ -280,3 +280,17 @@ test("designs stack their pages with a page bar and an add page tile", async ({ 
   await expect(bar).toHaveAttribute("aria-label", /^Page [12]$/);
   await expect(page.getByText("Page 3")).toHaveCount(0);
 });
+
+test("a new visitor opens Ask Arture without a failed request", async ({ page }) => {
+  const denied: string[] = [];
+  page.on("response", (r) => {
+    if (r.status() === 401) denied.push(r.url());
+  });
+  await page.goto(`/app/d/e2e-guest-${Date.now()}`);
+  await expect(page.getByText("Saved on this device")).toBeVisible();
+  await page.getByRole("button", { name: "Ask Arture" }).click();
+  const dock = page.getByRole("region", { name: "Ask Arture" });
+  await expect(dock.getByLabel("Message Arture")).toBeEnabled();
+  await page.waitForTimeout(1500);
+  expect(denied).toEqual([]);
+});
