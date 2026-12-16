@@ -9,7 +9,30 @@ export type Brief = {
   expect?: RegExp[];
   // starts from a template, optionally broken on purpose, instead of an empty page
   setup?: (engine: Engine, pageId: string) => void;
+  // an outcome text patterns cannot see; returns what is wrong, or null
+  verify?: (engine: Engine, pageId: string) => string | null;
 };
+
+const named = (engine: Engine, pageId: string, name: string) =>
+  engine.store
+    .childIds(pageId)
+    .map((id) => engine.store.get(id)!)
+    .find((n) => n.name === name);
+
+function hue(hex: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255) as [
+    number,
+    number,
+    number,
+  ];
+  const max = Math.max(r, g, b);
+  const d = max - Math.min(r, g, b);
+  if (!d) return -1;
+  const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return (h * 60 + 360) % 360;
+}
+
+const V2 = { page: pageOf("version-two"), setup: fromTemplate("version-two") };
 
 const SQUARE = { w: 1080, h: 1080, bg: "#ffffff" };
 const PORTRAIT = { w: 1080, h: 1350, bg: "#ffffff" };
@@ -126,5 +149,58 @@ export const BRIEFS: Brief[] = [
     page: pageOf("tiffin-menu"),
     setup: fromTemplate("tiffin-menu"),
     expect: [/₹\s?199/],
+  },
+  // the everyday small edits, on a neutral template: each should be one apply_ops
+  {
+    id: "edit-text",
+    prompt: 'Change the headline to "Built for speed."',
+    ...V2,
+    expect: [/Built for speed/],
+  },
+  {
+    id: "recolour",
+    prompt: "Make the button green.",
+    ...V2,
+    verify: (e, p) => {
+      const n = named(e, p, "Chip");
+      const f = n && "fills" in n ? n.fills[0] : undefined;
+      const h = f?.t === "solid" ? hue(f.color) : -1;
+      return h >= 80 && h <= 170 ? null : `button fill hue ${h}`;
+    },
+  },
+  {
+    id: "add-star",
+    prompt: "Add a small star badge in the top right corner.",
+    ...V2,
+    verify: (e, p) => {
+      const page = e.store.get(p)!;
+      const added = e.store
+        .childIds(p)
+        .map((id) => e.store.get(id)!)
+        .filter((n) => n.id.startsWith("ev") && n.x > page.w / 2 && n.y < page.h / 3);
+      return added.length ? null : "nothing new in the top right";
+    },
+  },
+  {
+    id: "smaller-headline",
+    prompt: "Make the headline about half its size.",
+    ...V2,
+    verify: (e, p) => {
+      const n = named(e, p, "Headline");
+      const size = n?.type === "text" ? Math.max(...n.runs.map((r) => r.size)) : 0;
+      return size > 0 && size <= 90 ? null : `headline size ${size}`;
+    },
+  },
+  {
+    id: "remove-line",
+    prompt: 'Remove the "2x render speed" line.',
+    ...V2,
+    verify: (e, p) => {
+      const left = e.store
+        .childIds(p)
+        .map((id) => e.store.get(id)!)
+        .some((n) => n.type === "text" && n.runs.some((r) => r.text.includes("2x render speed")));
+      return left ? "the line is still there" : null;
+    },
   },
 ];

@@ -33,6 +33,14 @@ export function score(brief: Brief, engine: Engine, pageId: string, calls: Call[
     { name: "fonts", pass: !has("too_many_fonts") },
     { name: "hierarchy", pass: !has("weak_hierarchy") },
     ...(brief.expect ?? []).map((re) => ({ name: `text ${re.source}`, pass: re.test(text) })),
+    ...(brief.verify
+      ? [
+          (() => {
+            const miss = brief.verify(engine, pageId);
+            return { name: "outcome", pass: !miss, detail: miss ?? "" };
+          })(),
+        ]
+      : []),
     ...(edit ? [] : [{ name: "used_kit", pass: calls.some((c) => c.name === "design_kit") }]),
   ];
   const passed = checks.filter((c) => c.pass).length;

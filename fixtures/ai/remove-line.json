@@ -1,0 +1,178 @@
+{
+  "brief": "remove-line",
+  "model": "azure:gpt-5.4-mini",
+  "recorded": "2026-12-16",
+  "score": 1,
+  "results": [
+    {
+      "content": [
+        {
+          "type": "tool-call",
+          "toolCallId": "call_IdrblRmDYaC01np00qOjDl9U",
+          "toolName": "read_doc",
+          "input": "{}",
+          "providerMetadata": {
+            "azure": {
+              "itemId": "fc_01bf5c6adc84fa3f006b23106148ec87d19ecf3eb0bc5f683e"
+            }
+          }
+        }
+      ],
+      "finishReason": {
+        "unified": "tool-calls"
+      },
+      "usage": {
+        "inputTokens": {
+          "total": 1837,
+          "noCache": 301,
+          "cacheRead": 1536,
+          "cacheWrite": 0
+        },
+        "outputTokens": {
+          "total": 14,
+          "text": 14,
+          "reasoning": 0
+        },
+        "raw": {
+          "input_tokens": 1837,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 1536
+          },
+          "output_tokens": 14,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 1851
+        }
+      },
+      "providerMetadata": {
+        "azure": {
+          "responseId": "resp_01bf5c6adc84fa3f006b231060aecc87d18b0f3879dd973dfe",
+          "serviceTier": "default",
+          "reasoningContext": "current_turn"
+        }
+      },
+      "warnings": [
+        {
+          "type": "compatibility",
+          "feature": "JSON Schema propertyNames",
+          "details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+        }
+      ]
+    },
+    {
+      "content": [
+        {
+          "type": "tool-call",
+          "toolCallId": "call_394FlubuMAHs7a2MAAT5d3Kw",
+          "toolName": "apply_ops",
+          "input": "{\"label\":\"Remove speed line\",\"ops\":[{\"op\":\"delete\",\"id\":\"ev0000000016\"}]}",
+          "providerMetadata": {
+            "azure": {
+              "itemId": "fc_02b6a7459497823a006b231069dc3887d1a90e447966b503f8"
+            }
+          }
+        }
+      ],
+      "finishReason": {
+        "unified": "tool-calls"
+      },
+      "usage": {
+        "inputTokens": {
+          "total": 2500,
+          "noCache": 964,
+          "cacheRead": 1536,
+          "cacheWrite": 0
+        },
+        "outputTokens": {
+          "total": 36,
+          "text": 36,
+          "reasoning": 0
+        },
+        "raw": {
+          "input_tokens": 2500,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 1536
+          },
+          "output_tokens": 36,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 2536
+        }
+      },
+      "providerMetadata": {
+        "azure": {
+          "responseId": "resp_02b6a7459497823a006b2310692d4487d1919962cd92cd90bf",
+          "serviceTier": "default",
+          "reasoningContext": "current_turn"
+        }
+      },
+      "warnings": [
+        {
+          "type": "compatibility",
+          "feature": "JSON Schema propertyNames",
+          "details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+        }
+      ]
+    },
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "Removed the “2x render speed” line. There’s still a headline margin warning if you want me to fix that too.",
+          "providerMetadata": {
+            "azure": {
+              "itemId": "msg_07525c76265bcd5f006b2310733ba887d18bbcd319c4ec6b79",
+              "phase": "final_answer"
+            }
+          }
+        }
+      ],
+      "finishReason": {
+        "unified": "stop"
+      },
+      "usage": {
+        "inputTokens": {
+          "total": 2596,
+          "noCache": 548,
+          "cacheRead": 2048,
+          "cacheWrite": 0
+        },
+        "outputTokens": {
+          "total": 30,
+          "text": 30,
+          "reasoning": 0
+        },
+        "raw": {
+          "input_tokens": 2596,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 2048
+          },
+          "output_tokens": 30,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 2626
+        }
+      },
+      "providerMetadata": {
+        "azure": {
+          "responseId": "resp_07525c76265bcd5f006b231072090c87d1baa0821b7f10e7b5",
+          "serviceTier": "default",
+          "reasoningContext": "current_turn"
+        }
+      },
+      "warnings": [
+        {
+          "type": "compatibility",
+          "feature": "JSON Schema propertyNames",
+          "details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+        }
+      ]
+    }
+  ]
+}
