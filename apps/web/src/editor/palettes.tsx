@@ -17,8 +17,8 @@ export function Palettes({ engine, pageId, vp }: { engine: Engine; pageId: strin
           onClick={() => vp.apply(`Colours: ${p.name}`, restyle(engine.store, pageId, p))}
           className="flex h-7 overflow-hidden rounded-sm border border-border hover:border-border-strong focus-visible:outline-2 focus-visible:outline-ring active:scale-95"
         >
-          {[p.bg, p.surface, p.accent, p.ink].map((c) => (
-            <span key={c} className="flex-1" style={{ background: c }} />
+          {(["bg", "surface", "accent", "ink"] as const).map((role) => (
+            <span key={role} className="flex-1" style={{ background: p[role] }} />
           ))}
         </button>
       ))}
