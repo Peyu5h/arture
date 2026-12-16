@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@arture/ui";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/logo";
@@ -11,8 +11,13 @@ const NAV = ["Design", "Prompt", "Agents", "Craft", "Suite", "Begin"];
 export function Header() {
   const [active, setActive] = useState<string>();
   const [scrolled, setScrolled] = useState(false);
+  // past the hero the bar widens and offers the cta; the hero has its own until then
+  const [past, setPast] = useState(false);
   useEffect(() => {
-    const on = () => setScrolled(window.scrollY > 16);
+    const on = () => {
+      setScrolled(window.scrollY > 16);
+      setPast(window.scrollY > window.innerHeight * 0.85);
+    };
     on();
     window.addEventListener("scroll", on, { passive: true });
     return () => window.removeEventListener("scroll", on);
@@ -34,11 +39,18 @@ export function Header() {
   return (
     <header
       className={cn(
-        "fixed inset-x-0 top-0 z-(--z-panel) border-b transition-colors duration-300",
-        scrolled ? "border-border bg-bg" : "border-transparent",
+        "fixed inset-x-0 top-0 z-(--z-panel) border-b transition-[background-color,border-color] duration-300",
+        scrolled
+          ? "border-border bg-bg/80 backdrop-blur-md supports-[backdrop-filter]:bg-bg/70"
+          : "border-transparent",
       )}
     >
-      <div className="mx-auto flex h-16 max-w-360 items-center gap-8 px-6 md:px-10">
+      <div
+        className={cn(
+          "mx-auto flex items-center gap-8 px-6 transition-[max-width,height] duration-500 ease-(--ease-out) md:px-10",
+          past ? "h-16 max-w-360" : "h-14 max-w-6xl",
+        )}
+      >
         <Link
           href="/"
           aria-label="Arture home"
@@ -78,12 +90,24 @@ export function Header() {
           >
             Sign in
           </Link>
-          <Link
-            href="/app"
-            className="inline-flex h-9 items-center rounded-md bg-accent px-4 font-medium text-accent-fg text-sm shadow-ctl-accent transition-colors duration-(--duration-fast) hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
-          >
-            Start designing
-          </Link>
+          <AnimatePresence initial={false}>
+            {past && (
+              <motion.span
+                className="inline-flex overflow-hidden"
+                initial={{ width: 0, opacity: 0 }}
+                animate={{ width: "auto", opacity: 1 }}
+                exit={{ width: 0, opacity: 0 }}
+                transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+              >
+                <Link
+                  href="/app"
+                  className="ml-1 inline-flex h-9 items-center whitespace-nowrap rounded-md bg-accent px-4 font-medium text-accent-fg text-sm shadow-ctl-accent transition-colors duration-(--duration-fast) hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2 active:bg-accent-hover"
+                >
+                  Start designing
+                </Link>
+              </motion.span>
+            )}
+          </AnimatePresence>
         </div>
       </div>
     </header>
