@@ -65,12 +65,3 @@ pnpm test:e2e      # set PW_CHROMIUM_PATH to use a preinstalled Chromium
 | `pnpm bench:engine` | engine perf budgets |
 | `pnpm env:sync` | copy env keys into per-app files |
 | `pnpm db:generate` | generate Drizzle migrations |
-
-## Docs
-
-- [Handoff](docs/HANDOFF.md): setup, deploy, rules of the road
-- [Plan](docs/PLAN.md): product, architecture, phases
-- [Progress](docs/PROGRESS.md): task queue and decision log
-- [Research](docs/research/): reports behind each decision
-- [Legacy salvage](docs/legacy-salvage.md): what was kept from the old app
-- [CLAUDE.md](CLAUDE.md): working rules

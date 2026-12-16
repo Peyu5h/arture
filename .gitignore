@@ -8,6 +8,9 @@ coverage
 .dev.vars
 # secrets never go in git: the repo is public
 .env
+# notes, plans and agent docs stay on the machine; only the readme is published
+*.md
+!README.md
 .env.local
 .env*.local
 .data

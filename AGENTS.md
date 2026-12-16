@@ -1,1 +1,0 @@
-Read `CLAUDE.md` first. It holds every rule for agents working in this repo (git authorship, commit format, workflow, code and UI rules). The build plan is `docs/PLAN.md`, status is `docs/PROGRESS.md`.
