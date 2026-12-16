@@ -13,6 +13,7 @@ import { measureContext } from "../design-check";
 import { AskEmpty } from "./ask-empty";
 import { Composer } from "./composer";
 import { DockHeader, Guard, Loading, Notice } from "./dock-chrome";
+import { explain } from "./explain";
 import { agentFocus, touched } from "./focus";
 import { instant } from "./intents";
 import { type Approval, Instant, Message } from "./message";
@@ -96,7 +97,7 @@ function Chat({ host, ctx, docId, onClose }: { host: string } & Props) {
     onOpen: () => setDown(false),
     onClose: () => setDown(true),
   });
-  const { messages, sendMessage, status, stop, error, addToolOutput } = useAgentChat({
+  const { messages, sendMessage, regenerate, status, stop, error, addToolOutput } = useAgentChat({
     agent,
     onToolCall: ({ toolCall, addToolOutput }) => {
       const { toolCallId, toolName, input } = toolCall;
@@ -113,6 +114,7 @@ function Chat({ host, ctx, docId, onClose }: { host: string } & Props) {
     },
   });
   const busy = status === "submitted" || status === "streaming";
+  const failed = error ? explain(error) : null;
   const last = messages.at(-1)?.role === "assistant" ? messages.at(-1) : undefined;
 
   // edits land on the canvas while the model is still writing them
@@ -251,11 +253,28 @@ function Chat({ host, ctx, docId, onClose }: { host: string } & Props) {
             }
           />
         )}
-        {error && (
-          <p role="alert" className="flex items-start gap-1.5 text-danger text-xs">
+        {failed && (
+          <div
+            role="alert"
+            title={error?.message}
+            className="flex items-start gap-1.5 text-danger text-xs"
+          >
             <TriangleAlert size={14} strokeWidth={1.5} className="mt-px shrink-0" />
-            {error.message || "Something went wrong. Try again."}
-          </p>
+            <span className="flex-1">{failed.text}</span>
+            {failed.retry && (
+              <button
+                type="button"
+                onClick={() =>
+                  void regenerate({
+                    body: { doc: runTool(engine, c.current.pageId, "read_doc", {}) },
+                  })
+                }
+                className="-my-0.5 rounded-sm px-1.5 py-0.5 font-medium text-fg underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring active:opacity-70"
+              >
+                Try again
+              </button>
+            )}
+          </div>
         )}
       </Conversation>
       <Composer
