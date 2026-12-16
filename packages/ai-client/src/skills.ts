@@ -6,7 +6,7 @@ export const SKILLS = {
 2. Pick one layout: stacked (headline top, detail middle, CTA bottom), split (photo half, text half) or framed (border element, centred text).
 3. Margins 4.5% of the short side. Align every text to one left edge or one centre line.
 4. Sizes as fractions of the short side: display 0.12, title 0.075, heading 0.05, body 0.032, caption 0.024 at least.
-5. One headline of at most 6 words, one supporting line, one call to action (date, price in ₹, address or phone).
+5. One headline of at most 6 words, one supporting line, one call to action (date, price in the user's currency, address or phone).
 6. At most two decorative elements from find_elements, placed in empty corners or behind the headline at low opacity.
 7. Make it in one apply_ops batch, then fix the issues it returns.`,
   },
