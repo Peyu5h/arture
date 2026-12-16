@@ -6,6 +6,8 @@
   "compatibility_flags": ["nodejs_compat"],
   "durable_objects": { "bindings": [{ "name": "ArtureAgent", "class_name": "ArtureAgent" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ArtureAgent"] }],
-  "vars": { "WEB_ORIGINS": "http://localhost:3000,http://localhost:3006" },
+  "vars": {
+    "WEB_ORIGINS": "https://arture.peyush.in,https://arture.vercel.app,http://localhost:3000,http://localhost:3006"
+  },
   "observability": { "enabled": true }
 }
