@@ -195,3 +195,24 @@ test("restore to before a message undoes everything after it", async ({ page }) 
   await expect(page.getByText("Empty page.")).toBeVisible();
   await expect(dock.getByRole("button", { name: "Restore to before this" })).toHaveCount(0);
 });
+
+test("try other styles previews four looks and applies one as a single undo step", async ({
+  page,
+}) => {
+  await page.goto("/app?template=night-shift");
+  await page.waitForURL(/\/app\/d\//);
+  await expect(page.getByText("Saved on this device")).toBeVisible();
+  await page.getByRole("button", { name: "Ask Arture" }).click();
+  await page.getByRole("button", { name: "Try other styles" }).click();
+  const styles = page.getByRole("region", { name: "Try other styles" });
+  const options = styles.getByRole("button", { name: /^Use / });
+  await expect(options).toHaveCount(4);
+  const first = await options.first().getAttribute("aria-label");
+  await styles.getByRole("button", { name: "More styles" }).click();
+  await expect(options.first()).not.toHaveAttribute("aria-label", first ?? "");
+  const undo = page.getByRole("banner").getByRole("button", { name: "Undo" });
+  await expect(undo).toBeDisabled();
+  await options.nth(2).click();
+  await expect(styles).toHaveCount(0);
+  await expect(undo).toBeEnabled();
+});

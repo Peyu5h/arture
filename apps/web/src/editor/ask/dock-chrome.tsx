@@ -1,7 +1,7 @@
 "use client";
 
 import { Mascot, type Mood, Shimmer } from "@arture/ui/agent";
-import { X } from "lucide-react";
+import { Palette, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { Component, type ReactNode } from "react";
 
@@ -11,10 +11,13 @@ export function DockHeader({
   mood,
   status,
   onClose,
+  onStyles,
 }: {
   mood: Mood;
   status: string;
   onClose: () => void;
+  // opens the style variants for the page; absent where they cannot run
+  onStyles?: () => void;
 }) {
   return (
     <header className="flex h-11 shrink-0 items-center gap-2 border-border border-b pr-1.5 pl-2.5">
@@ -35,6 +38,17 @@ export function DockHeader({
           </motion.p>
         </AnimatePresence>
       </div>
+      {onStyles && (
+        <button
+          type="button"
+          aria-label="Try other styles"
+          title="Try other styles"
+          onClick={onStyles}
+          className="grid size-7 place-items-center rounded-sm text-fg-muted hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring active:bg-surface-active disabled:opacity-40"
+        >
+          <Palette {...icon} />
+        </button>
+      )}
       <button
         type="button"
         aria-label="Close Ask Arture"
