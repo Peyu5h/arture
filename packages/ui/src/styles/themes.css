@@ -41,9 +41,10 @@
   --n-11: oklch(0.775 0.006 85);
   --n-12: oklch(0.955 0.01 85);
   --white: oklch(1 0 0);
-  --accent: oklch(0.56 0.19 34);
-  --accent-hover: oklch(0.6 0.19 35);
-  --accent-fg: oklch(0.995 0.003 85);
+  /* dark actions are signal lime on ink; vermilion stays the brand mark */
+  --accent: oklch(0.92 0.19 112);
+  --accent-hover: oklch(0.88 0.19 112);
+  --accent-fg: oklch(0.19 0.01 85);
   --highlight: oklch(0.3 0.07 35);
   --highlight-fg: oklch(0.85 0.08 45);
   --ring: oklch(0.7 0.16 36);
