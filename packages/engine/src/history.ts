@@ -53,6 +53,27 @@ export class History {
     return this.manager.redo() !== null;
   }
 
+  // a point to come back to: the newest undo step right now (null for a clean slate)
+  mark(): unknown {
+    return this.manager.undoStack.at(-1) ?? null;
+  }
+
+  // true when undoing back to the mark would change something and the mark still exists
+  canRestore(mark: unknown) {
+    const stack = this.manager.undoStack as unknown[];
+    if (mark !== null && !stack.includes(mark)) return false;
+    return stack.length > 0 && stack.at(-1) !== mark;
+  }
+
+  // undoes every step made after the mark; each one can be redone
+  restore(mark: unknown) {
+    if (!this.canRestore(mark)) return false;
+    this.endGroup();
+    while (this.manager.undoStack.length && this.manager.undoStack.at(-1) !== mark)
+      this.manager.undo();
+    return true;
+  }
+
   get canUndo() {
     return this.manager.canUndo();
   }

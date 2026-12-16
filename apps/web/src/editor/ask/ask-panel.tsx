@@ -114,6 +114,25 @@ function Chat({ host, ctx, docId, onClose }: { host: string } & Props) {
     },
   });
   const busy = status === "submitted" || status === "streaming";
+  // restore points: the newest undo step when each message was sent, keyed by message id
+  const marks = useRef(new Map<string, unknown>());
+  const pending = useRef<unknown>(undefined);
+  const [, bump] = useState(0);
+  useEffect(() => {
+    if (pending.current === undefined) return;
+    const u = messages.findLast((m) => m.role === "user");
+    if (!u || marks.current.has(u.id)) return;
+    marks.current.set(u.id, pending.current);
+    pending.current = undefined;
+  }, [messages]);
+  const restorer = (id: string) => {
+    const mark = marks.current.get(id);
+    if (mark === undefined || busy || !engine.history.canRestore(mark)) return undefined;
+    return () => {
+      engine.history.restore(mark);
+      bump((n) => n + 1);
+    };
+  };
   const failed = error ? explain(error) : null;
   const last = messages.at(-1)?.role === "assistant" ? messages.at(-1) : undefined;
 
@@ -206,6 +225,7 @@ function Chat({ host, ctx, docId, onClose }: { host: string } & Props) {
     if (busy || down) return false;
     // the design rides along so the agent can act without asking for it first
     const doc = runTool(engine, c.current.pageId, "read_doc", {});
+    pending.current = engine.history.mark();
     void sendMessage({ role: "user", parts: [{ type: "text", text: t }] }, { body: { doc } });
     return true;
   };
@@ -230,6 +250,7 @@ function Chat({ host, ctx, docId, onClose }: { host: string } & Props) {
                 undone={undone}
                 onUndo={undo}
                 onHover={setHover}
+                onRestore={m.role === "user" ? restorer(m.id) : undefined}
                 approval={approval}
                 onAnswer={(toolCallId, answers) =>
                   addToolOutput({ toolCallId, output: { ok: true, answers } })

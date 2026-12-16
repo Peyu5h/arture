@@ -179,3 +179,19 @@ test("deletes wait for approval with before and after previews", async ({ page, 
   await expect(dock.getByText("I cleared the page.")).toBeVisible();
   await expect(page.getByText("Empty page.")).toBeVisible();
 });
+
+test("restore to before a message undoes everything after it", async ({ page }) => {
+  await page.goto(`/app/d/e2e-ask-restore-${Date.now()}`);
+  await expect(page.getByText("Saved on this device")).toBeVisible();
+  await page.getByRole("button", { name: "Ask Arture" }).click();
+  const dock = page.getByRole("region", { name: "Ask Arture" });
+  await dock.getByLabel("Message Arture").fill("Spring open day");
+  await dock.getByLabel("Message Arture").press("Enter");
+  await expect(dock.getByText(/I added your request/)).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText("Empty page.")).toHaveCount(0);
+
+  await dock.getByText("Spring open day").hover();
+  await dock.getByRole("button", { name: "Restore to before this" }).click();
+  await expect(page.getByText("Empty page.")).toBeVisible();
+  await expect(dock.getByRole("button", { name: "Restore to before this" })).toHaveCount(0);
+});
