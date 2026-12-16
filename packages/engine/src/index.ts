@@ -1,4 +1,5 @@
 export * from "./apply-ops";
+export * from "./copy";
 export * from "./doc-store";
 export * from "./engine";
 export * from "./history";
