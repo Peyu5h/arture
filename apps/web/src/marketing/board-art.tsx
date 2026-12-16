@@ -100,7 +100,7 @@ export function PosterArt({ t }: { t: number }) {
         </span>
       </p>
       <div className="absolute top-[7.5cqw] left-[1.4cqw] font-display text-[#141210] text-[3.4cqw] leading-[0.9]">
-        {["Design", "week", "Mumbai"].map((w, i) => (
+        {["Design", "week", "2027"].map((w, i) => (
           <span key={w} className="bit block" {...on(t, 5.8 + i * 0.18)}>
             {i === 1 ? <em>{w}</em> : w}
           </span>
@@ -183,7 +183,7 @@ export function NoteArt({ t }: { t: number }) {
         For release · 2 Feb
       </p>
       <p className="bit mt-[0.4cqw] font-display text-[1.35cqw] leading-tight" {...on(t, 10.7)}>
-        Mumbai opens its studios
+        Twelve studios open their doors
       </p>
       <div className="mt-[0.8cqw] flex flex-col gap-[0.45cqw]">
         {lines.map((w, i) => (
@@ -200,11 +200,11 @@ export function NoteArt({ t }: { t: number }) {
 }
 
 const ROWS = [
-  ["Venue, Bandra", "1,40,000"],
-  ["Print and signage", "62,000"],
-  ["Speaker travel", "1,05,000"],
-  ["Film crew", "78,000"],
-  ["Tea and snacks", "35,000"],
+  ["Venue hire", "14,000"],
+  ["Print and signage", "6,200"],
+  ["Speaker travel", "10,500"],
+  ["Film crew", "7,800"],
+  ["Coffee and snacks", "3,500"],
 ];
 
 export function SheetArt({ t }: { t: number }) {
@@ -212,7 +212,7 @@ export function SheetArt({ t }: { t: number }) {
   return (
     <div className="absolute inset-0 bg-surface text-[0.78cqw] tabular-nums">
       <div className="grid grid-cols-[2.2cqw_1fr_9cqw] font-mono text-[0.62cqw] text-fg-subtle">
-        {["", "A  Item", "B  Cost, ₹"].map((h) => (
+        {["", "A  Item", "B  Cost, $"].map((h) => (
           <span key={h} className={cn(cell, "bg-surface-raised")}>
             {h}
           </span>
@@ -248,7 +248,7 @@ export function SheetArt({ t }: { t: number }) {
         </span>
         <span className={cn(cell, "text-right")}>
           <span className="bit inline-block" {...on(t, 15.2)}>
-            4,20,000
+            42,000
           </span>
         </span>
       </div>

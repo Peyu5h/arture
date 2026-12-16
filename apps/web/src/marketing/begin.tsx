@@ -1,6 +1,5 @@
 "use client";
 
-import { getTemplate, TEMPLATES } from "@arture/templates";
 import { cn } from "@arture/ui";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
@@ -8,6 +7,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { TemplateThumb } from "@/components/template-thumb";
 import { Reel } from "./reel";
 import { Caption, Word } from "./scene";
+import { SHOWCASE, shown } from "./showcase";
 
 const line = (w: string, c = "bg-fg/15") => (
   <span className={cn("block h-1.5 rounded-full", c)} style={{ width: w }} />
@@ -22,7 +22,7 @@ const KINDS: { name: string; line: string; live: boolean; href: string; art: Rea
     href: "/app?template=form-follows",
     art: (
       <TemplateThumb
-        template={getTemplate("form-follows")!}
+        template={shown("form-follows")}
         className="kind-lift h-full max-w-none ring-1 ring-a-5"
       />
     ),
@@ -118,10 +118,10 @@ const KINDS: { name: string; line: string; live: boolean; href: string; art: Rea
           <span className="text-fg">=SUM(B2:B5)</span>
         </span>
         {[
-          ["Venue", "1,40,000"],
-          ["Print", "62,000"],
-          ["Travel", "1,05,000"],
-          ["Total", "3,07,000"],
+          ["Venue", "14,000"],
+          ["Print", "6,200"],
+          ["Travel", "10,500"],
+          ["Total", "30,700"],
         ].map(([a, b]) => (
           <span
             key={a}
@@ -170,20 +170,7 @@ const KINDS: { name: string; line: string; live: boolean; href: string; art: Rea
   },
 ];
 
-const LEAD = [
-  "form-follows",
-  "night-shift",
-  "talk-title",
-  "new-season-drop",
-  "hiring-banner",
-  "podcast-episode",
-  "version-two",
-  "quarterly-review",
-];
-const ALL = [
-  ...LEAD.map((s) => getTemplate(s)!),
-  ...TEMPLATES.filter((t) => !LEAD.includes(t.slug)),
-];
+const ALL = SHOWCASE.map(shown);
 const half = Math.ceil(ALL.length / 2);
 
 export function BeginScene() {

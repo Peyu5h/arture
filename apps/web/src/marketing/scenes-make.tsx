@@ -30,7 +30,7 @@ export function DesignScene() {
   );
 }
 
-const PROMPT = "A bold poster for our design week in Mumbai";
+const PROMPT = "A bold poster for our design week";
 
 export function PromptScene() {
   return (

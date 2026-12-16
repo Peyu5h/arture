@@ -21,8 +21,8 @@ const FAQ = [
     "In your browser's storage on this device. Account sync is on the roadmap; nothing is uploaded until then.",
   ],
   [
-    "Does it work in Indian languages?",
-    "Yes. Hindi, Marathi, Tamil, Telugu, Kannada, Malayalam, Bengali, Gujarati and Punjabi type correctly on the canvas and in PDF and SVG exports, prices use the rupee sign, and there are templates for menus, festivals and ward elections.",
+    "Does it work in other languages?",
+    "Yes. Non-Latin scripts set correctly on the canvas, and the text stays searchable in PDF and SVG exports.",
   ],
   [
     "When does the agent arrive?",
