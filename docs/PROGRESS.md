@@ -333,3 +333,4 @@ Assets, templates, export
 - 2026-12-16 agent worker accepts arture.peyush.in and arture.vercel.app (`apps/agent/wrangler.jsonc`).
 - 2026-12-16 landing copy is neutral (owner): no local places, currency, scripts or lakh numbers; the Design Week board, budget, agents translator (now Spanish), FAQ, changelog and Craft copy rewritten. The landing shows templates only from `marketing/showcase.ts` (14 neutral originals), guarded by `tests/marketing/showcase.test.ts`, which also scans every landing file. Craft shots recaptured from the version-two template with the insert panel closed; unused `marketing/shots/` images removed.
 - 2026-12-16 landing nav starts compact and transparent without its cta (the hero has one), then widens past the first screen with a light frosted bar and the Start designing button (`marketing/header.tsx`).
+- 2026-12-16 heading mark is a slim four-point star instead of the asterisk, also in the footer wordmark (`marketing/scene.tsx`).

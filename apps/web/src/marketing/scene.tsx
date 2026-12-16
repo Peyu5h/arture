@@ -94,29 +94,21 @@ export function Word({ text, id }: { text: string; id?: string }) {
   );
 }
 
-// the heading mark: a drafting asterisk in vermilion, set high like a footnote
+// the heading mark: a slim four-point star in vermilion, set high like a footnote
 export function Star({ className }: { className?: string }) {
   return (
     <svg
       viewBox="0 0 24 24"
       aria-hidden
       className={cn(
-        "ml-[0.06em] inline-block size-[0.26em] translate-y-[0.18em] text-brand",
+        "ml-[0.05em] inline-block size-[0.3em] translate-y-[0.12em] text-brand",
         className,
       )}
     >
-      {[0, 45, 90, 135].map((r) => (
-        <rect
-          key={r}
-          x="10.5"
-          y="0"
-          width="3"
-          height="24"
-          rx="1.5"
-          fill="currentColor"
-          transform={`rotate(${r} 12 12)`}
-        />
-      ))}
+      <path
+        d="M12 0C12.7 7.6 16.4 11.3 24 12C16.4 12.7 12.7 16.4 12 24C11.3 16.4 7.6 12.7 0 12C7.6 11.3 11.3 7.6 12 0Z"
+        fill="currentColor"
+      />
     </svg>
   );
 }
