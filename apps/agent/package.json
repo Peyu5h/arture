@@ -13,6 +13,7 @@
     "@ai-sdk/provider": "4.0.40",
     "@arture/ai-client": "workspace:*",
     "@arture/engine": "workspace:*",
+    "@arture/templates": "workspace:*",
     "@cloudflare/ai-chat": "0.12.5",
     "agents": "0.35.0",
     "ai": "7.1.0",
