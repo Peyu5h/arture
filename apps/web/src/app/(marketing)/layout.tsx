@@ -52,7 +52,7 @@ export default function MarketingLayout({ children }: { children: ReactNode }) {
           className="footer-word mx-auto mt-16 max-w-360 select-none px-4 font-display text-fg"
         >
           Arture
-          <Star className="size-[0.16em] translate-y-[0.22em] align-top" />
+          <Star className="size-[0.2em] translate-y-[0.2em] align-top" />
         </p>
       </footer>
     </div>
