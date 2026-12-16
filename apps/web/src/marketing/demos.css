@@ -78,13 +78,6 @@
   opacity: 0;
 }
 
-/* centred on the pointer */
-.tpl-peek {
-  width: 340px;
-  height: 400px;
-  margin: -200px 0 0 -170px;
-}
-
 .reel {
   overflow: hidden;
   mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
@@ -105,10 +98,22 @@
 .reel:hover .reel-track {
   animation-play-state: paused;
 }
-.reel-item {
-  display: flex;
+.reel-tile {
+  display: grid;
+  place-items: center;
+  width: 15rem;
   height: 15rem;
   flex-shrink: 0;
+  padding: 1.25rem;
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+@media (max-width: 767px) {
+  .reel-tile {
+    width: 11rem;
+    height: 11rem;
+  }
 }
 @keyframes reel {
   to {

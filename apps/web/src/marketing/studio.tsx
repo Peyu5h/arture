@@ -118,7 +118,10 @@ export function Studio({ className }: { className?: string }) {
       </div>
       <div className="studio-body">
         <div className="relative flex flex-col items-center gap-1 border-border border-r py-2">
-          <span data-s="tool-hi" className="absolute top-0 size-7 rounded-sm bg-accent" />
+          <span
+            data-s="tool-hi"
+            className="absolute top-0 left-1/2 -ml-3.5 size-7 rounded-sm bg-accent"
+          />
           {TOOLS.map((t) => (
             <span
               key={t.id}

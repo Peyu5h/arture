@@ -1,6 +1,6 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { Cta } from "./magnetic";
+import { Star } from "./scene";
 
 const FAQ = [
   [
@@ -53,9 +53,10 @@ export function Faq() {
     <section id="faq" aria-labelledby="faq-title" className="border-border border-t">
       <div className="mx-auto grid max-w-360 gap-10 px-6 py-28 md:px-10 lg:grid-cols-12">
         <div className="self-start lg:sticky lg:top-24 lg:col-span-4">
-          <p className="font-mono text-highlight-fg text-xs">06 / Questions</p>
+          <p className="font-mono text-highlight-fg text-xs">07 / Questions</p>
           <h2 id="faq-title" className="mt-4 font-display text-6xl">
-            Asked often<span className="text-brand">.</span>
+            Asked often
+            <Star />
           </h2>
           <p className="mt-6 max-w-xs text-fg-muted">
             The quickest answer is the product itself. It opens in the browser, nothing to install.
@@ -89,26 +90,6 @@ export function Faq() {
         // biome-ignore lint/security/noDangerouslySetInnerHtml: static json-ld
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-    </section>
-  );
-}
-
-export function Closing() {
-  return (
-    <section aria-labelledby="closing-title" className="border-border border-t">
-      <div className="mx-auto max-w-360 px-6 py-32 md:px-10">
-        <h2 id="closing-title" className="hero-title max-w-5xl font-display">
-          Start with a blank page<span className="text-brand">.</span>
-          <br />
-          <em className="text-fg-muted">Finish with something you made.</em>
-        </h2>
-        <div className="mt-12 flex flex-wrap items-center gap-6">
-          <Cta />
-          <p className="max-w-xs text-fg-muted">
-            Free in preview. Your work saves on this device, no account needed.
-          </p>
-        </div>
-      </div>
     </section>
   );
 }

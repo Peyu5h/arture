@@ -4,7 +4,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
 
 const base = process.argv.slice(2).find((a) => a !== "--") ?? "http://localhost:3000";
-const out = "public/landing/shots";
+const out = "public/landing/craft";
 mkdirSync(out, { recursive: true });
 
 const browser = await chromium.launch({
@@ -33,11 +33,15 @@ for (const mode of ["light", "dark"]) {
     deviceScaleFactor: 2,
     reducedMotion: "reduce",
   });
+  // the app defaults to dark, so pick the mode the way a person would
+  await page.addInitScript((m) => localStorage.setItem("theme", m), mode);
   const save = async (name, png) => {
     writeFileSync(`${out}/${name}-${mode}.webp`, await webp(page, png));
   };
-  await page.goto(`${base}/app?template=festival-of-sweets`);
+  await page.goto(`${base}/app?template=${process.env.SHOT_TEMPLATE ?? "new-season-drop"}`);
   await page.waitForURL(/\/app\/d\//);
+  // the dev server's badge is not part of the product
+  await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
   await page.getByText("Saved on this device").waitFor();
   await page.waitForTimeout(800);
   const layers = page.getByRole("region", { name: "Layers" });
@@ -57,7 +61,7 @@ for (const mode of ["light", "dark"]) {
   await page.waitForTimeout(300);
   const brand = await page.getByRole("heading", { name: "Brand", exact: true }).boundingBox();
   const fonts = await page.getByRole("heading", { name: "Fonts", exact: true }).boundingBox();
-  const side = await page.getByLabel("Inspector").boundingBox();
+  const side = await page.getByRole("complementary", { name: "Inspector" }).boundingBox();
   await save(
     "brand",
     await page.screenshot({

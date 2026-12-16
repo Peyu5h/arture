@@ -100,13 +100,11 @@ export function PhotoDemo() {
   );
 }
 
-const CAPS = ["Fresh out of the oven", "Every box 20% off", "Order by Friday"];
+const CAPS = ["Five days, open doors", "12 studios in Bandra", "Free for students"];
 
 // video: trim a clip, the agent adds captions, the playhead runs
 // the reel is cut from our own templates, drawn by the engine
-const FRAMES = ["festival-of-sweets", "summer-menu", "weekend-sale"].map(
-  (slug) => getTemplate(slug)!,
-);
+const FRAMES = ["new-season-drop", "talk-title", "form-follows"].map((slug) => getTemplate(slug)!);
 
 const STRIP = Array.from({ length: 10 }, (_, f) => `frame-${f}`);
 
@@ -156,7 +154,7 @@ export function VideoDemo() {
         <div className="relative flex aspect-video items-center justify-center overflow-hidden bg-fg md:aspect-auto md:min-h-0 md:flex-1">
           <TemplateThumb template={FRAMES[0]!} className="absolute inset-0 m-auto" />
           <span className="absolute bottom-2 left-2 bg-fg/80 px-1.5 py-0.5 text-bg">
-            Fresh out of the oven
+            Five days, open doors
           </span>
         </div>
         <p className="mt-2 flex items-center justify-between font-mono text-2xs text-fg-subtle">
@@ -167,7 +165,7 @@ export function VideoDemo() {
       <div className="flex flex-col gap-1.5 p-3 md:col-span-3">
         <div className="flex items-center gap-2 pb-1">
           <Scissors size={13} strokeWidth={1.5} absoluteStrokeWidth />
-          <span className="text-fg-muted">Bakery reel</span>
+          <span className="text-fg-muted">Design week reel</span>
           <span
             data-s="auto"
             className="ml-auto flex items-center gap-1 border border-border-strong px-2 py-1"

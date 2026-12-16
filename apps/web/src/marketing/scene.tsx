@@ -56,7 +56,7 @@ export function Word({ text, id }: { text: string; id?: string }) {
   return (
     <motion.h2
       id={id}
-      aria-label={`${text}.`}
+      aria-label={text}
       className="word font-display"
       initial="hidden"
       whileInView="shown"
@@ -76,8 +76,11 @@ export function Word({ text, id }: { text: string; id?: string }) {
       ))}
       <motion.span
         aria-hidden
-        className="inline-block text-brand"
-        variants={{ hidden: { scale: 0, opacity: 0 }, shown: { scale: 1, opacity: 1 } }}
+        className="inline-block align-top"
+        variants={{
+          hidden: { scale: 0, rotate: -90, opacity: 0 },
+          shown: { scale: 1, rotate: 0, opacity: 1 },
+        }}
         transition={{
           type: "spring",
           stiffness: 420,
@@ -85,9 +88,36 @@ export function Word({ text, id }: { text: string; id?: string }) {
           delay: text.length * 0.045 + 0.2,
         }}
       >
-        .
+        <Star />
       </motion.span>
     </motion.h2>
+  );
+}
+
+// the heading mark: a drafting asterisk in vermilion, set high like a footnote
+export function Star({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden
+      className={cn(
+        "ml-[0.06em] inline-block size-[0.26em] translate-y-[0.18em] text-brand",
+        className,
+      )}
+    >
+      {[0, 45, 90, 135].map((r) => (
+        <rect
+          key={r}
+          x="10.5"
+          y="0"
+          width="3"
+          height="24"
+          rx="1.5"
+          fill="currentColor"
+          transform={`rotate(${r} 12 12)`}
+        />
+      ))}
+    </svg>
   );
 }
 

@@ -1,7 +1,9 @@
+import { AgentsScene } from "@/marketing/agents";
+import { BeginScene } from "@/marketing/begin";
 import { BentoScene } from "@/marketing/bento";
 import { Changelog } from "@/marketing/changelog";
-import { Closing, Faq } from "@/marketing/faq";
-import { FeaturesScene } from "@/marketing/features";
+import { Closing } from "@/marketing/closing";
+import { Faq } from "@/marketing/faq";
 import { Hero } from "@/marketing/hero";
 import { DesignScene, PromptScene } from "@/marketing/scenes-make";
 import { SuiteScene } from "@/marketing/suite";
@@ -13,9 +15,10 @@ export default function Home() {
       <Changelog />
       <DesignScene />
       <PromptScene />
+      <AgentsScene />
       <BentoScene />
       <SuiteScene />
-      <FeaturesScene />
+      <BeginScene />
       <Faq />
       <Closing />
     </>
