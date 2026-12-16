@@ -1,7 +1,7 @@
 import { needsApproval } from "@arture/ai-client";
 import { AssistantTurn, Response, UserBubble } from "@arture/ui/agent";
 import { getToolName, isToolUIPart, type UIMessage } from "ai";
-import { TriangleAlert, Zap } from "lucide-react";
+import { RotateCcw, TriangleAlert, Zap } from "lucide-react";
 import { z } from "zod";
 import { ApproveCard, PlanCard } from "./cards";
 import { QuestionCard } from "./questions";
@@ -47,6 +47,7 @@ export function Message({
   onUndo,
   onAnswer,
   onHover,
+  onRestore,
   approval,
 }: {
   m: UIMessage;
@@ -55,16 +56,30 @@ export function Message({
   onUndo: (toolCallId: string) => void;
   onAnswer?: (toolCallId: string, answers: Answer[]) => void;
   onHover?: (ids: string[] | null) => void;
+  // set while undoing back to this message would change the design
+  onRestore?: () => void;
   approval?: Approval;
 }) {
   if (m.role === "user")
     return (
-      <UserBubble>
-        {m.parts
-          .filter((p) => p.type === "text")
-          .map((p) => p.text)
-          .join("\n")}
-      </UserBubble>
+      <div className="group/u flex flex-col items-end gap-0.5">
+        <UserBubble>
+          {m.parts
+            .filter((p) => p.type === "text")
+            .map((p) => p.text)
+            .join("\n")}
+        </UserBubble>
+        {onRestore && (
+          <button
+            type="button"
+            onClick={onRestore}
+            className="flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-2xs text-fg-subtle opacity-0 transition-opacity hover:text-fg focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ring active:text-fg group-hover/u:opacity-100 pointer-coarse:opacity-100"
+          >
+            <RotateCcw size={11} strokeWidth={1.5} absoluteStrokeWidth />
+            Restore to before this
+          </button>
+        )}
+      </div>
     );
   const segs = segments(m.parts);
   return (
