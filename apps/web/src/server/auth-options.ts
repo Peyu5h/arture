@@ -29,7 +29,7 @@ export function buildAuth(
     appName: "Arture",
     secret,
     baseURL,
-    trustedOrigins: [baseURL, vercelUrl(env)].filter((o): o is string => !!o),
+    trustedOrigins: trusted(env, baseURL),
     database: drizzleAdapter(db, { provider: "pg", schema }),
     socialProviders,
     advanced: { useSecureCookies: baseURL?.startsWith("https://") },
@@ -51,6 +51,21 @@ export function buildAuth(
 
 function vercelUrl(env: Env) {
   return env.VERCEL_URL ? `https://${env.VERCEL_URL}` : undefined;
+}
+
+// the canonical url, this deployment, its branch alias, the production domain and any extra
+// domains (AUTH_TRUSTED_ORIGINS, comma separated) may all call the auth api
+export function trusted(env: Env, baseURL?: string) {
+  const host = (h?: string) => (h ? `https://${h}` : undefined);
+  const extra = env.AUTH_TRUSTED_ORIGINS?.split(",").map((o) => o.trim()) ?? [];
+  const all = [
+    baseURL,
+    host(env.VERCEL_URL),
+    host(env.VERCEL_BRANCH_URL),
+    host(env.VERCEL_PROJECT_PRODUCTION_URL),
+    ...extra,
+  ];
+  return [...new Set(all.filter((o): o is string => !!o))];
 }
 
 export type Auth = ReturnType<typeof buildAuth>;
