@@ -13,6 +13,8 @@ for (const scheme of ["light", "dark"] as const)
     test(`${name} in ${scheme} has no serious accessibility failures`, async ({ page }) => {
       // reduced motion settles the landing scenes, so nothing is caught mid fade
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+      // the app opens dark by default, so choose the mode as a person would
+      await page.addInitScript((m) => localStorage.setItem("theme", m), scheme);
       await page.goto(url);
       await page.waitForLoadState("networkidle");
       const r = await new AxeBuilder({ page })
