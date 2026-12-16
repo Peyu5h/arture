@@ -8,7 +8,7 @@ import { on, span } from "./board-art";
 import { Pointer } from "./pointer";
 import { Caption, Pinned, Word } from "./scene";
 
-// each helper runs [start, end] of the scroll; hindi runs a second time after you ask again
+// each helper runs [start, end] of the scroll; the translator runs again after you ask
 const LANES: { name: string; task: string; runs: [number, number][]; note: string; ok?: number }[] =
   [
     {
@@ -25,8 +25,8 @@ const LANES: { name: string; task: string; runs: [number, number][]; note: strin
       ok: 0.5,
     },
     {
-      name: "Hindi",
-      task: "हिंदी version with clean line breaks",
+      name: "Spanish",
+      task: "Spanish version that fits the layout",
       runs: [
         [0.18, 0.4],
         [0.6, 0.72],
@@ -44,11 +44,11 @@ const LANES: { name: string; task: string; runs: [number, number][]; note: strin
   ];
 
 function lead(p: number): [Mood, string] {
-  if (p < 0.08) return ["idle", "Brief received: Design Week, every size, English and Hindi"];
+  if (p < 0.08) return ["idle", "Brief received: Design Week, every size, English and Spanish"];
   if (p < 0.12) return ["thinking", "Splitting the brief into four jobs"];
   if (p < 0.44) return ["working", "Four helpers at work, all on the same file"];
   if (p < 0.58) return ["asking", "Three changes need your yes"];
-  if (p < 0.72) return ["working", "Hindi helper is trying again"];
+  if (p < 0.72) return ["working", "Spanish helper is trying again"];
   if (p < 0.82) return ["asking", "One more to review"];
   return ["happy", "All approved. Saved as version 4"];
 }
@@ -158,7 +158,7 @@ function Stage({ pv }: { pv: MotionValue<number> }) {
   const [p, setP] = useState(0);
   useMotionValueEvent(pv, "change", (v) => setP(Math.round(v * 400) / 400));
   const [mood, said] = lead(p);
-  const hindi2 = p >= 0.72;
+  const retry = p >= 0.72;
   return (
     <div className="absolute inset-x-6 top-52 bottom-56 grid gap-8 md:top-24 md:right-10 md:bottom-12 md:left-2/5 md:grid-cols-[1.15fr_1fr]">
       <div className="flex min-h-0 flex-col">
@@ -184,15 +184,15 @@ function Stage({ pv }: { pv: MotionValue<number> }) {
         <Review
           p={p}
           show={0.42}
-          title={hindi2 ? "Hindi · second try" : "Hindi · हिंदी"}
-          click={hindi2 ? [0.8, "approve"] : [0.58, "again"]}
+          title={retry ? "Spanish · second try" : "Spanish"}
+          click={retry ? [0.8, "approve"] : [0.58, "again"]}
           verdict={0.8}
         >
           <p className="font-display text-fg text-xl">
-            {hindi2 ? "डिज़ाइन वीक, मुंबई" : "डिज़ाइन वीक मुंबई में"}
+            {retry ? "Semana del diseño" : "Semana del diseño: cinco días de estudios"}
           </p>
           <p className="mt-1 text-fg-muted text-xs">
-            {hindi2 ? "Shorter, no broken conjuncts" : "Line 2 breaks a conjunct"}
+            {retry ? "Shorter, fits on two lines" : "Headline runs to three lines"}
           </p>
         </Review>
         <Review p={p} show={0.46} title="Resize · 2 sizes" click={[0.66, "approve"]} verdict={0.66}>

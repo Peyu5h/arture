@@ -2,7 +2,7 @@
 const CHANGES = [
   { date: "2026-12-13", text: "Corner radius, borders and rotation in the inspector" },
   { date: "2026-12-13", text: "Copy, rename and delete designs from the editor menu" },
-  { date: "2026-12-11", text: "Searchable Indian-language text in exported PDFs" },
+  { date: "2026-12-11", text: "Searchable non-Latin text in exported PDFs" },
   { date: "2026-12-11", text: "Sixty templates across eleven formats" },
 ];
 

@@ -1,12 +1,12 @@
 "use client";
 
-import { getTemplate } from "@arture/templates";
 import { cn } from "@arture/ui";
 import { Captions, Crop, Music, Scissors, SlidersHorizontal } from "lucide-react";
 import type { AnimationSequence } from "motion/react";
 import { TemplateThumb } from "@/components/template-thumb";
 import { hand, t0, useLoop } from "./loop";
 import { Pointer } from "./pointer";
+import { shown } from "./showcase";
 
 const you = (
   <span data-s="you" className="pointer-events-none absolute top-0 left-0 z-10">
@@ -19,7 +19,7 @@ const agent = (
   </span>
 );
 
-const PHOTO = getTemplate("new-season-drop")!;
+const PHOTO = shown("night-shift");
 
 // photo: drag the crop in, then lift the exposure
 export function PhotoDemo() {
@@ -100,11 +100,11 @@ export function PhotoDemo() {
   );
 }
 
-const CAPS = ["Five days, open doors", "12 studios in Bandra", "Free for students"];
+const CAPS = ["Five days, open doors", "12 open studios", "Free for students"];
 
 // video: trim a clip, the agent adds captions, the playhead runs
 // the reel is cut from our own templates, drawn by the engine
-const FRAMES = ["new-season-drop", "talk-title", "form-follows"].map((slug) => getTemplate(slug)!);
+const FRAMES = (["night-shift", "talk-title", "form-follows"] as const).map(shown);
 
 const STRIP = Array.from({ length: 10 }, (_, f) => `frame-${f}`);
 

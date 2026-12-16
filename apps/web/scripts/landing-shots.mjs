@@ -38,12 +38,15 @@ for (const mode of ["light", "dark"]) {
   const save = async (name, png) => {
     writeFileSync(`${out}/${name}-${mode}.webp`, await webp(page, png));
   };
-  await page.goto(`${base}/app?template=${process.env.SHOT_TEMPLATE ?? "new-season-drop"}`);
+  await page.goto(`${base}/app?template=${process.env.SHOT_TEMPLATE ?? "version-two"}`);
   await page.waitForURL(/\/app\/d\//);
   // the dev server's badge is not part of the product
   await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
   await page.getByText("Saved on this device").waitFor();
   await page.waitForTimeout(800);
+  // the insert panel lists local motifs first; the shots are about the canvas
+  await page.getByRole("button", { name: "Close panel" }).click();
+  await page.waitForTimeout(300);
   const layers = page.getByRole("region", { name: "Layers" });
   const rows = layers.getByRole("listitem");
 

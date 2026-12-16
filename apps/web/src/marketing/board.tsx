@@ -19,14 +19,14 @@ import { Pointer } from "./pointer";
 
 const LOOP = 24;
 const DONE = 21;
-const PROMPT = "Launch kit for Design Week Mumbai: poster, deck, press note, budget and a reel";
+const PROMPT = "Launch kit for Design Week: poster, deck, press note, budget and a reel";
 
 // [start, end, label, meta, frame box in cqw of the canvas, art]
 const STEPS = [
   [4.6, 7.4, "Poster", "1080 × 1350", [3, 4, 19, 23.75], PosterArt],
   [7.6, 10.2, "Slide deck", "3 slides", [25, 4, 30, 16.9], DeckArt],
   [10.4, 12.8, "Press note", "240 words", [58, 4, 13, 17.3], NoteArt],
-  [13, 15.6, "Budget sheet", "₹4,20,000", [25, 24.5, 30, 21.5], SheetArt],
+  [13, 15.6, "Budget sheet", "$42,000", [25, 24.5, 30, 21.5], SheetArt],
   [15.8, 18.8, "Reel", "15 s · 9:16", [58, 24.5, 13, 23.1], ReelArt],
 ] as const;
 

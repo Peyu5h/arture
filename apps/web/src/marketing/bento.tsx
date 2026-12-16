@@ -8,7 +8,7 @@ import { Caption, Word } from "./scene";
 // crops of the running editor from `pnpm --filter @arture/web shots:landing`; [width, height] at 2x
 const SHOTS = {
   editor: [2880, 1800],
-  layers: [526, 652],
+  layers: [526, 988],
   brand: [528, 728],
   export: [576, 512],
   palette: [1120, 536],
@@ -88,7 +88,7 @@ export function BentoScene() {
       <div className="mx-auto mt-14 grid max-w-360 gap-px border-border border-y bg-border md:grid-cols-12 md:border-x">
         <Cell
           title="A real canvas"
-          to={[40, 56]}
+          to={[46, 46]}
           className="md:col-span-8"
           shot={
             <Shot
@@ -131,8 +131,7 @@ export function BentoScene() {
           }
         >
           Save your colours and fonts once and apply them to any design. {PALETTES.length} palettes
-          and {PAIRINGS.length} font pairings, with Hindi, Tamil and other scripts kept in their own
-          type.
+          and {PAIRINGS.length} font pairings, with non-Latin scripts kept in their own type.
         </Cell>
         <Cell
           title="Export for print and post"
@@ -147,8 +146,8 @@ export function BentoScene() {
             />
           }
         >
-          PNG, JPG, WebP, SVG and vector PDF up to 4x, with Indian-language text that stays
-          searchable in the PDF.
+          PNG, JPG, WebP, SVG and vector PDF up to 4x, with non-Latin text that stays searchable in
+          the PDF.
         </Cell>
         <Cell
           title="Every action, one keystroke"
