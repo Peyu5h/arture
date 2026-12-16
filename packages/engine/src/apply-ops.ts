@@ -1,6 +1,7 @@
 import { isTmpId, type Node, Node as NodeSchema, type Op, OpBatch } from "@arture/schema";
 import type { Engine, Origin } from "./engine";
 import { backgroundOf, DEFAULT_STYLE, resolveColor, roleRun, type StyleContext } from "./resolve";
+import { expandProps } from "./shorthand";
 import { replaceText } from "./text-runs";
 
 export interface OpError {
@@ -104,13 +105,18 @@ function applyOne(
       const bad = Object.keys(op.props).filter((k) => FROZEN_KEYS.has(k));
       if (bad.length)
         return { ok: false, error: `cannot update ${bad.join(", ")}; use move or reorder` };
-      const merged = NodeSchema.safeParse({ ...node, ...op.props });
+      const props = expandProps(node, op.props);
+      const merged = NodeSchema.safeParse({ ...node, ...props });
       if (!merged.success)
         return {
           ok: false,
           error: merged.error.issues.map((i) => `${i.path.join(".")} ${i.message}`).join("; "),
         };
-      engine.patchNode(node.id, op.props);
+      // the schema drops keys it does not know; say so instead of reporting a silent success
+      const unknown = Object.keys(props).filter((k) => !(k in merged.data));
+      if (unknown.length)
+        return { ok: false, error: `unknown prop ${unknown.join(", ")} for a ${node.type}` };
+      engine.patchNode(node.id, props);
       return { ok: true };
     }
     case "delete":
