@@ -11,6 +11,15 @@ import { on, typing } from "./on";
 import { drawOverlay } from "./overlay";
 import { shortcut } from "./shortcuts";
 import { snapMove, union } from "./snap";
+import {
+  drawStack,
+  isDeck,
+  mostVisible,
+  onScreen,
+  type Stack,
+  stackBounds,
+  stackOf,
+} from "./stack";
 import { clampView, fitView, sizeCanvas, wheelPan, zoomAt } from "./view";
 import type { Drag, Tool, UiState } from "./viewport-types";
 
@@ -156,9 +165,55 @@ export class Viewport {
     return b ? this.toScreen(b) : null;
   }
 
+  // designs stack their pages down the canvas; decks show one page at a time
+  get stacked() {
+    const p = this.engine.store.get(this.pageId);
+    return !!p && !isDeck(p);
+  }
+
+  stack(): Stack {
+    return stackOf(this.engine.store, this.pageId);
+  }
+
+  // another stacked page becomes the one you edit, without anything moving on screen
+  activate(id: string) {
+    const s = this.stack().slots.find((x) => x.id === id);
+    if (!s || id === this.pageId) return;
+    this.view.x -= s.x;
+    this.view.y -= s.y;
+    this.editText(null);
+    this.pageId = id;
+    this.hover = null;
+    this.engine.select([]);
+    this.emit({ page: id });
+  }
+
+  // after a scroll the page filling the screen is the one you edit
+  follow() {
+    if (!this.stacked) return;
+    const { clientWidth: cw, clientHeight: ch } = this.canvas;
+    const id = mostVisible(this.stack(), this.view, cw, ch);
+    if (id) this.activate(id);
+  }
+
+  addPage() {
+    const last = this.engine.store.pages().at(-1);
+    if (last) this.setPage(this.engine.addPage(last.w, last.h, "#ffffff", last.id));
+  }
+
   setPage(id: string) {
     this.editText(null);
     if (!this.engine.store.has(id)) return;
+    if (this.stacked && this.engine.store.has(this.pageId)) {
+      // scroll the page into the middle at the current zoom, like moving down a document
+      this.activate(id);
+      const p = this.engine.store.get(id)!;
+      this.fitted = false;
+      this.view.x = p.w / 2 - this.canvas.clientWidth / 2 / this.view.zoom;
+      this.view.y = p.h / 2 - this.canvas.clientHeight / 2 / this.view.zoom;
+      this.clamp();
+      return this.invalidate();
+    }
     this.pageId = id;
     this.hover = null;
     this.engine.select([]);
@@ -194,12 +249,17 @@ export class Viewport {
     const shown = this.state.editing
       ? new Map([...this.preview, [this.state.editing, { visible: false }]])
       : this.preview;
-    renderPage(ctx, this.engine.store, this.pageId, view, shown, images.get);
+    this.drawPages(shown);
     const page = this.engine.store.get(this.pageId);
     ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+    const css = getComputedStyle(this.canvas);
+    if (this.stacked) {
+      const { clientWidth: cw, clientHeight: ch } = this.canvas;
+      drawStack(ctx, this.stack(), view, cw, ch, css);
+    }
     const sel = this.state.selection;
     const hover = this.hover && !sel.includes(this.hover) ? this.screenBox(this.hover) : null;
-    drawOverlay(ctx, getComputedStyle(this.canvas), {
+    drawOverlay(ctx, css, {
       page: page ? this.toScreen({ x: 0, y: 0, w: page.w, h: page.h }) : null,
       hover,
       selected: sel.map((id) => this.screenBox(id)).filter((b): b is Box => !!b),
@@ -213,10 +273,30 @@ export class Viewport {
     for (const l of this.painted) l();
   }
 
+  // every visible page, the active one with its live previews
+  private drawPages(shown: Map<string, Partial<Node>>) {
+    const { ctx, view, engine } = this;
+    if (!this.stacked) return renderPage(ctx, engine.store, this.pageId, view, shown, images.get);
+    const { clientWidth: cw, clientHeight: ch } = this.canvas;
+    let clear = true;
+    for (const s of this.stack().slots) {
+      if (!onScreen(s, view, cw, ch)) continue;
+      const v = { ...view, x: view.x - s.x, y: view.y - s.y };
+      const own = s.id === this.pageId ? shown : undefined;
+      renderPage(ctx, engine.store, s.id, v, own, images.get, clear);
+      clear = false;
+    }
+    if (!clear) return;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+  }
+
   clamp() {
     const page = this.engine.store.get(this.pageId);
     const { clientWidth: cw, clientHeight: ch } = this.canvas;
-    if (page && cw && ch) clampView(this.view, page.w, page.h, cw, ch);
+    if (!page || !cw || !ch) return;
+    const box = this.stacked ? stackBounds(this.stack()) : { x: 0, y: 0, w: page.w, h: page.h };
+    clampView(this.view, box, cw, ch);
   }
 
   handleAt(p: { sx: number; sy: number }) {

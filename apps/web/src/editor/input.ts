@@ -4,6 +4,7 @@ import { type Box, nodeBox, normalize, resizeBox } from "./geometry";
 import { typing } from "./on";
 import { shortcut } from "./shortcuts";
 import { snapMove } from "./snap";
+import { slotAt } from "./stack";
 import { wheelPan } from "./view";
 import type { Viewport } from "./viewport";
 import type { Tool } from "./viewport-types";
@@ -20,12 +21,21 @@ export function down(vp: Viewport, e: PointerEvent) {
     return;
   }
   vp.canvas.setPointerCapture(e.pointerId);
-  const p = vp.toWorld(e);
+  let p = vp.toWorld(e);
   const tool = vp.state.tool;
   if (tool === "hand" || vp.space || e.button === 1) {
     vp.drag = { kind: "pan", sx: p.sx, sy: p.sy, vx: vp.view.x, vy: vp.view.y };
     vp.canvas.style.cursor = "grabbing";
     return;
+  }
+  // stacked pages: the add tile adds one, a press on another page makes it the one you edit
+  if (vp.stacked) {
+    const at = slotAt(vp.stack(), p.x, p.y);
+    if (at === "add") return vp.addPage();
+    if (at && at.id !== vp.pageId) {
+      vp.activate(at.id);
+      p = vp.toWorld(e);
+    }
   }
   if (tool !== "select") {
     vp.drag = { kind: "create", tool, sx: p.x, sy: p.y, box: { x: p.x, y: p.y, w: 0, h: 0 } };
@@ -101,6 +111,7 @@ export function up(vp: Viewport, e: PointerEvent) {
   if (!d) return;
   if (d.kind === "pan") {
     vp.setTool(vp.state.tool);
+    vp.follow();
     return;
   }
   if (d.kind === "create") return create(vp, d.tool, d.box);
@@ -124,8 +135,9 @@ export function wheel(vp: Viewport, e: WheelEvent) {
   const p = vp.toWorld(e);
   vp.fitted = false;
   const zoom = wheelPan(vp.view, e);
-  if (zoom) return vp.zoomTo(zoom, p.sx, p.sy);
-  vp.clamp();
+  if (zoom) vp.zoomTo(zoom, p.sx, p.sy);
+  else vp.clamp();
+  vp.follow();
   vp.invalidate();
 }
 

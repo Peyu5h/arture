@@ -54,8 +54,13 @@ test("insert panel searches and adds an icon", async ({ page }) => {
   await expect(page.getByRole("button", { name: "balloon", exact: true })).toBeVisible();
 });
 
-test("pages strip adds, duplicates, switches and deletes pages", async ({ page }) => {
-  await page.goto(`/app/d/e2e-pages-${Date.now()}`);
+test("slide decks keep the pages strip: add, duplicate, switch, delete", async ({ page }) => {
+  await page.goto("/app");
+  await page
+    .getByRole("region", { name: "Start a design" })
+    .getByRole("button", { name: /Presentation/ })
+    .click();
+  await page.waitForURL(/\/app\/d\//);
   const pages = page.getByRole("navigation", { name: "Pages" });
   await expect(pages.getByRole("button", { name: "Page 1", exact: true })).toBeVisible();
   await pages.getByRole("button", { name: "Add page" }).click();
@@ -247,4 +252,31 @@ test("the pointer shows what it will do and the page stays in view", async ({ pa
   const bar = (await page.getByRole("toolbar", { name: "Selection" }).boundingBox())!;
   expect(bar.y).toBeGreaterThan(box.y - bar.height);
   expect(bar.y).toBeLessThan(box.y + box.height);
+});
+
+test("designs stack their pages with a page bar and an add page tile", async ({ page }) => {
+  await page.goto(`/app/d/e2e-stack-${Date.now()}`);
+  await expect(page.getByText("Saved on this device")).toBeVisible();
+  const canvas = page.getByLabel("Design canvas");
+  const box = (await canvas.boundingBox())!;
+  const bar = page.getByRole("toolbar", { name: /^Page \d$/ });
+  await expect(page.getByRole("navigation", { name: "Pages" })).toHaveCount(0);
+  await expect(bar).toHaveAttribute("aria-label", "Page 1");
+  await expect(bar.getByRole("button", { name: "Delete page" })).toBeDisabled();
+
+  // scroll to the dashed tile under the last page and click it
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(0, 4000);
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height - 100);
+  await expect(bar).toHaveAttribute("aria-label", "Page 2");
+  await expect(page.getByText("Empty page.")).toBeVisible();
+
+  // scrolling back up hands editing to the page that fills the screen
+  await page.mouse.wheel(0, -4000);
+  await expect(bar).toHaveAttribute("aria-label", "Page 1");
+  await bar.getByRole("button", { name: "Duplicate page" }).click();
+  await expect(bar).toHaveAttribute("aria-label", "Page 2");
+  await bar.getByRole("button", { name: "Delete page" }).click();
+  await expect(bar).toHaveAttribute("aria-label", /^Page [12]$/);
+  await expect(page.getByText("Page 3")).toHaveCount(0);
 });
