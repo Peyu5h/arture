@@ -218,7 +218,13 @@ export function Editor({ docId }: { docId: string }) {
                 </div>
               )}
               {empty && (
-                <p className="pointer-events-none absolute inset-x-0 bottom-3 px-6 text-center text-fg-subtle text-xs">
+                <p
+                  className={cn(
+                    "pointer-events-none absolute inset-x-0 px-6 text-center text-fg-subtle text-xs",
+                    // stacked pages put the add page tile at the bottom
+                    vp?.stacked ? "top-2 max-md:top-12" : "bottom-3",
+                  )}
+                >
                   Empty page.{" "}
                   <span className="max-md:hidden">
                     Add from the panel, or press R for a rectangle and T for text.

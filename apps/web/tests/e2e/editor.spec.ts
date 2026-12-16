@@ -263,6 +263,9 @@ test("designs stack their pages with a page bar and an add page tile", async ({ 
   await expect(page.getByRole("navigation", { name: "Pages" })).toHaveCount(0);
   await expect(bar).toHaveAttribute("aria-label", "Page 1");
   await expect(bar.getByRole("button", { name: "Delete page" })).toBeDisabled();
+  // the empty hint stays above the page, clear of the add page tile below it
+  const hint = (await page.getByText("Empty page.").boundingBox())!;
+  expect(hint.y + hint.height).toBeLessThanOrEqual((await bar.boundingBox())!.y);
 
   // scroll to the dashed tile under the last page and click it
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
