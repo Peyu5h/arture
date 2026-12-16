@@ -129,6 +129,26 @@ export const BRIEFS: Brief[] = [
     expect: [/obvious/i],
   },
   {
+    id: "jazz-poster",
+    prompt: "A poster for a jazz night at The Lantern Hall, Friday 14 March, 9 pm, tickets $15.",
+    page: PORTRAIT,
+    expect: [/jazz/i, /\$\s?15/, /9/],
+  },
+  {
+    id: "launch-banner",
+    prompt:
+      "A web banner for the launch of Quillby, a note-taking app: 'Write less, remember more.' Get it at example.com/quillby.",
+    page: BANNER,
+    expect: [/Quillby/, /remember more/i],
+  },
+  {
+    id: "summit-slide",
+    prompt:
+      "Title slide for the talk 'Designing for slow networks' by Sam Ortiz, Frontend Summit, May 2027.",
+    page: SLIDES,
+    expect: [/slow networks/i, /Sam Ortiz/],
+  },
+  {
     id: "fix-layout",
     prompt: "Fix the layout problems on this page without changing the words.",
     page: pageOf("weekend-sale"),

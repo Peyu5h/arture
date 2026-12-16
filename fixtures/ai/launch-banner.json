@@ -1,0 +1,463 @@
+{
+  "brief": "launch-banner",
+  "model": "azure:gpt-5.4-mini",
+  "recorded": "2026-12-16",
+  "score": 1,
+  "results": [
+    {
+      "content": [
+        {
+          "type": "tool-call",
+          "toolCallId": "call_zvrlABydr5NJaLGQyWmH0H0W",
+          "toolName": "load_skill",
+          "input": "{\"id\":\"poster\"}",
+          "providerMetadata": {
+            "azure": {
+              "itemId": "fc_0b9d48505f87d7a4006b231b8f6e7487d1bb9d1be549b7bfeb"
+            }
+          }
+        }
+      ],
+      "finishReason": {
+        "unified": "tool-calls"
+      },
+      "usage": {
+        "inputTokens": {
+          "total": 1859,
+          "noCache": 323,
+          "cacheRead": 1536,
+          "cacheWrite": 0
+        },
+        "outputTokens": {
+          "total": 18,
+          "text": 18,
+          "reasoning": 0
+        },
+        "raw": {
+          "input_tokens": 1859,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 1536
+          },
+          "output_tokens": 18,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 1877
+        }
+      },
+      "providerMetadata": {
+        "azure": {
+          "responseId": "resp_0b9d48505f87d7a4006b231b8ec5a087d196eeb8c204c5c13f",
+          "serviceTier": "default",
+          "reasoningContext": "current_turn"
+        }
+      },
+      "warnings": [
+        {
+          "type": "compatibility",
+          "feature": "JSON Schema propertyNames",
+          "details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+        }
+      ]
+    },
+    {
+      "content": [
+        {
+          "type": "tool-call",
+          "toolCallId": "call_ybYJfoGg4it2PfUBm3egarNi",
+          "toolName": "design_kit",
+          "input": "{\"query\":\"clean modern launch banner for note-taking app, minimal productivity, calm tech\",\"script\":\"latin\"}",
+          "providerMetadata": {
+            "azure": {
+              "itemId": "fc_03335f8d5f1ff79d006b231b98136887d1bcb38c9532eabc87"
+            }
+          }
+        }
+      ],
+      "finishReason": {
+        "unified": "tool-calls"
+      },
+      "usage": {
+        "inputTokens": {
+          "total": 2099,
+          "noCache": 563,
+          "cacheRead": 1536,
+          "cacheWrite": 0
+        },
+        "outputTokens": {
+          "total": 36,
+          "text": 36,
+          "reasoning": 0
+        },
+        "raw": {
+          "input_tokens": 2099,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 1536
+          },
+          "output_tokens": 36,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 2135
+        }
+      },
+      "providerMetadata": {
+        "azure": {
+          "responseId": "resp_03335f8d5f1ff79d006b231b977a7c87d1bd7adb7b41681076",
+          "serviceTier": "default",
+          "reasoningContext": "current_turn"
+        }
+      },
+      "warnings": [
+        {
+          "type": "compatibility",
+          "feature": "JSON Schema propertyNames",
+          "details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+        }
+      ]
+    },
+    {
+      "content": [
+        {
+          "type": "tool-call",
+          "toolCallId": "call_gnD67fxXTkHhN70MCP5aYn13",
+          "toolName": "read_doc",
+          "input": "{}",
+          "providerMetadata": {
+            "azure": {
+              "itemId": "fc_06df165e34c11549006b231ba0abb487d1bf3d3c58835b8ea3"
+            }
+          }
+        }
+      ],
+      "finishReason": {
+        "unified": "tool-calls"
+      },
+      "usage": {
+        "inputTokens": {
+          "total": 2565,
+          "noCache": 517,
+          "cacheRead": 2048,
+          "cacheWrite": 0
+        },
+        "outputTokens": {
+          "total": 14,
+          "text": 14,
+          "reasoning": 0
+        },
+        "raw": {
+          "input_tokens": 2565,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 2048
+          },
+          "output_tokens": 14,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 2579
+        }
+      },
+      "providerMetadata": {
+        "azure": {
+          "responseId": "resp_06df165e34c11549006b231b9ff67c87d18bcb5fac77a6bb43",
+          "serviceTier": "default",
+          "reasoningContext": "current_turn"
+        }
+      },
+      "warnings": [
+        {
+          "type": "compatibility",
+          "feature": "JSON Schema propertyNames",
+          "details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+        }
+      ]
+    },
+    {
+      "content": [
+        {
+          "type": "tool-call",
+          "toolCallId": "call_UCnK0WGYLPYBJ76kgbFeUKwE",
+          "toolName": "show_plan",
+          "input": "{\"title\":\"Create Quillby launch banner\",\"steps\":[\"Set a calm tech palette and font pairing\",\"Lay out headline, support line, and CTA\",\"Check contrast, spacing, and text fit\"]}",
+          "providerMetadata": {
+            "azure": {
+              "itemId": "fc_0696168cdf6112b3006b231ba92b2087d1b1f5505ccd89e187"
+            }
+          }
+        }
+      ],
+      "finishReason": {
+        "unified": "tool-calls"
+      },
+      "usage": {
+        "inputTokens": {
+          "total": 2620,
+          "noCache": 572,
+          "cacheRead": 2048,
+          "cacheWrite": 0
+        },
+        "outputTokens": {
+          "total": 54,
+          "text": 54,
+          "reasoning": 0
+        },
+        "raw": {
+          "input_tokens": 2620,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 2048
+          },
+          "output_tokens": 54,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 2674
+        }
+      },
+      "providerMetadata": {
+        "azure": {
+          "responseId": "resp_0696168cdf6112b3006b231ba8669887d18ab27e5bcb371c21",
+          "serviceTier": "default",
+          "reasoningContext": "current_turn"
+        }
+      },
+      "warnings": [
+        {
+          "type": "compatibility",
+          "feature": "JSON Schema propertyNames",
+          "details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+        }
+      ]
+    },
+    {
+      "content": [
+        {
+          "type": "tool-call",
+          "toolCallId": "call_yNsoHZeA04t78kHhTIRjNK1L",
+          "toolName": "apply_palette",
+          "input": "{\"id\":\"ink-lime\"}",
+          "providerMetadata": {
+            "azure": {
+              "itemId": "fc_0fb2b45ee9763656006b231bb1f1d087d18fa5ecaa86c3c6aa"
+            }
+          }
+        }
+      ],
+      "finishReason": {
+        "unified": "tool-calls"
+      },
+      "usage": {
+        "inputTokens": {
+          "total": 2694,
+          "noCache": 134,
+          "cacheRead": 2560,
+          "cacheWrite": 0
+        },
+        "outputTokens": {
+          "total": 20,
+          "text": 20,
+          "reasoning": 0
+        },
+        "raw": {
+          "input_tokens": 2694,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 2560
+          },
+          "output_tokens": 20,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 2714
+        }
+      },
+      "providerMetadata": {
+        "azure": {
+          "responseId": "resp_0fb2b45ee9763656006b231bb1493487d1be1e7caa3e505d63",
+          "serviceTier": "default",
+          "reasoningContext": "current_turn"
+        }
+      },
+      "warnings": [
+        {
+          "type": "compatibility",
+          "feature": "JSON Schema propertyNames",
+          "details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+        }
+      ]
+    },
+    {
+      "content": [
+        {
+          "type": "tool-call",
+          "toolCallId": "call_Le1yhL0PaghjrJRsDvHNABGA",
+          "toolName": "apply_fonts",
+          "input": "{\"id\":\"tech\"}",
+          "providerMetadata": {
+            "azure": {
+              "itemId": "fc_048c6399f4bd748d006b231bba7b8087d18ef9110897b2903a"
+            }
+          }
+        }
+      ],
+      "finishReason": {
+        "unified": "tool-calls"
+      },
+      "usage": {
+        "inputTokens": {
+          "total": 2745,
+          "noCache": 185,
+          "cacheRead": 2560,
+          "cacheWrite": 0
+        },
+        "outputTokens": {
+          "total": 18,
+          "text": 18,
+          "reasoning": 0
+        },
+        "raw": {
+          "input_tokens": 2745,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 2560
+          },
+          "output_tokens": 18,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 2763
+        }
+      },
+      "providerMetadata": {
+        "azure": {
+          "responseId": "resp_048c6399f4bd748d006b231bb9e3f087d1a071b164b1bd9a62",
+          "serviceTier": "default",
+          "reasoningContext": "current_turn"
+        }
+      },
+      "warnings": [
+        {
+          "type": "compatibility",
+          "feature": "JSON Schema propertyNames",
+          "details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+        }
+      ]
+    },
+    {
+      "content": [
+        {
+          "type": "tool-call",
+          "toolCallId": "call_fVuuMxZbhZXTQDmJKcqjUmp8",
+          "toolName": "apply_ops",
+          "input": "{\"label\":\"Build Quillby banner\",\"ops\":[{\"op\":\"create\",\"id\":\"tmp_bg\",\"type\":\"rect\",\"parentId\":\"ev0000000001\",\"props\":{\"x\":0,\"y\":0,\"w\":1500,\"h\":500,\"fill\":\"#121212\"}},{\"op\":\"create\",\"id\":\"tmp_accent\",\"type\":\"rect\",\"parentId\":\"ev0000000001\",\"props\":{\"x\":0,\"y\":0,\"w\":1500,\"h\":14,\"fill\":\"#d4f53c\"}},{\"op\":\"create\",\"id\":\"tmp_title\",\"type\":\"text\",\"parentId\":\"ev0000000001\",\"textRole\":\"h1\",\"text\":\"Write less, remember more.\",\"props\":{\"x\":90,\"y\":120,\"w\":870,\"h\":110,\"fill\":\"#f4f4ef\",\"fontSize\":60,\"fontFamily\":\"Space Grotesk\",\"fontWeight\":600,\"textAlign\":\"left\"}},{\"op\":\"create\",\"id\":\"tmp_body\",\"type\":\"text\",\"parentId\":\"ev0000000001\",\"textRole\":\"body\",\"text\":\"Quillby is the note-taking app that helps you capture ideas fast and find them when you need them.\",\"props\":{\"x\":92,\"y\":258,\"w\":760,\"h\":70,\"fill\":\"#b4b4ab\",\"fontSize\":16,\"fontFamily\":\"IBM Plex Mono\",\"fontWeight\":400,\"textAlign\":\"left\"}},{\"op\":\"create\",\"id\":\"tmp_cta\",\"type\":\"text\",\"parentId\":\"ev0000000001\",\"textRole\":\"button\",\"text\":\"Get it at example.com/quillby\",\"props\":{\"x\":92,\"y\":374,\"w\":420,\"h\":44,\"fill\":\"#121212\",\"fontSize\":20,\"fontFamily\":\"Space Grotesk\",\"fontWeight\":600,\"textAlign\":\"center\",\"background\":\"#d4f53c\",\"cornerRadius\":22}},{\"op\":\"create\",\"id\":\"tmp_note\",\"type\":\"text\",\"parentId\":\"ev0000000001\",\"textRole\":\"caption\",\"text\":\"Notes, simplified.\",\"props\":{\"x\":1120,\"y\":84,\"w\":250,\"h\":28,\"fill\":\"#d4f53c\",\"fontSize\":12,\"fontFamily\":\"IBM Plex Mono\",\"fontWeight\":400,\"textAlign\":\"right\"}}]}",
+          "providerMetadata": {
+            "azure": {
+              "itemId": "fc_0ce7e34cb511d171006b231bc3060887d19c8e65050480e22c"
+            }
+          }
+        }
+      ],
+      "finishReason": {
+        "unified": "tool-calls"
+      },
+      "usage": {
+        "inputTokens": {
+          "total": 2877,
+          "noCache": 317,
+          "cacheRead": 2560,
+          "cacheWrite": 0
+        },
+        "outputTokens": {
+          "total": 498,
+          "text": 498,
+          "reasoning": 0
+        },
+        "raw": {
+          "input_tokens": 2877,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 2560
+          },
+          "output_tokens": 498,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 3375
+        }
+      },
+      "providerMetadata": {
+        "azure": {
+          "responseId": "resp_0ce7e34cb511d171006b231bc257f887d19863b937bdef17b6",
+          "serviceTier": "default",
+          "reasoningContext": "current_turn"
+        }
+      },
+      "warnings": [
+        {
+          "type": "compatibility",
+          "feature": "JSON Schema propertyNames",
+          "details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+        }
+      ]
+    },
+    {
+      "content": [
+        {
+          "type": "text",
+          "text": "Done — I created a clean launch banner for Quillby with the headline, supporting line, and CTA.",
+          "providerMetadata": {
+            "azure": {
+              "itemId": "msg_03c6fbd693e68df8006b231bcd460087d18e611b5d492d371a",
+              "phase": "final_answer"
+            }
+          }
+        }
+      ],
+      "finishReason": {
+        "unified": "stop"
+      },
+      "usage": {
+        "inputTokens": {
+          "total": 3464,
+          "noCache": 904,
+          "cacheRead": 2560,
+          "cacheWrite": 0
+        },
+        "outputTokens": {
+          "total": 26,
+          "text": 26,
+          "reasoning": 0
+        },
+        "raw": {
+          "input_tokens": 3464,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cached_tokens": 2560
+          },
+          "output_tokens": 26,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 3490
+        }
+      },
+      "providerMetadata": {
+        "azure": {
+          "responseId": "resp_03c6fbd693e68df8006b231bcc9c1887d196e7e42d6b1cacf2",
+          "serviceTier": "default",
+          "reasoningContext": "current_turn"
+        }
+      },
+      "warnings": [
+        {
+          "type": "compatibility",
+          "feature": "JSON Schema propertyNames",
+          "details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+        }
+      ]
+    }
+  ]
+}
