@@ -2,8 +2,7 @@
 
 import { cn } from "@arture/ui";
 import { DrawnCheck, Mascot, type Mood, Shimmer, Spinner } from "@arture/ui/agent";
-import { useInView, useReducedMotion } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import {
   BrandCard,
   DeckArt,
@@ -15,10 +14,13 @@ import {
   SheetArt,
   span,
 } from "./board-art";
+import { drift, useLoop } from "./clock";
 import { Pointer } from "./pointer";
 
 const LOOP = 24;
 const DONE = 21;
+// the first view opens on the brief already sent, so the board is never blank
+const FIRST = 3.3;
 const PROMPT = "Launch kit for Design Week: poster, deck, press note, budget and a reel";
 
 // [start, end, label, meta, frame box in cqw of the canvas, art]
@@ -68,25 +70,6 @@ const YOU: Path = [
 
 type Path = [number, number, number][];
 const at = (path: Path, t: number) => path.reduce((p, s) => (t >= s[0] ? s : p));
-
-// one clock for the board, paused off screen; reduced motion shows the finished board
-function useClock(el: React.RefObject<HTMLElement | null>) {
-  const still = useReducedMotion();
-  const seen = useInView(el, { margin: "0px 0px -15% 0px" });
-  const [t, setT] = useState(0);
-  useEffect(() => {
-    if (still || !seen) return;
-    let last = performance.now();
-    const id = setInterval(() => {
-      const now = performance.now();
-      const dt = (now - last) / 1000;
-      last = now;
-      setT((v) => (v + dt) % LOOP);
-    }, 50);
-    return () => clearInterval(id);
-  }, [still, seen]);
-  return still ? DONE : t;
-}
 
 function mood(t: number): [Mood, string] {
   if (t < 3.2) return ["idle", "Ready when you are"];
@@ -191,10 +174,12 @@ function Panel({ t }: { t: number }) {
 // the hero board: you brief it once, the agent builds a whole launch kit, you approve
 export function Board({ className }: { className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
-  const t = useClock(ref);
+  const t = useLoop(ref, LOOP, FIRST, DONE);
   const shown = t >= 0.5 && t < 22.6;
   const [, ax, ay] = at(AGENT, t);
   const [, yx, yy] = at(YOU, t);
+  const [ydx, ydy] = drift(t, 1);
+  const [adx, ady] = drift(t, 2);
   return (
     <div
       ref={ref}
@@ -228,7 +213,12 @@ export function Board({ className }: { className?: string }) {
               className="board-cursor"
               style={{ left: `${ax}cqw`, top: `${ay}cqw`, opacity: t >= 3.4 && t < 21.5 ? 1 : 0 }}
             >
-              <Pointer label="Arture" agent />
+              <span
+                className="board-drift"
+                style={{ translate: `${adx * 0.5}cqw ${ady * 0.5}cqw` }}
+              >
+                <Pointer label="Arture" agent />
+              </span>
             </span>
           </div>
         </div>
@@ -237,7 +227,9 @@ export function Board({ className }: { className?: string }) {
         className="board-cursor z-10"
         style={{ left: `${yx}cqw`, top: `${yy}cqw`, opacity: shown ? 1 : 0 }}
       >
-        <Pointer label="You" />
+        <span className="board-drift" style={{ translate: `${ydx}cqw ${ydy}cqw` }}>
+          <Pointer label="You" />
+        </span>
       </span>
     </div>
   );
