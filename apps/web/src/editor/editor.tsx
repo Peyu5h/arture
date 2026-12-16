@@ -15,6 +15,7 @@ import { DRAG_TYPE, placeById } from "./insert/place";
 import { Inspector } from "./inspector";
 import { Layers } from "./layers";
 import { CanvasMenu, Palette } from "./menus";
+import { PageBar } from "./page-bar";
 import { Pages } from "./pages";
 import { Rail } from "./rail";
 import { bindCommands } from "./shortcuts";
@@ -230,8 +231,9 @@ export function Editor({ docId }: { docId: string }) {
               )}
               {ctx && <AgentLayer vp={ctx.vp} engine={ctx.engine} />}
               {ctx && <ContextBar ctx={ctx} ui={ui} />}
+              {vp && engine && vp.stacked && <PageBar engine={engine} vp={vp} ui={ui} />}
             </div>
-            {vp && engine && <Pages engine={engine} vp={vp} ui={ui} />}
+            {vp && engine && !vp.stacked && <Pages engine={engine} vp={vp} ui={ui} />}
           </main>
 
           <aside

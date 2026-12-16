@@ -28,10 +28,16 @@ function clampAxis(origin: number, size: number, zoom: number, span: number, m: 
   return -start / zoom;
 }
 
-// keeps the page where you can see it, whatever panning or zooming asked for
-export function clampView(v: View, w: number, h: number, cw: number, ch: number, m = 48) {
-  v.x = clampAxis(v.x, w, v.zoom, cw, m);
-  v.y = clampAxis(v.y, h, v.zoom, ch, m);
+// keeps the page (or the stack of pages) where you can see it, whatever panning or zooming asked
+export function clampView(
+  v: View,
+  b: { x: number; y: number; w: number; h: number },
+  cw: number,
+  ch: number,
+  m = 48,
+) {
+  v.x = clampAxis(v.x - b.x, b.w, v.zoom, cw, m) + b.x;
+  v.y = clampAxis(v.y - b.y, b.h, v.zoom, ch, m) + b.y;
 }
 
 // sizes the backing store to the element; an unfitted view keeps its centre in place
