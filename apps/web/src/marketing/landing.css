@@ -136,13 +136,18 @@
 .bit-wipe[data-on] {
   clip-path: inset(0);
 }
+/* x and y ease differently so a move bends like a hand, not a ruler */
 .board-cursor {
   position: absolute;
   pointer-events: none;
   transition:
-    left 0.75s cubic-bezier(0.65, 0, 0.35, 1),
-    top 0.75s cubic-bezier(0.65, 0, 0.35, 1),
+    left 0.85s cubic-bezier(0.55, 0, 0.3, 1),
+    top 0.85s cubic-bezier(0.2, 0.7, 0.3, 1),
     opacity 0.4s ease;
+}
+.board-drift {
+  display: block;
+  transition: translate 0.2s linear;
 }
 .board-caret {
   display: inline-block;
@@ -245,6 +250,56 @@ main img {
   color: #10192b;
   font-size: 3.6cqi;
   font-weight: 600;
+}
+/* the prompt scene builds a gig poster instead of the design week one */
+.night {
+  color: #111;
+}
+.night .poster-bg {
+  background: #ff5b1f;
+}
+.night-dots {
+  top: 10%;
+  right: -14%;
+  width: 56%;
+  aspect-ratio: 1;
+  background: radial-gradient(#111 30%, transparent 32%) 0 0 / 7% 7%;
+  mask-image: radial-gradient(closest-side, #000 40%, transparent);
+}
+.night .poster-kicker {
+  top: 8%;
+  left: 8%;
+  font-size: 3cqi;
+  opacity: 1;
+}
+.night .poster-title {
+  top: 36%;
+  left: 7%;
+  font-family: var(--font-sans);
+  font-weight: 900;
+  font-size: 21cqi;
+  line-height: 0.84;
+  letter-spacing: -0.045em;
+}
+.night-rule {
+  top: 75%;
+  left: 8%;
+  right: 8%;
+  height: 1.2cqi;
+  background: #111;
+}
+.night .poster-line {
+  top: 80%;
+  left: 8%;
+  font-size: 3.4cqi;
+  letter-spacing: 0.06em;
+  opacity: 1;
+}
+.night .poster-cta {
+  background: #111;
+  color: #ff5b1f;
+  left: auto;
+  right: 8%;
 }
 .poster-select {
   top: 43%;

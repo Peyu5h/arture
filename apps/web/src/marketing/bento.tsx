@@ -49,13 +49,11 @@ function Cell({
   title,
   children,
   shot,
-  to,
   className,
 }: {
   title: string;
   children: ReactNode;
   shot: ReactNode;
-  to?: [number, number];
   className?: string;
 }) {
   return (
@@ -70,7 +68,7 @@ function Cell({
         <p className="mt-1.5 text-pretty text-fg-muted text-sm leading-relaxed">{children}</p>
       </div>
       <div className="flex flex-1 items-center">
-        <Reveal to={to}>{shot}</Reveal>
+        <Reveal>{shot}</Reveal>
       </div>
     </article>
   );
@@ -88,7 +86,6 @@ export function BentoScene() {
       <div className="mx-auto mt-14 grid max-w-360 gap-px border-border border-y bg-border md:grid-cols-12 md:border-x">
         <Cell
           title="A real canvas"
-          to={[46, 46]}
           className="md:col-span-8"
           shot={
             <Shot
@@ -103,7 +100,6 @@ export function BentoScene() {
         </Cell>
         <Cell
           title="Layers that make sense"
-          to={[58, 44]}
           className="md:col-span-4"
           shot={
             <Shot
@@ -119,7 +115,6 @@ export function BentoScene() {
         </Cell>
         <Cell
           title="Your brand, applied"
-          to={[55, 40]}
           className="md:col-span-4"
           shot={
             <Shot
@@ -135,7 +130,6 @@ export function BentoScene() {
         </Cell>
         <Cell
           title="Export for print and post"
-          to={[62, 86]}
           className="md:col-span-4"
           shot={
             <Shot
@@ -151,7 +145,6 @@ export function BentoScene() {
         </Cell>
         <Cell
           title="Every action, one keystroke"
-          to={[40, 40]}
           className="md:col-span-4"
           shot={
             <Shot

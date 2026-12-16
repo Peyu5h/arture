@@ -74,9 +74,9 @@ export function Hero() {
       </motion.div>
 
       <motion.div
-        initial={still ? false : { opacity: 0, y: 60 }}
+        initial={still ? false : { opacity: 0, y: 28 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 1.2, delay: 0.95, ease }}
+        transition={{ duration: 0.8, delay: 0.25, ease }}
         className="mx-auto mt-14 max-w-310 px-4 md:px-10"
       >
         <motion.div style={{ scale: grow }}>
