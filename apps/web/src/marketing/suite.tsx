@@ -14,7 +14,7 @@ const CELLS: {
   demo: ReactNode;
 }[] = [
   {
-    n: "04.1",
+    n: "05.1",
     name: "Assistant",
     line: "Ask in plain words. It shows each step and hands you the result to accept.",
     tag: "Agent in preview",
@@ -22,7 +22,7 @@ const CELLS: {
     demo: <AssistantDemo />,
   },
   {
-    n: "04.2",
+    n: "05.2",
     name: "Photo",
     line: "Crop, adjust and clean up images without leaving the canvas.",
     tag: "Planned",
@@ -30,7 +30,7 @@ const CELLS: {
     demo: <PhotoDemo />,
   },
   {
-    n: "04.3",
+    n: "05.3",
     name: "Video",
     line: "Trim short reels, caption them automatically, export for every feed.",
     tag: "Planned",
@@ -38,7 +38,7 @@ const CELLS: {
     demo: <VideoDemo />,
   },
   {
-    n: "04.4",
+    n: "05.4",
     name: "Docs",
     line: "Briefs and pages with slash commands, tables and your brand type.",
     tag: "Planned",
@@ -46,7 +46,7 @@ const CELLS: {
     demo: <DocDemo />,
   },
   {
-    n: "04.5",
+    n: "05.5",
     name: "Flows",
     line: "Chain steps once: a new row becomes a post in three sizes, saved where it belongs.",
     tag: "Planned",
@@ -63,7 +63,7 @@ export function SuiteScene() {
     <section id="suite" aria-label="Suite" className="mx-auto max-w-360 px-6 py-28 md:px-10">
       <div className="flex flex-wrap items-end justify-between gap-8">
         <Word text="Everything" />
-        <Caption n="04" word="Suite" tag="Roadmap">
+        <Caption n="05" word="Suite" tag="Roadmap">
           One canvas and one agent across every format. Each tile is the interface we are building.
         </Caption>
       </div>

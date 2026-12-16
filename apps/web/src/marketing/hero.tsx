@@ -1,152 +1,90 @@
 "use client";
 
-import { getTemplate } from "@arture/templates";
-import { cn } from "@arture/ui";
-import { motion, useSpring, useTransform } from "motion/react";
-import { type CSSProperties, useEffect, useRef, useState } from "react";
-import { TemplateThumb } from "@/components/template-thumb";
+import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
+import { useRef } from "react";
+import { Board } from "./board";
 import { Cta } from "./magnetic";
-import { PenPath, SetSquare, SwatchFan } from "./objects";
-import { Pointer } from "./pointer";
-import { Blank } from "./poster";
-import { usePinned } from "./scene";
 
-type Kind = "poster" | "chip" | "mono" | "swatch" | "you" | "agent" | "key";
-// x/y in vw/vh from centre, r degrees, z parallax depth; m = also shown on phones, xm its x there.
-// posters are real templates drawn by the engine; t is the slug, h the height in px
-const FRAGS: {
-  t: string;
-  k: Kind;
-  x: number;
-  y: number;
-  r: number;
-  z: number;
-  m?: boolean;
-  xm?: number;
-  h?: number;
-}[] = [
-  { t: "new-season-drop", k: "poster", x: -31, y: -22, r: -4, z: 14, h: 170, m: true, xm: -14 },
-  { t: "Brand kit", k: "chip", x: -24, y: -6, r: -6, z: 22 },
-  { t: "1080 × 1080", k: "mono", x: 4, y: -36, r: 0, z: 8 },
-  { t: "talk-title", k: "poster", x: 21, y: -28, r: 2, z: 12, h: 92 },
-  { t: "Instrument Serif · 96", k: "mono", x: -41, y: -36, r: 0, z: 6 },
-  { t: "#E5482A", k: "swatch", x: -36, y: 9, r: -4, z: 20, m: true },
-  { t: "quarterly-review", k: "poster", x: -24, y: 20, r: 3, z: 16, h: 96 },
-  { t: "Auto layout", k: "chip", x: -6, y: 25, r: -2, z: 26 },
-  { t: "You", k: "you", x: 27, y: 17, r: 0, z: 30 },
-  { t: "Agent", k: "agent", x: -12, y: -26, r: 0, z: 30, m: true, xm: 30 },
-  { t: "⌘ Z", k: "key", x: 36, y: 13, r: 4, z: 18 },
-  { t: "form-follows", k: "poster", x: 39, y: -8, r: 3, z: 10, h: 200 },
-  { t: "W 1500   H 500", k: "mono", x: 12, y: 25, r: 0, z: 8 },
-  { t: "hiring-banner", k: "poster", x: 31, y: 27, r: -3, z: 12, h: 84 },
-  { t: "Export PDF", k: "chip", x: 21, y: -14, r: 5, z: 24 },
+const ease = [0.16, 1, 0.3, 1] as const;
+const LINES = [
+  { words: ["The", "creative", "suite"], em: false },
+  { words: ["that", "designs", "with", "you"], em: true },
 ];
-
-function Frag({ f, i }: { f: (typeof FRAGS)[number]; i: number }) {
-  const style = {
-    "--x": f.x,
-    "--xm": f.xm ?? f.x,
-    "--y": f.y,
-    "--r": f.r,
-    "--z": f.z,
-    "--i": i,
-  } as CSSProperties;
-  const body =
-    f.k === "you" || f.k === "agent" ? (
-      <Pointer label={f.t} agent={f.k === "agent"} />
-    ) : f.k === "swatch" ? (
-      <span className="flex items-center gap-2 rounded-md border border-border bg-surface-raised py-1.5 pr-2.5 pl-1.5 font-mono text-xs">
-        <span className="size-5 rounded-sm bg-brand" />
-        {f.t}
-      </span>
-    ) : f.k === "chip" ? (
-      <span className="rounded-md bg-highlight px-3 py-1 font-medium text-base text-highlight-fg">
-        {f.t}
-      </span>
-    ) : f.k === "key" ? (
-      <span className="rounded-md border border-border-strong border-b-2 bg-surface-raised px-2.5 py-1 font-mono text-fg-muted text-sm">
-        {f.t}
-      </span>
-    ) : f.k === "mono" ? (
-      <span className="font-mono text-fg-subtle text-xs">{f.t}</span>
-    ) : (
-      <span className="block" style={{ height: f.h }}>
-        <TemplateThumb template={getTemplate(f.t)!} className="h-full max-w-none ring-1 ring-a-5" />
-      </span>
-    );
-  return (
-    <div className={cn("frag", !f.m && "max-md:hidden")} style={style}>
-      <div className="frag-in" style={style}>
-        {body}
-      </div>
-    </div>
-  );
-}
 
 export function Hero() {
   const ref = useRef<HTMLElement>(null);
-  const p = usePinned(ref);
-  const c = useTransform(p, [0, 0.55], [0, 1]);
-  const mx = useSpring(0, { stiffness: 50, damping: 18 });
-  const my = useSpring(0, { stiffness: 50, damping: 18 });
-  const [ld, setLd] = useState(0);
-
-  useEffect(() => {
-    const t = setTimeout(() => setLd(1), 120);
-    if (!matchMedia("(pointer: fine)").matches) return () => clearTimeout(t);
-    const move = (e: PointerEvent) => {
-      mx.set((e.clientX / innerWidth - 0.5) * 2);
-      my.set((e.clientY / innerHeight - 0.5) * 2);
-    };
-    addEventListener("pointermove", move, { passive: true });
-    return () => {
-      clearTimeout(t);
-      removeEventListener("pointermove", move);
-    };
-  }, [mx, my]);
+  const still = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
+  const lift = useTransform(scrollYProgress, [0, 1], [0, still ? 0 : -80]);
+  const grow = useTransform(scrollYProgress, [0, 0.45], [still ? 1 : 0.94, 1]);
+  let n = 0;
 
   return (
-    <section id="hero" ref={ref} aria-labelledby="hero-title" className="h-hero relative">
-      <motion.div
-        data-scene
-        style={
-          { "--p": p, "--c": c, "--mx": mx, "--my": my, "--ld": ld } as unknown as CSSProperties
-        }
-        className="sticky top-0 h-svh overflow-hidden"
-      >
-        <div aria-hidden className="absolute inset-0">
-          <span className="guide-v left-1/3 max-md:hidden" />
-          <span className="guide-v right-1/3 max-md:hidden" style={{ transitionDelay: "0.2s" }} />
-          <span className="guide-h top-1/4" style={{ transitionDelay: "0.35s" }} />
-          <span className="guide-h bottom-1/4 max-md:hidden" style={{ transitionDelay: "0.5s" }} />
-          <span className="guide-circle" />
-          <SwatchFan className="top-20 right-24 w-44 max-md:hidden" r={8} />
-          <SetSquare className="bottom-56 left-10 w-48 max-md:hidden" r={-10} z={30} />
-          <PenPath className="top-28 left-1/4 w-36 opacity-80 max-lg:hidden" z={10} />
-          {FRAGS.map((f, i) => (
-            <Frag key={f.t} f={f} i={i} />
+    <section
+      id="hero"
+      ref={ref}
+      aria-labelledby="hero-title"
+      className="relative pt-28 pb-24 md:pt-32"
+    >
+      <motion.div style={{ y: lift }} className="mx-auto max-w-360 px-6 text-center md:px-10">
+        <h1 id="hero-title" className="hero-title text-balance font-display">
+          {LINES.map((l) => (
+            <span key={l.words[0]} className={l.em ? "block text-brand italic" : "block"}>
+              {l.words.map((w) => {
+                const i = n++;
+                return (
+                  <span
+                    key={w}
+                    className="word-letter -mb-[0.1em] mr-[0.22em] pb-[0.22em] last:mr-0"
+                  >
+                    <motion.span
+                      className="inline-block"
+                      initial={still ? false : { y: "110%" }}
+                      animate={{ y: "0%" }}
+                      transition={{ duration: 1, delay: 0.1 + i * 0.07, ease }}
+                    >
+                      {w}
+                    </motion.span>
+                  </span>
+                );
+              })}
+            </span>
           ))}
-        </div>
-
-        <div className="hero-head absolute inset-x-0 top-1/2 -translate-y-1/2 px-6 text-center">
-          <h1 id="hero-title" className="hero-title text-balance font-display">
-            The creative suite
-            <br />
-            <em className="inline-block text-balance text-brand">that designs with you</em>
-          </h1>
-        </div>
-
-        <div className="hero-poster absolute top-1/2 left-1/2 w-64 md:w-72">
-          <Blank />
-        </div>
-
-        <div className="absolute inset-x-0 bottom-0 mx-auto flex max-w-360 flex-wrap items-end justify-between gap-6 px-6 pb-10 md:px-10">
-          <p className="max-w-[26rem] text-pretty font-display text-fg-muted text-xl leading-snug max-md:text-lg">
-            Design posters, slides and social posts on a fast canvas, with an agent that drafts in
-            real layers and waits for your approval. Free in preview, no account needed.
+        </h1>
+        <motion.div
+          initial={still ? false : { opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.9, delay: 0.75, ease }}
+          className="mt-8 flex flex-col items-center gap-7"
+        >
+          <p className="max-w-xl text-pretty text-fg-muted text-lg leading-relaxed">
+            Brief it once. Arture's agent drafts the poster, the deck, the note and the reel in
+            real, editable layers, and waits for your yes.
           </p>
-          <Cta />
-        </div>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <Cta />
+            <a
+              href="#agents"
+              className="inline-flex h-14 items-center rounded-sm px-5 text-fg-muted text-lg ring-1 ring-border-strong transition-colors duration-(--duration-fast) hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring active:bg-surface-active"
+            >
+              Meet the agents
+            </a>
+          </div>
+        </motion.div>
+      </motion.div>
+
+      <motion.div
+        initial={still ? false : { opacity: 0, y: 60 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 1.2, delay: 0.95, ease }}
+        className="mx-auto mt-14 max-w-310 px-4 md:px-10"
+      >
+        <motion.div style={{ scale: grow }}>
+          <Board />
+        </motion.div>
+        <p className="mt-5 text-center font-mono text-2xs text-fg-subtle">
+          Design is live today. Slides, docs, sheets and video are on the way.
+        </p>
       </motion.div>
     </section>
   );

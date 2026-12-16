@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Logo } from "@/components/logo";
 import { ModeSwitch } from "@/components/theme-switch";
 import { Header } from "@/marketing/header";
+import { Star } from "@/marketing/scene";
 import { Smooth } from "@/marketing/smooth";
 import { display } from "./fonts";
 import "@/marketing/landing.css";
@@ -14,11 +15,12 @@ export default function MarketingLayout({ children }: { children: ReactNode }) {
       <Smooth />
       <div aria-hidden className="paper-grain" />
       <Header />
-      <main>{children}</main>
-      <footer className="overflow-hidden border-border border-t">
+      {/* the page slides up off the footer, which waits pinned underneath */}
+      <main className="relative z-1 border-border border-b bg-bg">{children}</main>
+      <footer className="bottom-0 z-0 overflow-hidden md:sticky">
         <div className="mx-auto grid max-w-360 gap-10 px-6 pt-16 text-sm sm:grid-cols-5 md:px-10">
           <div className="sm:col-span-2">
-            <Logo className="text-base" />
+            <Logo serif className="[&_svg]:h-5" />
             <p className="mt-4 max-w-sm font-display text-fg-muted text-xl leading-snug">
               The creative suite that designs with you. Built in the open.
             </p>
@@ -34,7 +36,7 @@ export default function MarketingLayout({ children }: { children: ReactNode }) {
           </div>
           <div className="flex flex-col gap-2 text-fg-muted">
             <p className="font-mono text-2xs text-fg-subtle">Explore</p>
-            {["Templates", "Suite", "FAQ"].map((n) => (
+            {["Begin", "Suite", "FAQ"].map((n) => (
               <a key={n} href={`/#${n.toLowerCase()}`} className="w-fit hover:text-fg">
                 {n === "FAQ" ? "Questions" : n}
               </a>
@@ -49,7 +51,8 @@ export default function MarketingLayout({ children }: { children: ReactNode }) {
           aria-hidden
           className="footer-word mx-auto mt-16 max-w-360 select-none px-4 font-display text-fg"
         >
-          Arture<span className="text-brand">.</span>
+          Arture
+          <Star className="size-[0.16em] translate-y-[0.22em] align-top" />
         </p>
       </footer>
     </div>

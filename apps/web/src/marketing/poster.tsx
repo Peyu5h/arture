@@ -27,24 +27,3 @@ export function Poster({ staged, className }: { staged?: boolean; className?: st
     </div>
   );
 }
-
-// an empty artboard, selected, waiting for the first layer
-export function Blank({ className }: { className?: string }) {
-  return (
-    <div className={cn("relative", className)}>
-      <p className="absolute -top-6 left-0 flex w-full justify-between font-mono text-2xs text-fg-subtle">
-        <span>Untitled</span>
-        <span>1080 × 1350</span>
-      </p>
-      <div className="sheet blank relative aspect-4/5">
-        <span className="blank-caret" />
-      </div>
-      <span aria-hidden className="studio-sel">
-        <i className="handle -top-1 -left-1" />
-        <i className="handle -top-1 -right-1" />
-        <i className="handle -bottom-1 -left-1" />
-        <i className="handle -right-1 -bottom-1" />
-      </span>
-    </div>
-  );
-}

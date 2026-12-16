@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/logo";
 
-const NAV = ["Design", "Prompt", "Craft", "Suite", "Features"];
+const NAV = ["Design", "Prompt", "Agents", "Craft", "Suite", "Begin"];
 
 export function Header() {
   const [active, setActive] = useState<string>();
@@ -44,7 +44,7 @@ export function Header() {
           aria-label="Arture home"
           className="rounded-sm text-lg focus-visible:outline-2 focus-visible:outline-ring"
         >
-          <Logo className="[&_svg]:h-5" />
+          <Logo serif className="[&_svg]:h-5" />
         </Link>
         <nav aria-label="Scenes" className="hidden items-center gap-1 lg:flex">
           {NAV.map((n) => {
@@ -59,14 +59,14 @@ export function Header() {
                   on ? "text-fg" : "text-fg-muted hover:text-fg",
                 )}
               >
+                {n}
                 {on && (
                   <motion.span
-                    layoutId="scene-dot"
-                    transition={{ type: "spring", stiffness: 500, damping: 35 }}
-                    className="size-1.5 rounded-full bg-brand"
+                    layoutId="scene-line"
+                    transition={{ type: "spring", stiffness: 500, damping: 38 }}
+                    className="absolute inset-x-3 -bottom-px h-px bg-fg"
                   />
                 )}
-                {n}
               </a>
             );
           })}

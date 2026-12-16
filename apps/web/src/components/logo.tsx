@@ -12,11 +12,18 @@ export function LogoMark({ className }: { className?: string }) {
   );
 }
 
-export function Logo({ className }: { className?: string }) {
+// serif: the marketing wordmark, set in the heading face at the mark's height
+export function Logo({ className, serif }: { className?: string; serif?: boolean }) {
   return (
-    <span className={cn("inline-flex items-center gap-2 font-semibold tracking-tight", className)}>
+    <span
+      className={cn(
+        "inline-flex items-center gap-2",
+        serif ? "font-display text-[1.6rem] leading-none" : "font-semibold tracking-tight",
+        className,
+      )}
+    >
       <LogoMark />
-      Arture
+      {serif ? <span className="-mb-[0.12em]">Arture</span> : "Arture"}
     </span>
   );
 }

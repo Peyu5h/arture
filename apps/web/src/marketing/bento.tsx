@@ -2,12 +2,13 @@ import { PAIRINGS, PALETTES } from "@arture/templates";
 import { cn } from "@arture/ui";
 import Image from "next/image";
 import type { ReactNode } from "react";
+import { Reveal } from "./reveal";
 import { Caption, Word } from "./scene";
 
 // crops of the running editor from `pnpm --filter @arture/web shots:landing`; [width, height] at 2x
 const SHOTS = {
   editor: [2880, 1800],
-  layers: [526, 540],
+  layers: [526, 652],
   brand: [528, 728],
   export: [576, 512],
   palette: [1120, 536],
@@ -31,7 +32,7 @@ export function Shot({
       {(["light", "dark"] as const).map((m) => (
         <Image
           key={m}
-          src={`/landing/shots/${name}-${m}.webp`}
+          src={`/landing/craft/${name}-${m}.webp`}
           alt={m === "light" ? alt : ""}
           aria-hidden={m === "dark" || undefined}
           width={w / 2}
@@ -48,11 +49,13 @@ function Cell({
   title,
   children,
   shot,
+  to,
   className,
 }: {
   title: string;
   children: ReactNode;
   shot: ReactNode;
+  to?: [number, number];
   className?: string;
 }) {
   return (
@@ -66,7 +69,9 @@ function Cell({
         <h3 className="font-display text-2xl text-fg">{title}</h3>
         <p className="mt-1.5 text-pretty text-fg-muted text-sm leading-relaxed">{children}</p>
       </div>
-      <div className="flex flex-1 items-center">{shot}</div>
+      <div className="flex flex-1 items-center">
+        <Reveal to={to}>{shot}</Reveal>
+      </div>
     </article>
   );
 }
@@ -76,18 +81,19 @@ export function BentoScene() {
     <section id="craft" aria-label="Craft" className="border-border border-t py-28">
       <div className="mx-auto flex max-w-360 flex-wrap items-end justify-between gap-8 px-6 md:px-10">
         <Word text="Craft" />
-        <Caption n="03" word="Craft" tag="Shipped">
+        <Caption n="04" word="Craft" tag="Shipped">
           The editor as it is today, captured from the running app. No mockups.
         </Caption>
       </div>
       <div className="mx-auto mt-14 grid max-w-360 gap-px border-border border-y bg-border md:grid-cols-12 md:border-x">
         <Cell
           title="A real canvas"
+          to={[40, 56]}
           className="md:col-span-8"
           shot={
             <Shot
               name="editor"
-              alt="The Arture editor with a Diwali sweets poster, its headline selected"
+              alt="The Arture editor with a new season poster, a layer selected"
               sizes="(min-width: 768px) 60vw, 100vw"
             />
           }
@@ -97,6 +103,7 @@ export function BentoScene() {
         </Cell>
         <Cell
           title="Layers that make sense"
+          to={[58, 44]}
           className="md:col-span-4"
           shot={
             <Shot
@@ -112,6 +119,7 @@ export function BentoScene() {
         </Cell>
         <Cell
           title="Your brand, applied"
+          to={[55, 40]}
           className="md:col-span-4"
           shot={
             <Shot
@@ -128,6 +136,7 @@ export function BentoScene() {
         </Cell>
         <Cell
           title="Export for print and post"
+          to={[62, 86]}
           className="md:col-span-4"
           shot={
             <Shot
@@ -143,6 +152,7 @@ export function BentoScene() {
         </Cell>
         <Cell
           title="Every action, one keystroke"
+          to={[40, 40]}
           className="md:col-span-4"
           shot={
             <Shot
