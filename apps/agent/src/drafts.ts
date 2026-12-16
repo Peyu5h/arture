@@ -1,7 +1,7 @@
 import { runTool } from "@arture/ai-client";
 import { SYSTEM, tools } from "@arture/ai-client/tools";
 import { applyOps, copyOps, Engine } from "@arture/engine";
-import { designKit, PAIRINGS, PALETTES, restyle } from "@arture/templates";
+import { designKit, PAIRINGS, PALETTES, restyle, SCALE } from "@arture/templates";
 import { isStepCount, type LanguageModel, streamText, type Tool, tool } from "ai";
 import { z } from "zod";
 
@@ -66,6 +66,8 @@ async function draft(
 ) {
   const engine = new Engine();
   const pageId = engine.addPage(req.page.w, req.page.h, req.page.bg);
+  const short = Math.min(req.page.w, req.page.h);
+  const sizes = Object.entries(SCALE).map(([k, x]) => `${k} ${Math.round(x * short)}`);
   const live: Record<string, Tool> = {};
   for (const [toolName, t] of Object.entries(tools)) {
     if (toolName === "ask_user") continue;
@@ -81,7 +83,8 @@ async function draft(
     prompt: `${subject(req.brief)}
 Direction: ${name}, ${style}.
 Colours: background ${c.bg}, surface ${c.surface}, ink ${c.ink}, muted ${c.muted}, accent ${c.accent}, pop ${c.pop}.
-Fonts: ${f.display.family} ${f.display.weight} for headlines, ${f.text.family} ${f.text.weight} for the rest.`,
+Fonts: ${f.display.family} ${f.display.weight} for headlines, ${f.text.family} ${f.text.weight} for the rest.
+Sizes in px: ${sizes.join(", ")}; the headline is display.`,
     tools: live,
     stopWhen: isStepCount(10),
     maxOutputTokens: 4096,
