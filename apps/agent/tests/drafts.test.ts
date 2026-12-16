@@ -1,6 +1,6 @@
 import { applyOps, Engine } from "@arture/engine";
 import { expect, test } from "vitest";
-import { DraftRequest, drafts } from "../src/drafts";
+import { DraftRequest, drafts, subject } from "../src/drafts";
 import { scriptedModel } from "../src/script";
 
 test("three drafts come back as ops that rebuild on the user's page", async () => {
@@ -17,4 +17,14 @@ test("three drafts come back as ops that rebuild on the user's page", async () =
   const r = applyOps(engine, { label: "pick", ops: out[0]!.ops });
   expect(r.errors).toEqual([]);
   expect(engine.store.childIds(pageId).length).toBe(out[0]!.ops.length);
+});
+
+test("a request for options reaches each draft as one design", () => {
+  expect(subject("Three options for a jazz night poster")).toBe("a jazz night poster");
+  expect(subject("give me some ideas for my bakery's menu")).toBe("my bakery's menu");
+  expect(subject("3 variants of a launch banner, dark")).toBe("a launch banner, dark");
+  expect(subject("Options: summer sale flyer")).toBe("summer sale flyer");
+  expect(subject("A poster with two options for lunch")).toBe(
+    "A poster with two options for lunch",
+  );
 });

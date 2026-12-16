@@ -23,8 +23,17 @@ const DIRECTIONS = [
 ] as const;
 
 const RULES = `
-You are making one of three draft options the user will pick from. Never ask questions; choose.
-Use design_kit for the direction, build the whole design in one or two apply_ops batches, then reply "done".`;
+You are making one of three draft options the user will pick from; the other two are made separately.
+Make exactly one design that fills the whole page. Never ask questions; choose.
+Use design_kit for the direction, build the design in one or two apply_ops batches, then reply "done".`;
+
+const ASK =
+  /^\s*(?:(?:give|show|make|send|create|design)(?:\s+me)?\s+)?(?:(?:some|a few|few|several|\d+|two|three|four|five)\s+)?(?:different\s+)?(?:options|variants|versions|ideas|alternatives|choices|drafts)\s*(?:for|of|:)\s*/i;
+
+// "three options for a jazz poster" would otherwise get three posters on every draft's page
+export function subject(brief: string) {
+  return brief.replace(ASK, "").trim() || brief;
+}
 
 // one draft on a throwaway page; the result is create ops aimed at the user's real page
 async function draft(
@@ -46,7 +55,7 @@ async function draft(
   const run = streamText({
     model,
     system: SYSTEM + RULES,
-    prompt: `${req.brief}\nDirection: ${name}, ${style}.`,
+    prompt: `${subject(req.brief)}\nDirection: ${name}, ${style}.`,
     tools: live,
     stopWhen: isStepCount(10),
     maxOutputTokens: 4096,
