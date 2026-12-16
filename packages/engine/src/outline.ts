@@ -9,6 +9,8 @@ export interface OutlineItem {
   name?: string;
   role?: string;
   text?: string;
+  // largest font size of a text layer, so "make it smaller" has a number to change
+  size?: number;
   locked?: true;
 }
 
@@ -27,11 +29,13 @@ export function outline(store: DocStore, rootId: string | null = null, depth = 4
       if (n.name) item.name = n.name;
       if (n.role) item.role = n.role;
       if (n.locked) item.locked = true;
-      if (n.type === "text")
+      if (n.type === "text") {
         item.text = n.runs
           .map((r) => r.text)
           .join("")
           .slice(0, 80);
+        item.size = Math.max(...n.runs.map((r) => r.size));
+      }
       out.push(item);
       walk(id, level + 1);
     }
