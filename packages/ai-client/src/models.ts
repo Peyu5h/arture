@@ -1,9 +1,9 @@
 import { createAzure } from "@ai-sdk/azure";
 import { createGateway } from "@ai-sdk/gateway";
 import { createGoogle } from "@ai-sdk/google";
-import type { LanguageModel } from "ai";
+import { type LanguageModel, wrapLanguageModel } from "ai";
 
-export const ROLES = ["router", "worker", "critic", "pro", "fast"] as const;
+export const ROLES = ["router", "worker", "critic", "pro", "fast", "fallback"] as const;
 export type Role = (typeof ROLES)[number];
 export type ModelEnv = Partial<Record<`AI_ROLE_${Uppercase<Role>}`, string>> & {
   AI_LIVE?: string;
@@ -42,4 +42,39 @@ export function liveModel(spec: string, env: ModelEnv): Live {
     return { ok: true, model: createAzure({ baseURL, apiKey })(name), id: spec };
   }
   return { ok: false, error: `provider "${provider}" is not wired yet` };
+}
+
+export type V4Model = Extract<
+  Parameters<typeof wrapLanguageModel>[0]["model"],
+  { specificationVersion: "v4" }
+>;
+
+// the main model answers; if its request fails before any output, the backup answers instead
+export function withFallback(
+  main: V4Model,
+  backup: V4Model,
+  note: (e: unknown) => void = () => {},
+) {
+  return wrapLanguageModel({
+    model: main,
+    middleware: {
+      specificationVersion: "v4",
+      wrapGenerate: async ({ doGenerate, params }) => {
+        try {
+          return await doGenerate();
+        } catch (e) {
+          note(e);
+          return backup.doGenerate(params);
+        }
+      },
+      wrapStream: async ({ doStream, params }) => {
+        try {
+          return await doStream();
+        } catch (e) {
+          note(e);
+          return backup.doStream(params);
+        }
+      },
+    },
+  });
 }
