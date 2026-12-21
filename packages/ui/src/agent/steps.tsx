@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronRight, type LucideIcon } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { type ReactNode, useState } from "react";
 import { cn } from "../cn";
 import { Shimmer } from "./shimmer";
@@ -27,14 +27,14 @@ const fold = {
 
 // a small arc for the running step, in the status slot
 export function Spinner({ className }: { className?: string }) {
-  const still = useReducedMotion();
   return (
-    <motion.svg
+    <svg
       viewBox="0 0 16 16"
       aria-hidden
-      className={cn("size-3 shrink-0 text-fg-muted", className)}
-      animate={still ? undefined : { rotate: 360 }}
-      transition={{ duration: 0.8, ease: "linear", repeat: Infinity }}
+      className={cn(
+        "size-3 shrink-0 animate-spin text-fg-muted [animation-duration:0.8s] motion-reduce:animate-none",
+        className,
+      )}
     >
       <circle
         cx="8"
@@ -52,7 +52,7 @@ export function Spinner({ className }: { className?: string }) {
         strokeWidth="1.75"
         strokeLinecap="round"
       />
-    </motion.svg>
+    </svg>
   );
 }
 

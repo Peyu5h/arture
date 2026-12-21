@@ -20,3 +20,26 @@ test("scenes off screen stay still and play once scrolled to", async ({ page }) 
   await page.locator("#agents [role=img]").scrollIntoViewIfNeeded();
   expect(await changesIn(page, "#agents")).toBeGreaterThan(0);
 });
+
+// running labels and spinners loop for as long as an agent works, so they belong to css
+test("status sweeps and spinners animate in css, not script", async ({ page }) => {
+  await page.goto("/");
+  for (const s of [".board .animate-shimmer", ".board svg.animate-spin"]) {
+    const r = await page
+      .locator(s)
+      .first()
+      .evaluate(async (el) => {
+        // read first: the scene may swap the element out during the window
+        const css = el.getAnimations().length;
+        let n = 0;
+        const mo = new MutationObserver((ms) => {
+          n += ms.length;
+        });
+        mo.observe(el, { attributes: true });
+        await new Promise((r) => setTimeout(r, 1000));
+        mo.disconnect();
+        return { scripted: n, css };
+      });
+    expect(r, s).toEqual({ scripted: 0, css: 1 });
+  }
+});
