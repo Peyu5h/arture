@@ -6,8 +6,13 @@ import { useInView } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { loadCanvasFonts } from "@/lib/canvas-fonts";
 import { ensureFont, ensureScripts } from "@/lib/font-catalogue";
+import { staticThumb } from "./thumbs";
 
 const SIZE = 480;
+const fit = (t: Template) => {
+  const zoom = SIZE / Math.max(t.w, t.h);
+  return { width: Math.round(t.w * zoom), height: Math.round(t.h * zoom) };
+};
 const cache = new Map<string, Promise<string | null>>();
 // one render at a time, each after the browser goes idle, so scrolling never stalls
 let queue: Promise<unknown> = Promise.resolve();
@@ -18,8 +23,9 @@ const idle = () =>
       : setTimeout(r, 16),
   );
 
-// drawn by the real engine so a thumbnail always matches what opens; loaded lazily for the landing
-function render(t: Template) {
+// drawn by the real engine so a thumbnail always matches what opens; loaded lazily, and only
+// for templates without a pre-rendered picture (scripts/thumbs.mjs makes those)
+export function renderThumb(t: Template) {
   const hit = cache.get(t.slug);
   if (hit) return hit;
   const job = queue
@@ -38,10 +44,11 @@ function render(t: Template) {
         ...[...new Set(runs.map((r) => r.font))].map(ensureFont),
         ensureScripts(runs.map((r) => r.text)),
       ]);
-      const zoom = SIZE / Math.max(t.w, t.h);
+      const { width, height } = fit(t);
+      const zoom = width / t.w;
       const canvas = document.createElement("canvas");
-      canvas.width = Math.round(t.w * zoom);
-      canvas.height = Math.round(t.h * zoom);
+      canvas.width = width;
+      canvas.height = height;
       const ctx = canvas.getContext("2d");
       if (!ctx) return null;
       renderPage(ctx, engine.store, page, { x: 0, y: 0, zoom, dpr: 1 });
@@ -57,13 +64,30 @@ function render(t: Template) {
 }
 
 export function TemplateThumb({ template, className }: { template: Template; className?: string }) {
+  const url = staticThumb(template);
+  return url ? (
+    // biome-ignore lint/performance/noImgElement: fixed-size picture made at build time
+    <img
+      src={url}
+      alt=""
+      {...fit(template)}
+      loading="lazy"
+      decoding="async"
+      className={cn("h-auto max-h-full w-auto max-w-full bg-surface-hover", className)}
+    />
+  ) : (
+    <LiveThumb template={template} className={className} />
+  );
+}
+
+function LiveThumb({ template, className }: { template: Template; className?: string }) {
   const [src, setSrc] = useState<string | null>(null);
   const ref = useRef<HTMLSpanElement>(null);
   const near = useInView(ref, { once: true, margin: "800px" });
   useEffect(() => {
     if (!near) return;
     let live = true;
-    void render(template).then((url) => live && setSrc(url));
+    void renderThumb(template).then((url) => live && setSrc(url));
     return () => {
       live = false;
     };
