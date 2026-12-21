@@ -25,3 +25,29 @@ for (const scheme of ["light", "dark"] as const)
         .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
       expect(bad).toEqual([]);
     });
+
+test("the editor names the design in a heading", async ({ page }) => {
+  await page.goto(`/app/d/e2e-heading-${Date.now()}`);
+  await expect(page.getByRole("heading", { level: 1, name: "Untitled design" })).toBeAttached();
+});
+
+test("the agents scene marks review cards that are still waiting as inactive", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#agents").scrollIntoViewIfNeeded();
+  await expect(page.locator("#agents article").first()).toBeVisible();
+  // checked at several moments while the scene runs; it opens with cards waiting
+  let seen = 0;
+  for (let i = 0; i < 6; i++) {
+    const dim = await page
+      .locator("#agents article")
+      .evaluateAll((els) =>
+        els
+          .filter((e) => Number((e as HTMLElement).style.opacity || 1) < 1)
+          .map((e) => e.getAttribute("aria-disabled")),
+      );
+    expect(dim.every((a) => a === "true")).toBe(true);
+    seen += dim.length;
+    await page.waitForTimeout(700);
+  }
+  expect(seen).toBeGreaterThan(0);
+});

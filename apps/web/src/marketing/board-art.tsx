@@ -35,7 +35,7 @@ export function Frame({
       {...on(t, 4.4)}
       style={{ left: `${x}cqw`, top: `${y}cqw`, width: `${w}cqw`, height: `${h}cqw` }}
     >
-      <p className="absolute inset-x-0 -top-[1.4cqw] flex justify-between font-mono text-[0.72cqw] text-fg-subtle">
+      <p className="absolute inset-x-0 -top-[1.4cqw] flex justify-between font-mono text-[0.72cqw] text-fg-muted">
         <span className={cn(live && "text-fg")}>{label}</span>
         <span className={cn(t >= ok && "text-success")}>{t >= ok ? "Approved" : meta}</span>
       </p>
@@ -65,7 +65,7 @@ export function BrandCard({ t }: { t: number }) {
         outline: `0.14cqw solid ${reading ? "var(--selection)" : "transparent"}`,
       }}
     >
-      <p className="flex justify-between font-mono text-[0.72cqw] text-fg-subtle">
+      <p className="flex justify-between font-mono text-[0.72cqw] text-fg-muted">
         <span>Brand kit</span>
         <span>Studio Lumen</span>
       </p>

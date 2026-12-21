@@ -123,6 +123,8 @@ function Review({
     CLICKS.some(([c, , at]) => c === `${id}-${k}` && t >= at && t < at + 0.3);
   return (
     <article
+      // a card still waiting is an inactive control, which is why it may be dim
+      aria-disabled={t < show || undefined}
       className="flex flex-col gap-3 bg-bg p-4 transition-opacity duration-500"
       style={{ opacity: t >= show ? 1 : 0.25 }}
     >

@@ -14,7 +14,7 @@ export function Pointer({ label, agent }: { label: string; agent?: boolean }) {
       <span
         className={cn(
           "mt-3 rounded-sm px-1.5 py-0.5 font-medium text-2xs",
-          agent ? "bg-[#c23a1f] text-white" : "bg-fg text-bg",
+          agent ? "bg-[#b3341b] text-white" : "bg-fg text-bg",
         )}
       >
         {label}

@@ -153,24 +153,27 @@ function TitleField({ docId }: { docId: string }) {
   const docs = useSyncExternalStore(localDocs.subscribe, localDocs.list, localDocs.serverList);
   const title = docs.find((d) => d.id === docId)?.title ?? "Untitled design";
   return (
-    <input
-      id={TITLE_ID}
-      aria-label="Design title"
-      defaultValue={title}
-      key={title}
-      onBlur={(e) => {
-        const next = e.target.value.trim();
-        if (next && next !== title) localDocs.update(docId, { title: next });
-        else e.target.value = title;
-      }}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") e.currentTarget.blur();
-        if (e.key === "Escape") {
-          e.currentTarget.value = title;
-          e.currentTarget.blur();
-        }
-      }}
-      className="h-7 w-48 min-w-0 shrink truncate rounded-sm bg-transparent px-1.5 font-medium text-sm outline-none hover:bg-surface-hover focus:bg-surface focus:ring-1 focus:ring-ring"
-    />
+    <>
+      <h1 className="sr-only">{title}</h1>
+      <input
+        id={TITLE_ID}
+        aria-label="Design title"
+        defaultValue={title}
+        key={title}
+        onBlur={(e) => {
+          const next = e.target.value.trim();
+          if (next && next !== title) localDocs.update(docId, { title: next });
+          else e.target.value = title;
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+          if (e.key === "Escape") {
+            e.currentTarget.value = title;
+            e.currentTarget.blur();
+          }
+        }}
+        className="h-7 w-48 min-w-0 shrink truncate rounded-sm bg-transparent px-1.5 font-medium text-sm outline-none hover:bg-surface-hover focus:bg-surface focus:ring-1 focus:ring-ring"
+      />
+    </>
   );
 }
