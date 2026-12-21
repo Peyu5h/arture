@@ -65,30 +65,31 @@ function applyOne(
     if (!isTmpId(op.id) && store.has(op.id))
       return { ok: false, error: `id ${op.id} exists; use tmp_ ids for new nodes` };
     const id = isTmpId(op.id) ? engine.newId() : op.id;
+    const { color: ink, fill, ...rest } = op.props;
+    const props: Record<string, unknown> = { ...rest };
     const draft: Record<string, unknown> = {
       x: 0,
       y: 0,
       w: 200,
       h: 100,
-      ...op.props,
+      ...rest,
       id,
       type: op.type,
       parentId: parent.id,
       index: engine.indexFor(parent.id, op.at),
     };
     if (op.type === "text") {
-      const color = resolveColor(String(op.props.color ?? "auto"), style, backgroundOf(parent));
+      // text colour may be a role or "auto", so it is settled here rather than by expandProps
+      const color = resolveColor(String(ink ?? fill ?? "auto"), style, backgroundOf(parent));
       if (!color.ok) return { ok: false, error: color.error };
-      delete draft.color;
       draft.runs ??= [roleRun(op.textRole ?? "body", op.text ?? "Text", color.color, style)];
-    }
-    const node = NodeSchema.safeParse(draft);
-    if (!node.success)
-      return {
-        ok: false,
-        error: `invalid ${op.type}: ${node.error.issues.map((i) => `${i.path.join(".")} ${i.message}`).join("; ")}`,
-      };
-    engine.writeNode(node.data);
+    } else Object.assign(props, { color: ink, fill });
+    // the defaults first, then the props exactly as an update would take them
+    const base = NodeSchema.safeParse(draft);
+    if (!base.success) return { ok: false, error: `invalid ${op.type}: ${issues(base.error)}` };
+    const r = withProps(base.data, props);
+    if (!r.ok) return { ok: false, error: `invalid ${op.type}: ${r.error}` };
+    engine.writeNode(r.node);
     if (isTmpId(op.id)) ids[op.id] = id;
     return { ok: true };
   }
@@ -105,18 +106,9 @@ function applyOne(
       const bad = Object.keys(op.props).filter((k) => FROZEN_KEYS.has(k));
       if (bad.length)
         return { ok: false, error: `cannot update ${bad.join(", ")}; use move or reorder` };
-      const props = expandProps(node, op.props);
-      const merged = NodeSchema.safeParse({ ...node, ...props });
-      if (!merged.success)
-        return {
-          ok: false,
-          error: merged.error.issues.map((i) => `${i.path.join(".")} ${i.message}`).join("; "),
-        };
-      // the schema drops keys it does not know; say so instead of reporting a silent success
-      const unknown = Object.keys(props).filter((k) => !(k in merged.data));
-      if (unknown.length)
-        return { ok: false, error: `unknown prop ${unknown.join(", ")} for a ${node.type}` };
-      engine.patchNode(node.id, props);
+      const r = withProps(node, op.props);
+      if (!r.ok) return r;
+      engine.patchNode(node.id, r.props);
       return { ok: true };
     }
     case "delete":
@@ -165,4 +157,19 @@ function reorderIndex(engine: Engine, node: Node, to: Extract<Op, { op: "reorder
   return prev
     ? engine.indexFor(node.parentId, { after: prev })
     : engine.indexFor(node.parentId, "first");
+}
+
+const issues = (e: { issues: { path: PropertyKey[]; message: string }[] }) =>
+  e.issues.map((i) => `${i.path.join(".")} ${i.message}`).join("; ");
+
+// props as a model writes them, expanded and checked against the node's schema; the schema
+// drops keys it does not know, so those are named instead of reported as a silent success
+function withProps(node: Node, raw: Record<string, unknown>) {
+  const props = expandProps(node, raw);
+  const merged = NodeSchema.safeParse({ ...node, ...props });
+  if (!merged.success) return { ok: false as const, error: issues(merged.error) };
+  const unknown = Object.keys(props).filter((k) => !(k in merged.data));
+  if (unknown.length)
+    return { ok: false as const, error: `unknown prop ${unknown.join(", ")} for a ${node.type}` };
+  return { ok: true as const, node: merged.data, props };
 }

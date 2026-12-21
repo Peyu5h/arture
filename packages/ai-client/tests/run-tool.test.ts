@@ -1,5 +1,5 @@
 import { applyOps, Engine } from "@arture/engine";
-import { TEMPLATES, templateBatch } from "@arture/templates";
+import { PAIRINGS, TEMPLATES, templateBatch } from "@arture/templates";
 import { expect, test } from "vitest";
 import { runTool } from "../src";
 
@@ -138,4 +138,11 @@ test("read doc lists the selection on this page", () => {
   });
   engine.select([r.ids.tmp_a!, "elsewhere"]);
   expect((run("read_doc", {}) as { selected: string[] }).selected).toEqual([r.ids.tmp_a]);
+});
+
+test("restyling an empty page is a no-op, not an error", () => {
+  const engine = new Engine();
+  const page = engine.addPage(1080, 1080);
+  const r = runTool(engine, page, "apply_fonts", { id: PAIRINGS[0]!.id }) as { ok: boolean };
+  expect(r.ok).toBe(true);
 });

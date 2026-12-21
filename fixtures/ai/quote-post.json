@@ -1,19 +1,19 @@
 {
   "brief": "quote-post",
   "model": "azure:gpt-5.4-mini",
-  "recorded": "2026-12-16",
+  "recorded": "2026-12-21",
   "score": 0.89,
   "results": [
     {
       "content": [
         {
           "type": "tool-call",
-          "toolCallId": "call_q97gs70MW4SlspRmaB4W4lIa",
+          "toolCallId": "call_kKFju9yievGA0Q5LHxGz1AOL",
           "toolName": "load_skill",
           "input": "{\"id\":\"poster\"}",
           "providerMetadata": {
             "azure": {
-              "itemId": "fc_0083e80b50939c69006b231b05c6f487d1a1362d9e4f7ada4d"
+              "itemId": "fc_0c202ed15ff48f24006b29bad8ca1087d18402cfe40f59799d"
             }
           }
         }
@@ -23,8 +23,8 @@
       },
       "usage": {
         "inputTokens": {
-          "total": 1846,
-          "noCache": 310,
+          "total": 1898,
+          "noCache": 362,
           "cacheRead": 1536,
           "cacheWrite": 0
         },
@@ -34,23 +34,28 @@
           "reasoning": 0
         },
         "raw": {
-          "input_tokens": 1846,
+          "input_tokens": 1898,
           "input_tokens_details": {
             "cache_write_tokens": 0,
+            "cache_write_tokens_details": {
+              "ttl_12h_tokens": 0,
+              "ttl_30m_tokens": 0
+            },
             "cached_tokens": 1536
           },
           "output_tokens": 18,
           "output_tokens_details": {
             "reasoning_tokens": 0
           },
-          "total_tokens": 1864
+          "total_tokens": 1916
         }
       },
       "providerMetadata": {
         "azure": {
-          "responseId": "resp_0083e80b50939c69006b231b05375087d19f3edc31b481f09e",
+          "responseId": "resp_0c202ed15ff48f24006b29bad8315c87d1b67a31255ae315a1",
           "serviceTier": "default",
-          "reasoningContext": "current_turn"
+          "reasoningContext": "current_turn",
+          "inputTransformations": []
         }
       },
       "warnings": [
@@ -65,12 +70,12 @@
       "content": [
         {
           "type": "tool-call",
-          "toolCallId": "call_uxP8OW2JK1J75XI9YjFiVkTV",
+          "toolCallId": "call_3wjPg3cGfDhnEW2OoCHPUExw",
           "toolName": "design_kit",
-          "input": "{\"query\":\"minimal quote post, clean modern, editorial\", \"script\":\"latin\"}",
+          "input": "{\"query\":\"minimal quote post, calm modern, editorial\", \"script\":\"latin\"}",
           "providerMetadata": {
             "azure": {
-              "itemId": "fc_02566c2f001fa8a4006b231b0e343c87d1900867e9ba560dae"
+              "itemId": "fc_08230b77ebe6ae5a006b29bae13b0087d1a28912c30335ed36"
             }
           }
         }
@@ -80,9 +85,9 @@
       },
       "usage": {
         "inputTokens": {
-          "total": 2086,
-          "noCache": 550,
-          "cacheRead": 1536,
+          "total": 2138,
+          "noCache": 90,
+          "cacheRead": 2048,
           "cacheWrite": 0
         },
         "outputTokens": {
@@ -91,23 +96,28 @@
           "reasoning": 0
         },
         "raw": {
-          "input_tokens": 2086,
+          "input_tokens": 2138,
           "input_tokens_details": {
             "cache_write_tokens": 0,
-            "cached_tokens": 1536
+            "cache_write_tokens_details": {
+              "ttl_12h_tokens": 0,
+              "ttl_30m_tokens": 0
+            },
+            "cached_tokens": 2048
           },
           "output_tokens": 31,
           "output_tokens_details": {
             "reasoning_tokens": 0
           },
-          "total_tokens": 2117
+          "total_tokens": 2169
         }
       },
       "providerMetadata": {
         "azure": {
-          "responseId": "resp_02566c2f001fa8a4006b231b0da74887d198fa8004b1acdb69",
+          "responseId": "resp_08230b77ebe6ae5a006b29bae0a81887d1af145f9430cd8ad7",
           "serviceTier": "default",
-          "reasoningContext": "current_turn"
+          "reasoningContext": "current_turn",
+          "inputTransformations": []
         }
       },
       "warnings": [
@@ -122,183 +132,85 @@
       "content": [
         {
           "type": "tool-call",
-          "toolCallId": "call_djvAcP5qwqc6jvlCOe1MLrce",
-          "toolName": "read_doc",
-          "input": "{}",
-          "providerMetadata": {
-            "azure": {
-              "itemId": "fc_0d7abdfe79e7dab6006b231b16d9d887d1949e6fd335f97168"
-            }
-          }
-        }
-      ],
-      "finishReason": {
-        "unified": "tool-calls"
-      },
-      "usage": {
-        "inputTokens": {
-          "total": 2525,
-          "noCache": 477,
-          "cacheRead": 2048,
-          "cacheWrite": 0
-        },
-        "outputTokens": {
-          "total": 14,
-          "text": 14,
-          "reasoning": 0
-        },
-        "raw": {
-          "input_tokens": 2525,
-          "input_tokens_details": {
-            "cache_write_tokens": 0,
-            "cached_tokens": 2048
-          },
-          "output_tokens": 14,
-          "output_tokens_details": {
-            "reasoning_tokens": 0
-          },
-          "total_tokens": 2539
-        }
-      },
-      "providerMetadata": {
-        "azure": {
-          "responseId": "resp_0d7abdfe79e7dab6006b231b161b6c87d1889ff04e27c50bec",
-          "serviceTier": "default",
-          "reasoningContext": "current_turn"
-        }
-      },
-      "warnings": [
-        {
-          "type": "compatibility",
-          "feature": "JSON Schema propertyNames",
-          "details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
-        }
-      ]
-    },
-    {
-      "content": [
-        {
-          "type": "tool-call",
-          "toolCallId": "call_nq9Qgqla9VaAyQeenIbq7fus",
-          "toolName": "show_plan",
-          "input": "{\"title\":\"Create quote post\",\"steps\":[\"Set a clean editorial palette and fonts\",\"Add centered quote and credit text\",\"Tweak spacing and contrast if needed\"]}",
-          "providerMetadata": {
-            "azure": {
-              "itemId": "fc_0c8ecab1c23ebe2f006b231b1f631c87d1b792e6d6f0358b4e"
-            }
-          }
-        }
-      ],
-      "finishReason": {
-        "unified": "tool-calls"
-      },
-      "usage": {
-        "inputTokens": {
-          "total": 2581,
-          "noCache": 533,
-          "cacheRead": 2048,
-          "cacheWrite": 0
-        },
-        "outputTokens": {
-          "total": 46,
-          "text": 46,
-          "reasoning": 0
-        },
-        "raw": {
-          "input_tokens": 2581,
-          "input_tokens_details": {
-            "cache_write_tokens": 0,
-            "cached_tokens": 2048
-          },
-          "output_tokens": 46,
-          "output_tokens_details": {
-            "reasoning_tokens": 0
-          },
-          "total_tokens": 2627
-        }
-      },
-      "providerMetadata": {
-        "azure": {
-          "responseId": "resp_0c8ecab1c23ebe2f006b231b1ec47887d182ef15ebf2d86a61",
-          "serviceTier": "default",
-          "reasoningContext": "current_turn"
-        }
-      },
-      "warnings": [
-        {
-          "type": "compatibility",
-          "feature": "JSON Schema propertyNames",
-          "details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
-        }
-      ]
-    },
-    {
-      "content": [
-        {
-          "type": "tool-call",
-          "toolCallId": "call_xb6eib6y10fSJyb6Q7THzgiG",
+          "toolCallId": "call_vBJV5XWCVtkYd2frN8nAdxsE",
           "toolName": "apply_palette",
-          "input": "{\"id\":\"paper-vermilion\"}",
+          "input": "{\"id\":\"mono\"}",
           "providerMetadata": {
             "azure": {
-              "itemId": "fc_087033f9c23ba990006b231b28042887d1963f689691b6a94c"
+              "itemId": "fc_004e292875e6788d006b29bae9dd7487d188ebfc237c61d001"
             }
           }
-        }
-      ],
-      "finishReason": {
-        "unified": "tool-calls"
-      },
-      "usage": {
-        "inputTokens": {
-          "total": 2647,
-          "noCache": 87,
-          "cacheRead": 2560,
-          "cacheWrite": 0
         },
-        "outputTokens": {
-          "total": 21,
-          "text": 21,
-          "reasoning": 0
-        },
-        "raw": {
-          "input_tokens": 2647,
-          "input_tokens_details": {
-            "cache_write_tokens": 0,
-            "cached_tokens": 2560
-          },
-          "output_tokens": 21,
-          "output_tokens_details": {
-            "reasoning_tokens": 0
-          },
-          "total_tokens": 2668
-        }
-      },
-      "providerMetadata": {
-        "azure": {
-          "responseId": "resp_087033f9c23ba990006b231b275c7087d1b5cc054ce7deda87",
-          "serviceTier": "default",
-          "reasoningContext": "current_turn"
-        }
-      },
-      "warnings": [
-        {
-          "type": "compatibility",
-          "feature": "JSON Schema propertyNames",
-          "details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
-        }
-      ]
-    },
-    {
-      "content": [
         {
           "type": "tool-call",
-          "toolCallId": "call_5gtYV2TQEB1o8KlKBxYI3gPn",
+          "toolCallId": "call_wWGPhdPjjBaVktRF9Y54ImMY",
           "toolName": "apply_fonts",
           "input": "{\"id\":\"editorial\"}",
           "providerMetadata": {
             "azure": {
-              "itemId": "fc_01394168bc012981006b231b308f7c87d1a40e9c7adabd2be0"
+              "itemId": "fc_004e292875e6788d006b29bae9dd8c87d18cd3e17039648aaf"
+            }
+          }
+        }
+      ],
+      "finishReason": {
+        "unified": "tool-calls"
+      },
+      "usage": {
+        "inputTokens": {
+          "total": 2590,
+          "noCache": 542,
+          "cacheRead": 2048,
+          "cacheWrite": 0
+        },
+        "outputTokens": {
+          "total": 49,
+          "text": 49,
+          "reasoning": 0
+        },
+        "raw": {
+          "input_tokens": 2590,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cache_write_tokens_details": {
+              "ttl_12h_tokens": 0,
+              "ttl_30m_tokens": 0
+            },
+            "cached_tokens": 2048
+          },
+          "output_tokens": 49,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 2639
+        }
+      },
+      "providerMetadata": {
+        "azure": {
+          "responseId": "resp_004e292875e6788d006b29bae9176487d1af5c1a6164e1ddd3",
+          "serviceTier": "default",
+          "reasoningContext": "current_turn",
+          "inputTransformations": []
+        }
+      },
+      "warnings": [
+        {
+          "type": "compatibility",
+          "feature": "JSON Schema propertyNames",
+          "details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+        }
+      ]
+    },
+    {
+      "content": [
+        {
+          "type": "tool-call",
+          "toolCallId": "call_60XHEo2oEkyJzhKhhRujEKP3",
+          "toolName": "apply_ops",
+          "input": "{\"label\":\"Create quote post\",\"ops\":[{\"op\":\"create\",\"id\":\"tmp_quote\",\"type\":\"text\",\"parentId\":\"ev0000000001\",\"at\":\"first\",\"props\":{\"x\":120,\"y\":270,\"w\":840,\"h\":260,\"font\":\"Instrument Serif\",\"size\":130,\"color\":\"#111111\",\"align\":\"center\",\"lineHeight\":1.05},\"textRole\":\"display\",\"text\":\"Make the obvious thing easy.\"},{\"op\":\"create\",\"id\":\"tmp_credit\",\"type\":\"text\",\"parentId\":\"ev0000000001\",\"at\":\"last\",\"props\":{\"x\":240,\"y\":590,\"w\":600,\"h\":60,\"font\":\"Geist\",\"size\":26,\"color\":\"#5c5c5c\",\"align\":\"center\",\"lineHeight\":1.2},\"textRole\":\"caption\",\"text\":\"— Arture team\"}]}",
+          "providerMetadata": {
+            "azure": {
+              "itemId": "fc_0905bafe8bd578a7006b29baf22f0087d19966d7c25538c9b3"
             }
           }
         }
@@ -314,142 +226,33 @@
           "cacheWrite": 0
         },
         "outputTokens": {
-          "total": 19,
-          "text": 19,
+          "total": 194,
+          "text": 194,
           "reasoning": 0
         },
         "raw": {
           "input_tokens": 2699,
           "input_tokens_details": {
             "cache_write_tokens": 0,
+            "cache_write_tokens_details": {
+              "ttl_12h_tokens": 0,
+              "ttl_30m_tokens": 0
+            },
             "cached_tokens": 2560
           },
-          "output_tokens": 19,
+          "output_tokens": 194,
           "output_tokens_details": {
             "reasoning_tokens": 0
           },
-          "total_tokens": 2718
+          "total_tokens": 2893
         }
       },
       "providerMetadata": {
         "azure": {
-          "responseId": "resp_01394168bc012981006b231b2fcd5487d1bf74b9fbb3db66ca",
+          "responseId": "resp_0905bafe8bd578a7006b29baf19b9887d182832f41e5d054cd",
           "serviceTier": "default",
-          "reasoningContext": "current_turn"
-        }
-      },
-      "warnings": [
-        {
-          "type": "compatibility",
-          "feature": "JSON Schema propertyNames",
-          "details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
-        }
-      ]
-    },
-    {
-      "content": [
-        {
-          "type": "tool-call",
-          "toolCallId": "call_vx81nZr81uA6hfsmCyV60s6I",
-          "toolName": "apply_ops",
-          "input": "{\"label\":\"Add quote post text\",\"ops\":[{\"op\":\"create\",\"id\":\"tmp_quote\",\"type\":\"text\",\"parentId\":\"ev0000000001\",\"props\":{\"x\":108,\"y\":364,\"w\":864,\"h\":220,\"font\":\"Instrument Serif\",\"size\":84,\"color\":\"#1f1d1a\",\"align\":\"center\",\"verticalAlign\":\"middle\"},\"textRole\":\"display\",\"text\":\"Make the obvious thing easy.\"},{\"op\":\"create\",\"id\":\"tmp_credit\",\"type\":\"text\",\"parentId\":\"ev0000000001\",\"props\":{\"x\":180,\"y\":636,\"w\":720,\"h\":56,\"font\":\"Geist\",\"size\":28,\"color\":\"#5f5a50\",\"align\":\"center\",\"verticalAlign\":\"middle\"},\"textRole\":\"caption\",\"text\":\"— Arture team\"}]}",
-          "providerMetadata": {
-            "azure": {
-              "itemId": "fc_001ce0ec0242d021006b231b392dbc87d18005701da5a210c2"
-            }
-          }
-        }
-      ],
-      "finishReason": {
-        "unified": "tool-calls"
-      },
-      "usage": {
-        "inputTokens": {
-          "total": 2832,
-          "noCache": 272,
-          "cacheRead": 2560,
-          "cacheWrite": 0
-        },
-        "outputTokens": {
-          "total": 188,
-          "text": 188,
-          "reasoning": 0
-        },
-        "raw": {
-          "input_tokens": 2832,
-          "input_tokens_details": {
-            "cache_write_tokens": 0,
-            "cached_tokens": 2560
-          },
-          "output_tokens": 188,
-          "output_tokens_details": {
-            "reasoning_tokens": 0
-          },
-          "total_tokens": 3020
-        }
-      },
-      "providerMetadata": {
-        "azure": {
-          "responseId": "resp_001ce0ec0242d021006b231b387a5487d1af6d8a732bc09c5c",
-          "serviceTier": "default",
-          "reasoningContext": "current_turn"
-        }
-      },
-      "warnings": [
-        {
-          "type": "compatibility",
-          "feature": "JSON Schema propertyNames",
-          "details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
-        }
-      ]
-    },
-    {
-      "content": [
-        {
-          "type": "tool-call",
-          "toolCallId": "call_e7HSwBMn2TYSAUSGhPTH6JFr",
-          "toolName": "apply_ops",
-          "input": "{\"label\":\"Fix credit size\",\"ops\":[{\"op\":\"update\",\"id\":\"ev0000000003\",\"props\":{\"size\":30,\"y\":630,\"h\":64}}]}",
-          "providerMetadata": {
-            "azure": {
-              "itemId": "fc_08f83bd0d15b2fb1006b231b42542487d1812951d3140f792f"
-            }
-          }
-        }
-      ],
-      "finishReason": {
-        "unified": "tool-calls"
-      },
-      "usage": {
-        "inputTokens": {
-          "total": 3098,
-          "noCache": 538,
-          "cacheRead": 2560,
-          "cacheWrite": 0
-        },
-        "outputTokens": {
-          "total": 50,
-          "text": 50,
-          "reasoning": 0
-        },
-        "raw": {
-          "input_tokens": 3098,
-          "input_tokens_details": {
-            "cache_write_tokens": 0,
-            "cached_tokens": 2560
-          },
-          "output_tokens": 50,
-          "output_tokens_details": {
-            "reasoning_tokens": 0
-          },
-          "total_tokens": 3148
-        }
-      },
-      "providerMetadata": {
-        "azure": {
-          "responseId": "resp_08f83bd0d15b2fb1006b231b41951487d1b38480a55c71c977",
-          "serviceTier": "default",
-          "reasoningContext": "current_turn"
+          "reasoningContext": "current_turn",
+          "inputTransformations": []
         }
       },
       "warnings": [
@@ -467,7 +270,7 @@
           "text": "Done — I created a clean quote post with the quote centered and credited to the Arture team.",
           "providerMetadata": {
             "azure": {
-              "itemId": "msg_0808f04922c982ee006b231b4b044487d1882ecf782317ea54",
+              "itemId": "msg_041a002a5b3854d1006b29bafb2f5c87d191ad35d12d80b54a",
               "phase": "final_answer"
             }
           }
@@ -478,9 +281,9 @@
       },
       "usage": {
         "inputTokens": {
-          "total": 3179,
-          "noCache": 107,
-          "cacheRead": 3072,
+          "total": 2941,
+          "noCache": 381,
+          "cacheRead": 2560,
           "cacheWrite": 0
         },
         "outputTokens": {
@@ -489,23 +292,28 @@
           "reasoning": 0
         },
         "raw": {
-          "input_tokens": 3179,
+          "input_tokens": 2941,
           "input_tokens_details": {
             "cache_write_tokens": 0,
-            "cached_tokens": 3072
+            "cache_write_tokens_details": {
+              "ttl_12h_tokens": 0,
+              "ttl_30m_tokens": 0
+            },
+            "cached_tokens": 2560
           },
           "output_tokens": 24,
           "output_tokens_details": {
             "reasoning_tokens": 0
           },
-          "total_tokens": 3203
+          "total_tokens": 2965
         }
       },
       "providerMetadata": {
         "azure": {
-          "responseId": "resp_0808f04922c982ee006b231b4a398887d19e00d3d3363b1176",
+          "responseId": "resp_041a002a5b3854d1006b29bafa879087d1a12767b8797a8114",
           "serviceTier": "default",
-          "reasoningContext": "current_turn"
+          "reasoningContext": "current_turn",
+          "inputTransformations": []
         }
       },
       "warnings": [

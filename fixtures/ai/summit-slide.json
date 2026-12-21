@@ -1,19 +1,19 @@
 {
   "brief": "summit-slide",
   "model": "azure:gpt-5.4-mini",
-  "recorded": "2026-12-16",
-  "score": 0.9,
+  "recorded": "2026-12-21",
+  "score": 1,
   "results": [
     {
       "content": [
         {
           "type": "tool-call",
-          "toolCallId": "call_AQV2WqMME39WstVEyeFkgqp3",
+          "toolCallId": "call_GuNZhRXuDtR2I5JeeUAhXQAk",
           "toolName": "load_skill",
           "input": "{\"id\":\"slides\"}",
           "providerMetadata": {
             "azure": {
-              "itemId": "fc_0672beb90e29d20e006b231bcee72087d193aca521af4469c6"
+              "itemId": "fc_0ba34ef3e850a2ab006b29bb92539c87d189b0180b874db377"
             }
           }
         }
@@ -23,8 +23,8 @@
       },
       "usage": {
         "inputTokens": {
-          "total": 1852,
-          "noCache": 316,
+          "total": 1904,
+          "noCache": 368,
           "cacheRead": 1536,
           "cacheWrite": 0
         },
@@ -34,23 +34,28 @@
           "reasoning": 0
         },
         "raw": {
-          "input_tokens": 1852,
+          "input_tokens": 1904,
           "input_tokens_details": {
             "cache_write_tokens": 0,
+            "cache_write_tokens_details": {
+              "ttl_12h_tokens": 0,
+              "ttl_30m_tokens": 0
+            },
             "cached_tokens": 1536
           },
           "output_tokens": 18,
           "output_tokens_details": {
             "reasoning_tokens": 0
           },
-          "total_tokens": 1870
+          "total_tokens": 1922
         }
       },
       "providerMetadata": {
         "azure": {
-          "responseId": "resp_0672beb90e29d20e006b231bce42ac87d19dfdab16328332bd",
+          "responseId": "resp_0ba34ef3e850a2ab006b29bb91d37c87d1884093f1a39c76ff",
           "serviceTier": "default",
-          "reasoningContext": "current_turn"
+          "reasoningContext": "current_turn",
+          "inputTransformations": []
         }
       },
       "warnings": [
@@ -65,126 +70,12 @@
       "content": [
         {
           "type": "tool-call",
-          "toolCallId": "call_V8UsswJ8gkRy6FJIVFwhDiLl",
-          "toolName": "show_plan",
-          "input": "{\"title\":\"Create title slide\",\"steps\":[\"Check the current slide and its issues\",\"Set a calm, high-contrast palette and font pairing\",\"Update the title, speaker, event, and date\",\"Tidy spacing and alignment for a clean title layout\"]}",
-          "providerMetadata": {
-            "azure": {
-              "itemId": "fc_08fee2e5e9e11150006b231bd7312c87d18774e45154e559af"
-            }
-          }
-        }
-      ],
-      "finishReason": {
-        "unified": "tool-calls"
-      },
-      "usage": {
-        "inputTokens": {
-          "total": 1981,
-          "noCache": 445,
-          "cacheRead": 1536,
-          "cacheWrite": 0
-        },
-        "outputTokens": {
-          "total": 65,
-          "text": 65,
-          "reasoning": 0
-        },
-        "raw": {
-          "input_tokens": 1981,
-          "input_tokens_details": {
-            "cache_write_tokens": 0,
-            "cached_tokens": 1536
-          },
-          "output_tokens": 65,
-          "output_tokens_details": {
-            "reasoning_tokens": 0
-          },
-          "total_tokens": 2046
-        }
-      },
-      "providerMetadata": {
-        "azure": {
-          "responseId": "resp_08fee2e5e9e11150006b231bd6937087d1b3fd1b37aaa24c59",
-          "serviceTier": "default",
-          "reasoningContext": "current_turn"
-        }
-      },
-      "warnings": [
-        {
-          "type": "compatibility",
-          "feature": "JSON Schema propertyNames",
-          "details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
-        }
-      ]
-    },
-    {
-      "content": [
-        {
-          "type": "tool-call",
-          "toolCallId": "call_mu4cn6wFxKNtoJrbFMGCH20U",
-          "toolName": "read_doc",
-          "input": "{}",
-          "providerMetadata": {
-            "azure": {
-              "itemId": "fc_0c3e8f0490ec5175006b231bdfeaa087d1bdde2e4b8e9d6960"
-            }
-          }
-        }
-      ],
-      "finishReason": {
-        "unified": "tool-calls"
-      },
-      "usage": {
-        "inputTokens": {
-          "total": 2066,
-          "noCache": 530,
-          "cacheRead": 1536,
-          "cacheWrite": 0
-        },
-        "outputTokens": {
-          "total": 14,
-          "text": 14,
-          "reasoning": 0
-        },
-        "raw": {
-          "input_tokens": 2066,
-          "input_tokens_details": {
-            "cache_write_tokens": 0,
-            "cached_tokens": 1536
-          },
-          "output_tokens": 14,
-          "output_tokens_details": {
-            "reasoning_tokens": 0
-          },
-          "total_tokens": 2080
-        }
-      },
-      "providerMetadata": {
-        "azure": {
-          "responseId": "resp_0c3e8f0490ec5175006b231bdf59e487d19f6c76cd9de87653",
-          "serviceTier": "default",
-          "reasoningContext": "current_turn"
-        }
-      },
-      "warnings": [
-        {
-          "type": "compatibility",
-          "feature": "JSON Schema propertyNames",
-          "details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
-        }
-      ]
-    },
-    {
-      "content": [
-        {
-          "type": "tool-call",
-          "toolCallId": "call_B4N1f5n0Egbj1yB3ly1Pv63Z",
+          "toolCallId": "call_3vnyPxEHdcO1aJnkJJ5Va2EN",
           "toolName": "design_kit",
-          "input": "{\"query\":\"calm modern tech keynote slide, slow networks, clean editorial\",\"script\":\"latin\"}",
+          "input": "{\"query\":\"modern tech conference title slide for slow networks\",\"script\":\"latin\"}",
           "providerMetadata": {
             "azure": {
-              "itemId": "fc_03111b29212f1c22006b231be80f7087d18a5c26639c7b89fd"
+              "itemId": "fc_017b327a879bdd5d006b29bb9aacf487d18cf8fc1e4b013a62"
             }
           }
         }
@@ -194,34 +85,39 @@
       },
       "usage": {
         "inputTokens": {
-          "total": 2122,
-          "noCache": 586,
+          "total": 2033,
+          "noCache": 497,
           "cacheRead": 1536,
           "cacheWrite": 0
         },
         "outputTokens": {
-          "total": 34,
-          "text": 34,
+          "total": 30,
+          "text": 30,
           "reasoning": 0
         },
         "raw": {
-          "input_tokens": 2122,
+          "input_tokens": 2033,
           "input_tokens_details": {
             "cache_write_tokens": 0,
+            "cache_write_tokens_details": {
+              "ttl_12h_tokens": 0,
+              "ttl_30m_tokens": 0
+            },
             "cached_tokens": 1536
           },
-          "output_tokens": 34,
+          "output_tokens": 30,
           "output_tokens_details": {
             "reasoning_tokens": 0
           },
-          "total_tokens": 2156
+          "total_tokens": 2063
         }
       },
       "providerMetadata": {
         "azure": {
-          "responseId": "resp_03111b29212f1c22006b231be7839887d19716ccebca399ee1",
+          "responseId": "resp_017b327a879bdd5d006b29bb9a3a6087d1b914371a20ac5501",
           "serviceTier": "default",
-          "reasoningContext": "current_turn"
+          "reasoningContext": "current_turn",
+          "inputTransformations": []
         }
       },
       "warnings": [
@@ -236,23 +132,12 @@
       "content": [
         {
           "type": "tool-call",
-          "toolCallId": "call_0epMSM2kzLqw8PhJDaQvcMnl",
-          "toolName": "apply_palette",
-          "input": "{\"id\":\"paper-vermilion\"}",
+          "toolCallId": "call_ky5BmTwWm9dGtCG3XpFjPTyW",
+          "toolName": "show_plan",
+          "input": "{\"title\":\"Create title slide\",\"steps\":[\"Set a dark tech palette and font pairing\",\"Add title, speaker, event, and date text\",\"Arrange a balanced title-slide layout\"]}",
           "providerMetadata": {
             "azure": {
-              "itemId": "fc_03bf35e43de67302006b231bf0b5a887d186c6f28b50f5408b"
-            }
-          }
-        },
-        {
-          "type": "tool-call",
-          "toolCallId": "call_mDEJSzQxCq2K8vybgDdOf2Or",
-          "toolName": "apply_fonts",
-          "input": "{\"id\":\"editorial\"}",
-          "providerMetadata": {
-            "azure": {
-              "itemId": "fc_03bf35e43de67302006b231bf0b5bc87d1be44dde563d0ed16"
+              "itemId": "fc_0696e26f47ebb0b7006b29bba331ac87d186f149cad9b624c4"
             }
           }
         }
@@ -262,34 +147,112 @@
       },
       "usage": {
         "inputTokens": {
-          "total": 2581,
-          "noCache": 533,
+          "total": 2498,
+          "noCache": 962,
+          "cacheRead": 1536,
+          "cacheWrite": 0
+        },
+        "outputTokens": {
+          "total": 50,
+          "text": 50,
+          "reasoning": 0
+        },
+        "raw": {
+          "input_tokens": 2498,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cache_write_tokens_details": {
+              "ttl_12h_tokens": 0,
+              "ttl_30m_tokens": 0
+            },
+            "cached_tokens": 1536
+          },
+          "output_tokens": 50,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 2548
+        }
+      },
+      "providerMetadata": {
+        "azure": {
+          "responseId": "resp_0696e26f47ebb0b7006b29bba290e087d19ae33f47eef60bc2",
+          "serviceTier": "default",
+          "reasoningContext": "current_turn",
+          "inputTransformations": []
+        }
+      },
+      "warnings": [
+        {
+          "type": "compatibility",
+          "feature": "JSON Schema propertyNames",
+          "details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+        }
+      ]
+    },
+    {
+      "content": [
+        {
+          "type": "tool-call",
+          "toolCallId": "call_LobCi83S6ldSDKPhsPKn9dNc",
+          "toolName": "apply_palette",
+          "input": "{\"id\":\"ink-lime\"}",
+          "providerMetadata": {
+            "azure": {
+              "itemId": "fc_0b778dbbc39698be006b29bbac64c087d1a8e220b5efcc3088"
+            }
+          }
+        },
+        {
+          "type": "tool-call",
+          "toolCallId": "call_3nuuXrrEVnKoIqqBUeeZBodS",
+          "toolName": "apply_fonts",
+          "input": "{\"id\":\"tech\"}",
+          "providerMetadata": {
+            "azure": {
+              "itemId": "fc_0b778dbbc39698be006b29bbac64ec87d1b46834f6aa4324dd"
+            }
+          }
+        }
+      ],
+      "finishReason": {
+        "unified": "tool-calls"
+      },
+      "usage": {
+        "inputTokens": {
+          "total": 2568,
+          "noCache": 520,
           "cacheRead": 2048,
           "cacheWrite": 0
         },
         "outputTokens": {
-          "total": 52,
-          "text": 52,
+          "total": 50,
+          "text": 50,
           "reasoning": 0
         },
         "raw": {
-          "input_tokens": 2581,
+          "input_tokens": 2568,
           "input_tokens_details": {
             "cache_write_tokens": 0,
+            "cache_write_tokens_details": {
+              "ttl_12h_tokens": 0,
+              "ttl_30m_tokens": 0
+            },
             "cached_tokens": 2048
           },
-          "output_tokens": 52,
+          "output_tokens": 50,
           "output_tokens_details": {
             "reasoning_tokens": 0
           },
-          "total_tokens": 2633
+          "total_tokens": 2618
         }
       },
       "providerMetadata": {
         "azure": {
-          "responseId": "resp_03bf35e43de67302006b231befd95887d1b8c0b71ea1ab5cc7",
+          "responseId": "resp_0b778dbbc39698be006b29bbab429887d191252b4920515176",
           "serviceTier": "default",
-          "reasoningContext": "current_turn"
+          "reasoningContext": "current_turn",
+          "inputTransformations": []
         }
       },
       "warnings": [
@@ -304,12 +267,12 @@
       "content": [
         {
           "type": "tool-call",
-          "toolCallId": "call_bGty1qNrco8ulPGCnw9Ei0dd",
+          "toolCallId": "call_SBsrL8r4PhVLCBO2gzoOsVvD",
           "toolName": "apply_ops",
-          "input": "{\"label\":\"Build title slide\",\"ops\":[{\"op\":\"create\",\"id\":\"tmp_title\",\"type\":\"text\",\"parentId\":\"ev0000000001\",\"props\":{\"x\":160,\"y\":170,\"w\":1600,\"h\":180,\"font\":\"Instrument Serif\",\"size\":92,\"color\":\"#1f1d1a\",\"align\":\"left\",\"verticalAlign\":\"middle\"},\"textRole\":\"h1\",\"text\":\"Designing for slow networks\"},{\"op\":\"create\",\"id\":\"tmp_speaker\",\"type\":\"text\",\"parentId\":\"ev0000000001\",\"props\":{\"x\":160,\"y\":390,\"w\":1200,\"h\":70,\"font\":\"Geist\",\"size\":40,\"color\":\"#5f5a50\",\"align\":\"left\",\"verticalAlign\":\"middle\"},\"textRole\":\"body\",\"text\":\"Sam Ortiz • Frontend Summit • May 2027\"}]}",
+          "input": "{\"label\":\"Build title slide\",\"ops\":[{\"op\":\"create\",\"id\":\"tmp_title\",\"type\":\"text\",\"parentId\":\"ev0000000001\",\"props\":{\"x\":120,\"y\":180,\"w\":1220,\"h\":170},\"textRole\":\"h1\",\"text\":\"Designing for slow networks\"},{\"op\":\"create\",\"id\":\"tmp_speaker\",\"type\":\"text\",\"parentId\":\"ev0000000001\",\"props\":{\"x\":120,\"y\":390,\"w\":700,\"h\":70},\"textRole\":\"h2\",\"text\":\"Sam Ortiz\"},{\"op\":\"create\",\"id\":\"tmp_event\",\"type\":\"text\",\"parentId\":\"ev0000000001\",\"props\":{\"x\":120,\"y\":840,\"w\":760,\"h\":50},\"textRole\":\"body\",\"text\":\"Frontend Summit\"},{\"op\":\"create\",\"id\":\"tmp_date\",\"type\":\"text\",\"parentId\":\"ev0000000001\",\"props\":{\"x\":120,\"y\":895,\"w\":360,\"h\":45},\"textRole\":\"body\",\"text\":\"May 2027\"},{\"op\":\"create\",\"id\":\"tmp_decor\",\"type\":\"rect\",\"parentId\":\"ev0000000001\",\"props\":{\"x\":120,\"y\":520,\"w\":260,\"h\":8,\"fill\":\"#d4f53c\"}},{\"op\":\"create\",\"id\":\"tmp_tag\",\"type\":\"text\",\"parentId\":\"ev0000000001\",\"props\":{\"x\":120,\"y\":560,\"w\":520,\"h\":54},\"textRole\":\"caption\",\"text\":\"Fast sites are not always fast for everyone\"}]}",
           "providerMetadata": {
             "azure": {
-              "itemId": "fc_0982e881b5d96d21006b231bf936bc87d1aaa33f1b2c2ad478"
+              "itemId": "fc_0b8a2710d53d72e6006b29bbb4ded487d18a76aab326f6a0ea"
             }
           }
         }
@@ -319,34 +282,101 @@
       },
       "usage": {
         "inputTokens": {
-          "total": 2776,
-          "noCache": 216,
-          "cacheRead": 2560,
+          "total": 2678,
+          "noCache": 630,
+          "cacheRead": 2048,
           "cacheWrite": 0
         },
         "outputTokens": {
-          "total": 197,
-          "text": 197,
+          "total": 340,
+          "text": 340,
           "reasoning": 0
         },
         "raw": {
-          "input_tokens": 2776,
+          "input_tokens": 2678,
           "input_tokens_details": {
             "cache_write_tokens": 0,
-            "cached_tokens": 2560
+            "cache_write_tokens_details": {
+              "ttl_12h_tokens": 0,
+              "ttl_30m_tokens": 0
+            },
+            "cached_tokens": 2048
           },
-          "output_tokens": 197,
+          "output_tokens": 340,
           "output_tokens_details": {
             "reasoning_tokens": 0
           },
-          "total_tokens": 2973
+          "total_tokens": 3018
         }
       },
       "providerMetadata": {
         "azure": {
-          "responseId": "resp_0982e881b5d96d21006b231bf8765887d1aa7cc2ca389b2cc6",
+          "responseId": "resp_0b8a2710d53d72e6006b29bbb4341887d1aa66ae2bc7a913ce",
           "serviceTier": "default",
-          "reasoningContext": "current_turn"
+          "reasoningContext": "current_turn",
+          "inputTransformations": []
+        }
+      },
+      "warnings": [
+        {
+          "type": "compatibility",
+          "feature": "JSON Schema propertyNames",
+          "details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+        }
+      ]
+    },
+    {
+      "content": [
+        {
+          "type": "tool-call",
+          "toolCallId": "call_dKGsTM1wrPowk9nCPxwU8X9o",
+          "toolName": "apply_ops",
+          "input": "{\"label\":\"Fix caption size\",\"ops\":[{\"op\":\"update\",\"id\":\"ev0000000007\",\"props\":{\"h\":36}},{\"op\":\"update\",\"id\":\"ev0000000007\",\"props\":{\"fontSize\":26}}]}",
+          "providerMetadata": {
+            "azure": {
+              "itemId": "fc_0889fbc542c9f994006b29bbbe188087d199ba2c171e2dd2fa"
+            }
+          }
+        }
+      ],
+      "finishReason": {
+        "unified": "tool-calls"
+      },
+      "usage": {
+        "inputTokens": {
+          "total": 3134,
+          "noCache": 574,
+          "cacheRead": 2560,
+          "cacheWrite": 0
+        },
+        "outputTokens": {
+          "total": 62,
+          "text": 62,
+          "reasoning": 0
+        },
+        "raw": {
+          "input_tokens": 3134,
+          "input_tokens_details": {
+            "cache_write_tokens": 0,
+            "cache_write_tokens_details": {
+              "ttl_12h_tokens": 0,
+              "ttl_30m_tokens": 0
+            },
+            "cached_tokens": 2560
+          },
+          "output_tokens": 62,
+          "output_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "total_tokens": 3196
+        }
+      },
+      "providerMetadata": {
+        "azure": {
+          "responseId": "resp_0889fbc542c9f994006b29bbbd872487d1850d8fba5934b2e7",
+          "serviceTier": "default",
+          "reasoningContext": "current_turn",
+          "inputTransformations": []
         }
       },
       "warnings": [
@@ -361,10 +391,10 @@
       "content": [
         {
           "type": "text",
-          "text": "Done — I created a clean title slide for “Designing for slow networks” with Sam Ortiz, Frontend Summit, May 2027.",
+          "text": "Done — I created a clean title slide for “Designing for slow networks” with the speaker, event, and date in a bold tech style.",
           "providerMetadata": {
             "azure": {
-              "itemId": "msg_0d2edeb42bca42d3006b231c0219a087d1863ce175501be347",
+              "itemId": "msg_0a1ce8fdfa77a48d006b29bbc6f8a487d1a937dd720f506540",
               "phase": "final_answer"
             }
           }
@@ -375,34 +405,39 @@
       },
       "usage": {
         "inputTokens": {
-          "total": 3022,
-          "noCache": 462,
-          "cacheRead": 2560,
+          "total": 3227,
+          "noCache": 155,
+          "cacheRead": 3072,
           "cacheWrite": 0
         },
         "outputTokens": {
-          "total": 33,
-          "text": 33,
+          "total": 34,
+          "text": 34,
           "reasoning": 0
         },
         "raw": {
-          "input_tokens": 3022,
+          "input_tokens": 3227,
           "input_tokens_details": {
             "cache_write_tokens": 0,
-            "cached_tokens": 2560
+            "cache_write_tokens_details": {
+              "ttl_12h_tokens": 0,
+              "ttl_30m_tokens": 0
+            },
+            "cached_tokens": 3072
           },
-          "output_tokens": 33,
+          "output_tokens": 34,
           "output_tokens_details": {
             "reasoning_tokens": 0
           },
-          "total_tokens": 3055
+          "total_tokens": 3261
         }
       },
       "providerMetadata": {
         "azure": {
-          "responseId": "resp_0d2edeb42bca42d3006b231c0174c087d18f06587f66f9df62",
+          "responseId": "resp_0a1ce8fdfa77a48d006b29bbc6183087d19094799ea455625f",
           "serviceTier": "default",
-          "reasoningContext": "current_turn"
+          "reasoningContext": "current_turn",
+          "inputTransformations": []
         }
       },
       "warnings": [

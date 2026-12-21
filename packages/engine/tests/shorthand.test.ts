@@ -76,3 +76,49 @@ describe("the outline the agent reads", () => {
     expect(item?.size).toBe(64);
   });
 });
+
+describe("create takes the same props as update", () => {
+  const create = (type: string, props: Record<string, unknown>) => {
+    const engine = new Engine();
+    const page = engine.addPage(1080, 1080);
+    const r = applyOps(engine, {
+      label: "c",
+      ops: [
+        { op: "create", id: "tmp_n", type, parentId: page, props: { w: 600, h: 120, ...props } },
+      ],
+    });
+    return { r, node: r.ids.tmp_n ? engine.store.get(r.ids.tmp_n) : undefined };
+  };
+
+  it("text, font, size and colour inside props", () => {
+    const { r, node } = create("text", { text: "Jazz", font: "Inter", size: 96, color: "#112233" });
+    expect(r.errors).toEqual([]);
+    expect(node).toMatchObject({
+      runs: [{ text: "Jazz", font: "Inter", size: 96, color: "#112233" }],
+    });
+  });
+
+  it("fill on a shape", () => {
+    const { r, node } = create("rect", { fill: "#ff0000" });
+    expect(r.errors).toEqual([]);
+    expect(node).toMatchObject({ fills: [{ t: "solid", color: "#ff0000" }] });
+  });
+
+  it("an unknown prop is an error, not a silent default", () => {
+    const { r, node } = create("rect", { colour: "#ff0000" });
+    expect(r.errors[0]?.message).toContain("unknown prop colour");
+    expect(node).toBeUndefined();
+  });
+});
+
+describe("names a model uses for text", () => {
+  it("fill is the text colour and fontSize its size", () => {
+    const { engine, text } = setup();
+    const r = applyOps(engine, {
+      label: "t",
+      ops: [{ op: "update", id: text, props: { fill: "#00aa00", fontSize: 30 } }],
+    });
+    expect(r.errors).toEqual([]);
+    expect(engine.store.get(text)).toMatchObject({ runs: [{ color: "#00aa00", size: 30 }] });
+  });
+});
