@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { MockLanguageModelV4 } from "ai/test";
 import { describe, expect, it } from "vitest";
 import { BRIEFS } from "../src/briefs";
 import { type Recorded, replaying, runBrief } from "../src/harness";
@@ -26,6 +27,18 @@ const say = (text: string): Recorded => ({
 });
 
 describe("harness", () => {
+  it("gives the model the design the way the browser sends it", async () => {
+    let system = "";
+    const model = new MockLanguageModelV4({
+      doGenerate: async ({ prompt }) => {
+        system = prompt[0]?.role === "system" ? prompt[0].content : "";
+        return say("Done.");
+      },
+    });
+    await runBrief(BRIEFS.find((b) => b.id === "quote-post")!, model);
+    expect(system).toContain('"pageId":"ev0000000001"');
+  });
+
   it("runs the tools against the page and scores the result", async () => {
     const brief = BRIEFS.find((b) => b.id === "quote-post")!;
     const text = (id: string, t: string, y: number) => ({

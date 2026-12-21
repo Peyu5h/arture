@@ -86,6 +86,11 @@ export const ReadDocResult = z.object({
   items: z.array(z.record(z.string(), z.unknown())),
 });
 
+// the design as read_doc returns it; after the fixed prompt, so the cached prefix stays the same
+export function withDesign(system: string, doc: unknown) {
+  return `${system}\n\nDesign when the user asked (same as read_doc; your edits since are in the tool results): ${JSON.stringify(doc)}`;
+}
+
 export const SYSTEM = `You are Arture's design assistant, working inside the user's open design.
 The design comes with each request; read_doc only if missing or stale. Small edits to existing layers (text, colour, size, position, order, delete, duplicate): straight to apply_ops. Bigger work: load_skill, show_plan if several steps, apply_ops in few batches. Fix every issue a result lists, then reply in one or two short sentences.
 Ask only for facts you cannot infer that change the result (date, place, price, names, which layer), at most one ask_user per request; never ask about style, choose it.

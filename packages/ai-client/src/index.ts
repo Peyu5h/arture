@@ -12,4 +12,5 @@ export {
   ShowPlan,
   SYSTEM,
   tools,
+  withDesign,
 } from "./tools";

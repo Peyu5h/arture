@@ -1,4 +1,4 @@
-import { ReadDocResult, SYSTEM, tools } from "@arture/ai-client/tools";
+import { ReadDocResult, SYSTEM, tools, withDesign } from "@arture/ai-client/tools";
 import { AIChatAgent, type OnChatMessageOptions } from "@cloudflare/ai-chat";
 import { convertToModelMessages, isStepCount, streamText } from "ai";
 import { DraftRequest, drafts } from "./drafts";
@@ -52,9 +52,7 @@ export class ArtureAgent extends AIChatAgent<Env> {
     // the browser sends the design with each request, which saves a read_doc round trip;
     // it goes after the fixed prompt so the cached prefix stays the same
     const doc = ReadDocResult.safeParse(options?.body?.doc);
-    const system = doc.success
-      ? `${SYSTEM}\n\nDesign when the user asked (same as read_doc; your edits since are in the tool results): ${JSON.stringify(doc.data)}`
-      : SYSTEM;
+    const system = doc.success ? withDesign(SYSTEM, doc.data) : SYSTEM;
     const result = streamText({
       maxOutputTokens: 4096,
       onStepFinish: ({ usage }) =>

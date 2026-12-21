@@ -1,5 +1,5 @@
 import { runTool } from "@arture/ai-client";
-import { SYSTEM, tools } from "@arture/ai-client/tools";
+import { SYSTEM, tools, withDesign } from "@arture/ai-client/tools";
 import { applyOps, copyOps, Engine } from "@arture/engine";
 import { designKit, PAIRINGS, PALETTES, restyle, SCALE } from "@arture/templates";
 import { isStepCount, type LanguageModel, streamText, type Tool, tool } from "ai";
@@ -79,7 +79,7 @@ async function draft(
   }
   const run = streamText({
     model,
-    system: SYSTEM + RULES,
+    system: withDesign(SYSTEM + RULES, runTool(engine, pageId, "read_doc", {})),
     prompt: `${subject(req.brief)}
 Direction: ${name}, ${style}.
 Colours: background ${c.bg}, surface ${c.surface}, ink ${c.ink}, muted ${c.muted}, accent ${c.accent}, pop ${c.pop}.

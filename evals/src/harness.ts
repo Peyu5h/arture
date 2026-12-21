@@ -1,5 +1,5 @@
 import type { LanguageModelV4, LanguageModelV4Middleware } from "@ai-sdk/provider";
-import { runTool, SYSTEM, tools } from "@arture/ai-client";
+import { runTool, SYSTEM, tools, withDesign } from "@arture/ai-client";
 import { Engine } from "@arture/engine";
 import {
   generateText,
@@ -37,7 +37,8 @@ export async function runBrief(brief: Brief, model: LanguageModel) {
     } as Tool);
   const r = await generateText({
     model,
-    system: SYSTEM,
+    // as the browser does: the design rides along with the request
+    system: withDesign(SYSTEM, runTool(engine, pageId, "read_doc", {})),
     prompt: brief.prompt,
     tools: live,
     stopWhen: isStepCount(20),

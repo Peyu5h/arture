@@ -1,4 +1,5 @@
 import { applyOps, Engine } from "@arture/engine";
+import { wrapLanguageModel } from "ai";
 import { expect, test } from "vitest";
 import { DraftRequest, drafts, seeds, subject } from "../src/drafts";
 import { scriptedModel } from "../src/script";
@@ -39,4 +40,25 @@ test("each direction gets its own palette and fonts, and keeps its colours", asy
     DraftRequest.parse({ brief: "Jazz night poster", pageId: "p", page: { w: 1080, h: 1350 } }),
   );
   expect(out.map((d) => d.background)).toEqual(seeds("Jazz night poster").map((x) => x.palette.bg));
+});
+
+test("each draft starts knowing its page, without a read_doc round trip", async () => {
+  const systems: string[] = [];
+  const model = wrapLanguageModel({
+    model: scriptedModel(),
+    middleware: {
+      specificationVersion: "v4",
+      transformParams: async ({ params }) => {
+        const first = params.prompt[0];
+        systems.push(first?.role === "system" ? first.content : "");
+        return params;
+      },
+    },
+  });
+  await drafts(
+    model,
+    DraftRequest.parse({ brief: "Jazz night poster", pageId: "p", page: { w: 1080, h: 1350 } }),
+  );
+  expect(systems.length).toBeGreaterThan(0);
+  for (const s of systems) expect(s).toMatch(/"pageId":"[^"]+","page":\{"w":1080,"h":1350\}/);
 });
