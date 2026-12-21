@@ -3,6 +3,7 @@
 import {
   motion,
   type TargetAndTransition,
+  useInView,
   useMotionValue,
   useReducedMotion,
   useSpring,
@@ -12,6 +13,8 @@ import { useEffect, useRef, useState } from "react";
 export type Mood = "idle" | "typing" | "thinking" | "working" | "asking" | "happy" | "sad";
 
 const loop = (duration: number) => ({ duration, repeat: Infinity, ease: "easeInOut" }) as const;
+// off screen the loops stop: a new target replaces a repeating one, an absent target does not
+const REST: TargetAndTransition = { y: 0, rotate: 0, scaleY: 1, transition: { duration: 0 } };
 
 // whole body; the canvas sits to the left of the dock, so work leans that way
 const BODY: Record<Mood, TargetAndTransition> = {
@@ -78,13 +81,14 @@ export function Mascot({
 }) {
   const still = useReducedMotion();
   const ref = useRef<SVGSVGElement>(null);
+  const seen = useInView(ref);
   const px = useSpring(useMotionValue(0), { stiffness: 260, damping: 20 });
   const py = useSpring(useMotionValue(0), { stiffness: 260, damping: 20 });
   const [blink, setBlink] = useState(false);
   const [hover, setHover] = useState(false);
 
   useEffect(() => {
-    if (still) return;
+    if (still || !seen) return;
     let t = 0;
     const next = () => {
       t = window.setTimeout(
@@ -98,11 +102,11 @@ export function Mascot({
     };
     next();
     return () => clearTimeout(t);
-  }, [mood, still]);
+  }, [mood, still, seen]);
 
   useEffect(() => {
     const fixed = GAZE[mood];
-    if (fixed || still) {
+    if (fixed || still || !seen) {
       px.set(fixed?.[0] ?? 0);
       py.set(fixed?.[1] ?? 0);
       return;
@@ -129,7 +133,7 @@ export function Mascot({
     };
     window.addEventListener("pointermove", look);
     return () => window.removeEventListener("pointermove", look);
-  }, [mood, still, px, py]);
+  }, [mood, still, seen, px, py]);
 
   const happy = mood === "happy" || hover;
   const lid = blink ? 0.08 : mood === "sad" ? 0.55 : 1;
@@ -147,12 +151,18 @@ export function Mascot({
       animate={still ? undefined : { scale: hover ? 1.08 : 1 }}
       transition={{ type: "spring", stiffness: 400, damping: 15 }}
     >
-      <motion.g style={{ originX: 0.5, originY: 1 }} animate={still ? undefined : BODY[mood]}>
+      <motion.g
+        style={{ originX: 0.5, originY: 1 }}
+        animate={still ? undefined : seen ? BODY[mood] : REST}
+      >
         <path
           d="M20 11.2c8.3 0 14.6 6.3 14.6 13.9S28.6 37.2 20 37.2 5.4 32.7 5.4 25.1 11.7 11.2 20 11.2Z"
           fill="var(--fg)"
         />
-        <motion.g style={{ originX: 0.5, originY: 1 }} animate={still ? undefined : TIP[mood]}>
+        <motion.g
+          style={{ originX: 0.5, originY: 1 }}
+          animate={still ? undefined : seen ? TIP[mood] : REST}
+        >
           <path
             d="M9.6 13.4c0-3.9 4.9-6.6 11-6.6s11 2.5 11 5.6c0 1.5-1.5 2.4-3.4 2.4H12.4c-1.8 0-2.8-.5-2.8-1.4Z"
             fill="var(--accent)"
