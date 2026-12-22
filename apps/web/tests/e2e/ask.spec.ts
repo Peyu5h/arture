@@ -234,3 +234,24 @@ test("asking for options on an empty page drafts three and applies the pick", as
   await page.getByRole("banner").getByRole("button", { name: "Undo" }).click();
   await expect(page.getByText("Empty page.")).toBeVisible();
 });
+
+// an open dock waiting for a prompt should not spend every frame on its mascot
+test("an idle dock settles instead of animating forever", async ({ page }) => {
+  await page.goto(`/app/d/e2e-idle-${Date.now()}`);
+  await page.getByRole("button", { name: "Ask Arture" }).click();
+  const dock = page.getByRole("region", { name: "Ask Arture" });
+  await expect(dock).toBeVisible();
+  await page.waitForTimeout(11_000);
+  const writes = await dock.evaluate(async (el) => {
+    let n = 0;
+    const mo = new MutationObserver((ms) => {
+      n += ms.length;
+    });
+    mo.observe(el, { subtree: true, attributes: true });
+    await new Promise((r) => setTimeout(r, 3000));
+    mo.disconnect();
+    return n;
+  });
+  // a blink or two is fine; a bob is one write per frame
+  expect(writes).toBeLessThan(60);
+});

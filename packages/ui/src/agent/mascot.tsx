@@ -12,13 +12,15 @@ import { useEffect, useRef, useState } from "react";
 
 export type Mood = "idle" | "typing" | "thinking" | "working" | "asking" | "happy" | "sad";
 
-const loop = (duration: number) => ({ duration, repeat: Infinity, ease: "easeInOut" }) as const;
+const loop = (duration: number, repeat = Infinity) =>
+  ({ duration, repeat, ease: "easeInOut" }) as const;
 // off screen the loops stop: a new target replaces a repeating one, an absent target does not
 const REST: TargetAndTransition = { y: 0, rotate: 0, scaleY: 1, transition: { duration: 0 } };
 
 // whole body; the canvas sits to the left of the dock, so work leans that way
 const BODY: Record<Mood, TargetAndTransition> = {
-  idle: { y: [0, -1.4, 0], rotate: 0, scaleY: 1, transition: loop(3.2) },
+  // idle bobs a few times then rests; only work keeps it moving, so a waiting dock costs nothing
+  idle: { y: [0, -1.4, 0], rotate: 0, scaleY: 1, transition: loop(3.2, 2) },
   typing: {
     y: 0.6,
     rotate: 4,
@@ -49,7 +51,7 @@ const BODY: Record<Mood, TargetAndTransition> = {
 
 // the beret: tilts, bobs while working, lifts when happy, slips when sad
 const TIP: Record<Mood, TargetAndTransition> = {
-  idle: { rotate: [-6, -2, -6], y: 0, transition: loop(3.2) },
+  idle: { rotate: [-6, -2, -6], y: 0, transition: loop(3.2, 2) },
   typing: { rotate: 2, y: 0, transition: { duration: 0.3 } },
   thinking: { rotate: [-10, 4, -10], y: 0, transition: loop(1.8) },
   working: { rotate: [-12, -4, -12], y: [0, -1, 0], transition: loop(0.55) },
