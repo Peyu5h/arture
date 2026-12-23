@@ -51,7 +51,7 @@ test("insert panel searches and adds an icon", async ({ page }) => {
   ).toBeVisible();
   await page.getByRole("button", { name: "Stickers" }).click();
   await page.getByLabel("Search stickers").fill("party");
-  await expect(page.getByRole("button", { name: "balloon", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add balloon", exact: true })).toBeVisible();
 });
 
 test("slide decks keep the pages strip: add, duplicate, switch, delete", async ({ page }) => {

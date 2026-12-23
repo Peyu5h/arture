@@ -48,8 +48,7 @@ describe("search", () => {
     );
   });
 
-  it("suggests related words from the hits", () => {
-    expect(search(all, "heart").related).toEqual([]);
+  it("lists shapes as well as the library rows", () => {
     expect(entries(lib).length).toBeGreaterThan(lib.items.length);
   });
 });

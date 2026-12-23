@@ -73,9 +73,8 @@ export function search(all: readonly Entry[], query: string, filters: Filters = 
       (!filters.set || e.set === filters.set) &&
       (!filters.style || e.style === filters.style),
   );
-  if (!q) return { hits: pool.slice(0, limit), total: pool.length, related: [] as string[] };
-  const raw = q.split(/\s+/);
-  const terms = raw.map((t) => [t, ...(SYN[t] ?? [])]);
+  if (!q) return { hits: pool.slice(0, limit), total: pool.length };
+  const terms = q.split(/\s+/).map((t) => [t, ...(SYN[t] ?? [])]);
   const scored: [number, Entry][] = [];
   for (const e of pool) {
     const s = score(e, terms, q);
@@ -83,19 +82,5 @@ export function search(all: readonly Entry[], query: string, filters: Filters = 
   }
   scored.sort((a, b) => b[0] - a[0]);
   const hits = scored.slice(0, limit).map(([, e]) => e);
-  return { hits, total: scored.length, related: related(hits, raw) };
-}
-
-// frequent words among the best hits that the query did not already say
-function related(hits: readonly Entry[], terms: string[]) {
-  const count = new Map<string, number>();
-  for (const e of hits.slice(0, 60))
-    for (const w of new Set(e.words))
-      if (w.length > 2 && !terms.some((t) => w.startsWith(t)))
-        count.set(w, (count.get(w) ?? 0) + 1);
-  return [...count]
-    .filter(([, c]) => c > 1)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 8)
-    .map(([w]) => w);
+  return { hits, total: scored.length };
 }

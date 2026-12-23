@@ -20,35 +20,26 @@ type Lib = Awaited<ReturnType<typeof loadLibrary>>;
 
 const TABS: Record<
   Exclude<Tab, "text" | "templates" | "photos" | "uploads">,
-  { title: string; kinds: Kind[]; cols: number; ideas: string[] }
+  // lead: words whose best matches open the panel, so the first screen is not alphabetical
+  { title: string; kinds: Kind[]; cols: number; lead: string[] }
 > = {
   elements: {
     title: "Elements",
     kinds: ["shape", "illustration"],
     cols: 4,
-    ideas: [
-      "diwali",
-      "wedding",
-      "price",
-      "frame",
-      "divider",
-      "badge",
-      "pattern",
-      "arrow",
-      "speech",
-    ],
+    lead: [],
   },
   icons: {
     title: "Icons",
     kinds: ["icon"],
     cols: 6,
-    ideas: ["arrow", "heart", "home", "phone", "mail", "map", "calendar", "user", "check", "music"],
+    lead: ["arrow", "heart", "home", "phone", "mail", "map", "calendar", "user", "check", "music"],
   },
   stickers: {
     title: "Stickers",
     kinds: ["sticker"],
     cols: 4,
-    ideas: ["heart", "fire", "party", "star", "sun", "flower", "food", "travel", "cat", "happy"],
+    lead: ["heart", "fire", "party", "star", "sun", "flower", "food", "travel", "cat", "happy"],
   },
 };
 const STEP = 120;
@@ -149,12 +140,10 @@ function Browse({
   const sentinel = useRef<HTMLDivElement>(null);
 
   const pool = useMemo(() => lib?.all.filter((e) => cfg.kinds.includes(e.kind)) ?? [], [lib, cfg]);
-  // with no query the ideas lead, so the first screen is useful rather than alphabetical
   const base = useMemo(() => {
-    if (tab === "elements") return pool;
-    const lead = new Set(cfg.ideas.flatMap((w) => search(pool, w, {}, 8).hits));
+    const lead = new Set(cfg.lead.flatMap((w) => search(pool, w, {}, 8).hits));
     return [...lead, ...pool.filter((e) => !lead.has(e))];
-  }, [pool, cfg, tab]);
+  }, [pool, cfg]);
   const sets = useMemo(
     () =>
       [...new Set(pool.map((e) => e.set))]
@@ -183,7 +172,6 @@ function Browse({
     return () => io.disconnect();
   }, []);
 
-  const chips = q ? result.related : cfg.ideas;
   return (
     <>
       <div className="shrink-0 space-y-2 border-border border-b p-3">
@@ -239,28 +227,13 @@ function Browse({
             </select>
           </div>
         )}
-        {chips.length > 0 && (
-          <div className="flex flex-wrap gap-1">
-            {chips.map((w) => (
-              <Chip
-                key={w}
-                onClick={() => {
-                  reset();
-                  setQuery(w);
-                }}
-              >
-                {w}
-              </Chip>
-            ))}
-          </div>
-        )}
       </div>
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto p-2">
         {!lib ? (
           <Skeleton cols={cfg.cols} />
         ) : result.hits.length === 0 ? (
           <p className="px-2 py-6 text-center text-fg-muted text-xs">
-            Nothing for “{q}”. Try a shorter word or one of the ideas above.
+            Nothing for “{q}”. Try a shorter or different word.
           </p>
         ) : tab === "elements" && !q && !set ? (
           <ShapeGroups
