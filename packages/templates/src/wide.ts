@@ -124,7 +124,7 @@ export const WIDE: TemplateDef[] = [
         color: "#a39e92",
       });
       const talks = [
-        ["09:30", "Tokens that survive\na rebrand", "Ananya Rao, Fieldnote"],
+        ["09:30", "Tokens that survive\na rebrand", "Ana Ruiz, Fieldnote"],
         ["11:00", "Motion as a system", "Kenji Mori, Parcel"],
         ["14:00", "Shipping the\nboring parts", "Farhan Qureshi, Northwind"],
       ] as const;
@@ -190,7 +190,7 @@ export const WIDE: TemplateDef[] = [
       });
       k.text({
         name: "Headline",
-        text: "Product designer,\nBengaluru or remote",
+        text: "Product designer,\nremote friendly",
         font: "grotesk",
         x: 90,
         y: 150,

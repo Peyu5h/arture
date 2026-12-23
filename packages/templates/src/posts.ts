@@ -36,7 +36,7 @@ export const POSTS: TemplateDef[] = [
         color: "#7a1f3d",
       });
       k.text({
-        text: "MITHAAS · BANDRA",
+        text: "SUGAR & CO · OLD TOWN",
         x: 96,
         y: 112,
         w: 500,
@@ -137,7 +137,7 @@ export const POSTS: TemplateDef[] = [
         color: INK,
       });
       k.text({
-        text: "Shahpur Jat 28, New Delhi",
+        text: "28 Mill Lane, Old Town",
         x: 80,
         y: 1122,
         w: 600,
@@ -209,7 +209,7 @@ export const POSTS: TemplateDef[] = [
         color: INK,
       });
       k.text({
-        text: "4 sessions\nfrom ₹1,200",
+        text: "4 sessions\nfrom $120",
         font: "grotesk",
         x: 50,
         y: 900,
@@ -324,7 +324,7 @@ export const POSTS: TemplateDef[] = [
         color: green,
       });
       k.text({
-        text: "Cut in Jaipur from handloom linen. Breathes in May, layers in December.",
+        text: "Cut in Porto from washed linen. Breathes in May, layers in December.",
         x: 70,
         y: 660,
         w: 420,
@@ -347,7 +347,7 @@ export const POSTS: TemplateDef[] = [
       });
       k.rect({ name: "Price tag", x: 70, y: 1150, w: 200, h: 80, fill: green });
       k.text({
-        text: "₹2,499",
+        text: "$129",
         x: 70,
         y: 1150,
         w: 200,

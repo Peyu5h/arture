@@ -2,7 +2,7 @@ import { clearTextLayouts } from "@arture/engine";
 import { CANVAS_FACES } from "./canvas-fonts";
 import { INDIC, SCRIPT_FALLBACK, SCRIPTS, type Script, scriptsIn } from "./indic-fonts";
 
-export type FontCategory = "Sans" | "Serif" | "Display" | "Script" | "Mono" | "Indian";
+export type FontCategory = "Sans" | "Serif" | "Display" | "Script" | "Mono" | "World";
 type Face = readonly [file: string, weight: string, style?: string, range?: string];
 export type CatalogueFont = {
   family: string;
@@ -59,7 +59,7 @@ export const CATALOGUE: readonly CatalogueFont[] = [
   s("IBM Plex Mono", "Mono", "ibm-plex-mono", [400, 600]),
   ...INDIC.map((f) => ({
     family: f.family,
-    cat: "Indian" as const,
+    cat: "World" as const,
     weight: f.weights === "400" ? 400 : f.role === "display" ? 600 : 500,
     note: SCRIPTS[f.script].label,
     sample: SCRIPTS[f.script].sample,

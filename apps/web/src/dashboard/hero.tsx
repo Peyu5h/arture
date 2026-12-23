@@ -75,7 +75,7 @@ export function Hero({
               }
             }}
             rows={2}
-            placeholder="Describe a design, for example a warm, minimal poster for a Diwali sale"
+            placeholder="Describe a design, for example a warm, minimal poster for a weekend sale"
             className="block min-h-20 w-full resize-none bg-transparent px-4 pt-3.5 text-base outline-none placeholder:text-fg-subtle"
           />
           <div className="flex items-center gap-1 px-2.5 pt-1 pb-2.5">

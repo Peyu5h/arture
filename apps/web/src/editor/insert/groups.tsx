@@ -2,12 +2,12 @@ import { type Entry, SHAPES, type ShapeCat } from "@arture/assets";
 import { Tile } from "./tile";
 
 const GROUPS: [ShapeCat, string][] = [
-  ["indian", "Indian motifs"],
   ["badge", "Badges and labels"],
   ["basic", "Basic shapes"],
   ["frame", "Frames"],
   ["divider", "Dividers"],
   ["decoration", "Decorations"],
+  ["ornament", "Ornaments"],
   ["pattern", "Patterns"],
   ["arrow", "Arrows"],
   ["callout", "Callouts"],

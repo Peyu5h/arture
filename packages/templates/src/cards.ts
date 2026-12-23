@@ -13,13 +13,13 @@ export const CARDS: TemplateDef[] = [
     tags: ["business card", "business", "architect", "minimal", "print"],
     draw: (k) => {
       const ink = "#18181b";
-      line(k, "Kabir Shah", "grotesk", [60, 60, 640, 80], 64, ink, { spacing: -1 });
-      line(k, "Architect, COA registered", "clean", [62, 150, 640, 40], 28, "#57534e");
+      line(k, "Nora Lind", "grotesk", [60, 60, 640, 80], 64, ink, { spacing: -1 });
+      line(k, "Architect, licensed", "clean", [62, 150, 640, 40], 28, "#57534e");
       k.shape({ shape: "arch", x: 830, y: 60, w: 160, h: 200, fill: ink });
       k.rect({ name: "Rule", x: 60, y: 380, w: 930, h: 2, fill: ink });
       line(
         k,
-        "+91 98765 43210\nkabir@shahstudio.in\nshahstudio.in",
+        "+1 555 0142\nnora@lindstudio.com\nlindstudio.com",
         "mono",
         [60, 410, 480, 120],
         24,
@@ -28,18 +28,10 @@ export const CARDS: TemplateDef[] = [
           lh: 1.5,
         },
       );
-      line(
-        k,
-        "Studio 4, Panchshil Lane\nBaner, Pune 411045",
-        "mono",
-        [540, 410, 450, 120],
-        24,
-        ink,
-        {
-          lh: 1.5,
-          align: "right",
-        },
-      );
+      line(k, "Studio 4, 18 Mill Lane\nOld Town 10115", "mono", [540, 410, 450, 120], 24, ink, {
+        lh: 1.5,
+        align: "right",
+      });
     },
   },
   {
@@ -85,28 +77,20 @@ export const CARDS: TemplateDef[] = [
     draw: (k) => {
       const cream = "#fdf8ef";
       k.rect({ name: "Edge", x: 0, y: 0, w: 24, h: 600, fill: "#d9a441" });
-      line(k, "Adv. Meera Kulkarni", "garamond", [80, 90, 910, 80], 62, cream);
+      line(k, "Clara Hughes", "garamond", [80, 90, 910, 80], 62, cream);
       line(
         k,
-        "Civil and property law · Bombay High Court",
+        "Civil and property law · Attorney at law",
         "clean",
         [82, 180, 910, 44],
         28,
         "#b9c2d0",
       );
       k.rect({ name: "Rule", x: 80, y: 330, w: 120, h: 3, fill: "#d9a441" });
-      line(
-        k,
-        "Chamber 12, Fort Chambers\nFort, Mumbai 400001",
-        "clean",
-        [80, 380, 480, 90],
-        26,
-        cream,
-        {
-          lh: 1.5,
-        },
-      );
-      line(k, "+91 98200 55667\nmeera@kulkarnilaw.in", "clean", [560, 380, 430, 90], 26, cream, {
+      line(k, "Chamber 12, Court Lane\nOld Town 10117", "clean", [80, 380, 480, 90], 26, cream, {
+        lh: 1.5,
+      });
+      line(k, "+1 555 0188\nclara@hugheslaw.com", "clean", [560, 380, 430, 90], 26, cream, {
         lh: 1.5,
         align: "right",
       });

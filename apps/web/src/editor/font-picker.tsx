@@ -29,12 +29,12 @@ const ALL: Row[] = [
 ];
 const CATS: (FontCategory | "All")[] = [
   "All",
-  "Indian",
   "Sans",
   "Serif",
   "Display",
   "Script",
   "Mono",
+  "World",
 ];
 
 // every family previews in itself; opening the list fetches the faces it shows

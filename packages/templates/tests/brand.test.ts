@@ -86,7 +86,7 @@ describe("applyBrand", () => {
     const name = engine.store
       .descendants(page)
       .map((id) => engine.store.get(id))
-      .find((n) => n?.type === "text" && n.runs[0]!.text === "Kabir Shah");
+      .find((n) => n?.type === "text" && n.runs[0]!.text === "Nora Lind");
     expect(name).toMatchObject({ runs: [{ font: h.family }] });
     expect(lint(engine.store, page).filter((i) => i.kind === "low_contrast")).toEqual([]);
   });

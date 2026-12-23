@@ -34,7 +34,7 @@ export const QUIET: TemplateDef[] = [
         color: cream,
       });
       k.text({
-        text: "Oat flat white · cardamom bun · ₹320",
+        text: "Oat flat white · cardamom bun · $9",
         font: "soft",
         x: 80,
         y: 1500,
@@ -46,7 +46,7 @@ export const QUIET: TemplateDef[] = [
       });
       k.rect({ name: "Rule", x: 440, y: 1620, w: 200, h: 2, fill: cream, opacity: 0.6 });
       k.text({
-        text: "OPEN 7 TO 3 · INDIRANAGAR, BENGALURU",
+        text: "OPEN 7 TO 3 · 12 CANAL ROAD",
         font: "mono",
         x: 80,
         y: 1680,
@@ -103,7 +103,7 @@ export const QUIET: TemplateDef[] = [
         color: INK,
       });
       k.text({
-        text: "Meera Iyer · Head of Design, Fieldnote",
+        text: "Mara Ellis · Head of Design, Fieldnote",
         font: "grotesk",
         weight: 500,
         x: 120,
@@ -114,7 +114,7 @@ export const QUIET: TemplateDef[] = [
         color: INK,
       });
       k.text({
-        text: "MAIN STAGE\n11:30 IST",
+        text: "MAIN STAGE\n11:30 AM",
         font: "mono",
         x: 1540,
         y: 860,

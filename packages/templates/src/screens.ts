@@ -58,13 +58,13 @@ export const SCREENS: TemplateDef[] = [
     tags: ["youtube", "thumbnail", "education", "exam", "study", "video"],
     draw: (k) => {
       const navy = "#142c45";
-      line(k, "My UPSC\ntimetable", "jakarta", [64, 90, 660, 260], 120, navy, {
+      line(k, "My exam\ntimetable", "jakarta", [64, 90, 660, 260], 120, navy, {
         weight: 800,
         lh: 1,
         spacing: -3,
       });
       line(k, "that actually works", "hand", [68, 370, 620, 80], 64, "#2a6fdb");
-      line(k, "Week 1 · Prelims 2027", "jakarta", [68, 600, 600, 44], 30, "#466079");
+      line(k, "Week 1 · Finals 2027", "jakarta", [68, 600, 600, 44], 30, "#466079");
       k.rect({ name: "Planner", x: 760, y: 70, w: 456, h: 580, radius: 12, fill: "#ffffff" });
       const rows: [string, number, string][] = [
         ["06:00", 220, "#2a6fdb"],
@@ -89,10 +89,10 @@ export const SCREENS: TemplateDef[] = [
     background: "#f2efe8",
     tags: ["cover", "linkedin", "profile", "portfolio", "malayalam", "personal"],
     draw: (k) => {
-      line(k, "Ritika Menon", "serif", [72, 80, 900, 110], 96, "#18181b");
+      line(k, "Ines Varga", "serif", [72, 80, 900, 110], 96, "#18181b");
       line(
         k,
-        "Product designer · Kochi\nDesign systems, Indian type and calm interfaces",
+        "Product designer · Lisbon\nDesign systems, type and calm interfaces",
         "clean",
         [76, 210, 900, 84],
         26,
@@ -101,7 +101,7 @@ export const SCREENS: TemplateDef[] = [
       );
       k.rect({ name: "Panel", x: 1060, y: 0, w: 524, h: 396, fill: "#18181b" });
       k.shape({ shape: "asterisk", x: 1120, y: 108, w: 180, h: 180, fill: "#e5482a" });
-      line(k, "അ", "malayalamText", [1330, 60, 230, 276], 150, "#f2efe8", C);
+      line(k, "Aa", "serif", [1330, 60, 230, 276], 150, "#f2efe8", C);
     },
   },
   {
@@ -117,26 +117,18 @@ export const SCREENS: TemplateDef[] = [
       k.rect({ name: "Band", x: 1084, y: 0, w: 500, h: 396, fill: "#b4532a" });
       k.shape({ shape: "scallop badge", x: 1224, y: 88, w: 220, h: 220, fill: "#f2e6dc" });
       line(k, "since\n1987", "hand", [1224, 88, 220, 220], 48, cocoa, { ...C, lh: 0.95 });
-      line(k, "Bhatia Bakehouse", "fat", [72, 70, 960, 110], 84, cocoa);
+      line(k, "Hale Bakehouse", "fat", [72, 70, 960, 110], 84, cocoa);
       line(
         k,
-        "Mawa cake, khari and fresh pav every morning",
+        "Sourdough, buns and croissants every morning",
         "clean",
         [76, 200, 960, 44],
         30,
         "#6e4a3a",
       );
-      line(
-        k,
-        "Order on WhatsApp 98200 11223 · Dadar, Mumbai",
-        "clean",
-        [76, 280, 960, 40],
-        24,
-        cocoa,
-        {
-          weight: 600,
-        },
-      );
+      line(k, "Order online · 14 Mill Lane, Old Town", "clean", [76, 280, 960, 40], 24, cocoa, {
+        weight: 600,
+      });
     },
   },
 ];

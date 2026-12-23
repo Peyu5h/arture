@@ -119,7 +119,7 @@ export const CELEBRATE: TemplateDef[] = [
         color: "#b9c2cc",
       });
       k.text({
-        text: "NOOR SWEETS  ·  MOHAMMED ALI ROAD, MUMBAI",
+        text: "NOOR SWEETS  ·  OLD TOWN",
         font: "clean",
         x: 80,
         y: 990,

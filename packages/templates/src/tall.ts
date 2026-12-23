@@ -5,7 +5,7 @@ const INK = "#17160f";
 export const TALL: TemplateDef[] = [
   {
     slug: "mumbai-launch",
-    title: "Mumbai launch week",
+    title: "City launch week",
     format: "story",
     w: 1080,
     h: 1920,
@@ -35,7 +35,7 @@ export const TALL: TemplateDef[] = [
         });
       k.text({
         name: "City",
-        text: "Mumbai",
+        text: "Lisbon",
         font: "serif",
         x: 80,
         y: 900,
@@ -56,7 +56,7 @@ export const TALL: TemplateDef[] = [
         color: sun,
       });
       k.text({
-        text: "14 to 18 May · Bandra Kurla Complex",
+        text: "14 to 18 May · Harbour Hall",
         x: 84,
         y: 1420,
         w: 920,
@@ -181,9 +181,9 @@ export const TALL: TemplateDef[] = [
       });
       k.rect({ name: "Rule", x: 64, y: 360, w: 666, h: 2, fill: green });
       const items = [
-        ["Aam panna spritz", "₹220", "Raw mango, mint, black salt"],
-        ["Bhutta, three ways", "₹260", "Lime butter, chilli salt"],
-        ["Rasam on sourdough", "₹290", "Tomato, curry leaf, ghee"],
+        ["Peach spritz", "$12", "White peach, mint, soda"],
+        ["Corn, three ways", "$14", "Lime butter, chilli salt"],
+        ["Tomato on sourdough", "$15", "Tomato, basil, olive oil"],
         ["Charred cabbage thoran", "₹340", "Coconut, mustard seed"],
         ["Mango shrikhand tart", "₹280", "Cardamom, pistachio"],
       ] as const;

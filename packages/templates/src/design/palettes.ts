@@ -133,7 +133,7 @@ export const PALETTES: readonly Palette[] = [
     "#3ccf91",
     "#e7c35a",
   ]),
-  p("diwali-maroon", "Diwali maroon", "diwali festive traditional sweets", [
+  p("diwali-maroon", "Maroon and gold", "diwali festive traditional sweets", [
     "#5b0f1f",
     "#741628",
     "#fff3dc",
@@ -149,7 +149,7 @@ export const PALETTES: readonly Palette[] = [
     "#b85400",
     "#2f7a3a",
   ]),
-  p("holi-gulal", "Holi gulal", "holi playful colourful party", [
+  p("holi-gulal", "Festival brights", "holi playful colourful party", [
     "#fff7fb",
     "#ffe3f1",
     "#2a1033",
@@ -157,7 +157,7 @@ export const PALETTES: readonly Palette[] = [
     "#d6247a",
     "#00a7a0",
   ]),
-  p("kasavu", "Kasavu", "onam kerala traditional calm", [
+  p("kasavu", "Cream and gold", "onam kerala traditional calm", [
     "#fbf6ea",
     "#f1e6c8",
     "#2b2414",

@@ -70,7 +70,7 @@ export const tools = {
   }),
   find_elements: tool({
     description:
-      "Search the shape library (badges, frames, dividers, arrows, callouts, Indian motifs, patterns): names with when to use each.",
+      "Search the shape library (badges, frames, dividers, arrows, callouts, ornaments, patterns): names with when to use each.",
     inputSchema: FindElements,
   }),
   add_element: tool({

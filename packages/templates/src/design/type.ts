@@ -160,7 +160,7 @@ export const PAIRINGS: readonly Pairing[] = [
   ),
   pair(
     "hindi-festive",
-    "Hindi festive",
+    "Devanagari festive",
     "festive diwali sale friendly",
     "devanagari",
     f("Baloo 2", 700),
@@ -169,7 +169,7 @@ export const PAIRINGS: readonly Pairing[] = [
   ),
   pair(
     "hindi-classic",
-    "Hindi classic",
+    "Devanagari classic",
     "wedding formal traditional invitation",
     "devanagari",
     f("Rozha One"),
@@ -178,7 +178,7 @@ export const PAIRINGS: readonly Pairing[] = [
   ),
   pair(
     "hindi-brush",
-    "Hindi brush",
+    "Devanagari brush",
     "bold rally poster festive",
     "devanagari",
     f("Yatra One"),
@@ -187,7 +187,7 @@ export const PAIRINGS: readonly Pairing[] = [
   ),
   pair(
     "hindi-hand",
-    "Hindi handwritten",
+    "Devanagari handwritten",
     "casual cafe personal note",
     "devanagari",
     f("Kalam"),

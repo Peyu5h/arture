@@ -62,12 +62,12 @@ export const PRINT: TemplateDef[] = [
       k.shape({ shape: "halftone", x: 560, y: 150, w: 460, h: 460, fill: "#e8457a" });
       k.ellipse({ name: "Reel", x: 160, y: 220, w: 400, h: 400, fill: "#f7efe2" });
       k.shape({ shape: "ring", x: 280, y: 340, w: 160, h: 160, fill: blue });
-      line(k, "PUNE\nSHORT FILM\nFESTIVAL", "fat", [80, 790, 963, 420], 128, blue, { lh: 0.98 });
+      line(k, "HARBOUR\nSHORT FILM\nFESTIVAL", "fat", [80, 790, 963, 420], 128, blue, { lh: 0.98 });
       k.rect({ name: "Rule", x: 80, y: 1250, w: 963, h: 4, fill: blue });
       line(k, "24 TO 26 JAN\n38 FILMS · 9 LANGUAGES", "mono", [80, 1290, 480, 110], 34, blue, {
         lh: 1.4,
       });
-      line(k, "OLD MILL THEATRE\nPASSES FROM ₹250", "mono", [560, 1290, 483, 110], 34, blue, {
+      line(k, "OLD MILL THEATRE\nPASSES FROM $12", "mono", [560, 1290, 483, 110], 34, blue, {
         lh: 1.4,
         align: "right",
       });
@@ -169,13 +169,13 @@ export const PRINT: TemplateDef[] = [
       const navy = "#142c45";
       k.shape({ shape: "bunting", x: 0, y: 40, w: 1050, h: 160, fill: "#2a6fdb" });
       k.shape({ shape: "star", x: 140, y: 270, w: 80, h: 80, fill: "#ffc83d" });
-      line(k, "Aarav\nturns 5!", "round", [80, 300, 890, 340], 150, navy, { ...C, lh: 1 });
+      line(k, "Leo\nturns 5!", "round", [80, 300, 890, 340], 150, navy, { ...C, lh: 1 });
       k.shape({ shape: "sparkle", x: 830, y: 560, w: 70, h: 70, fill: "#2a6fdb" });
       k.ellipse({ name: "Balloon", x: 375, y: 690, w: 300, h: 300, fill: "#ffc83d" });
       line(k, "5", "round", [375, 690, 300, 300], 200, navy, { ...C, valign: "middle" });
       line(
         k,
-        "Saturday 22 Feb · 4 to 7 pm\nJumping Jacks play area, HSR Layout",
+        "Saturday 22 Feb · 4 to 7 pm\nJumping Jacks play area, Park Road",
         "clean",
         [80, 1050, 890, 110],
         34,
@@ -183,7 +183,7 @@ export const PRINT: TemplateDef[] = [
         { ...C, lh: 1.5 },
       );
       line(k, "Games, a magic show and cake", "hand", [80, 1190, 890, 70], 54, "#1f5fc4", C);
-      line(k, "RSVP to Priya · 99000 12345", "clean", [80, 1320, 890, 44], 28, navy, {
+      line(k, "RSVP to Mia · 555 0123", "clean", [80, 1320, 890, 44], 28, navy, {
         ...C,
         weight: 600,
       });

@@ -92,7 +92,7 @@ export const CREATOR: TemplateDef[] = [
       });
       k.text({
         name: "Headline",
-        text: "JEE 2028\nFoundation batch",
+        text: "Exam prep 2028\nFoundation batch",
         font: "jakarta",
         weight: 800,
         x: 80,
@@ -105,7 +105,7 @@ export const CREATOR: TemplateDef[] = [
         color: navy,
       });
       k.text({
-        text: "For students moving to class 11 this June",
+        text: "For students moving to grade 11 this June",
         font: "jakarta",
         weight: 500,
         x: 84,
@@ -258,7 +258,7 @@ export const CREATOR: TemplateDef[] = [
         align: "center",
       });
       k.text({
-        text: "Bollywood pressings, jazz, Carnatic\nand forty crates of rare grooves",
+        text: "Soul pressings, jazz, funk and\nforty crates of rare grooves",
         font: "clean",
         x: 120,
         y: 1080,
@@ -271,7 +271,7 @@ export const CREATOR: TemplateDef[] = [
       });
       k.rect({ name: "Base", x: 0, y: 1580, w: 1080, h: 340, fill: brown });
       k.text({
-        text: "12 JANUARY · 11 AM TO 8 PM\nOLD MILL YARD, KALA GHODA",
+        text: "12 JANUARY · 11 AM TO 8 PM\nOLD MILL YARD, CANAL STREET",
         font: "clean",
         weight: 600,
         x: 80,

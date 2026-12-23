@@ -213,13 +213,13 @@ test("font pairings follow the page's scripts and shrink text that no longer fit
   await page.goto("/app?template=blood-donation-camp");
   const inspector = page.getByLabel("Inspector");
   await inspector.getByRole("button", { name: "Font pairings" }).click();
-  await expect(page.getByRole("button", { name: "Fonts: Hindi classic" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Fonts: Devanagari classic" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Fonts: Tamil classic" })).toHaveCount(0);
   await page.getByRole("button", { name: "Fonts: Loud poster" }).click();
   await expect(page.getByRole("button", { name: "Undo" })).toBeEnabled();
   await expect(page.getByRole("region", { name: "Design check" })).not.toContainText("fit");
   await inspector.getByRole("button", { name: "Font pairings" }).click();
-  await page.getByRole("button", { name: "Fonts: Hindi classic" }).click();
+  await page.getByRole("button", { name: "Fonts: Devanagari classic" }).click();
   await expect(page.getByRole("region", { name: "Design check" })).not.toContainText("fit");
 });
 

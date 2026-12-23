@@ -28,7 +28,7 @@ const BASICS: readonly TextPreset[] = [
     size: 28,
     w: 520,
   },
-  { label: "Price", text: "₹499 only", ...f("sans"), weight: 700, size: 72, w: 520 },
+  { label: "Price", text: "$49 only", ...f("sans"), weight: 700, size: 72, w: 520 },
 ];
 const STYLES: readonly TextPreset[] = [
   { label: "Editorial", text: "Slow mornings", ...f("serif"), size: 120, w: 720 },
@@ -82,37 +82,30 @@ const STYLES: readonly TextPreset[] = [
   { label: "Label", text: "VOL. 04  /  2026", ...f("mono"), size: 24, w: 420, spacing: 2 },
   { label: "Code", text: "build(): ship", family: "Space Mono", weight: 700, size: 48, w: 600 },
 ];
-// festival greetings, one per script, each in its own rounded display face
-const INDIAN: readonly TextPreset[] = [
-  { label: "Hindi", text: "शुभ दीपावली", ...f("hindi"), size: 120, w: 760 },
-  { label: "Marathi", text: "गणपती बाप्पा मोरया", ...f("hindi"), size: 96, w: 900 },
-  { label: "Tamil", text: "பொங்கலோ பொங்கல்", ...f("tamil"), size: 88, w: 900 },
-  { label: "Telugu", text: "సంక్రాంతి శుభాకాంక్షలు", ...f("telugu"), size: 80, w: 940 },
-  { label: "Kannada", text: "ಹಬ್ಬದ ಶುಭಾಶಯಗಳು", ...f("kannada"), size: 88, w: 900 },
-  { label: "Malayalam", text: "ഓണാശംസകൾ", ...f("malayalam"), size: 104, w: 760 },
-  { label: "Bengali", text: "শুভ নববর্ষ", ...f("bengali"), size: 112, w: 760 },
-  { label: "Gujarati", text: "નવરાત્રી", family: "Baloo Bhai 2", weight: 700, size: 120, w: 640 },
-  {
-    label: "Punjabi",
-    text: "ਲੋਹੜੀ ਦੀਆਂ ਵਧਾਈਆਂ",
-    family: "Baloo Paaji 2",
-    weight: 700,
-    size: 88,
-    w: 900,
-  },
+// "welcome" in each script, each in its own rounded display face
+const SCRIPTS: readonly TextPreset[] = [
+  { label: "Hindi", text: "स्वागत है", ...f("hindi"), size: 120, w: 760 },
+  { label: "Marathi", text: "स्वागत आहे", ...f("hindi"), size: 120, w: 760 },
+  { label: "Tamil", text: "வணக்கம்", ...f("tamil"), size: 104, w: 760 },
+  { label: "Telugu", text: "స్వాగతం", ...f("telugu"), size: 112, w: 760 },
+  { label: "Kannada", text: "ಸ್ವಾಗತ", ...f("kannada"), size: 112, w: 760 },
+  { label: "Malayalam", text: "സ്വാഗതം", ...f("malayalam"), size: 104, w: 760 },
+  { label: "Bengali", text: "স্বাগতম", ...f("bengali"), size: 112, w: 760 },
+  { label: "Gujarati", text: "સ્વાગત છે", family: "Baloo Bhai 2", weight: 700, size: 112, w: 760 },
+  { label: "Punjabi", text: "ਜੀ ਆਇਆਂ ਨੂੰ", family: "Baloo Paaji 2", weight: 700, size: 104, w: 860 },
 ];
 const ALL = [...BASICS, ...STYLES];
 
 export function TextPresets({ onPick }: { onPick: (p: TextPreset) => void }) {
   useEffect(() => {
     for (const p of ALL) void ensureFont(p.family);
-    for (const p of INDIAN) registerFont(p.family);
+    for (const p of SCRIPTS) registerFont(p.family);
   }, []);
   return (
     <div className="p-2">
       <Group title="Basics" items={BASICS} onPick={onPick} />
-      <Group title="Indian languages" items={INDIAN} onPick={onPick} />
       <Group title="Font styles" items={STYLES} onPick={onPick} />
+      <Group title="More scripts" items={SCRIPTS} onPick={onPick} />
     </div>
   );
 }

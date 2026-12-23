@@ -10,7 +10,7 @@ export const SHAPE_CATS = [
   "arrow",
   "callout",
   "nature",
-  "indian",
+  "ornament",
   "decoration",
   "pattern",
 ] as const;

@@ -53,13 +53,13 @@ export function AgentGallery() {
           onPick={setDraft}
           starters={[
             {
-              title: "Diwali sale poster",
-              prompt: "Make a Diwali sale poster",
+              title: "Weekend sale poster",
+              prompt: "Make a weekend sale poster",
               icon: <Brush {...i} />,
             },
             {
-              title: "Tamil menu heading",
-              prompt: "Add a Tamil heading",
+              title: "Spanish headline",
+              prompt: "Translate the headline to Spanish",
               icon: <Languages {...i} />,
             },
             { title: "Rewrite the copy", prompt: "Rewrite the copy", icon: <PenLine {...i} /> },
@@ -86,7 +86,7 @@ export function AgentGallery() {
         />
       </Panel>
       <Panel title="Turn">
-        <UserBubble>Make a poster for a Diwali sale at my sweet shop</UserBubble>
+        <UserBubble>Make a poster for a weekend sale at my bakery</UserBubble>
         <AssistantTurn>
           <Steps
             active
@@ -116,7 +116,7 @@ export function AgentGallery() {
             ]}
           />
           <PlanCard
-            title="Diwali sale poster"
+            title="Weekend sale poster"
             steps={["Background", "Headline", "Offer", "Shop name"]}
             done={done}
           />
