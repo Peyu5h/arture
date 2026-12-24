@@ -65,6 +65,10 @@ export function tidy(type: Node["type"], props: Props, now?: Node): Props {
     out.background ??= out[k];
     delete out[k];
   }
+  if (type === "path" && out.path !== undefined && out.d === undefined) {
+    const { path, ...rest } = out;
+    return { ...rest, ...(isObject(path) ? path : { d: path }) };
+  }
   if (type !== "line") return out;
   const num = (k: "x" | "y" | "w" | "h" | "rotation") => {
     const v = out[k] ?? now?.[k];

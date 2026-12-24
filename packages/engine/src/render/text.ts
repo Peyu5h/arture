@@ -79,6 +79,21 @@ export function clearTextLayouts() {
   layouts = new WeakMap();
 }
 
+// the boxes the letters themselves fill, line by line; type set tight shares line boxes, not ink
+export function inkOf(ctx: Ctx, n: Text) {
+  return layoutText(ctx, n).lines.flatMap(({ pieces, baseline }) =>
+    pieces
+      .filter((p) => p.text.trim())
+      .map(({ text, run, x, w }) => {
+        ctx.font = fontOf(run);
+        const m = ctx.measureText(text);
+        const up = m.actualBoundingBoxAscent ?? run.size * 0.72;
+        const down = m.actualBoundingBoxDescent ?? 0;
+        return { x, y: baseline - up, w, h: up + down };
+      }),
+  );
+}
+
 export function layoutText(ctx: Ctx, n: Text): TextLayout {
   const hit = layouts.get(n);
   if (hit) return hit;

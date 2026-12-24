@@ -222,4 +222,17 @@ describe("lint", () => {
     expect(over(40)).toBe("error");
     expect(over(110)).toBe("warn");
   });
+
+  it("lets tight lines share a box but not their letters", () => {
+    const stack = (gap: number) => {
+      const line = (y: number, text: string): Parameters<typeof page>[0][number] => [
+        "text",
+        { x: 100, y, w: 800, h: 200, runs: [run(text, 180)] },
+      ];
+      const p = page([line(100, "YOGA"), line(100 + gap, "PARK")]);
+      return lint(p.engine.store, p.id, fakeCtx()).find((i) => i.kind === "text_overlap")?.severity;
+    };
+    expect(stack(150)).toBe("warn");
+    expect(stack(90)).toBe("error");
+  });
 });

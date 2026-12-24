@@ -1,7 +1,7 @@
 import type { Node, NodeOf } from "@arture/schema";
 import type { DocStore } from "./doc-store";
 import { type Box, behind, type Ctx, covers, hex, local, mix, opaque, overlap } from "./ground";
-import { layoutText } from "./render/text";
+import { inkOf, layoutText } from "./render/text";
 import { contrast } from "./resolve";
 
 export type LintKind =
@@ -42,12 +42,17 @@ const label = (n: Node) => n.name ?? n.type;
 
 // the box the words actually take, when a canvas can measure them
 function content(n: NodeOf<"text">, at: Box, ctx?: Ctx) {
-  if (!ctx) return { box: at, lines: undefined, layout: undefined };
+  if (!ctx) return { box: at, ink: [], lines: undefined, layout: undefined };
   const l = layoutText(ctx, n);
   const off =
     n.valign === "middle" ? (n.h - l.height) / 2 : n.valign === "bottom" ? n.h - l.height : 0;
   const left = Math.min(...l.lines.map((x) => x.pieces[0]?.x ?? 0));
   return {
+    // turned or blended type is laid over other type on purpose
+    ink:
+      n.rotation || n.blend || n.strokes?.length
+        ? []
+        : inkOf(ctx, n).map((b) => ({ ...b, x: at.x + b.x, y: at.y + off + b.y })),
     box: { x: at.x + left, y: at.y + off, w: l.width, h: l.height },
     lines: l.lines.map((x) =>
       x.pieces
@@ -68,7 +73,7 @@ export function lint(store: DocStore, pageId: string, ctx?: Ctx): LintIssue[] {
   const short = Math.min(page.w, page.h);
   const margin = short * LINT.margin;
   const order = store.descendants(pageId);
-  const texts: { id: string; box: Box; size: number; said: string }[] = [];
+  const texts: { id: string; box: Box; ink: Box[]; size: number; said: string }[] = [];
   const shapes: { id: string; box: Box; rule: boolean; straight: boolean; z: number }[] = [];
   const fonts = new Set<string>();
   const colours = new Set<string>();
@@ -120,7 +125,7 @@ export function lint(store: DocStore, pageId: string, ctx?: Ctx): LintIssue[] {
         .toLowerCase()
         .match(/[\p{L}\p{M}\p{N}]+/gu)
         ?.join(" ") ?? "";
-    texts.push({ id, box: c.box, size, said });
+    texts.push({ id, box: c.box, ink: c.ink, size, said });
 
     const min = n.runs.reduce((m, r) => Math.min(m, r.size), Number.POSITIVE_INFINITY);
     if (min < Math.max(12, short * LINT.minText))
@@ -208,12 +213,16 @@ export function lint(store: DocStore, pageId: string, ctx?: Ctx): LintIssue[] {
     for (let j = i + 1; j < texts.length; j++) {
       const [a, b] = [texts[i]!, texts[j]!];
       const smaller = Math.min(a.box.w * a.box.h, b.box.w * b.box.h);
-      if (smaller && overlap(a.box, b.box) > smaller * 0.15)
+      if (!smaller || !overlap(a.box, b.box)) continue;
+      const area = (boxes: Box[]) => boxes.reduce((sum, x) => sum + x.w * x.h, 0);
+      const shared = a.ink.reduce((sum, x) => b.ink.reduce((t, y) => t + overlap(x, y), sum), 0);
+      const collide = shared > Math.min(area(a.ink), area(b.ink)) * 0.12;
+      if (collide || overlap(a.box, b.box) > smaller * 0.15)
         add(
           b.id,
           "text_overlap",
-          "warn",
-          `${label(store.get(b.id)!)} overlaps ${label(store.get(a.id)!)}`,
+          collide ? "error" : "warn",
+          `the letters of ${label(store.get(b.id)!)} ${collide ? "run into" : "come close to"} ${label(store.get(a.id)!)}`,
         );
     }
   for (const said of new Set(texts.map((t) => t.said))) {

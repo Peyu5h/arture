@@ -58,7 +58,9 @@ export function hardToRead(engine: Engine, pageId: string, ctx: CanvasRenderingC
             if (!under) continue;
             const large = run.size >= Math.min(page.w, page.h) * LINT.largeText;
             seen++;
-            if (contrast(run.color, under) < (large ? 2.6 : 3.6)) lost++;
+            const ratio = contrast(run.color, under);
+            // letters that vanish are worse than letters that are faint
+            if (ratio < (large ? 2.6 : 3.6)) lost += ratio < 1.5 ? 2 : 1;
           }
     if (!seen || lost / seen < TOO_MUCH) return [];
     const words = n.runs
@@ -69,7 +71,7 @@ export function hardToRead(engine: Engine, pageId: string, ctx: CanvasRenderingC
       {
         id: n.id,
         severity: "error" as const,
-        message: `"${words}" is hard to read: ${Math.round((lost / seen) * 100)}% of it is too close in tone to what is behind it. Change its colour, lay a gradient under it, or move it`,
+        message: `"${words}" is hard to read: ${Math.min(100, Math.round((lost / seen) * 100))}% of it is too close in tone to what is behind it. Change its colour, lay a gradient under it, or move it`,
       },
     ];
   });
