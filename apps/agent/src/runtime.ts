@@ -50,7 +50,9 @@ export class ArtureAgent extends AIChatAgent<Env> {
     if (!resolved.ok) return new Response(resolved.error, { status: 503 });
     // the fast model draws things badly and forgets to look for a photo
     const fast = role === "worker" || this.env.AI_ROLE_PRO === this.env.AI_ROLE_WORKER;
-    const needsPhoto = (m: UIMessage[]) => fast && work.photo && !called(m, "find_photos");
+    const scripted = resolved.id === "mock";
+    const needsPhoto = (m: UIMessage[]) =>
+      fast && !scripted && work.photo && !called(m, "find_photos");
     const result = streamText({
       model: resolved.model,
       system,
