@@ -1,5 +1,5 @@
 import { type Engine, fitRect, sourceSize } from "@arture/engine";
-import type { Node } from "@arture/schema";
+import { mirrored, type Node } from "@arture/schema";
 import { images } from "@/lib/images";
 import type { Box } from "./geometry";
 import { on, typing } from "./on";
@@ -26,8 +26,9 @@ export function cropGeometry(n: Image, sw: number, sh: number, b: Box) {
 // moves the photo by (dx, dy) box units; the focus is the centre of what stays in view
 export function panCrop(n: Image, sw: number, sh: number, b: Box, dx: number, dy: number): Crop {
   const { perUnit, r, c } = cropGeometry(n, sw, sh, b);
-  const sx = Math.min(sw - r.sw, Math.max(0, r.sx - dx * perUnit));
-  const sy = Math.min(sh - r.sh, Math.max(0, r.sy - dy * perUnit));
+  const [fx, fy] = mirrored(n);
+  const sx = Math.min(sw - r.sw, Math.max(0, r.sx - dx * fx * perUnit));
+  const sy = Math.min(sh - r.sh, Math.max(0, r.sy - dy * fy * perUnit));
   const round = (v: number) => Math.round(v * 1000) / 1000;
   return { x: round((sx + r.sw / 2) / sw), y: round((sy + r.sh / 2) / sh), zoom: c.zoom };
 }
@@ -168,8 +169,12 @@ export function cropMode(canvas: HTMLCanvasElement, vp: Viewport, engine: Engine
       const { full } = cropGeometry(shown, s.w, s.h, b);
       const ctx = canvas.getContext("2d")!;
       const dpr = window.devicePixelRatio || 1;
+      const [fx, fy] = mirrored(n);
+      const [mx, my] = [(2 * b.x + b.w) * (1 - fx), (2 * b.y + b.h) * (1 - fy)];
+      const place = () =>
+        ctx.setTransform(dpr * fx, 0, 0, dpr * fy, (dpr * mx) / 2, (dpr * my) / 2);
       ctx.save();
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      place();
       // the hidden part of the photo, dimmed around the frame
       ctx.beginPath();
       ctx.rect(full.x, full.y, full.w, full.h);
@@ -179,7 +184,7 @@ export function cropMode(canvas: HTMLCanvasElement, vp: Viewport, engine: Engine
       ctx.drawImage(src, full.x, full.y, full.w, full.h);
       ctx.restore();
       ctx.save();
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      place();
       ctx.strokeStyle =
         getComputedStyle(canvas).getPropertyValue("--selection").trim() || "#e5532d";
       ctx.setLineDash([4, 3]);

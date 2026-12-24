@@ -1,5 +1,5 @@
 import { type Engine, LINT, layoutText, pageBox } from "@arture/engine";
-import type { Node, NodeOf } from "@arture/schema";
+import { mirrored, type Node, type NodeOf } from "@arture/schema";
 import { drawThumbnail } from "./thumbnail";
 
 const SIZE = 1100;
@@ -43,8 +43,9 @@ export function toPage(engine: Engine, n: Node, zoom: number) {
   const { x, y } = engine.store.absolute(n.id);
   const turn = (n.rotation * Math.PI) / 180;
   const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+  const [fx, fy] = mirrored(n);
   return (dx: number, dy: number) => {
-    const [u, v] = [dx - n.w / 2, dy - n.h / 2];
+    const [u, v] = [(dx - n.w / 2) * fx, (dy - n.h / 2) * fy];
     return [
       (x + n.w / 2 + u * cos - v * sin) * zoom,
       (y + n.h / 2 + u * sin + v * cos) * zoom,

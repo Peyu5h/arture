@@ -1,5 +1,5 @@
 import { fitRect } from "@arture/engine";
-import { type NodeOf, PHOTO_RATIOS } from "@arture/schema";
+import { mirrored, type NodeOf, PHOTO_RATIOS } from "@arture/schema";
 import type { Box } from "./geometry";
 
 type Photo = NodeOf<"image">;
@@ -26,7 +26,8 @@ function lie(n: Photo, src: Size) {
 // new middle has to land where that point is drawn now
 function rebox(n: Photo, b: Box): Place {
   const a = (n.rotation * Math.PI) / 180;
-  const [dx, dy] = [b.x + b.w / 2 - n.w / 2, b.y + b.h / 2 - n.h / 2];
+  const [fx, fy] = mirrored(n);
+  const [dx, dy] = [(b.x + b.w / 2 - n.w / 2) * fx, (b.y + b.h / 2 - n.h / 2) * fy];
   return {
     x: round(n.x + n.w / 2 + dx * Math.cos(a) - dy * Math.sin(a) - b.w / 2, 100),
     y: round(n.y + n.h / 2 + dx * Math.sin(a) + dy * Math.cos(a) - b.h / 2, 100),

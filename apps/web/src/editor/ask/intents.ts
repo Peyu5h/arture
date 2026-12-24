@@ -7,6 +7,8 @@ const ALIASES: Record<string, string> = {
   erase: "delete",
   "undo that": "undo",
   "go back": "undo",
+  flip: "flip-x",
+  mirror: "flip-x",
   lock: "lock",
   unlock: "lock",
   hide: "hide",

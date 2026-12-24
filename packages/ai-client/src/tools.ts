@@ -80,7 +80,7 @@ export const tools = {
     inputSchema: LoadSkill,
   }),
   show_plan: tool({
-    description: "Show a short checklist before a change of more than one step. Does not wait.",
+    description: "Show a checklist before a change of several steps.",
     inputSchema: ShowPlan,
   }),
   ask_user: tool({
@@ -95,7 +95,7 @@ Colours are #rrggbb, or #rrggbbaa to see through. fill is a colour or {colors: [
 text: text (\n breaks lines), font, size, weight, italic, color, spacing (px, negative tightens), align, valign, lineHeight (0.85 for big stacked type), stroke; color #00000000 leaves only the outline. fit: true sizes the words to the width or height of their box: for every big line, one line per layer, in a box tall enough that the width decides.
 rect, ellipse: fill, stroke, radius. frame: the same and clips its children. line: from 0,0 to w,h with stroke. path: d with viewBox [w, h]; any shape you can describe.
 page: w, h, background; goes after the last and starts out like it; its layers have its id as parentId. Only when they ask for several.
-image: asset "photo:<id>" from find_photos, crop {x, y, zoom} (x, y 0..1 is the point kept in view), radius, mask (crops to a shape name such as arch, blob, circle, or your own path in a 100 by 100 box), adjust {gray 0..1, brightness, contrast, saturate; 1 is unchanged}.
+image: asset "photo:<id>" from find_photos, crop {x, y, zoom} (x, y 0..1 is the point kept in view), radius, mask (crops to a shape name such as arch, blob, circle, or your own path in a 100 by 100 box), adjust {gray 0..1, brightness, contrast, saturate; 1 is unchanged}, flip x or y (a subject faces the words).
 scale {id, with: [other ids], by}: resizes them as one piece.
 align {ids, to, x, y, margin}: to a side or the middle of to: "page", "selection" (each other) or a layer's id, margin px in. Text goes by its letters, not its box.
 distribute {ids, axis, gap}: equal gaps, or gap px each, in a row (x) or column (y).
@@ -140,7 +140,7 @@ Returns ids, errors, text sizes, issues.`,
   }),
   find_elements: tool({
     description:
-      "Search the shape library (badges, frames, dividers, arrows, callouts, ornaments, patterns): names with when to use each.",
+      "Search the shape library (badges, frames, arrows, ornaments, patterns): names with when to use each.",
     inputSchema: FindElements,
   }),
   add_element: tool({

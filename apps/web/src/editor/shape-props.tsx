@@ -1,14 +1,26 @@
 "use client";
 
 import type { Node } from "@arture/schema";
-import { NumberField } from "@arture/ui";
-import { RotateCw, SquareDashed, SquareRoundCorner } from "lucide-react";
+import { NumberField, Tooltip } from "@arture/ui";
+import {
+  FlipHorizontal2,
+  FlipVertical2,
+  RotateCw,
+  SquareDashed,
+  SquareRoundCorner,
+} from "lucide-react";
+import { canFlip, turned } from "./actions";
 
 const g = { size: 12, strokeWidth: 1.5, absoluteStrokeWidth: true } as const;
 
 type Commit = (props: Record<string, unknown>) => void;
 
-// rotation for every layer, corner radius where the shape has one
+const FLIPS = [
+  { axis: "x", label: "Flip horizontal", keys: "Shift H", Icon: FlipHorizontal2 },
+  { axis: "y", label: "Flip vertical", keys: "Shift V", Icon: FlipVertical2 },
+] as const;
+
+// rotation for every layer, corner radius where the shape has one, and what can be mirrored
 export function Shape({ n, onCommit }: { n: Node; onCommit: Commit }) {
   const r = "radius" in n ? (typeof n.radius === "number" ? n.radius : n.radius[0]) : undefined;
   return (
@@ -28,6 +40,23 @@ export function Shape({ n, onCommit }: { n: Node; onCommit: Commit }) {
           max={Math.floor(Math.min(n.w, n.h) / 2)}
           onCommit={(radius) => onCommit({ radius })}
         />
+      )}
+      {canFlip(n) && (
+        <div className="grid grid-cols-2 gap-1">
+          {FLIPS.map(({ axis, label, keys, Icon }) => (
+            <Tooltip key={axis} label={label} keys={keys}>
+              <button
+                type="button"
+                aria-label={label}
+                aria-pressed={"flip" in n && !!n.flip?.includes(axis)}
+                onClick={() => onCommit({ flip: turned(n, axis) })}
+                className="grid h-7 place-items-center rounded-sm border border-border text-fg-muted hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring active:bg-surface-active aria-pressed:bg-surface-active aria-pressed:text-fg"
+              >
+                <Icon {...g} size={14} />
+              </button>
+            </Tooltip>
+          ))}
+        </div>
       )}
     </div>
   );

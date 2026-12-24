@@ -41,6 +41,26 @@ test("rotation, corner radius, border and shadow edit a shape", async ({ page })
   );
 });
 
+test("a drawing flips by its key and by its button", async ({ page }) => {
+  await page.goto(`/app/d/e2e-flip-${Date.now()}`);
+  await expect(page.getByText("Saved on this device")).toBeVisible();
+  await page.getByRole("button", { name: "Elements" }).click();
+  await page.getByPlaceholder(/^Search/).fill("arrow");
+  await page.getByRole("button", { name: /arrow/i }).first().click();
+  const inspector = page.getByLabel("Inspector");
+  const [across, down] = ["Flip horizontal", "Flip vertical"].map((name) =>
+    inspector.getByRole("button", { name }),
+  );
+  await expect(across!).toHaveAttribute("aria-pressed", "false");
+  await page.getByLabel("Design canvas").focus();
+  await page.keyboard.press("Shift+h");
+  await expect(across!).toHaveAttribute("aria-pressed", "true");
+  await down!.click();
+  await across!.click();
+  await expect(down!).toHaveAttribute("aria-pressed", "true");
+  await expect(across!).toHaveAttribute("aria-pressed", "false");
+});
+
 plain("settings stay away until asked for, then stay for good", async ({ page }) => {
   await page.goto("/app?template=night-shift");
   await page.waitForURL(/\/app\/d\//);

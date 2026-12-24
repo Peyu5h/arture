@@ -17,6 +17,8 @@ import {
   Download,
   Eye,
   FilePlus2,
+  FlipHorizontal2,
+  FlipVertical2,
   Group,
   Lock,
   type LucideIcon,
@@ -31,7 +33,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
-import { duplicate, remove, reorder } from "./actions";
+import { canFlip, duplicate, flip, remove, reorder } from "./actions";
 import { type Align, align, canGroup, canUngroup, distribute, group, ungroup } from "./arrange";
 import { canPaste, copy, paste, roots } from "./clipboard";
 import type { Viewport } from "./viewport";
@@ -63,6 +65,15 @@ const toggle = (c: Ctx, key: "locked" | "visible", label: string) => {
     ids.map((id) => ({ op: "update", id, props: { [key]: !on } })),
   );
 };
+const flipCmd = (axis: "x" | "y", label: string, keys: string, icon: LucideIcon): Command => ({
+  id: `flip-${axis}`,
+  label,
+  group: "Arrange",
+  keys,
+  icon,
+  when: (c) => c.engine.selected.some((id) => canFlip(c.engine.store.get(id))),
+  run: (c) => flip(c.vp, c.engine, axis),
+});
 const alignCmd = (how: Align, label: string, keys: string, icon: LucideIcon): Command => ({
   id: `align-${how}`,
   label,
@@ -220,6 +231,8 @@ export const COMMANDS: Command[] = [
     when: some,
     run: (c) => reorder(c.vp, c.engine, "back"),
   },
+  flipCmd("x", "Flip horizontal", "Shift H", FlipHorizontal2),
+  flipCmd("y", "Flip vertical", "Shift V", FlipVertical2),
 
   alignCmd("left", "Align left", "Alt A", AlignStartVertical),
   alignCmd("center", "Align centre", "Alt H", AlignCenterVertical),

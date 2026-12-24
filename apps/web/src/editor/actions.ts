@@ -1,4 +1,5 @@
 import type { Engine } from "@arture/engine";
+import type { Node } from "@arture/schema";
 import { createOps, roots, snapshot } from "./clipboard";
 import type { Viewport } from "./viewport";
 
@@ -29,6 +30,22 @@ export function reorder(
   vp.apply(
     label,
     engine.selected.map((id) => ({ op: "reorder", id, to })),
+  );
+}
+
+export const canFlip = (n?: Node) => n?.type === "image" || n?.type === "path";
+
+// a layer's flip with one axis turned round; null when it is back as it was
+export function turned(n: Node, axis: "x" | "y") {
+  const now = ("flip" in n && n.flip) || "";
+  return ["x", "y"].filter((a) => (a === axis) !== now.includes(a)).join("") || null;
+}
+
+export function flip(vp: Viewport, engine: Engine, axis: "x" | "y") {
+  const nodes = engine.selected.flatMap((id) => engine.store.get(id) ?? []).filter(canFlip);
+  vp.apply(
+    axis === "x" ? "Flip horizontal" : "Flip vertical",
+    nodes.map((n) => ({ op: "update", id: n.id, props: { flip: turned(n, axis) } })),
   );
 }
 

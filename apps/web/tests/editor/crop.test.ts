@@ -22,6 +22,8 @@ test("dragging moves the photo with the pointer and stops at its edges", () => {
   expect(panCrop(img, 200, 100, box, 20, 0)).toEqual({ x: 0.4, y: 0.5, zoom: 1 });
   expect(panCrop(img, 200, 100, box, 500, 0).x).toBe(0.25);
   expect(panCrop(img, 200, 100, box, -500, 0).x).toBe(0.75);
+  // in a mirrored photo the other half comes into view
+  expect(panCrop({ ...img, flip: "x" }, 200, 100, box, 20, 0).x).toBe(0.6);
   // no slack vertically at zoom 1
   expect(panCrop(img, 200, 100, box, 0, 40).y).toBe(0.5);
   expect(panCrop({ ...img, crop: { x: 0.5, y: 0.5, zoom: 2 } }, 200, 100, box, 0, 20).y).toBe(0.4);

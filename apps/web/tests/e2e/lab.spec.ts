@@ -210,6 +210,52 @@ test("a look sees tilted and tight letters run into each other", async ({ page }
   expect(said).toEqual([expect.stringMatching(/"ALL" run into "OFF"/)]);
 });
 
+test("flipped photos and drawings are mirrored on the page and in every export", async ({
+  page,
+}) => {
+  const seen = await page.evaluate(async (photo) => {
+    const lab = window.lab!;
+    const p = lab.start(1000, 1000, "#ffffff");
+    const box = { y: 0, w: 400, h: 400, flip: "horizontal" };
+    const make = (id: string, type: string, props: object) => ({
+      op: "create",
+      id,
+      type,
+      parentId: p,
+      props: { ...box, ...props },
+    });
+    // a quarter of its box: top left, so mirrored both ways it is bottom right
+    const corner = { d: "M0 0H50V50H0Z", viewBox: [100, 100], fill: "#00aa00" };
+    const ops = [
+      make("tmp_photo", "image", { x: 0, asset: photo }),
+      make("tmp_path", "path", { x: 500, flip: "xy", ...corner }),
+    ];
+    const r = (await lab.tool("apply_ops", { label: "t", ops })) as { errors: unknown[] };
+    const read = async (src: string) => {
+      const img = new Image();
+      img.src = src;
+      await img.decode();
+      const c = document.createElement("canvas");
+      c.width = c.height = 1000;
+      const ctx = c.getContext("2d")!;
+      ctx.drawImage(img, 0, 0, 1000, 1000);
+      const at = (x: number, y: number) =>
+        [...ctx.getImageData(x, y, 1, 1).data]
+          .slice(0, 3)
+          .map((v) => (v > 120 ? 1 : 0))
+          .join("");
+      return [at(100, 200), at(300, 200), at(600, 100), at(800, 300)];
+    };
+    return {
+      errors: r.errors,
+      look: await read(((await lab.look()) as { image: string }).image),
+      svg: await read(await lab.file("svg")),
+    };
+  }, PHOTO);
+  const mirrored = ["001", "100", "111", "010"];
+  expect(seen).toEqual({ errors: [], look: mirrored, svg: mirrored });
+});
+
 test("a look shows every page of the work, and one page or layer by name", async ({ page }) => {
   const seen = await page.evaluate(async () => {
     const lab = window.lab!;

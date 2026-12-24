@@ -1,5 +1,5 @@
 import { adjustFilter, type Engine, fitRect, layoutText, sourceSize } from "@arture/engine";
-import type { Node, NodeOf, Paint } from "@arture/schema";
+import { mirrored, type Node, type NodeOf, type Paint } from "@arture/schema";
 import { blobs, LOCAL_PREFIX } from "@/lib/blobs";
 import { fallbackFiles, fontFiles } from "@/lib/font-catalogue";
 import { images } from "@/lib/images";
@@ -194,6 +194,9 @@ export async function svgPage(engine: Engine, pageId: string, name: string): Pro
     const mix = n.blend ? ` style="mix-blend-mode:${n.blend}"` : "";
     const fx = effects(n);
     let body = await own(n);
+    const [sx, sy] = mirrored(n);
+    if (sx < 0 || sy < 0)
+      body = `<g transform="translate(${num((n.w * (1 - sx)) / 2)} ${num((n.h * (1 - sy)) / 2)}) scale(${sx} ${sy})">${body}</g>`;
     const tones = n.type === "image" ? adjustFilter(n.adjust) : "";
     if (tones) body = `<g style="filter:${tones}">${body}</g>`;
     if (fx) body = `<g${fx}>${body}</g>`;

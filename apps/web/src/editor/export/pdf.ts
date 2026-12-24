@@ -1,5 +1,5 @@
 import { drawLocal, type Engine, layoutText } from "@arture/engine";
-import type { Node, NodeOf, Paint } from "@arture/schema";
+import { mirrored, type Node, type NodeOf, type Paint } from "@arture/schema";
 import {
   clip,
   concatTransformationMatrix as cm,
@@ -262,6 +262,8 @@ export async function pdfPages(engine: Engine, pageIds: string[], name: string):
         ops.push(...(await raster(n, a)), popGraphicsState());
         return ops;
       }
+      const [fx, fy] = mirrored(n);
+      if (fx < 0 || fy < 0) ops.push(cm(fx, 0, 0, fy, (n.w * (1 - fx)) / 2, (n.h * (1 - fy)) / 2));
       ops.push(...(await own(n, a)));
       if (n.type === "frame" && n.clip)
         ops.push(...svgOps(`M0 0H${n.w}V${n.h}H0Z`), clip(), endPath());
