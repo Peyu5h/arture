@@ -68,3 +68,28 @@ test("a line fitted while its typeface was loading is fitted again at the end", 
   // and a face with one weight is never smeared into bold
   expect(engine.store.get(id)).toMatchObject({ runs: [{ weight: 400 }] });
 });
+
+test("lining up waits for the whole batch, and reports the lines it moved", () => {
+  const engine = new Engine();
+  const page = engine.addPage(1000, 1000);
+  const line = {
+    op: "create",
+    id: "tmp_t",
+    type: "text",
+    parentId: page,
+    props: { text: "NOISE", font: "Anton", w: 400, h: 100, size: 40 },
+  };
+  const ops = [line, { op: "align", ids: ["tmp_t"], x: "right", margin: 60 }, { op: "delete" }];
+  const live = liveBatch(engine, page, { measure });
+  live.push({ ops });
+  expect(engine.store.get(live.ids.tmp_t!)).toMatchObject({ x: 0 });
+  const r = live.finish({ label: "Headline", ops: ops.slice(0, 2) }) as { ok: boolean };
+  expect(r.ok).toBe(true);
+  expect(engine.store.get(live.ids.tmp_t!)).toMatchObject({ x: 540, align: "right" });
+  // and a later batch may still use the name
+  const next = { op: "align", id: "tmp_t", x: "left" };
+  expect(liveBatch(engine, page).finish({ label: "Left", ops: [next] })).toMatchObject({
+    ok: true,
+  });
+  expect(engine.store.get(live.ids.tmp_t!)).toMatchObject({ x: 0 });
+});

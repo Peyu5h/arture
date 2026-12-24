@@ -6,6 +6,14 @@ type Made = { name: string; parent: unknown; ok: boolean };
 type Memory = { names: Map<string, string>; failed: boolean; slots: Map<string, string> };
 
 const memory = new WeakMap<Engine, Memory>();
+const living = (engine: Engine, name: string) => {
+  const id = memory.get(engine)?.names.get(name);
+  return id && engine.store.has(id) ? id : undefined;
+};
+
+// the layer meant by an id, or by the name the agent gave it in an earlier batch
+export const layerOf = (engine: Engine, name: string) =>
+  engine.store.has(name) ? name : living(engine, name);
 
 // models resend a batch that half worked, and go on using the names they gave. this remembers
 // both, so a second try changes the layers it already made and puts the missing ones where they
@@ -15,17 +23,14 @@ export function secondTry(engine: Engine, pageId: string, ids: Record<string, st
   memory.set(engine, m);
   const made: Made[] = [];
   let failed = false;
-  const living = (name: string) => {
-    const id = m.names.get(name);
-    return id && engine.store.has(id) ? id : undefined;
-  };
   return {
     settle(raw: unknown): unknown {
       const op = raw as Op;
       const create = op.op === "create";
-      for (const ref of [create ? null : op.id, op.parentId, ...[op.with ?? []].flat()]) {
+      const many = [op.with ?? [], op.ids ?? []].flat(2);
+      for (const ref of [create ? null : op.id, op.parentId, op.to, ...many]) {
         if (typeof ref !== "string" || ids[ref] || engine.store.has(ref)) continue;
-        const id = living(ref);
+        const id = living(engine, ref);
         if (id) ids[ref] = id;
       }
       if (!create || typeof op.id !== "string") return op;
@@ -36,7 +41,7 @@ export function secondTry(engine: Engine, pageId: string, ids: Record<string, st
         return { op: "update", id: pageId, props };
       }
       if (!m.failed) return op;
-      const old = living(op.id);
+      const old = living(engine, op.id);
       if (old && !Object.values(ids).includes(old) && engine.store.get(old)?.type === op.type) {
         if (isTmpId(op.id)) ids[op.id] = old;
         const { color, ...props } = (op.props ?? {}) as Op;
@@ -44,7 +49,7 @@ export function secondTry(engine: Engine, pageId: string, ids: Record<string, st
         if (typeof op.text === "string") props.text = op.text;
         return { op: "update", id: old, props };
       }
-      const next = living(m.slots.get(op.id) ?? "");
+      const next = living(engine, m.slots.get(op.id) ?? "");
       return next && !op.at ? { ...op, at: { before: next } } : op;
     },
     note(raw: unknown, ok: boolean) {

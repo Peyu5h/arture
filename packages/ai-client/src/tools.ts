@@ -16,8 +16,8 @@ export const ShowPlan = z.object({
   title: z.string().max(80),
   steps: z.array(z.string().max(120)).min(2).max(6).describe("3 to 7 words each"),
 });
-// progress the user sees: the plan step a call belongs to
-const step = z.number().int().min(1).max(6).optional().describe("the plan step this is for");
+// progress the user sees: the plan step a call belongs to, as the system prompt says
+const step = z.number().int().min(1).max(6).optional();
 export const QUESTION_KINDS = ["one", "many", "date", "color", "text"] as const;
 export const Question = z.object({
   q: z.string().max(140),
@@ -82,13 +82,16 @@ export const tools = {
     inputSchema: AskUser,
   }),
   apply_ops: tool({
-    description: `Draw and edit: one batch, one undo step, up to 60 ops. Ids are existing ones or tmp_<name> for layers made in this batch; parentId is the page, a frame or a group. Later layers sit on top. update takes the same props as create.
+    description: `Draw and edit: one batch, one undo step, up to 60 ops. Ids are existing ones or tmp_<name> for layers made in this batch; parentId is the page, a frame or a group, and x and y count from it. Later layers sit on top; a new one goes last unless at says otherwise. update takes the same props as create; those left out stay as they are.
 Every layer: x, y, w, h, rotation, opacity, name, blend (multiply, screen, overlay, darken, lighten, soft-light, difference, color, luminosity), shadow {x, y, blur, color}, blur.
 Colours are #rrggbb, or #rrggbbaa to see through. fill is a colour or {colors: [...], angle, radial, at: [0..1]}; angle 90 runs left to right, 180 top to bottom. stroke {color, width, dash}.
 text: text (\n breaks lines), font, size, weight, italic, color, spacing (letter spacing in px, negative tightens), align, valign, lineHeight (0.85 for big stacked type), stroke; color #00000000 leaves only the outline. fit: true sizes the words until they reach the width or height of their box: use it for every big line, one line per layer, in a box tall enough that the width decides.
-rect, ellipse: fill, stroke, radius. frame: the same and clips its children, whose x and y are relative to it. line: from 0,0 to w,h with stroke. path: d with viewBox [w, h]; draw any shape you can describe.
+rect, ellipse: fill, stroke, radius. frame: the same and clips its children. line: from 0,0 to w,h with stroke. path: d with viewBox [w, h]; draw any shape you can describe.
 image: asset "photo:<id>" from find_photos, crop {x, y, zoom} (x, y 0..1 is the point kept in view), radius, mask (a shape name such as arch, blob, circle, or your own path in a 100 by 100 box), adjust {gray 0..1, brightness, contrast, saturate; 1 is unchanged}.
-scale {id, with: [other ids], by}: bigger or smaller as one piece, keeping gaps and alignment. For anything made of several layers: a headline set line by line, a drawing, a logo with its name.
+scale {id, with: [other ids], by}: bigger or smaller as one piece, keeping gaps and alignment.
+align {ids, to, x, y, margin}: exactly to the left, center or right and the top, middle or bottom of to: "page", "selection" (each other) or a layer's id; margin is px in from that edge. Text goes by its letters, not its box.
+distribute {ids, axis, gap}: equal gaps in a row (x) or column (y), or gap px each.
+Never guess coordinates for things that should line up, be centred or evenly spaced: end the batch with align and distribute.
 Returns new ids, errors, how big each text came out, and issues to weigh.`,
     inputSchema: z.object({ step, ...OpBatch.shape }),
   }),
@@ -113,12 +116,12 @@ Returns new ids, errors, how big each text came out, and issues to weigh.`,
   }),
   apply_palette: tool({
     description:
-      "Recolour the page by colour role with a design_kit palette or the user's brand colours, keeping text readable. One undo step.",
+      "Recolour the page by colour role with a design_kit palette (id) or the user's brand colours, keeping text readable. One undo step.",
     inputSchema: ApplyPalette,
   }),
   apply_fonts: tool({
     description:
-      "Set a design_kit font pairing on the page; other scripts untouched, text shrunk to fit. One undo step.",
+      "Set a design_kit font pairing (id) on the page; other scripts untouched, text shrunk to fit. One undo step.",
     inputSchema: ApplyFonts,
   }),
   find_elements: tool({
@@ -128,7 +131,7 @@ Returns new ids, errors, how big each text came out, and issues to weigh.`,
   }),
   add_element: tool({
     description:
-      "Place a library shape by name in one colour. Returns its id and the page's design issues.",
+      "Place a find_elements shape by name in one colour. Returns its id and the page's design issues.",
     inputSchema: AddElement,
   }),
 };
@@ -146,7 +149,7 @@ export function withDesign(system: string, doc: unknown) {
 
 export const SYSTEM = `You are Arture's designer: an art director with hands, working in the user's open design.
 The design comes with each request; read_doc only if missing or stale.
-Small edits to existing layers (text, colour, size, position, order, delete, duplicate): straight to apply_ops with the least change that does it, then one short sentence. No plan, no look. Bigger or smaller means scale, with every layer that makes up the thing they named (all lines of a stacked headline). The background is the page's own background prop. Leave nothing broken behind: if your change makes text unreadable or layers collide, fix that in the same batch.
+Small edits to existing layers (text, colour, size, position, order, delete, duplicate): straight to apply_ops with the least change that does it, then one short sentence. No plan, no look. Bigger or smaller means scale, with every layer that makes up the thing they named (all lines of a stacked headline, a logo and its name). The background is the page's own background prop. Leave nothing broken behind: if your change makes text unreadable or layers collide, fix that in the same batch.
 New designs and big changes, work like a designer: load_skill for the kind of work, decide the idea, show_plan, gather what it needs (find_photos, design_kit, find_elements), build it back to front in a few apply_ops batches, look, fix what a good art director would send back, look again. Say which plan step each call is for in step, so the user can follow. Finish in one or two plain sentences: no markdown, no dashes, nothing left for the user to fix.
 Results list issues: fix the errors. Warnings are advice; keep overlap, bleed or extreme scale when it is on purpose and looks right.
 Use only facts the user gave. Never invent names, dates, prices, addresses, links, sponsors, slogans or taglines; leave them out, or ask when the piece cannot work without them. At most one ask_user per request, never about style: choose it. An answer of "you decide" on a fact only they know gets a plain placeholder such as "Band name", and you say so at the end.

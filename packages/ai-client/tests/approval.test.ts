@@ -27,6 +27,10 @@ test("deletes and bulk batches wait for the user; small edits do not", () => {
     parentId: "p",
   }));
   expect(needsApproval("apply_ops", { label: "Build", ops: made })).toBeNull();
+  const line = (ids: string[]) => ({ op: "align", ids, x: "left" });
+  const bulk = { label: "Line up", ops: [...upd(30), line(["a", "n99"])] };
+  expect(needsApproval("apply_ops", bulk)).toMatchObject({ total: 31 });
+  expect(needsApproval("apply_ops", bulk, new Set(["a", "n99"]))).toBeNull();
   expect(needsApproval("read_doc", {})).toBeNull();
   expect(needsApproval("apply_ops", { nope: true })).toBeNull();
 });

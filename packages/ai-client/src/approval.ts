@@ -9,7 +9,10 @@ export function needsApproval(name: string, input: unknown, mine?: ReadonlySet<s
   if (name !== "apply_ops") return null;
   const b = OpBatch.safeParse(input);
   if (!b.success) return null;
-  const theirs = b.data.ops.filter((o) => o.op !== "create" && !isTmpId(o.id) && !mine?.has(o.id));
+  const theirs = b.data.ops.filter((o) => {
+    if (o.op === "create") return false;
+    return ("ids" in o ? o.ids : [o.id]).some((id) => !isTmpId(id) && !mine?.has(id));
+  });
   const deletes = theirs.filter((o) => o.op === "delete").length;
   if (deletes < 2 && theirs.length <= BULK) return null;
   return { deletes, total: b.data.ops.length };

@@ -17,6 +17,9 @@ export function issuesOf(engine: Engine, pageId: string, measure?: Measure) {
 }
 
 const Partial = z.object({ ops: z.array(z.unknown()) });
+type Raw = { op?: string; id?: string; ids?: string[]; with?: string[] };
+// lining up goes by the letters, so it waits for the typefaces that finish has loaded
+const waits = (raw: unknown) => ["align", "distribute"].includes((raw as Raw | null)?.op ?? "");
 
 // applies an apply_ops batch while the model is still writing it: every op before the last is
 // complete, so it lands on the canvas at once; all of it is one undo step. deletes and bulk
@@ -45,16 +48,17 @@ export function liveBatch(engine: Engine, pageId: string, { measure, photo, mine
       const r = applyOps(
         engine,
         { label: "live", ops: [tries.settle(p.op)] },
-        { origin: "ai", ids },
+        { origin: "ai", ids, measure },
       );
       tries.note(raw, r.applied > 0);
       applied += r.applied;
       for (const e of r.errors) errors.push({ ...e, index: done + i });
-      const name = (raw as { id?: string }).id ?? "";
+      if (!r.applied) continue;
+      const { id: name = "", ids: lined = [], with: along = [] } = raw as Raw;
+      for (const x of [lined, along].flat()) touched.add(ids[x] ?? x);
       const id = ids[name] ?? name;
-      if (!r.applied || !engine.store.has(id)) continue;
+      if (!engine.store.has(id)) continue;
       touched.add(id);
-      for (const x of (raw as { with?: string[] }).with ?? []) touched.add(ids[x] ?? x);
       plainWeight(engine, id);
       if (!p.fit || !measure) continue;
       fits.add(id);
@@ -78,7 +82,9 @@ export function liveBatch(engine: Engine, pageId: string, { measure, photo, mine
         held = true;
         return cancel();
       }
-      run(p.data.ops.slice(done, Math.max(done, p.data.ops.length - 1)));
+      const { ops } = p.data;
+      const stop = ops.findIndex(waits);
+      run(ops.slice(done, Math.max(done, stop < 0 ? ops.length - 1 : stop)));
     },
     cancel,
     finish(input: unknown) {
@@ -87,9 +93,9 @@ export function liveBatch(engine: Engine, pageId: string, { measure, photo, mine
         cancel();
         return { ok: false as const, error: b.error.message };
       }
-      run(b.data.ops.slice(done));
       // the first fit may have measured a stand-in while the typeface was still loading
       if (measure) for (const id of fits) fitText(engine, id, measure);
+      run(b.data.ops.slice(done));
       engine.history.endGroup();
       tries.close();
       return {
