@@ -1,9 +1,12 @@
 import { FindPhotos, type Host, issuesOf, liveBatch, runTool as run } from "@arture/ai-client";
+import { SHAPES } from "@arture/assets";
 import type { Engine } from "@arture/engine";
+import { FindElements } from "@arture/schema";
 import { PAIRINGS } from "@arture/templates";
 import { z } from "zod";
 import { ensureFont, ensureScripts } from "@/lib/font-catalogue";
 import { images } from "@/lib/images";
+import { findShapes } from "@/lib/library-search";
 import { keepPhoto, searchPhotos } from "@/lib/stock";
 import type { Photo } from "@/server/photos-schema";
 import { measureContext } from "../design-check";
@@ -38,6 +41,7 @@ export async function perform(
   { live, mine }: Work = {},
 ) {
   if (name === "look") return look(engine, pageId);
+  if (name === "find_elements") return findElements(input);
   if (name === "find_photos") {
     const found = await findPhotos(input);
     if (found.ok) searched.add(engine);
@@ -105,6 +109,15 @@ function load(src: string) {
     img.onerror = () => resolve(null);
     img.src = src;
   });
+}
+
+// by meaning as well as by name; the words alone when the server cannot say
+async function findElements(input: unknown) {
+  const q = FindElements.safeParse(input);
+  if (!q.success) return { ok: false as const, error: q.error.message };
+  const names = await findShapes(q.data.query, q.data.limit ?? 8);
+  const shapes = names.flatMap((name) => SHAPES.filter((s) => s.name === name));
+  return { ok: true as const, shapes: shapes.map(({ name, cat, use }) => ({ name, cat, use })) };
 }
 
 async function findPhotos(input: unknown) {
