@@ -1,4 +1,4 @@
-import type { Node, TextRun } from "@arture/schema";
+import { isCutout, type Node, type TextRun } from "@arture/schema";
 import { trimPath } from "./path-box";
 
 type Props = Record<string, unknown>;
@@ -71,6 +71,20 @@ function plain(props: Props, fresh: boolean): Props {
   );
 }
 
+// a cut-out has no frame to crop to: a new size is the room it gets, and it keeps its shape there
+function whole(now: Node, { crop: c, ...props }: Props): Props {
+  // a crop sent along out of habit, which would undo the close one a cut-out comes with
+  if (isObject(c) && typeof c.zoom === "number" && c.zoom > 1) return { ...props, crop: c };
+  const { w, h, x = now.x, y = now.y } = props;
+  const [kw, kh] = [w, h].map((v, i) => (typeof v === "number" ? v / (i ? now.h : now.w) : null));
+  if (kw == null && kh == null) return props;
+  const k = Math.min(kw ?? kh!, kh ?? kw!);
+  const [nw, nh] = [now.w * k, now.h * k];
+  const middle = (at: unknown, room: unknown, size: number) =>
+    typeof at === "number" && typeof room === "number" ? at + (room - size) / 2 : at;
+  return { ...props, w: nw, h: nh, x: middle(x, w, nw), y: middle(y, h, nh) };
+}
+
 // values that have one sensible meaning, brought into the range the document keeps
 export function tidy(type: Node["type"], props: Props, now?: Node): Props {
   // id and type are often repeated among the props
@@ -86,6 +100,8 @@ export function tidy(type: Node["type"], props: Props, now?: Node): Props {
     delete out[k];
   }
   if (type === "path") return now ? out : drawn(out);
+  if (now?.type === "image" && isCutout(now) && !now.mask && !out.mask && !out.asset)
+    return whole(now, out);
   if (type !== "line") return out;
   const num = (k: "x" | "y" | "w" | "h" | "rotation") => {
     const v = out[k] ?? now?.[k];

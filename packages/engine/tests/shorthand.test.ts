@@ -241,6 +241,46 @@ describe("the design vocabulary the agent is taught", () => {
     });
   });
 
+  it("a cut-out keeps its shape in the room it is given", () => {
+    const { engine } = setup();
+    const page = engine.store.pages()[0]!.id;
+    const asset = "https://img.test/e_background_removal/mug.webp";
+    const close = { x: 0.6, y: 0.7, zoom: 2 };
+    const make = (id: string, more: object) => ({
+      op: "create" as const,
+      id,
+      type: "image" as const,
+      parentId: page,
+      props: { box: [0, 0, 400, 200], asset, fit: "crop", crop: close, ...more },
+    });
+    const { ids } = applyOps(engine, {
+      label: "place",
+      ops: [
+        make("tmp_a", {}),
+        make("tmp_b", {}),
+        make("tmp_c", { asset: "https://img.test/m.jpg" }),
+      ],
+    });
+    const size = (id: string, props: object) => {
+      applyOps(engine, { label: "size", ops: [{ op: "update", id: ids[id]!, props }] });
+      return engine.store.get(ids[id]!);
+    };
+    const tall = { x: 100, y: 100, w: 600, h: 900 };
+    const usual = { x: 0.5, y: 0.5, zoom: 1 };
+    for (const _ of ["once", "again"])
+      expect(size("tmp_a", { ...tall, crop: usual })).toMatchObject({
+        ...{ x: 100, y: 400, w: 600, h: 300 },
+        crop: close,
+      });
+    expect(size("tmp_b", { w: 800 })).toMatchObject({ x: 0, y: 0, w: 800, h: 400 });
+    expect(size("tmp_b", { w: 100, h: 100, crop: { ...usual, zoom: 3 } })).toMatchObject({
+      ...{ w: 100, h: 100 },
+      crop: { zoom: 3 },
+    });
+    // any other photo fills the frame it is given
+    expect(size("tmp_c", tall)).toMatchObject(tall);
+  });
+
   it("draws a line that runs upwards", () => {
     const { engine } = setup();
     const page = engine.store.pages()[0]!.id;
