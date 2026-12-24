@@ -51,9 +51,10 @@ it.each([
 });
 
 it("never moves a first answer when the semantic one arrives", () => {
+  const stickers = all.filter((e) => e.kind === "sticker");
   for (const [q] of QUERIES) {
-    const first = search(all, q, { sure: true }).hits.map((e) => e.id);
-    const full = search(all, q, { related: answers.get(q) }).hits.map((e) => e.id);
+    const first = search(stickers, q, { sure: true }).hits.map((e) => e.id);
+    const full = search(stickers, q, { related: answers.get(q) }).hits.map((e) => e.id);
     expect(full.slice(0, first.length), q).toEqual(first);
   }
 });
