@@ -1,4 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./settings-open";
 
 // a solid red png made in the browser, so no binary fixture is needed
 const png = (page: Page) =>
