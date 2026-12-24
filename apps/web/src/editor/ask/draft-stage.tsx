@@ -75,7 +75,7 @@ export function Stage({
         <Live
           key={d.page}
           d={d}
-          size={Math.max(w, h) * Math.min(2, devicePixelRatio)}
+          size={Math.min(1800, Math.max(w, h) * devicePixelRatio)}
           className="ring-1 ring-border"
           style={{ maxWidth: `min(100%, ${w}px)`, maxHeight: `min(100%, ${h}px)` }}
         />
