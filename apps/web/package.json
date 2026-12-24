@@ -26,6 +26,7 @@
     "@arture/schema": "workspace:*",
     "@arture/templates": "workspace:*",
     "@arture/ui": "workspace:*",
+    "@arture/video": "workspace:*",
     "@better-auth/passkey": "1.7.29",
     "@cloudflare/ai-chat": "0.12.5",
     "@tiptap/core": "3.35.2",
