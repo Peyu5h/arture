@@ -37,6 +37,25 @@ export function missingCutout(engine: Engine, pageId: string) {
     : [];
 }
 
+const HERO = 0.6;
+// the one thing a page is about, cut out and then left small in the middle of it
+export function smallHero(engine: Engine, pageId: string) {
+  const [n, more] = photosOf(engine, pageId);
+  if (!n || more || !isCutout(n)) return [];
+  const page = engine.store.get(pageId)!;
+  const b = pageBox(engine.store, n);
+  const share = Math.max(b.w / page.w, b.h / page.h);
+  if (share >= HERO) return [];
+  const k = (HERO + 0.15) / share;
+  return [
+    {
+      id: n.id,
+      severity: "error" as const,
+      message: `${called(n)} is what this page is about and looks small; make it about ${Math.round(n.w * k)} by ${Math.round(n.h * k)}, clear of the words or running off an edge`,
+    },
+  ];
+}
+
 // how much of a part of a picture is white, null where there is nothing to see
 function white({ data, width, height }: ImageData, x: number, y: number, w: number, h: number) {
   const [left, top] = [Math.max(0, Math.round(x)), Math.max(0, Math.round(y))];

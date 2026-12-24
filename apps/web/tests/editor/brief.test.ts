@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { nameFor, subject, wantsCutout, wantsOptions } from "../../src/editor/ask/brief";
+import { barePrice, nameFor, subject, wantsCutout, wantsOptions } from "../../src/editor/ask/brief";
 
 it("a request for options is recognised and reaches each designer as one piece", () => {
   for (const [ask, brief] of [
@@ -42,4 +42,12 @@ it("hears when a photo should lose its background", () => {
     expect(wantsCutout(ask)).toBe(true);
   for (const ask of ["Make the background blue", "A poster about cutting costs", "a flyer"])
     expect(wantsCutout(ask)).toBe(false);
+});
+
+it("misses the currency of a price that was asked for", () => {
+  const ask = "Ad for a mug, 18 dollars, by Clay House";
+  expect(barePrice(ask, "18 Clay House")).toBe("18");
+  for (const said of ["$18 Clay House", "$ 18", "18 dollars", "Clay House", "1800 mugs"])
+    expect(barePrice(ask, said)).toBeUndefined();
+  expect(barePrice("A poster for 18 May", "18 May")).toBeUndefined();
 });

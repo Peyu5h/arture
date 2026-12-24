@@ -11,7 +11,7 @@ declare global {
     lab?: {
       start(w: number, h: number, bg?: string): string;
       tool(name: string, input: unknown): Promise<unknown>;
-      look(request?: string): ReturnType<typeof look>;
+      look(work?: Parameters<typeof look>[2]): ReturnType<typeof look>;
       file(format: "svg" | "pdf"): Promise<string>;
       layers(): unknown[];
     };
@@ -24,8 +24,8 @@ export function Lab() {
   useEffect(() => {
     let engine = new Engine();
     let page = "";
-    const show = async (request?: string) => {
-      const r = await look(engine, page, request);
+    const show = async (work?: Parameters<typeof look>[2]) => {
+      const r = await look(engine, page, work);
       if (r.ok) setSrc(r.image);
       return r;
     };

@@ -20,6 +20,15 @@ const CUT = [
 ].join("|");
 export const wantsCutout = (text: string) => new RegExp(CUT, "i").test(text);
 
+const PRICE = /(\d+(?:[.,]\d+)*)\s*(?:dollars?|euros?|pounds?|usd|eur|gbp)\b/gi;
+const MONEY = /[$€£]|dollar|euro|pound|\b(?:usd|eur|gbp|lbs?)\b/i;
+// "18 dollars" that ended up on the page as a lone 18
+export function barePrice(request: string, said: string) {
+  if (MONEY.test(said)) return undefined;
+  const numbers: string[] = said.match(/\d+(?:[.,]\d+)*/g) ?? [];
+  return [...request.matchAll(PRICE)].map((m) => m[1]!).find((n) => numbers.includes(n));
+}
+
 // a new design is called what was asked for: "Poster for a book fair, Saturday 11 to 5" is a
 // "Poster for a book fair"
 export function nameFor(text: string) {

@@ -287,6 +287,7 @@ test("photos that sit badly are sent back: a white box, a cut-out lost in the pa
         photos: object[],
         about = "white studio",
         request = "",
+        theirs = false,
       ) => {
         const pageId = lab.start(1000, 1000, background);
         const ops = photos.map((p, i) => ({
@@ -297,7 +298,9 @@ test("photos that sit badly are sent back: a white box, a cut-out lost in the pa
           props: { x: 200, y: 200, w: 600, h: 400, asset: studio, name: "Cup", ...p },
         }));
         await lab.tool("apply_ops", { label: "t", ops });
-        const { issues } = (await lab.look(request)) as { issues: { message: string }[] };
+        const { issues } = (await lab.look({ request, ...(theirs && { mine: new Set() }) })) as {
+          issues: { message: string }[];
+        };
         return issues.filter((i) => i.message.includes(about)).length;
       };
       const small = { w: 200, h: 200 };
@@ -327,10 +330,29 @@ test("photos that sit badly are sent back: a white box, a cut-out lost in the pa
         ),
         done: await found("#ffffff", [{ asset: alone }], "still has it", "A mug, cut out"),
         sunk: await found("#e81010", [{ asset: alone, rotation: 10 }], "sinks"),
+        large: await found("#121212", [{ asset: alone }], "looks small"),
+        little: await found("#121212", [{ asset: alone, ...small }], "looks small"),
+        little_theirs: await found(
+          "#121212",
+          [{ asset: alone, ...small }],
+          "looks small",
+          "",
+          true,
+        ),
+        little_scene: await found("#121212", [{ asset: scene, ...small }], "looks small"),
       };
     },
     { studio: KEPT, alone: MADE, scene: `${CLOUD}/v1/arture/u/w/b.png` },
   );
   const boxed = { dark: 1, masked: 1, paper: 0, scene: 0, half: 0, multiplied: 0, shop: 0 };
-  expect(r).toEqual({ ...boxed, empty: 1, clear: 0, masked_instead: 1, done: 0, sunk: 1 });
+  const hero = { large: 0, little: 1, little_theirs: 0, little_scene: 0 };
+  expect(r).toEqual({
+    ...boxed,
+    ...hero,
+    empty: 1,
+    clear: 0,
+    masked_instead: 1,
+    done: 0,
+    sunk: 1,
+  });
 });

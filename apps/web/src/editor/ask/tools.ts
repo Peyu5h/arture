@@ -19,12 +19,12 @@ import { keepPhoto, searchPhotos } from "@/lib/stock";
 import type { Photo } from "@/server/photos-schema";
 import { collisions } from "../collide";
 import { measureContext } from "../design-check";
-import { missingCutout, sunkCutouts, whiteBoxes } from "../photo-check";
+import { missingCutout, smallHero, sunkCutouts, whiteBoxes } from "../photo-check";
 import { agentEdit, closeLook } from "../photo-tools";
 import { hardToRead } from "../readable";
 import { drawThumbnail } from "../thumbnail";
 import { swapAsset } from "../upload";
-import { wantsCutout } from "./brief";
+import { barePrice, wantsCutout } from "./brief";
 
 // photos the agent has been shown, under the short ids it places them by
 const shown = new Map<string, Photo>();
@@ -56,9 +56,10 @@ export async function perform(
   engine: Engine,
   pageId: string,
   { name, input }: Call,
-  { live, mine, request }: Work = {},
+  work: Work = {},
 ) {
-  if (name === "look") return lookAt(engine, pageId, input, request);
+  const { live, mine } = work;
+  if (name === "look") return lookAt(engine, pageId, input, work);
   if (name === "edit_photo") return agentEdit(engine, pageId, input);
   if (name === "find_elements") return findElements(input);
   if (name === "find_photos") {
@@ -109,16 +110,16 @@ function drawable(engine: Engine) {
 }
 
 // one layer up close when it is named, else the page
-async function lookAt(engine: Engine, pageId: string, input: unknown, request?: string) {
+async function lookAt(engine: Engine, pageId: string, input: unknown, work: Work) {
   const { id } = Look.safeParse(input).data ?? {};
-  if (!id || engine.store.get(id)?.type === "page") return look(engine, pageId, request);
+  if (!id || engine.store.get(id)?.type === "page") return look(engine, pageId, work);
   const layer = layerOf(engine, id);
   if (!layer) return { ok: false as const, error: `no layer "${id}"; read_doc lists them` };
   await drawable(engine);
   return closeLook(engine, pageId, layer);
 }
 
-export async function look(engine: Engine, pageId: string, request = "") {
+export async function look(engine: Engine, pageId: string, { mine, request = "" }: Work = {}) {
   await drawable(engine);
   const canvas = document.createElement("canvas");
   if (!drawThumbnail(engine, pageId, canvas, LOOK))
@@ -131,9 +132,21 @@ export async function look(engine: Engine, pageId: string, request = "") {
   issues.unshift(
     ...(asked.length ? asked : whiteBoxes(engine, pageId, canvas)),
     ...sunkCutouts(engine, pageId, canvas),
+    // how big a photo is on someone's own page is up to them
+    ...(engine.store.descendants(pageId).every((id) => mine?.has(id) ?? true)
+      ? smallHero(engine, pageId)
+      : []),
     ...collisions(engine, pageId).filter((i) => !crossed.has(i.id)),
     ...hardToRead(engine, pageId, measureContext()!).filter((i) => !pale.has(i.id)),
   );
+  const texts = [...engine.store.all()].flatMap((n) => (n.type === "text" ? n.runs : []));
+  const price = barePrice(request, texts.map((r) => r.text).join(" "));
+  if (price)
+    issues.unshift({
+      id: pageId,
+      severity: "error",
+      message: `the price ${price} has lost its currency; write it as it was asked for`,
+    });
   if ([...engine.store.all()].some((n) => n.type === "image")) searched.delete(engine);
   else if (searched.has(engine))
     issues.unshift({
