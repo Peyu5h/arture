@@ -2,7 +2,7 @@ import { isTmpId, type Node, Node as NodeSchema, type Op, OpBatch } from "@artur
 import type { Engine, Origin } from "./engine";
 import { backgroundOf, DEFAULT_STYLE, resolveColor, roleRun, type StyleContext } from "./resolve";
 import { scalePatches } from "./scale";
-import { expandProps } from "./shorthand";
+import { expandProps, tidy } from "./shorthand";
 import { replaceText } from "./text-runs";
 
 export interface OpError {
@@ -66,7 +66,7 @@ function applyOne(
     if (!isTmpId(op.id) && store.has(op.id))
       return { ok: false, error: `id ${op.id} exists; use tmp_ ids for new nodes` };
     const id = isTmpId(op.id) ? engine.newId() : op.id;
-    const { color: ink, fill, ...rest } = op.props;
+    const { color: ink, fill, ...rest } = tidy(op.type, op.props);
     const props: Record<string, unknown> = { ...rest };
     const draft: Record<string, unknown> = {
       x: 0,
@@ -171,7 +171,14 @@ function reorderIndex(engine: Engine, node: Node, to: Extract<Op, { op: "reorder
 }
 
 const issues = (e: { issues: { path: PropertyKey[]; message: string }[] }) =>
-  e.issues.map((i) => `${i.path.join(".")} ${i.message}`).join("; ");
+  e.issues
+    .map((i) =>
+      `${i.path.join(".")} ${i.message}`.replace(
+        /Invalid input: .*received undefined/,
+        "is missing",
+      ),
+    )
+    .join("; ");
 
 // props as a model writes them, expanded and checked against the node's schema; the schema
 // drops keys it does not know, so those are named instead of reported as a silent success

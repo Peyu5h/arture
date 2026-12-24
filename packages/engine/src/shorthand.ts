@@ -27,14 +27,57 @@ function strokes(v: unknown) {
   });
 }
 
+const clamp = (v: unknown, min: number, max: number) =>
+  typeof v === "number" ? Math.min(max, Math.max(min, v)) : v;
+const each = (v: unknown, fix: (k: string, v: unknown) => unknown) =>
+  isObject(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fix(k, x)])) : v;
+
+// a crop cannot zoom out past the photo
+const crop = (v: unknown) => each(v, (k, x) => (k === "zoom" ? clamp(x, 1, 8) : clamp(x, 0, 1)));
+// 1 leaves a photo as it is; a value near 0 is written as a change from that, never as black
+const adjust = (v: unknown) =>
+  each(v, (k, x) => {
+    if (k === "gray") return clamp(x, 0, 1);
+    const change = typeof x === "number" && (x < 0 || (k !== "saturate" && x < 0.25));
+    return clamp(change ? 1 + x : x, 0, 3);
+  });
+
+// a line that runs up or to the left, as a level one turned to the same place
+function level(at: { x: number; y: number; w: number; h: number; rotation: number }) {
+  const { x, y, w, h, rotation } = at;
+  if (w >= 0 && h >= 0) return {};
+  const long = Math.hypot(w, h);
+  const turn = (Math.atan2(h, w) * 180) / Math.PI;
+  return { x: x + w / 2 - long / 2, y: y + h / 2, w: long, h: 0, rotation: rotation + turn };
+}
+
+// values that have one sensible meaning, brought into the range the document keeps
+export function tidy(type: Node["type"], props: Props, now?: Node): Props {
+  const { box, crop: c, adjust: a, ...out } = props;
+  if (Array.isArray(box) && box.length === 4) [out.x, out.y, out.w, out.h] = box;
+  else if (box !== undefined) out.box = box;
+  if (c !== undefined) out.crop = crop(c);
+  if (a !== undefined) out.adjust = adjust(a);
+  for (const k of type === "page" ? ["fill", "bg", "color"] : []) {
+    if (typeof out[k] !== "string") continue;
+    out.background ??= out[k];
+    delete out[k];
+  }
+  if (type !== "line") return out;
+  const num = (k: "x" | "y" | "w" | "h" | "rotation") => {
+    const v = out[k] ?? now?.[k];
+    return typeof v === "number" ? v : 0;
+  };
+  const at = { x: num("x"), y: num("y"), w: num("w"), h: num("h"), rotation: num("rotation") };
+  return { ...out, ...level(at) };
+}
+
 // the props a model (or a person) naturally writes, turned into the node's real props:
 // box -> x, y, w, h; stroke -> strokes; shadow and blur -> effects; fill (or color on a shape)
 // -> fills; on text, everything about the letters -> runs
 export function expandProps(node: Node, props: Props) {
-  const { box, stroke, shadow, blur, ...rest } = props;
+  const { stroke, shadow, blur, ...rest } = tidy(node.type, props, node);
   const out: Props = {};
-  if (Array.isArray(box) && box.length === 4) [out.x, out.y, out.w, out.h] = box;
-  else if (box !== undefined) out.box = box;
   if (stroke !== undefined) out.strokes = stroke === null ? [] : strokes(stroke);
   if (shadow !== undefined || blur !== undefined) {
     const kept = (node.effects ?? []).filter(

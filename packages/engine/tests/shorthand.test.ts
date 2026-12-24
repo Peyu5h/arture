@@ -221,4 +221,38 @@ describe("the design vocabulary the agent is taught", () => {
     });
     expect(engine.store.get(text)).toMatchObject({ valign: "middle" });
   });
+
+  it("reads tone as a change from 1 and a page's fill as its background", () => {
+    const { engine } = setup();
+    const page = engine.store.pages()[0]!.id;
+    const adjust = { brightness: 0.02, contrast: -0.1, saturate: 0 };
+    const asset = "https://img.test/1.jpg";
+    const r = applyOps(engine, {
+      label: "tone",
+      ops: [
+        { op: "update", id: page, props: { fill: "#0f5e63" } },
+        { op: "create", id: "tmp_i", type: "image", parentId: page, props: { asset, adjust } },
+      ],
+    });
+    expect(r.errors).toEqual([]);
+    expect(engine.store.get(page)).toMatchObject({ background: "#0f5e63" });
+    expect(engine.store.get(r.ids.tmp_i!)).toMatchObject({
+      adjust: { brightness: 1.02, contrast: 0.9, saturate: 0 },
+    });
+  });
+
+  it("draws a line that runs upwards", () => {
+    const { engine } = setup();
+    const page = engine.store.pages()[0]!.id;
+    const props = { box: [100, 400, 300, -400], stroke: "#111111" };
+    const r = applyOps(engine, {
+      label: "line",
+      ops: [{ op: "create", id: "tmp_l", type: "line", parentId: page, props }],
+    });
+    expect(r.errors).toEqual([]);
+    const n = engine.store.get(r.ids.tmp_l!)!;
+    // same middle, same length, turned to point up
+    expect(n).toMatchObject({ x: 0, y: 200, w: 500, h: 0 });
+    expect(n.rotation).toBeCloseTo(-53.13, 1);
+  });
 });
