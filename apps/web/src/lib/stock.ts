@@ -31,7 +31,9 @@ export async function searchPhotos(
 
 // copies a photo into our library, since some sources let their links expire.
 // falls back to the source link and says why
-export async function keepPhoto(p: Photo): Promise<{ url: string; error?: string }> {
+export async function keepPhoto(
+  p: Pick<Photo, "provider" | "id" | "full" | "track">,
+): Promise<{ url: string; error?: string }> {
   const send = () =>
     fetch("/api/photos/place", {
       method: "POST",

@@ -42,6 +42,12 @@ export const images = {
     );
     return undefined;
   },
+  // the same, once it has loaded; undefined when it could not be
+  async load(ref: string) {
+    images.get(ref);
+    await settled.get(ref);
+    return images.get(ref);
+  },
   // resolves once every image in the design has loaded or failed, for exports
   async ready(engine: Engine) {
     const refs = [...engine.store.all()].flatMap((n) => (n.type === "image" ? [n.asset] : []));

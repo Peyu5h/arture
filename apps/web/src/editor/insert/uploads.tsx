@@ -7,8 +7,9 @@ import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { authClient } from "@/lib/auth-client";
 import { blobs, type LocalFile } from "@/lib/blobs";
+import { cloud } from "@/lib/cloud-copy";
 import { Asset } from "@/server/uploads-schema";
-import { addFiles, cloud, placeFile, sync } from "../upload";
+import { addFiles, placeFile, sync } from "../upload";
 import type { Viewport } from "../viewport";
 
 type Item = LocalFile | (Omit<LocalFile, "blob"> & { blob?: undefined });

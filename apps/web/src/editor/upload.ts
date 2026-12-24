@@ -1,11 +1,10 @@
 import { applyOps, type Engine } from "@arture/engine";
 import { toast } from "@arture/ui";
-import { z } from "zod";
-import { authClient } from "@/lib/auth-client";
 import { blobs, type LocalFile, localRef } from "@/lib/blobs";
+import { cloud, cloudCopy } from "@/lib/cloud-copy";
 import { autoFocus } from "@/lib/focus";
 import { images } from "@/lib/images";
-import { MAX_UPLOAD, Signed, UPLOAD_MIME } from "@/server/uploads-schema";
+import { MAX_UPLOAD, UPLOAD_MIME } from "@/server/uploads-schema";
 import type { Viewport } from "./viewport";
 
 type At = { clientX: number; clientY: number };
@@ -96,61 +95,12 @@ export async function addFiles(
   void sync(engine);
 }
 
-export const cloud = { missing: [] as string[] };
-const inflight = new Set<string>();
-
-async function call(path: string, body: unknown) {
-  const send = () =>
-    fetch(`/api/uploads/${path}`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-    });
-  let r = await send();
-  // guests get an anonymous session the first time they upload
-  if (r.status === 401) r = await authClient.signIn.anonymous().then(send);
-  return r.json() as Promise<unknown>;
-}
-
-async function upload(f: LocalFile): Promise<string | undefined> {
-  const meta = {
-    sha256: f.sha,
-    mime: f.mime,
-    bytes: f.bytes,
-    width: f.width,
-    height: f.height,
-    name: f.name,
-  };
-  const s = Signed.parse(await call("sign", meta));
-  cloud.missing = s.ok ? [] : (s.missing ?? []);
-  if (!s.ok) return;
-  if (s.done) return s.asset.url;
-  const form = new FormData();
-  for (const [k, v] of Object.entries(s.fields)) form.append(k, v);
-  form.append("file", f.blob);
-  const r = await fetch(s.url, { method: "POST", body: form });
-  const { secure_url } = z.object({ secure_url: z.string() }).parse(await r.json());
-  const done = z
-    .object({ ok: z.literal(true), asset: z.object({ url: z.string() }) })
-    .safeParse(await call("complete", { ...meta, url: secure_url }));
-  return done.success ? done.data.asset.url : undefined;
-}
-
 // uploads files that only live here, then points every reference in the design at the cloud copy
 export async function sync(engine: Engine) {
   for (const f of await blobs.all()) {
-    if (!f.url && !inflight.has(f.sha)) {
-      inflight.add(f.sha);
-      const url = await upload(f).catch(() => undefined);
-      inflight.delete(f.sha);
-      if (!url) {
-        if (cloud.missing.length) return;
-        continue;
-      }
-      f.url = url;
-      await blobs.put(f);
-    }
-    if (f.url) swapAsset(engine, localRef(f.sha), f.url);
+    const url = await cloudCopy(f);
+    if (url) swapAsset(engine, localRef(f.sha), url);
+    else if (cloud.missing.length) return;
   }
 }
 
