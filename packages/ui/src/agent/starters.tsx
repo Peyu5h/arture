@@ -51,6 +51,8 @@ export function Starters({
                   <img
                     src={s.picture}
                     alt=""
+                    // a panel that starts closed has no use for them yet
+                    loading="lazy"
                     className={cn(
                       "h-fit rounded-[4px] transition-transform duration-(--duration-slow) ease-out group-hover:-translate-y-1.5 motion-reduce:transition-none",
                       s.wide ? "mt-3 w-4/5" : "w-24",
