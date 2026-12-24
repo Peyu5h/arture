@@ -1,3 +1,4 @@
+import { shiftKeys } from "./keys";
 import { type Clip, type Cut, endOf, type TrackKind } from "./schema";
 
 type Span = { id: string; start: number; dur: number };
@@ -67,7 +68,7 @@ export function trimmed(
   // frames in the source; Infinity for words and pictures
   source: number,
   ripple = false,
-): { start: number; dur: number; in?: number } {
+): { start: number; dur: number; in?: number; keys?: Clip["keys"] } {
   const used = "in" in clip ? clip.in : 0;
   const end = endOf(clip);
   if (edge === "end") {
@@ -87,6 +88,8 @@ export function trimmed(
     start: ripple ? clip.start : at,
     dur: clip.dur - by,
     ...("in" in clip && { in: used + by }),
+    // keys stay with the picture they were set on
+    ...(clip.keys && { keys: shiftKeys(clip.keys, -by) }),
   };
 }
 

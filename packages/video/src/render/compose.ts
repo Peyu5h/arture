@@ -1,4 +1,5 @@
 import type { VideoSample } from "mediabunny";
+import { type Prop, valueAt } from "../model/keys";
 import { fadeAt } from "../model/motion";
 import {
   type ClipOf,
@@ -55,12 +56,15 @@ export function compose(ctx: Ctx, cut: Cut, frame: number, picture: PictureOf) {
 }
 
 function drawClip(ctx: Ctx, { w, h }: Project, c: VisualClip, frame: number, picture: PictureOf) {
-  const alpha = c.opacity * fadeAt(c, frame - c.start + 0.5);
+  const at = frame - c.start;
+  const now = (prop: Prop) => valueAt(c, prop, at);
+  const alpha = now("opacity") * fadeAt(c, at + 0.5);
   if (alpha <= 0) return;
   ctx.save();
   ctx.globalAlpha = alpha;
-  ctx.translate(w / 2 + c.x, h / 2 + c.y);
-  ctx.scale(c.scale, c.scale);
+  ctx.translate(w / 2 + now("x"), h / 2 + now("y"));
+  ctx.rotate((now("rotation") * Math.PI) / 180);
+  ctx.scale(now("scale"), now("scale"));
   if (c.type === "text") drawWords(ctx, c);
   else {
     const p = picture(c);

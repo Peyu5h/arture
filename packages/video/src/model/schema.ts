@@ -58,11 +58,50 @@ const placed = {
   fadeIn: Frame.default(0).describe("frames it takes to appear, sound included"),
   fadeOut: Frame.default(0).describe("frames it takes to go, sound included"),
 };
+
+export const Ease = z.enum(["linear", "in", "out", "in-out", "hold"]);
+export const Key = z.object({
+  at: z.number().int().describe("frames from the clip's start"),
+  value: z.number(),
+  ease: Ease.default("linear").describe("how it moves on to the next key"),
+});
+const keysOf = (value: z.ZodNumber) =>
+  z
+    .array(Key.extend({ value }))
+    .min(1)
+    .max(1000)
+    // whoever wrote them, they are read in order with one for each time
+    .overwrite((l) => [...new Map(l.map((k) => [k.at, k])).values()].sort((a, b) => a.at - b.at))
+    .optional();
+
+const range = {
+  x: z.number(),
+  y: z.number(),
+  scale: z.number().min(0.01).max(20),
+  rotation: z.number().min(-36000).max(36000),
+  opacity: z.number().min(0).max(1),
+  volume: z.number().min(0).max(2),
+};
+const lookKeys = {
+  x: keysOf(range.x),
+  y: keysOf(range.y),
+  scale: keysOf(range.scale),
+  rotation: keysOf(range.rotation),
+  opacity: keysOf(range.opacity),
+};
+const soundKeys = { volume: keysOf(range.volume) };
+const keys = <T extends z.ZodRawShape>(shape: T) =>
+  z
+    .strictObject(shape)
+    .optional()
+    .describe("values that change over time; a property with keys ignores its plain value");
+
 const visual = {
-  x: z.number().default(0).describe("centre, in px right of the frame's centre"),
-  y: z.number().default(0).describe("centre, in px below the frame's centre"),
-  scale: z.number().min(0.01).max(20).default(1).describe("1 fits the whole picture in the frame"),
-  opacity: z.number().min(0).max(1).default(1),
+  x: range.x.default(0).describe("centre, in px right of the frame's centre"),
+  y: range.y.default(0).describe("centre, in px below the frame's centre"),
+  scale: range.scale.default(1).describe("1 fits the whole picture in the frame"),
+  rotation: range.rotation.default(0).describe("degrees clockwise"),
+  opacity: range.opacity.default(1),
   transition: Transition.optional().describe(
     "how the clip before gives way to this one; only while the two touch",
   ),
@@ -70,21 +109,34 @@ const visual = {
 const source = {
   asset: z.string(),
   in: Frame.default(0).describe("first frame used from the source"),
-  volume: z.number().min(0).max(2).default(1),
+  volume: range.volume.default(1),
 };
 
-export const VideoClip = z.object({ ...placed, ...visual, ...source, type: z.literal("video") });
-export const AudioClip = z.object({ ...placed, ...source, type: z.literal("audio") });
+export const VideoClip = z.object({
+  ...placed,
+  ...visual,
+  ...source,
+  type: z.literal("video"),
+  keys: keys({ ...lookKeys, ...soundKeys }),
+});
+export const AudioClip = z.object({
+  ...placed,
+  ...source,
+  type: z.literal("audio"),
+  keys: keys(soundKeys),
+});
 export const ImageClip = z.object({
   ...placed,
   ...visual,
   type: z.literal("image"),
   asset: z.string(),
+  keys: keys(lookKeys),
 });
 export const TextClip = z.object({
   ...placed,
   ...visual,
   type: z.literal("text"),
+  keys: keys(lookKeys),
   text: z.string().max(2000),
   font: z.string().default("Geist"),
   weight: z.number().int().min(100).max(900).default(600),
@@ -110,6 +162,8 @@ export type Project = z.infer<typeof Project>;
 export type TrackKind = z.infer<typeof TrackKind>;
 export type Track = z.infer<typeof Track>;
 export type Asset = z.infer<typeof Asset>;
+export type Ease = z.infer<typeof Ease>;
+export type Key = z.infer<typeof Key>;
 export type TransitionType = z.infer<typeof TransitionType>;
 export type Transition = z.infer<typeof Transition>;
 export type Clip = z.infer<typeof Clip>;

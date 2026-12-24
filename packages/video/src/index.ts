@@ -1,4 +1,5 @@
 export * from "./model/apply-ops";
+export * from "./model/keys";
 export * from "./model/motion";
 export * from "./model/ops";
 export * from "./model/place";

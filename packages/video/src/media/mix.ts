@@ -1,3 +1,4 @@
+import { valueAt } from "../model/keys";
 import { fadeAt } from "../model/motion";
 import { type Clip, type Cut, endOf } from "../model/schema";
 import { sourceFrames, timelineAt } from "../model/source";
@@ -17,6 +18,10 @@ export interface Segment {
 }
 type Sound = Extract<Clip, { volume: number }>;
 
+// how loud a clip plays at a frame of the timeline, before any transition
+export const loudness = (c: Sound, frame: number) =>
+  valueAt(c, "volume", frame - c.start) * fadeAt(c, frame - c.start);
+
 // clips cut from the same take in the same place share one key, so one decoder can run through
 export const sourceKey = (c: { asset: string; start: number; in: number }) =>
   `${c.asset}:${c.in - c.start}`;
@@ -32,15 +37,14 @@ export function segments(cut: Cut): Segment[] {
     t.clips.forEach((c, i) => {
       if (!("volume" in c)) return;
       const asset = cut.assets[c.asset];
-      if (!asset?.sound || c.volume <= 0) return;
+      if (!asset?.sound || (c.volume <= 0 && !c.keys?.volume)) return;
       const [into, away] = [sounding(joinInto(t.clips, i)), sounding(joinInto(t.clips, i + 1))];
       // a transition is heard past the cut too, as far as the source goes
       const first = Math.max(into?.from ?? c.start, timelineAt(c, 0));
       const end = away ? away.from + away.dur : endOf(c);
       const start = Math.round(first * per);
       const stop = Math.round(Math.min(end, timelineAt(c, sourceFrames(asset, fps))) * per);
-      const gain = (at: number) =>
-        c.volume * fadeAt(c, at / per - c.start) * share(at / per, into, away);
+      const gain = (at: number) => loudness(c, at / per) * share(at / per, into, away);
       const key = sourceKey(c);
       if (last?.key === key && last.end === start && runsOn(last.clip, c)) {
         const before = last.gain;
@@ -58,7 +62,7 @@ export function segments(cut: Cut): Segment[] {
 }
 
 // nothing changes at the cut, so there is no click to hide
-const runsOn = (a: Sound, b: Sound) => a.volume === b.volume && !a.fadeOut && !b.fadeIn;
+const runsOn = (a: Sound, b: Sound) => Math.abs(loudness(a, b.start) - loudness(b, b.start)) < 1e-6;
 
 // between two parts of one take the sound just runs on
 const sounding = (j: Join | null) =>

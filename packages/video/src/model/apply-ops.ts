@@ -1,5 +1,6 @@
 import type { ApplyResult, OpError, Origin } from "@arture/engine";
 import { isTmpId } from "@arture/schema";
+import { type Keys, keysWithin, type Prop } from "./keys";
 import { TimelineBatch, type TimelineOp } from "./ops";
 import { nextFree } from "./place";
 import { Clip, endOf, isVisual, kindOf, PROJECT_ID, Project } from "./schema";
@@ -163,6 +164,9 @@ function applyOne(tl: Timeline, op: TimelineOp, ids: Ids, joined: Pairs): Step {
       if (!next.success) return fail(issues(next.error));
       const extra = unknownProps(op.props, next.data);
       if (extra) return fail(extra);
+      const led = Object.keys(op.props).filter((p) => (next.data.keys as Keys)?.[p as Prop]);
+      if (led.length)
+        return fail(`${led.join(", ")} follows its keys; change keys, or remove them`);
       if (op.props.transition) {
         if (!touching(siblings, siblings.indexOf(clip)))
           return fail(`no clip touches the start of ${op.id}, so there is nothing to change from`);
@@ -195,15 +199,16 @@ function applyOne(tl: Timeline, op: TimelineOp, ids: Ids, joined: Pairs): Step {
         return fail(`frame ${op.at} is not inside ${op.id} (${clip.start} to ${endOf(clip)})`);
       const left = op.at - clip.start;
       const id = claim(op.as);
-      tl.patch(clip.id, { dur: left, fadeOut: 0 });
+      tl.patch(clip.id, { dur: left, fadeOut: 0, ...keysWithin(clip, 0, left) });
       tl.write({
         ...first(clip),
         fadeIn: 0,
+        ...keysWithin(clip, left, clip.dur - left),
         id,
         start: op.at,
         dur: clip.dur - left,
         ...("in" in clip && { in: clip.in + left }),
-      });
+      } as Clip);
       // what followed the whole clip now follows its second half
       for (const [next, before] of joined) if (before === clip.id) joined.set(next, id);
       return OK;
