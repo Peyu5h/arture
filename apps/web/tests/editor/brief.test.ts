@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { subject, wantsOptions } from "../../src/editor/ask/brief";
+import { nameFor, subject, wantsOptions } from "../../src/editor/ask/brief";
 
 it("a request for options is recognised and reaches each designer as one piece", () => {
   for (const [ask, brief] of [
@@ -15,4 +15,18 @@ it("a request for options is recognised and reaches each designer as one piece",
   expect(subject("A poster with two options for lunch")).toBe(
     "A poster with two options for lunch",
   );
+});
+
+it("names a new design after what was asked for", () => {
+  for (const [ask, name] of [
+    ["Poster for a used book fair, Saturday 11 to 5", "Poster for a used book fair"],
+    ["Menu board for Corner Coffee: espresso 3, flat white 4", "Menu board for Corner Coffee"],
+    ["design me a jazz night flyer. Dark please", "Jazz night flyer"],
+    ["Show me options for a morning yoga class poster", "A morning yoga class poster"],
+    [
+      "Instagram story: fresh sourdough every morning from 7 at the corner shop",
+      "Instagram story: fresh sourdough every morning",
+    ],
+  ] as const)
+    expect(nameFor(ask)).toBe(name);
 });

@@ -142,7 +142,9 @@ export function readRun(parts: readonly Part[], running: boolean, waiting = fals
   const live = tools.at(-1);
   const now = live && !over(live) ? doing(getToolName(live), live.input) : "Thinking";
   const spoke = last?.type === "text";
-  const write = writes.at(-1);
+  // the piece that put the most on the page says what it was; later ones are touch-ups
+  const size = (p: Tool) => read(In, p.input).ops?.filter(isCreate).length ?? 0;
+  const write = writes.toSorted((a, b) => size(b) - size(a))[0];
   const pics = photosOf(tools);
   const make = (label: string, state: Phase["state"], own: Tool[]): Phase => ({
     label,

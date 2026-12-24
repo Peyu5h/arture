@@ -261,6 +261,8 @@ test("asking for options on an empty page drafts three and applies the pick", as
   await picks.first().click();
   await expect(drafts).toHaveCount(0);
   await expect(page.getByText("Empty page.")).toHaveCount(0);
+  // the design is called what was asked for
+  await expect(page.getByLabel("Design title")).toHaveValue("A jazz night poster");
   await page.getByRole("banner").getByRole("button", { name: "Undo" }).click();
   await expect(page.getByText("Empty page.")).toBeVisible();
 });

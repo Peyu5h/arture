@@ -73,3 +73,11 @@ it("the photo it placed stands out and its last look becomes the picture", () =>
   ]);
   expect(run?.picture).toBe("page");
 });
+
+it("without a plan the card is named after the design, not the last touch-up", () => {
+  const add = { op: "create" };
+  const draw = tool("apply_ops", { label: "Movie night flyer", ops: [add, add, add] }, ok);
+  const fix = tool("apply_ops", { label: "Remove a label", ops: [{ op: "delete" }] }, ok);
+  const run = readRun([draw, tool("look", {}, ok), fix, tool("look", {}, ok), says], false);
+  expect(run?.title).toBe("Movie night flyer");
+});

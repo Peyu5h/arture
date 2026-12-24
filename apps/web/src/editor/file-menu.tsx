@@ -27,7 +27,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { LogoMark } from "@/components/logo";
 import { duplicateDoc } from "@/lib/duplicate";
-import { localDocs } from "@/lib/local-docs";
+import { localDocs, UNTITLED } from "@/lib/local-docs";
 import { keyLabel } from "./commands";
 
 const ic = { strokeWidth: 1.5, absoluteStrokeWidth: true } as const;
@@ -47,7 +47,7 @@ export function FileMenu({
   const router = useRouter();
   const [confirm, setConfirm] = useState(false);
   const renaming = useRef(false);
-  const title = () => localDocs.get(docId)?.title ?? "Untitled design";
+  const title = () => localDocs.get(docId)?.title ?? UNTITLED;
   return (
     <>
       <Menu>

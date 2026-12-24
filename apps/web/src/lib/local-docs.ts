@@ -42,6 +42,7 @@ function write(docs: LocalDoc[]) {
   for (const l of listeners) l();
 }
 
+export const UNTITLED = "Untitled design";
 export const localDocs = {
   subscribe(l: () => void) {
     listeners.add(l);
@@ -59,13 +60,7 @@ export const localDocs = {
   list: read,
   serverList: () => NONE,
   get: (id: string) => read().find((d) => d.id === id),
-  create(
-    w: number,
-    h: number,
-    title = "Untitled design",
-    template?: string,
-    images?: LocalDoc["images"],
-  ) {
+  create(w: number, h: number, title = UNTITLED, template?: string, images?: LocalDoc["images"]) {
     const doc: LocalDoc = {
       id: crypto.randomUUID(),
       title,
@@ -98,12 +93,13 @@ export const localDocs = {
     const doc = docs.find((d) => d.id === id);
     if (doc) write(docs.map((d) => (d.id === id ? { ...d, ...patch, updatedAt: Date.now() } : d)));
   },
+  // a name somebody chose stays
+  name(id: string, title: string) {
+    if (localDocs.get(id)?.title === UNTITLED) localDocs.update(id, { title });
+  },
   ensure(id: string, w: number, h: number) {
     if (!read().some((d) => d.id === id))
-      write([
-        { id, title: "Untitled design", w, h, updatedAt: Date.now(), starred: false },
-        ...read(),
-      ]);
+      write([{ id, title: UNTITLED, w, h, updatedAt: Date.now(), starred: false }, ...read()]);
   },
   star(id: string, starred: boolean) {
     write(read().map((d) => (d.id === id ? { ...d, starred } : d)));

@@ -13,7 +13,7 @@ import {
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { ModeSwitch } from "@/components/theme-switch";
-import { localDocs } from "@/lib/local-docs";
+import { localDocs, UNTITLED } from "@/lib/local-docs";
 import { ExportMenu } from "./export/panel";
 import { FileMenu, TITLE_ID } from "./file-menu";
 import { iconBtn, Tools, Zoom } from "./toolbar";
@@ -151,7 +151,7 @@ export function EditorHeader({
 
 function TitleField({ docId }: { docId: string }) {
   const docs = useSyncExternalStore(localDocs.subscribe, localDocs.list, localDocs.serverList);
-  const title = docs.find((d) => d.id === docId)?.title ?? "Untitled design";
+  const title = docs.find((d) => d.id === docId)?.title ?? UNTITLED;
   return (
     <>
       <h1 className="sr-only">{title}</h1>

@@ -12,9 +12,10 @@ import {
 } from "@arture/ui/agent";
 import { TriangleAlert } from "lucide-react";
 import { Fragment, useEffect, useRef, useState } from "react";
+import { localDocs } from "@/lib/local-docs";
 import type { Ctx } from "../commands";
 import { AskEmpty } from "./ask-empty";
-import { wantsOptions } from "./brief";
+import { nameFor, wantsOptions } from "./brief";
 import { Composer } from "./composer";
 import { DockHeader, Loading, Notice } from "./dock-chrome";
 import { DraftPicker } from "./drafts";
@@ -76,11 +77,16 @@ export function Chat({
   }, [busy, error, engine, last, ask, since]);
 
   // a small addition is ready to nudge; a whole design is easier to judge without handles
+  const request = messages
+    .findLast((m) => m.role === "user")
+    ?.parts.find((p) => p.type === "text")?.text;
   const added = busy ? [...made(messages)].filter((id) => id !== pageId).join() : "";
   useEffect(() => {
     const ids = added.split(",").filter((id) => engine.store.get(id));
     if (ids.length) engine.select(ids.length > 3 ? [] : ids);
-  }, [added, engine]);
+    const all = engine.store.childIds(pageId).every((id) => ids.includes(id));
+    if (request && all && ids.length > 3) localDocs.name(docId, nameFor(request));
+  }, [added, request, engine, pageId, docId]);
 
   const [mood, label]: [Mood, string] =
     down || error
@@ -266,6 +272,7 @@ export function Chat({
                   brief={draft}
                   onUse={(name, mark) => {
                     note({ text: draft, reply: `Used the ${name} draft`, ok: true, mark });
+                    localDocs.name(docId, nameFor(draft));
                     setDraft(null);
                   }}
                   onClose={() => setDraft(null)}

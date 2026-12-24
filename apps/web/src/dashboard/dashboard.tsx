@@ -16,7 +16,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { LogoMark } from "@/components/logo";
 import { isImageFile, storeFile } from "@/editor/upload";
-import { docHref, localDocs } from "@/lib/local-docs";
+import { docHref, localDocs, UNTITLED } from "@/lib/local-docs";
 import type { Format } from "@/lib/presets";
 import { handOver, isFootage } from "@/video/handoff";
 import { AccountMenu } from "./account-menu";
@@ -208,7 +208,7 @@ export function Dashboard() {
       <CustomSize
         open={custom}
         onOpenChange={setCustom}
-        onCreate={(w, h) => open(w, h, "Untitled design")}
+        onCreate={(w, h) => open(w, h, UNTITLED)}
       />
 
       {dragging && (
