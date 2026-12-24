@@ -11,10 +11,8 @@ import {
 } from "@arture/ui";
 import { Download } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { ensureFont } from "@/lib/font-catalogue";
-import { usedFonts } from "../used-fonts";
-import { download, type Out, safeName } from "./files";
-import { type RasterFormat, rasterPage } from "./raster";
+import type { Out } from "./files";
+import type { RasterFormat } from "./raster";
 
 type Format = RasterFormat | "svg" | "pdf" | "pptx";
 // one file for the whole design, however many pages
@@ -49,6 +47,11 @@ function saved(): Opts {
 }
 
 export async function runExport(engine: Engine, pageId: string, title: string, o: Opts) {
+  const [{ ensureFont }, { usedFonts }, { download, safeName }] = await Promise.all([
+    import("@/lib/font-catalogue"),
+    import("../used-fonts"),
+    import("./files"),
+  ]);
   const ids = o.pages === "all" ? engine.store.pages().map((p) => p.id) : [pageId];
   const name = safeName(title);
   await Promise.all(usedFonts(engine).map(ensureFont));
@@ -63,6 +66,7 @@ export async function runExport(engine: Engine, pageId: string, title: string, o
   }
   const files: Out[] = [];
   const { svgPage } = o.format === "svg" ? await import("./svg") : { svgPage: null };
+  const { rasterPage } = await import("./raster");
   for (const [i, id] of ids.entries()) {
     const n = ids.length > 1 ? `${name}-${i + 1}` : name;
     files.push(

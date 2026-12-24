@@ -28,7 +28,7 @@ import { useRef, useState } from "react";
 import { LogoMark } from "@/components/logo";
 import { duplicateDoc } from "@/lib/duplicate";
 import { localDocs, UNTITLED } from "@/lib/local-docs";
-import { keyLabel } from "./commands";
+import { keyLabel } from "./key-label";
 
 const ic = { strokeWidth: 1.5, absoluteStrokeWidth: true } as const;
 export const TITLE_ID = "design-title";

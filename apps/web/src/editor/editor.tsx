@@ -1,33 +1,43 @@
 "use client";
 
-import { Button, cn, TooltipProvider } from "@arture/ui";
+import { cn, TooltipProvider } from "@arture/ui";
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { localDocs } from "@/lib/local-docs";
-import { AgentLayer } from "./agent-layer";
-import { bindClipboard } from "./clipboard";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import type { AskLive } from "./ask-live";
+import { AskShell, type Early } from "./ask-shell";
 import type { Ctx } from "./commands";
-import { ContextBar } from "./context-bar";
-import { type OpenDoc, openDoc } from "./doc";
 import { EditorHeader } from "./header";
-import { InsertPanel } from "./insert/panel";
-import { DRAG_TYPE, placeById } from "./insert/place";
-import { CanvasMenu, Palette } from "./menus";
-import { AddPage, PageBar } from "./page-bar";
-import { Pages } from "./pages";
 import { type Panel, Rail } from "./rail";
-import { SettingsPanel } from "./settings-panel";
-import { bindCommands } from "./shortcuts";
-import { loadRich, TextEditor } from "./text/text-editor";
-import { watchThumbnail } from "./thumbnail";
-import { Tools, Zoom } from "./toolbar";
-import { addFiles, sync } from "./upload";
-import { type UiState, Viewport } from "./viewport";
+import { CanvasSkeleton, MAIN, PanelSkeleton } from "./skeletons";
+import { startOf } from "./start";
+import type { UiState } from "./viewport-types";
+import type { Session } from "./workspace";
 
-const AskPanel = dynamic(() => import("./ask/ask-panel").then((m) => m.AskPanel), {
+const Workspace = dynamic(() => import("./workspace").then((m) => m.Workspace), {
+  ssr: false,
+  loading: () => (
+    <main className={cn(MAIN, "relative")}>
+      <CanvasSkeleton />
+    </main>
+  ),
+});
+const InsertPanel = dynamic(() => import("./insert/panel").then((m) => m.InsertPanel), {
   ssr: false,
   loading: () => <PanelSkeleton />,
 });
+const SettingsPanel = dynamic(() => import("./settings-panel").then((m) => m.SettingsPanel), {
+  ssr: false,
+  loading: () => <PanelSkeleton />,
+});
+const Palette = dynamic(() => import("./menus").then((m) => m.Palette), { ssr: false });
 
 const EMPTY: UiState = {
   tool: "select",
@@ -47,23 +57,29 @@ const wide = () => matchMedia("(min-width: 768px)").matches;
 // the canvas keeps a useful width with a panel on both sides
 const roomy = () => window.matchMedia("(min-width: 1024px)").matches;
 
+// the frame is in the first html; the canvas, the agent and the other panels load into it
 export function Editor({ docId }: { docId: string }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [doc, setDoc] = useState<OpenDoc | null>(null);
-  const [vp, setVp] = useState<Viewport | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [panel, setPanel] = useState<Panel | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
+  // the agent is there from the start; on a phone only while there is no design to cover
+  const [panel, setPanel] = useState<Panel | null>("ask");
   const [settings, setSettings] = useState(false);
   // how often the message box was asked for; each time it takes the caret
   const [asked, setAsked] = useState(0);
   const [exporting, setExporting] = useState(false);
-  const [palette, setPalette] = useState(false);
+  const [palette, setPalette] = useState<boolean>();
+  const early = useRef<Early>({});
+  const [Live, setLive] = useState<typeof AskLive | null>(null);
+  const start = useSyncExternalStore(
+    noop,
+    () => startOf(docId),
+    () => "new" as const,
+  );
 
-  // the agent is there from the start; on a phone only while there is no design to cover
-  useEffect(() => {
-    if (wide()) setPanel("ask");
+  useLayoutEffect(() => {
+    if (!wide() && startOf(docId) !== "new") setPanel(null);
     setSettings(roomy() && localStorage.getItem(SETTINGS) === "open");
-  }, []);
+    delete document.documentElement.dataset.design;
+  }, [docId]);
   const showPanel = (p: Panel | null) => {
     setPanel(p);
     if (p && !roomy()) setSettings(false);
@@ -81,65 +97,7 @@ export function Editor({ docId }: { docId: string }) {
     KeyJ: () => showPanel(panel === "ask" ? null : "ask"),
     Period: () => showSettings(!settings),
   };
-
   useEffect(() => {
-    let open: OpenDoc | null = null;
-    let viewport: Viewport | null = null;
-    let unwatch: (() => void) | undefined;
-    const abort = new AbortController();
-    const meta = localDocs.get(docId);
-    openDoc(docId, meta ?? undefined, abort.signal)
-      .then((d) => {
-        if (abort.signal.aborted) return d.close();
-        open = d;
-        const page = d.engine.store.get(d.pageId)!;
-        localDocs.ensure(docId, page.w, page.h);
-        unwatch = watchThumbnail(d.engine, d.pageId, (url, edited) => {
-          localDocs.setThumb(docId, url);
-          // opening alone is not an edit, so it must not move the design to the top
-          if (edited) localDocs.update(docId, {});
-        });
-        viewport = new Viewport(canvasRef.current!, d.engine, d.pageId);
-        setDoc(d);
-        setVp(viewport);
-        if (!d.engine.store.childIds(d.pageId).length) setPanel((p) => p ?? "ask");
-      })
-      .catch((e: unknown) => {
-        if (!abort.signal.aborted) setError(e instanceof Error ? e.message : String(e));
-      });
-    return () => {
-      abort.abort();
-      unwatch?.();
-      viewport?.destroy();
-      open?.close();
-    };
-  }, [docId]);
-
-  const ui = useSyncExternalStore(
-    vp?.subscribe ?? noop,
-    vp?.getState ?? (() => EMPTY),
-    () => EMPTY,
-  );
-  const engine = doc?.engine;
-  const pageId = ui.page || doc?.pageId || "";
-  const empty = engine && doc && engine.store.childIds(pageId).length === 0;
-  const ctx = useMemo<Ctx | null>(
-    () =>
-      vp && engine
-        ? {
-            vp,
-            engine,
-            pageId,
-            openExport: () => setExporting(true),
-          }
-        : null,
-    [vp, engine, pageId],
-  );
-  const ctxRef = useRef(ctx);
-  ctxRef.current = ctx;
-
-  useEffect(() => {
-    const offCommands = bindCommands(() => ctxRef.current);
     const onK = (e: KeyboardEvent) => {
       const run = (e.metaKey || e.ctrlKey) && keys.current[e.code];
       if (!run) return;
@@ -147,31 +105,33 @@ export function Editor({ docId }: { docId: string }) {
       run();
     };
     window.addEventListener("keydown", onK);
-    return () => {
-      offCommands();
-      window.removeEventListener("keydown", onK);
-    };
+    return () => window.removeEventListener("keydown", onK);
   }, []);
 
-  useEffect(() => {
-    if (!vp || !engine) return;
-    // files added while offline or before sign-in get their cloud copy now
-    void sync(engine);
-    // so the first double click on a text finds the editor already here
-    const idle = window.requestIdleCallback?.(() => void loadRich(), { timeout: 5000 });
-    const off = bindClipboard(vp, engine, () => ctxRef.current?.pageId ?? "");
-    return () => {
-      off();
-      if (idle) cancelIdleCallback(idle);
-    };
-  }, [vp, engine]);
+  const onOpen = useCallback((s: Session) => {
+    setSession(s);
+    if (!s.engine.store.childIds(s.pageId).length) setPanel((p) => p ?? "ask");
+    void import("./ask-live").then((m) => setLive(() => m.AskLive));
+  }, []);
+  const vp = session?.vp ?? null;
+  const engine = session?.engine;
+  const ui = useSyncExternalStore(
+    vp?.subscribe ?? noop,
+    vp?.getState ?? (() => EMPTY),
+    () => EMPTY,
+  );
+  const pageId = ui.page || session?.pageId || "";
+  const ctx = useMemo<Ctx | null>(
+    () => (vp && engine ? { vp, engine, pageId, openExport: () => setExporting(true) } : null),
+    [vp, engine, pageId],
+  );
 
   return (
     <TooltipProvider>
       <div className="flex h-dvh flex-col bg-bg text-fg">
         <EditorHeader
           docId={docId}
-          ready={!!doc}
+          ready={!!session}
           vp={vp}
           ui={ui}
           engine={engine}
@@ -190,22 +150,38 @@ export function Editor({ docId }: { docId: string }) {
           <aside
             aria-label="Tools"
             hidden={!panel}
-            className={cn(side, "flex max-md:h-[50%] md:w-[340px] md:border-r [&[hidden]]:hidden")}
+            className={cn(
+              side,
+              "flex max-md:h-[50%] md:w-[340px] md:border-r max-md:in-data-[design=made]:hidden [&[hidden]]:hidden",
+            )}
           >
             {/* stays mounted behind the other panels, so a run goes on while you look for a photo */}
-            {ctx && (
-              <div className={cn("min-h-0 flex-1", panel !== "ask" && "hidden")}>
-                <AskPanel ctx={ctx} docId={docId} focus={asked} onClose={() => setPanel(null)} />
-              </div>
-            )}
+            <div className={cn("min-h-0 flex-1", panel !== "ask" && "hidden")}>
+              {ctx && Live ? (
+                <Live
+                  early={early}
+                  ctx={ctx}
+                  docId={docId}
+                  focus={asked}
+                  onClose={() => setPanel(null)}
+                />
+              ) : (
+                <AskShell
+                  start={start}
+                  early={early}
+                  focus={asked}
+                  onClose={() => setPanel(null)}
+                />
+              )}
+            </div>
             {panel &&
               panel !== "ask" &&
-              (doc && vp ? (
+              (ctx ? (
                 <InsertPanel
                   tab={panel}
-                  engine={doc.engine}
+                  engine={ctx.engine}
                   pageId={pageId}
-                  vp={vp}
+                  vp={ctx.vp}
                   onClose={() => setPanel(null)}
                 />
               ) : (
@@ -213,91 +189,25 @@ export function Editor({ docId }: { docId: string }) {
               ))}
           </aside>
 
-          <main
-            className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-canvas"
-            onDragOver={(e) => {
-              const t = e.dataTransfer.types;
-              if (t.includes(DRAG_TYPE) || t.includes("Files")) e.preventDefault();
-            }}
-            onDrop={(e) => {
-              if (vp && doc && e.dataTransfer.files.length) {
-                e.preventDefault();
-                void addFiles(vp, doc.engine, pageId, [...e.dataTransfer.files], e);
-                return;
-              }
-              const id = e.dataTransfer.getData(DRAG_TYPE);
-              if (!id || !vp || !doc) return;
-              e.preventDefault();
-              void placeById(vp, doc.engine, pageId, id, e);
-            }}
-          >
-            <div className="relative min-h-0 flex-1">
-              <CanvasMenu ctx={ctx}>
-                <canvas
-                  ref={canvasRef}
-                  tabIndex={0}
-                  aria-label="Design canvas"
-                  className="absolute inset-0 size-full touch-none outline-none"
-                />
-              </CanvasMenu>
-              {vp && doc && (
-                <div className="absolute top-2 left-1/2 z-10 flex -translate-x-1/2 items-center gap-0.5 rounded-md border border-border bg-surface p-0.5 md:hidden">
-                  <Tools vp={vp} ui={ui} />
-                  <span className="mx-0.5 h-5 w-px bg-border" />
-                  <Zoom vp={vp} ui={ui} />
-                </div>
-              )}
-              {!doc && !error && <CanvasSkeleton />}
-              {error && (
-                <div role="alert" className="absolute inset-0 grid place-items-center">
-                  <div className="max-w-sm text-center">
-                    <p className="text-sm">This design could not be opened.</p>
-                    <p className="mt-1 text-fg-muted text-xs">{error}</p>
-                    <Button className="mt-4" onClick={() => location.reload()}>
-                      Try again
-                    </Button>
-                  </div>
-                </div>
-              )}
-              {empty && (
-                <p
-                  className={cn(
-                    "pointer-events-none absolute inset-x-0 px-6 text-center text-fg-subtle text-xs max-md:hidden",
-                    // stacked pages put the add page tile at the bottom
-                    vp?.stacked ? "top-2" : "bottom-3",
-                  )}
-                >
-                  Empty page. Press R for a rectangle, T for text.
-                </p>
-              )}
-              {ctx && ui.editing && (
-                <TextEditor key={ui.editing} vp={ctx.vp} engine={ctx.engine} id={ui.editing} />
-              )}
-              {ctx && <AgentLayer vp={ctx.vp} engine={ctx.engine} />}
-              {ctx && (
-                <ContextBar
-                  ctx={ctx}
-                  ui={ui}
-                  onAsk={() => showPanel("ask")}
-                  onSettings={() => showSettings(true)}
-                />
-              )}
-              {vp && engine && vp.stacked && <PageBar engine={engine} vp={vp} ui={ui} />}
-              {vp?.stacked && <AddPage vp={vp} />}
-            </div>
-            {vp && engine && !vp.stacked && <Pages engine={engine} vp={vp} ui={ui} />}
-          </main>
+          <Workspace
+            docId={docId}
+            ctx={ctx}
+            ui={ui}
+            onOpen={onOpen}
+            onAsk={() => showPanel("ask")}
+            onSettings={() => showSettings(true)}
+          />
 
           {settings && (
             <aside
               aria-label="Inspector"
               className={cn(side, "flex max-md:h-[50%] md:w-[264px] md:border-l")}
             >
-              {doc && vp ? (
+              {ctx ? (
                 <SettingsPanel
-                  engine={doc.engine}
+                  engine={ctx.engine}
                   pageId={pageId}
-                  vp={vp}
+                  vp={ctx.vp}
                   ui={ui}
                   onClose={() => showSettings(false)}
                 />
@@ -308,29 +218,7 @@ export function Editor({ docId }: { docId: string }) {
           )}
         </div>
       </div>
-      <Palette ctx={ctx} open={palette} onOpenChange={setPalette} />
+      {palette !== undefined && <Palette ctx={ctx} open={palette} onOpenChange={setPalette} />}
     </TooltipProvider>
-  );
-}
-
-function CanvasSkeleton() {
-  return (
-    <div aria-busy className="absolute inset-0 grid place-items-center">
-      <div className="aspect-square w-1/2 max-w-[480px] animate-pulse rounded-xs bg-surface-hover" />
-    </div>
-  );
-}
-
-function PanelSkeleton() {
-  return (
-    <div aria-busy className="space-y-3 p-3">
-      {[60, 100, 80].map((w) => (
-        <div
-          key={w}
-          className="h-4 animate-pulse rounded-xs bg-surface-hover"
-          style={{ width: `${w}%` }}
-        />
-      ))}
-    </div>
   );
 }

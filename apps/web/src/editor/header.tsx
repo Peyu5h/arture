@@ -172,7 +172,7 @@ function TitleField({ docId }: { docId: string }) {
             e.currentTarget.blur();
           }
         }}
-        className="h-7 w-48 min-w-0 shrink truncate rounded-sm bg-transparent px-1.5 font-medium text-sm outline-none hover:bg-surface-hover focus:bg-surface focus:ring-1 focus:ring-ring"
+        className="h-7 w-48 min-w-0 shrink truncate rounded-sm bg-transparent px-1.5 font-medium text-sm outline-none in-data-[design=made]:text-transparent hover:bg-surface-hover focus:bg-surface focus:ring-1 focus:ring-ring"
       />
     </>
   );

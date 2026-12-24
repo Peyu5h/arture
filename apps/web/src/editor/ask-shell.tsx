@@ -1,0 +1,78 @@
+"use client";
+
+import { ContextChip, PromptInput } from "@arture/ui/agent";
+import { Layers } from "lucide-react";
+import { AnimatePresence } from "motion/react";
+import { type RefObject, useState } from "react";
+import { AskEmpty } from "./ask/ask-empty";
+import { DockHeader, Loading } from "./ask/dock-chrome";
+import type { Start } from "./start";
+
+// what was tapped or typed before the agent's own panel was here (ask-live.tsx)
+export type Early = { tap?: string; text?: string; send?: boolean; caret?: boolean };
+
+// the panel as it opens, in the first html; the real one takes its place without a change
+export function AskShell({
+  start,
+  early,
+  focus,
+  onClose,
+}: {
+  start: Start;
+  early: RefObject<Early>;
+  focus: number;
+  onClose: () => void;
+}) {
+  const [text, setText] = useState("");
+  const [asked, setAsked] = useState(false);
+  const note = (e: Early) => {
+    Object.assign(early.current, e);
+    if (e.tap || e.send) setAsked(true);
+  };
+  const pick = () => {};
+  return (
+    <section
+      aria-label="Ask Arture"
+      className="flex h-full min-h-0 flex-col"
+      onKeyDown={(e) => {
+        if (e.key === "Escape") (e.target as HTMLElement).blur();
+      }}
+    >
+      <DockHeader status={asked ? "Starting" : "Ready"} onClose={onClose} />
+      <div
+        className="min-h-0 flex-1 overflow-y-auto px-3 pt-4 pb-5 in-data-[design=made]:invisible"
+        onClickCapture={(e) => {
+          const tap = (e.target as HTMLElement).closest("button")?.textContent;
+          if (tap) note({ tap });
+        }}
+      >
+        {start === "chat" ? (
+          <Loading />
+        ) : (
+          // html cannot fade in, so the first ones are simply there
+          <AnimatePresence initial={false}>
+            <AskEmpty key="empty" blank={start === "new"} onPick={pick} onStyles={pick} />
+          </AnimatePresence>
+        )}
+      </div>
+      <PromptInput
+        value={text}
+        focus={focus}
+        onChange={(t) => {
+          setText(t);
+          note({ text: t });
+        }}
+        onFocusChange={(caret) => note({ caret })}
+        onSubmit={() => text.trim() && note({ send: true })}
+        disabled={!text.trim()}
+        placeholder="Describe a design or a change"
+      >
+        <ContextChip
+          icon={<Layers size={13} strokeWidth={1.5} className="shrink-0" />}
+          label="Whole page"
+          title="Arture edits the whole page"
+        />
+      </PromptInput>
+    </section>
+  );
+}

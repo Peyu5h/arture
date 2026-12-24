@@ -9,6 +9,8 @@ const Entry = z.object({
   updatedAt: z.number(),
   starred: z.boolean().default(false),
   template: z.string().optional(),
+  // nothing on it yet
+  blank: z.literal(true).optional(),
   // absent for a design
   kind: z.literal("video").optional(),
   // the agent has worked on it, so there is a conversation to load
@@ -78,6 +80,7 @@ export const localDocs = {
       starred: false,
       ...(template && { template }),
       ...(images && { images }),
+      ...(!template && !images && { blank: true }),
     };
     write([doc, ...read()]);
     return doc;
@@ -105,9 +108,10 @@ export const localDocs = {
   name(id: string, title: string) {
     if (localDocs.get(id)?.title === UNTITLED) localDocs.update(id, { title });
   },
-  ensure(id: string, w: number, h: number) {
-    if (!read().some((d) => d.id === id))
-      write([{ id, title: UNTITLED, w, h, updatedAt: Date.now(), starred: false }, ...read()]);
+  ensure(id: string, w: number, h: number, empty: boolean) {
+    if (read().some((d) => d.id === id)) return;
+    const doc = { id, title: UNTITLED, w, h, updatedAt: Date.now(), starred: false };
+    write([{ ...doc, ...(empty && { blank: true }) }, ...read()]);
   },
   star(id: string, starred: boolean) {
     write(read().map((d) => (d.id === id ? { ...d, starred } : d)));
