@@ -4,9 +4,18 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
-  "durable_objects": { "bindings": [{ "name": "ArtureAgent", "class_name": "ArtureAgent" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ArtureAgent"] }],
+  "durable_objects": {
+    "bindings": [
+      { "name": "ArtureAgent", "class_name": "ArtureAgent" },
+      { "name": "Allowance", "class_name": "Allowance" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["ArtureAgent"] },
+    { "tag": "v2", "new_sqlite_classes": ["Allowance"] }
+  ],
   "vars": {
+    "DESIGN_STEPS_PER_DAY": 1500,
     "WEB_ORIGINS": "https://arture.peyush.in,https://arture.vercel.app,http://localhost:3000,http://localhost:3006"
   },
   "observability": { "enabled": true }

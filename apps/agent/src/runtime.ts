@@ -1,12 +1,16 @@
 import { ReadDocResult, SYSTEM, tools, withDesign } from "@arture/ai-client/tools";
 import { AIChatAgent, type OnChatMessageOptions } from "@cloudflare/ai-chat";
 import { convertToModelMessages, isStepCount, streamText, type UIMessage } from "ai";
+import type { Allowance } from "./allowance";
 import { DraftRequest, draftPrompt } from "./draft";
 import { type ModelEnv, type Role, resolveModel } from "./model";
 import { freshPictures, isBigWork, steps } from "./turns";
 
 export interface Env extends ModelEnv {
   ArtureAgent: DurableObjectNamespace<ArtureAgent>;
+  Allowance: DurableObjectNamespace<Allowance>;
+  // model steps a day on the strong model, across the site
+  DESIGN_STEPS_PER_DAY: number;
   // comma separated origins of the web app, e.g. http://localhost:3000
   WEB_ORIGINS?: string;
   WS_TICKET_SECRET?: string;
@@ -71,7 +75,7 @@ export class ArtureAgent extends AIChatAgent<Env> {
     const limited = await this.spend("draftSteps");
     if (limited) return limited;
     const { messages } = body.data;
-    return this.step(this.designer(), draftPrompt(body.data), messages, request.signal);
+    return this.step(await this.designer(), draftPrompt(body.data), messages, request.signal);
   }
 
   override async onChatMessage(_done: unknown, options?: OnChatMessageOptions) {
@@ -85,12 +89,14 @@ export class ArtureAgent extends AIChatAgent<Env> {
     const doc = ReadDocResult.safeParse(options?.body?.doc);
     const system = doc.success ? withDesign(SYSTEM, doc.data) : SYSTEM;
     const blank = doc.success && doc.data.items.length === 0;
-    const role = blank || isBigWork(this.messages) ? this.designer() : "worker";
+    const role = blank || isBigWork(this.messages) ? await this.designer() : "worker";
     return this.step(role, system, this.messages, options?.abortSignal);
   }
 
-  // quick edits stay on the fast model; designing gets the strong one when there is one
-  private designer(): Role {
-    return this.env.AI_ROLE_PRO ? "pro" : "worker";
+  // quick edits stay on the fast model; designing gets the strong one while there is some left
+  private async designer(): Promise<Role> {
+    const { AI_ROLE_PRO, Allowance, DESIGN_STEPS_PER_DAY } = this.env;
+    if (!AI_ROLE_PRO) return "worker";
+    return (await Allowance.getByName("site").take(DESIGN_STEPS_PER_DAY)) ? "pro" : "worker";
   }
 }

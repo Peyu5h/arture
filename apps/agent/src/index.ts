@@ -2,6 +2,7 @@ import { checkTicket } from "@arture/ai-client/ticket";
 import { routeAgentRequest } from "agents";
 import type { Env } from "./runtime";
 
+export { Allowance } from "./allowance";
 export { ArtureAgent } from "./runtime";
 
 // only the web app may talk to the agent, and only with a ticket it signed for a session
