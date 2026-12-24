@@ -3,6 +3,7 @@ import { OpBatch } from "@arture/schema";
 import { z } from "zod";
 import { needsApproval } from "./approval";
 import { fitText, type Host, type Measure, measured, plainWeight, prepare } from "./prepare";
+import { secondTry } from "./retry";
 
 export function issuesOf(engine: Engine, pageId: string, measure?: Measure) {
   return lint(engine.store, pageId, measure)
@@ -20,6 +21,7 @@ export function liveBatch(engine: Engine, pageId: string, { measure, photo, mine
   const errors: OpError[] = [];
   const touched = new Set<string>();
   const fits = new Set<string>();
+  const tries = secondTry(engine, ids);
   let applied = 0;
   let done = 0;
   let started = false;
@@ -32,9 +34,15 @@ export function liveBatch(engine: Engine, pageId: string, { measure, photo, mine
       const p = prepare(raw, photo);
       if (p.error !== undefined) {
         errors.push({ index: done + i, message: p.error });
+        tries.note(raw, false);
         continue;
       }
-      const r = applyOps(engine, { label: "live", ops: [p.op] }, { origin: "ai", ids });
+      const r = applyOps(
+        engine,
+        { label: "live", ops: [tries.settle(p.op)] },
+        { origin: "ai", ids },
+      );
+      tries.note(raw, r.applied > 0);
       applied += r.applied;
       for (const e of r.errors) errors.push({ ...e, index: done + i });
       const name = (raw as { id?: string }).id ?? "";
@@ -78,6 +86,7 @@ export function liveBatch(engine: Engine, pageId: string, { measure, photo, mine
       // the first fit may have measured a stand-in while the typeface was still loading
       if (measure) for (const id of fits) fitText(engine, id, measure);
       engine.history.endGroup();
+      tries.close();
       const created = Object.values(ids);
       // a small addition is ready to nudge; a whole design is easier to judge without handles
       const design = created.length + (mine?.size ?? 0) > 3;
@@ -87,6 +96,10 @@ export function liveBatch(engine: Engine, pageId: string, { measure, photo, mine
         applied,
         ids,
         errors,
+        ...(errors.length > 0 &&
+          applied > 0 && {
+            next: "The other ops worked and are on the page. Send only the failed ones again, corrected, with the same ids.",
+          }),
         // sizes as drawn, not as asked
         texts: measured(engine, touched, measure),
         issues: issuesOf(engine, pageId, measure),

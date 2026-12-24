@@ -12,6 +12,8 @@ import { swapAsset } from "../upload";
 
 // photos the agent has been shown, under the short ids it places them by
 const shown = new Map<string, Photo>();
+// designs that looked for a photo and have not placed one yet
+const searched = new WeakSet<Engine>();
 const SHEET = 9;
 const LOOK = 1100;
 
@@ -36,7 +38,11 @@ export async function perform(
   { live, mine }: Work = {},
 ) {
   if (name === "look") return look(engine, pageId);
-  if (name === "find_photos") return findPhotos(input);
+  if (name === "find_photos") {
+    const found = await findPhotos(input);
+    if (found.ok) searched.add(engine);
+    return found;
+  }
   await soon(Promise.all(fontsIn(name, input).map(ensureFont)), 6000);
   const at = host(mine);
   if (name === "apply_ops") return (live ?? liveBatch(engine, pageId, at)).finish(input);
@@ -80,11 +86,15 @@ export async function look(engine: Engine, pageId: string) {
   const canvas = document.createElement("canvas");
   if (!drawThumbnail(engine, pageId, canvas, LOOK))
     return { ok: false as const, error: "no page is open" };
-  return {
-    ok: true as const,
-    image: jpeg(canvas),
-    issues: issuesOf(engine, pageId, host().measure),
-  };
+  const issues = issuesOf(engine, pageId, host().measure);
+  if ([...engine.store.all()].some((n) => n.type === "image")) searched.delete(engine);
+  else if (searched.has(engine))
+    issues.unshift({
+      id: pageId,
+      severity: "error",
+      message: "you found photos but none is on the page; place one as an image layer",
+    });
+  return { ok: true as const, image: jpeg(canvas), issues };
 }
 
 function load(src: string) {

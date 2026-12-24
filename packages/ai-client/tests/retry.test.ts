@@ -1,0 +1,81 @@
+import { Engine } from "@arture/engine";
+import { expect, test } from "vitest";
+import { liveBatch } from "../src/live";
+
+const photo = (id: string) => (id === "pexels-1" ? "https://img.test/1.jpg" : undefined);
+const box = { x: 0, y: 0, w: 500, h: 500 };
+
+function setup() {
+  const engine = new Engine();
+  const page = engine.addPage(500, 500);
+  const send = (ops: object[]) =>
+    liveBatch(engine, page, { photo }).finish({ label: "Poster", ops }) as {
+      ok: boolean;
+      ids: Record<string, string>;
+      errors: { message: string }[];
+      next?: string;
+    };
+  const names = () => engine.store.childIds(page).map((id) => engine.store.get(id)!.name);
+  const make = (type: string, name: string, props: object = {}) => ({
+    op: "create",
+    id: `tmp_${name}`,
+    type,
+    parentId: page,
+    props: { ...box, name, ...props },
+  });
+  return { engine, page, send, names, make };
+}
+
+test("a photo is placed whatever its prop is called, with loose crop and tone", () => {
+  const { engine, send, make } = setup();
+  const tone = { crop: { x: 0.5, y: 1.2, zoom: 0.8 }, adjust: { brightness: -0.1 } };
+  const r = send([make("image", "sky", { image: "photo:pexels-1", ...tone })]);
+  expect(r.errors).toEqual([]);
+  expect(engine.store.get(r.ids.tmp_sky!)).toMatchObject({
+    asset: "https://img.test/1.jpg",
+    crop: { x: 0.5, y: 1, zoom: 1 },
+    adjust: { brightness: 0.9 },
+  });
+});
+
+test("the failed layer goes back to its place", () => {
+  const { send, names, make } = setup();
+  const r = send([make("rect", "back"), make("image", "photo"), make("rect", "shade")]);
+  expect(r).toMatchObject({ ok: false, next: expect.stringContaining("only the failed") });
+  expect(r.errors[0]!.message).toContain("asset is missing");
+  send([make("image", "photo", { asset: "photo:pexels-1" })]);
+  expect(names()).toEqual(["back", "photo", "shade"]);
+});
+
+test("a whole batch sent again changes its layers instead of doubling them", () => {
+  const { engine, send, names, make } = setup();
+  const title = { ...make("text", "title"), text: "One" };
+  send([make("image", "photo"), title]);
+  const r = send([make("image", "photo", { asset: "photo:pexels-1" }), { ...title, text: "Two" }]);
+  expect(r.ok).toBe(true);
+  expect(names()).toEqual(["photo", "title"]);
+  expect(engine.store.get(r.ids.tmp_title!)).toMatchObject({ runs: [{ text: "Two" }] });
+});
+
+test("a failed page edit also makes the next batch a second try", () => {
+  const { page, send, names, make } = setup();
+  const back = (background: unknown) => ({ op: "update", id: page, props: { background } });
+  expect(send([back(4), make("rect", "a")]).ok).toBe(false);
+  expect(send([back("#101010"), make("rect", "a")]).ok).toBe(true);
+  expect(names()).toEqual(["a"]);
+});
+
+test("a name used again after a good batch is a new layer", () => {
+  const { send, names, make } = setup();
+  send([make("rect", "a")]);
+  send([make("rect", "a")]);
+  expect(names()).toEqual(["a", "a"]);
+});
+
+test("a name from an earlier batch still points at its layer", () => {
+  const { engine, send, make } = setup();
+  const { ids } = send([make("rect", "a")]);
+  const r = send([{ op: "update", id: "tmp_a", props: { x: 40 } }]);
+  expect(r.ok).toBe(true);
+  expect(engine.store.get(ids.tmp_a!)).toMatchObject({ x: 40 });
+});

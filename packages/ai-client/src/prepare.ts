@@ -32,6 +32,12 @@ export function prepare(raw: unknown, photo?: PhotoOf) {
   if (!op.success || !op.data.props) return { op: raw, fit: false };
   const { fit, ...rest } = op.data.props;
   const props: Props = typeof fit === "string" ? { ...rest, fit } : rest;
+  // an image's picture goes by many names
+  const alias = ["image", "photo", "src"].find((k) => typeof props[k] === "string");
+  if (alias && (op.data.type ?? "image") === "image") {
+    props.asset ??= props[alias];
+    delete props[alias];
+  }
   const { asset, mask, font } = props;
   if (typeof asset === "string" && !/^(https?:|local:|data:)/.test(asset)) {
     const url = photo?.(asset.replace(/^photo:/, ""));

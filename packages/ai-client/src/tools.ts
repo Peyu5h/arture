@@ -87,7 +87,7 @@ Every layer: x, y, w, h, rotation, opacity, name, blend (multiply, screen, overl
 Colours are #rrggbb, or #rrggbbaa to see through. fill is a colour or {colors: [...], angle, radial, at: [0..1]}; angle 90 runs left to right, 180 top to bottom. stroke {color, width, dash}.
 text: text (\n breaks lines), font, size, weight, italic, color, spacing (letter spacing in px, negative tightens), align, valign, lineHeight (0.85 for big stacked type), stroke; color #00000000 leaves only the outline. fit: true sizes the words until they reach the width or height of their box: use it for every big line, one line per layer, in a box tall enough that the width decides.
 rect, ellipse: fill, stroke, radius. frame: the same and clips its children, whose x and y are relative to it. line: from 0,0 to w,h with stroke. path: d with viewBox [w, h]; draw any shape you can describe.
-image: asset "photo:<id>" from find_photos, crop {x, y, zoom} (x, y 0..1 is the point kept in view), radius, mask (a shape name such as arch, blob, circle, or your own path in a 100 by 100 box), adjust {gray 0..1, brightness, contrast, saturate}.
+image: asset "photo:<id>" from find_photos, crop {x, y, zoom} (x, y 0..1 is the point kept in view), radius, mask (a shape name such as arch, blob, circle, or your own path in a 100 by 100 box), adjust {gray 0..1, brightness, contrast, saturate; 1 is unchanged}.
 scale {id, with: [other ids], by}: bigger or smaller as one piece, keeping gaps and alignment. For anything made of several layers: a headline set line by line, a drawing, a logo with its name.
 Returns new ids, errors, how big each text came out, and issues to weigh.`,
     inputSchema: z.object({ step, ...OpBatch.shape }),
