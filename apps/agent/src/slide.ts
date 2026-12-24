@@ -42,6 +42,7 @@ Hang everything on the margin of the deck. Titles of slides that keep theirs at 
 export const slideSystem = (r: SlideRequest) => {
   const { deck, look, slide, ground, at, of, ink } = r;
   const { colours: c } = look;
+  const along = Math.round((100 * (at - 1)) / Math.max(1, of - 1));
   const kind = KINDS[slide.kind];
   const way = layoutsOf(slide.kind)[slide.layout];
   const rows = [
@@ -67,7 +68,7 @@ THE DECK: "${deck.title}", ${of} slides, for ${deck.audience || "a general audie
 Its look, ${look.name}: ${look.idea}
 Colours: ground ${c.ground}, ink ${c.ink}, second ground ${c.second}, accent ${c.accent}, support ${c.support}. Drawings may add shades of these; photos keep their own.
 Titles and figures in ${look.display}, all else in ${look.text}. Title ${look.titleSize}px where it stands above other things, larger where words carry the slide. Margin ${look.margin}px on every side. Page number: ${look.number}.
-What comes back on every slide: ${look.device} It sits straight on the slide, never in a box. Draw it as told, for slide ${at} of ${of}, and lay the picture out around it: it stands on the plain ground or on a calm part of a photo, never across an object, words or a chart. Where there is no such place, make it smaller.
+What comes back on every slide: ${look.device} It sits straight on the slide, never in a box. Draw it as told, for slide ${at} of ${of}: ${along}% of the way from how it looks on the first slide to how it looks on the last, and lay the picture out around it: it stands on the plain ground or on a calm part of a photo, never across an object, words or a chart. Where there is no such place, make it smaller.
 All photos: ${look.photos}. Bring one that differs closer with adjust or a tint.
 
 YOUR SLIDE, ${at} OF ${of}, a ${slide.kind}. ${kind.recipe}

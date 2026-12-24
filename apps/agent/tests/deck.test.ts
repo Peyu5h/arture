@@ -80,6 +80,8 @@ describe("a slide", () => {
     expect(b.slice(0, shared)).toBe(a.slice(0, shared));
     expect(a).toContain(`Title: ${slides[1]!.title}`);
     expect(a).not.toContain("undefined");
+    expect(prompt(0)).toContain("0% of the way");
+    expect(prompt(slides.length - 1)).toContain("100% of the way");
   });
 
   it("hears its numbers, its neighbours and what the client wants", () => {
