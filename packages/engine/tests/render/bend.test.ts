@@ -50,7 +50,7 @@ describe("bent text", () => {
   it("stands every letter on one circle, evenly along it, turned with it", () => {
     const n = draw({ text: "SUMMER", curve: 180 }).at(0);
     // six letters of 50 over half a circle
-    const r = 300 / Math.PI;
+    const r = 300 / Math.PI + (SIZE * 0.7) / 2;
     const all = pieces(n);
     const middle = layoutText(ctx, n).across! / 2;
     expect(all).toHaveLength(6);

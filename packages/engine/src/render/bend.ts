@@ -33,8 +33,9 @@ export function boxOf(p: Letter & { y?: number; turn?: number }, up: number, dow
 }
 
 // lays letters of a straight line `width` long on `curve` degrees of a circle. they keep their
-// width half way up the capitals, so words over the top and under the bottom of one circle fill
-// the same ring. x counts from the middle of the circle, y from the top of the bent words
+// room on the inside of the ring, where they would crowd, so words over the top and under the
+// bottom of one circle fill the same ring. x counts from the middle of the circle, y from the
+// top of the bent words
 export function bend(
   letters: readonly Letter[],
   {
@@ -52,12 +53,12 @@ export function bend(
 ) {
   const side = Math.sign(curve);
   // a full circle keeps a word's space between the last letter and the first
-  const least = Math.max(cap, (width + cap * 0.4) / (2 * Math.PI));
-  const middle = Math.max(width / Math.abs((curve * Math.PI) / 180), least);
-  const base = middle - (side * cap) / 2;
+  const least = Math.max(cap / 2, (width + cap * 0.4) / (2 * Math.PI));
+  const inner = Math.max(width / Math.abs((curve * Math.PI) / 180), least);
+  const base = side > 0 ? inner : inner + cap;
   const pad = Math.max(0, (height - cap) / 2);
   const around = letters.map((l) => {
-    const turn = (side * (l.x + l.w / 2 - width / 2)) / middle;
+    const turn = (side * (l.x + l.w / 2 - width / 2)) / inner;
     const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
     return {
       ...l,
@@ -68,7 +69,7 @@ export function bend(
   });
   const boxes = around.map((p) => boxOf(p, cap + pad, pad));
   // the outside of the ring, which the letter in the middle of the line touches
-  const out = middle + cap / 2 + pad;
+  const out = inner + cap + pad;
   const top = side > 0 ? -out : Math.min(...boxes.map((b) => b.y));
   const bottom = side > 0 ? Math.max(...boxes.map((b) => b.y + b.h)) : out;
   return {
