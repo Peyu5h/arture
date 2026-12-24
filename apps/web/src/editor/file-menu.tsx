@@ -24,7 +24,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { LogoMark } from "@/components/logo";
 import { duplicateDoc } from "@/lib/duplicate";
 import { localDocs } from "@/lib/local-docs";
@@ -46,6 +46,7 @@ export function FileMenu({
 }) {
   const router = useRouter();
   const [confirm, setConfirm] = useState(false);
+  const renaming = useRef(false);
   const title = () => localDocs.get(docId)?.title ?? "Untitled design";
   return (
     <>
@@ -57,7 +58,17 @@ export function FileMenu({
           <LogoMark className="h-3.5" />
           <ChevronDown size={12} {...ic} />
         </MenuTrigger>
-        <MenuContent align="start" className="min-w-56">
+        <MenuContent
+          align="start"
+          className="min-w-56"
+          onCloseAutoFocus={(e) => {
+            // rename moves on to the title instead of back to the menu button
+            if (!renaming.current) return;
+            renaming.current = false;
+            e.preventDefault();
+            (document.getElementById(TITLE_ID) as HTMLInputElement | null)?.select();
+          }}
+        >
           <MenuItem
             onSelect={() => {
               const d = localDocs.get(docId);
@@ -70,8 +81,7 @@ export function FileMenu({
           <MenuSeparator />
           <MenuItem
             onSelect={() => {
-              // wait for the menu to return focus before moving it to the title
-              setTimeout(() => (document.getElementById(TITLE_ID) as HTMLInputElement)?.select());
+              renaming.current = true;
             }}
           >
             <Pencil {...ic} />
