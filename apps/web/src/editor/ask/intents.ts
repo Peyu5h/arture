@@ -33,6 +33,8 @@ const norm = (s: string) =>
 
 const BY_PHRASE = new Map<string, Command>();
 for (const c of COMMANDS) {
+  // those need the panel to say which slide
+  if (c.id.startsWith("slide-")) continue;
   BY_PHRASE.set(norm(c.label), c);
   BY_PHRASE.set(norm(c.id.replace(/-/g, " ")), c);
 }

@@ -11,10 +11,12 @@ import {
 } from "@arture/ai-client";
 import { type Line, readPlan } from "../draft-line";
 
+// id keeps a row the same row while the list around it changes
+export type Planned = Slide & { id: string };
 export type Outlined = {
   title: string;
   audience: string;
-  slides: Slide[];
+  slides: Planned[];
   look: DeckLook | undefined;
   // being written, for the first time or again
   writing: boolean;
@@ -78,7 +80,9 @@ export function deckPlan(at: Promise<Line>, brief: string) {
   };
   const listeners = new Set<() => void>();
   const quit = new AbortController();
+  let pen = new AbortController();
   const seen: string[] = [];
+  let added = 0;
   const set = (next: Partial<Outlined>) => {
     state = { ...state, ...next };
     for (const l of listeners) l();
@@ -98,24 +102,34 @@ export function deckPlan(at: Promise<Line>, brief: string) {
         ? { title: state.title, audience: state.audience, slides: state.slides }
         : undefined;
       const before = state;
+      pen = new AbortController();
+      const signal = AbortSignal.any([quit.signal, pen.signal]);
       set({ writing: true, error: undefined });
       try {
         // a change may ask for more slides than the brief did
         const count = change ? slidesIn(change) : slidesIn(brief);
         const body = { brief, count, now, change };
-        let got: Slide[] = [];
+        let got: Planned[] = [];
         const each = (plan: unknown) => {
           const { title, audience, slides } = (plan ?? {}) as Told;
-          got = Array.isArray(slides) ? slides.map(partial) : [];
+          got = Array.isArray(slides) ? slides.map((x, i) => ({ ...partial(x), id: `s${i}` })) : [];
           // an old outline stays until the new one has caught up with it
           if (!now || got.length >= before.slides.length)
             set({ title: words(title), audience: words(audience), slides: got });
         };
-        await readPlan(at, "/outline", body, each, quit.signal);
+        await readPlan(at, "/outline", body, each, signal);
         if (!got.length) throw new Error("no outline");
-        set({ writing: false, slides: got.map((s, i) => mendSlide(s, i, got.length)) });
+        set({
+          writing: false,
+          slides: got.map((s, i) => ({ ...s, ...mendSlide(s, i, got.length) })),
+        });
       } catch (e) {
-        if (!quit.signal.aborted) set({ ...(now && before), writing: false, error: e as Error });
+        if (quit.signal.aborted) return;
+        // called off: a new outline keeps what is written so far, a change is dropped
+        const { slides } = state;
+        const whole = slides.map((s, i) => ({ ...s, ...mendSlide(s, i, slides.length) }));
+        const error = signal.aborted ? undefined : (e as Error);
+        set({ slides: whole, ...(now && before), writing: false, error });
       }
     },
     // how it all looks; ours stands in when nobody answers
@@ -132,6 +146,24 @@ export function deckPlan(at: Promise<Line>, brief: string) {
       seen.push(`${look.name}: ${look.idea}`.slice(0, 400));
       set({ look, looking: false });
     },
+    edit(i: number, p: Partial<Slide>) {
+      set({ slides: state.slides.map((s, k) => (k === i ? { ...s, ...p } : s)) });
+    },
+    move(from: number, to: number) {
+      const slides = [...state.slides];
+      if (!slides[from] || to < 0 || to >= slides.length) return;
+      slides.splice(to, 0, ...slides.splice(from, 1));
+      set({ slides });
+    },
+    remove: (i: number) => set({ slides: state.slides.toSpliced(i, 1) }),
+    // before the last one, which closes the talk
+    add() {
+      const { slides } = state;
+      const id = `n${added++}`;
+      set({ slides: slides.toSpliced(Math.max(1, slides.length - 1), 0, { ...EMPTY, id }) });
+      return id;
+    },
+    halt: () => pen.abort(),
     quit: () => quit.abort(),
   };
   void me.write();

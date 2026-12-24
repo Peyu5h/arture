@@ -2,7 +2,6 @@
 
 import {
   CardAction,
-  ChangeRow,
   Conversation,
   FollowUps,
   type Mood,
@@ -17,26 +16,23 @@ import type { Ctx } from "../commands";
 import { AskEmpty } from "./ask-empty";
 import { nameFor, wantsOptions } from "./brief";
 import { Composer } from "./composer";
+import { useDeck, useSlideWork } from "./deck/use-deck";
 import { DockHeader, Loading, Notice } from "./dock-chrome";
 import { DraftPicker } from "./drafts";
 import { explain } from "./explain";
 import { agentFocus, made } from "./focus";
 import { instant } from "./intents";
 import { useLink } from "./link";
+import { type Local, LocalEntry, type Note } from "./locals";
 import { Message } from "./message";
 import { describeBatch, drawBatch } from "./preview";
 import { useQueue } from "./queue";
 import { useRewind } from "./rewind";
 import { readRun } from "./run";
-import { type Shown, useShowcase } from "./showcase/use-showcase";
+import { useShowcase } from "./showcase/use-showcase";
 import { keepPhotos } from "./tools";
 import { Variants } from "./variants";
 import { YourTurn } from "./your-turn";
-
-// something done from the chat without the agent: a typed command, a draft that was picked.
-// at is how many messages came before it, mark the design as it was
-type Note = { id: string; at: number; text: string; reply: string; ok: boolean; mark?: unknown };
-type Local = Note | Shown;
 
 export function Chat({
   ctx,
@@ -63,6 +59,7 @@ export function Chat({
   const [styles, setStyles] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
   const [sent, setSent] = useState(0);
+  const [begin, setBegin] = useState<{ text: string }>();
 
   const show = useShowcase(engine, docId, {
     count: messages.length,
@@ -76,8 +73,22 @@ export function Chat({
       ),
   });
   const { work } = show;
-  const busy = s.busy || !!work;
-  const layers = work?.layers ?? s.layers;
+  const deck = useDeck(ctx, docId, {
+    ...link,
+    put: (e, id = `deck_${Date.now()}`) => {
+      setLocal((all) => {
+        const at = all.find((l) => l.id === id)?.at ?? messages.length;
+        const entry = { ...e, id, at };
+        return all.some((l) => l.id === id)
+          ? all.map((l) => (l.id === id ? entry : l))
+          : [...all, entry];
+      });
+      return id;
+    },
+    drop: (id) => setLocal((all) => all.filter((l) => l.id !== id)),
+  });
+  const busy = s.busy || !!work || deck.busy;
+  const layers = work?.layers ?? (deck.layers.length ? deck.layers : s.layers);
 
   const took = useRef(new Map<string, number>());
   const was = useRef(busy);
@@ -116,7 +127,7 @@ export function Chat({
       ? ["sad", down ? "Offline, reconnecting" : "Something went wrong"]
       : ask
         ? ["asking", "Waiting for you"]
-        : s.writing || work
+        : s.writing || work || deck.layers.length
           ? ["working", "Editing the canvas"]
           : busy
             ? ["thinking", "Thinking"]
@@ -146,7 +157,7 @@ export function Chat({
       const reply = ok ? cmd.label.replace("…", "") : "Select a layer first";
       return note({ text, reply, ok, ...(ok && cmd.group !== "View" && { mark }) });
     }
-    if (show.take(text, pageId, blank)) return;
+    if (show.take(text, pageId, blank) || deck.take(text)) return;
     // asking for options on an empty page puts three designers on it instead of one
     if (blank && wantsOptions(text)) {
       link.wake();
@@ -168,6 +179,11 @@ export function Chat({
     setSent((n) => n + 1);
     return true;
   };
+
+  useSlideWork(ctx, send, (text) => {
+    setBegin({ text });
+    setSent((n) => n + 1);
+  });
 
   // going back to a request takes everything after it along
   const after = (at: number, from: number) => [
@@ -192,31 +208,19 @@ export function Chat({
     local.map((l, k) => {
       if (l.at !== at) return null;
       const later = messages.length > at || local.length > k + 1;
-      if ("m" in l)
-        return (
-          <Fragment key={l.id}>
-            <UserBubble>{l.text}</UserBubble>
-            <Message
-              m={l.m}
-              onHover={setHover}
-              running={work?.id === l.id}
-              waiting={false}
-              since={work?.since ?? 0}
-              took={undefined}
-              note="Saved example"
-              back={back(l.mark, after(at, k), later, l.id)}
-            />
-          </Fragment>
-        );
+      const next = local.slice(k + 1);
       return (
-        <Fragment key={l.id}>
-          <UserBubble>{l.text}</UserBubble>
-          <ChangeRow
-            state={l.ok ? "instant" : "failed"}
-            label={l.reply}
-            action={"mark" in l && back(l.mark, after(at, k), later, l.id)}
-          />
-        </Fragment>
+        <LocalEntry
+          key={l.id}
+          l={l}
+          newest={!next.some((x) => "page" in x && "page" in l && x.page === l.page)}
+          engine={engine}
+          deck={deck}
+          work={work}
+          back={"mark" in l && back(l.mark, after(at, k), later, l.id)}
+          onHover={setHover}
+          onShow={(page) => vp.setPage(page)}
+        />
       );
     });
 
@@ -230,6 +234,7 @@ export function Chat({
   const fresh =
     !messages.length &&
     !local.length &&
+    !deck.left.length &&
     !(show.loading || link.waiting || link.loading || draft || styles || down || host === null);
   return (
     <>
@@ -337,6 +342,12 @@ export function Chat({
               )}
             </>
           )}
+          {!!deck.left.length && !local.some((l) => "deck" in l) && (
+            <Notice title={`${deck.left.length} slides are not made yet`}>
+              Their outline is still here. <CardAction onClick={deck.rest}>Make them</CardAction>
+              <CardAction onClick={deck.crew.stop}>Remove them</CardAction>
+            </Notice>
+          )}
           {styles && <Variants engine={engine} pageId={pageId} onClose={() => setStyles(false)} />}
           {failed && (
             <div
@@ -366,12 +377,14 @@ export function Chat({
         <Composer
           engine={engine}
           focus={asked + sent}
+          begin={begin}
           busy={busy}
           offline={down || host === null}
           onSend={send}
           onStop={() => {
             queue.hold();
             if (work) show.stop();
+            else if (deck.busy) deck.stop();
             else s.stop();
           }}
           onTyping={setTyping}

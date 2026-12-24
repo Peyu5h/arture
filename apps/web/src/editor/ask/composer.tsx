@@ -3,12 +3,13 @@
 import type { Engine } from "@arture/engine";
 import { ContextChip, PromptInput } from "@arture/ui/agent";
 import { Layers, Zap } from "lucide-react";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 // the message box; the chip says what the next request applies to and follows the selection live
 export function Composer({
   engine,
   focus,
+  begin,
   busy,
   offline,
   onSend,
@@ -18,6 +19,8 @@ export function Composer({
 }: {
   engine: Engine;
   focus: number;
+  // the start of a message somebody else has the words for
+  begin: { text: string } | undefined;
   busy: boolean;
   offline: boolean;
   onSend: (text: string) => boolean;
@@ -27,6 +30,9 @@ export function Composer({
 }) {
   const [draft, setDraft] = useState("");
   const [focused, setFocused] = useState(false);
+  useEffect(() => {
+    if (begin) setDraft(begin.text);
+  }, [begin]);
   const sel = useSyncExternalStore(
     (l) => {
       const off = engine.onSelect(l);

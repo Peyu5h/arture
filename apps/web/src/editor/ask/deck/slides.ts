@@ -1,12 +1,16 @@
-import { arrange, type DeckLook, grounds, type Slide, SlideBrief } from "@arture/ai-client";
+import { arrange, type DeckLook, grounds, mendSlide, Slide, SlideBrief } from "@arture/ai-client";
 import type { Engine } from "@arture/engine";
 import type { NodeOf } from "@arture/schema";
 
 export const SIZE = { w: 1920, h: 1080 };
 
+// read once for each brief, since the panel asks on every change of the design
+const read = new WeakMap<object, SlideBrief | undefined>();
 export function briefOf(engine: Engine, page: string): SlideBrief | undefined {
   const n = engine.store.get(page);
-  return n?.type === "page" ? SlideBrief.safeParse(n.brief).data : undefined;
+  if (n?.type !== "page" || !n.brief) return undefined;
+  if (!read.has(n.brief)) read.set(n.brief, SlideBrief.safeParse(n.brief).data);
+  return read.get(n.brief);
 }
 
 // the pages that are slides of a deck we made, in the order of the design
@@ -18,10 +22,18 @@ export const slidesOf = (engine: Engine) =>
 
 export const isBare = (engine: Engine, page: string) => !engine.store.childIds(page).length;
 
+// a page a deck can go on after
+export const isWide = (engine: Engine, page: string) => {
+  const { w, h } = engine.store.get(page) ?? SIZE;
+  return Math.abs(w / h - SIZE.w / SIZE.h) < 0.02;
+};
+
 export type Plan = { title: string; audience: string; slides: Slide[]; look: DeckLook };
 
 export function briefsOf({ title, audience, slides, look }: Plan): SlideBrief[] {
-  const all = arrange(slides);
+  // a slide nobody wrote anything for has nothing to show, and the ends may have moved
+  const told = slides.filter((s) => s.title.trim());
+  const all = arrange(told.map((s, i) => mendSlide(Slide.parse(s), i, told.length)));
   const on = grounds(all);
   return all.map((slide, i) => ({ deck: { title, audience }, look, slide, ground: on[i]! }));
 }

@@ -153,7 +153,8 @@ function slideStep(system: string, last?: string): LanguageModelV4StreamPart[] {
   const line = (name: string) => system.match(new RegExp(`^${name}: (.*)$`, "m"))?.[1] ?? "";
   const pageId = system.match(/"pageId":"([^"]+)"/)?.[1] ?? "";
   const [low, chart] = [line("Laid out like this").length % 3, system.includes("draw_chart has")];
-  const props = { name: "Title", x: 120, y: 110 + low * 260, w: 1500, size: 96 };
+  const y = chart ? 110 : 110 + low * 130;
+  const props = { name: "Title", x: 120, y, w: 1500, h: chart ? 260 : 460, size: chart ? 96 : 130 };
   const ops = [
     { op: "create", id: "tmp_title", type: "text", parentId: pageId, text: line("Title"), props },
   ];

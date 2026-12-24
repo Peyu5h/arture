@@ -6,6 +6,8 @@ import { isNumber, numbered, SIZE } from "./slides";
 
 const PX = 24;
 const [W, H] = [520, 32];
+// nothing is nearer to the end of a page
+const EDGE = 52;
 const SAMPLE = "Example figures";
 const hex = (n: number) => Math.round(n).toString(16).padStart(2, "0");
 
@@ -13,9 +15,10 @@ const hex = (n: number) => Math.round(n).toString(16).padStart(2, "0");
 function place({ look }: SlideBrief) {
   const { margin, number } = look;
   const right = number.endsWith("right");
+  const off = Math.max(EDGE, (margin - H) / 2);
   return {
     x: right ? SIZE.w - margin - W : margin,
-    y: (number.startsWith("top") ? margin / 2 : SIZE.h - margin / 2) - H / 2,
+    y: number.startsWith("top") ? off : SIZE.h - off - H,
     w: W,
     h: H,
     align: right ? "right" : "left",

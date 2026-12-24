@@ -1,6 +1,6 @@
 export type SlideWish = {
   // counted from 1; the open one when they did not say
-  at: number | undefined;
+  n: number | undefined;
   what: "redo" | "layout" | "rewrite";
   // what they asked for in their own words
   wish?: string;
@@ -29,10 +29,10 @@ const REWRITE = re(`${start}(?:rewrite|reword|rephrase)\\s+${SLIDE}\\s*[:,.]?\\s
 export function slideRequest(text: string): SlideWish | null {
   for (const [what, r] of PLAIN) {
     const m = text.match(r);
-    if (m) return { what, at: m[1] ? Number(m[1]) : undefined };
+    if (m) return { what, n: m[1] ? Number(m[1]) : undefined };
   }
   const m = text.match(REWRITE);
   if (!m || text.includes("\n")) return null;
-  const at = m[1] ? Number(m[1]) : undefined;
-  return { what: "rewrite", at, wish: m[2] || "Say it better: shorter, plainer, sharper." };
+  const n = m[1] ? Number(m[1]) : undefined;
+  return { what: "rewrite", n, wish: m[2] || "Say it better: shorter, plainer, sharper." };
 }

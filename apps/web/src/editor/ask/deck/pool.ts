@@ -27,7 +27,9 @@ export function pool<T>(draw: Draw<T>, limit = 3) {
     at++;
     set(id, { state: "drawing" });
     try {
-      await draw(job, signal, (doing) => !signal.aborted && set(id, { state: "drawing", doing }));
+      await draw(job, signal, (doing) => {
+        if (!signal.aborted && all.get(id)?.doing !== doing) set(id, { state: "drawing", doing });
+      });
       set(id, signal.aborted ? undefined : { state: "done" });
     } catch (e) {
       set(id, signal.aborted ? undefined : { state: "failed", error: e as Error });
