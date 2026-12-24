@@ -32,7 +32,7 @@ const HOUSE: Omit<Direction, "colours" | "photo">[] = [
     hero: "type",
     idea: "The title itself, as big as the page allows.",
     layout:
-      "Title over most of the page, each line fit to its own width, one cropped by the edge; facts small in the gap it leaves.",
+      "Title over most of the page, each line fit to the full width, so their sizes differ; facts small in the gap it leaves.",
     face: "Anton",
   },
   {
@@ -64,7 +64,7 @@ const HOUSE: Omit<Direction, "colours" | "photo">[] = [
     hero: "type",
     idea: "One letter or number of the brief fills the page.",
     layout:
-      "The character cropped by two edges; title and facts in one small block in its open part.",
+      "The character as tall as the page allows, off centre; title and facts in one small block beside it.",
     face: "Syne",
   },
   {

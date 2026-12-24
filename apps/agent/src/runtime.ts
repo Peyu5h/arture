@@ -118,7 +118,9 @@ export class ArtureAgent extends AIChatAgent<Env> {
       abortSignal: request.signal,
       onStepFinish: tokens(resolved.id),
     });
-    return createTextStreamResponse({ stream: toTextStream({ stream }) });
+    // as an event stream nothing on the way holds it back until it is whole
+    const headers = { "Content-Type": "text/event-stream" };
+    return createTextStreamResponse({ stream: toTextStream({ stream }), headers });
   }
 
   // POST .../draft: a step of one of the three designers behind "show me options"

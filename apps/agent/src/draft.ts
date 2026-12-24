@@ -20,14 +20,14 @@ export function directorPrompt({ page, seen }: z.infer<typeof DirectionsRequest>
 First think about the piece itself: who has to stop for it, what they should feel, and what the best studios in that field put on the wall. A perfume is sold by restraint and desire, a charity run by energy and a reason to join, a bakery by appetite, a conference by one sharp thought. Every direction must be right for this client; none is there for variety's sake.
 
 Then find three answers the client would truly hesitate between, each winning for another reason. They differ in all of these:
-- the idea: three different pictures, not one picture three times. Start from the words of the brief (what does the title show, literally or secretly?) and pass over the first idea everybody has, unless you can turn it into something unexpected.
+- the idea: three different pictures, not one picture three times. Start from the words of the brief (what does the title show, literally or secretly?) and pass over the first idea everybody has, unless you can turn it into something unexpected. The picture is of what the client sells or what people will do, see or taste there, never of scenery that merely hints at it: a perfume is a bottle or its scents, a race is people running.
 - what carries it (hero), at least two kinds among the three.
-  photo: a real thing, dish, place or person sells it. At least one of the three unless the brief rules photos out.
-  type: a word, letter or number of the brief becomes the picture through size, crop, stacking, turning, repeating, outlining or crossing. Set type is solid and heavy, not a thin outline; it cannot be bent, sheared, sliced or melted.
-  drawn: an illustrated scene that fills the page with a front, a middle and a distance, lit from one side, its subject known at a glance and seen from its best side. The designers draw with paths, ellipses and gradients: landscapes, buildings, food, plants, weather, vehicles and objects come out well; faces, hands, animals and lone abstract shapes do not.
-- the composition. A photo fills the whole page with the title locked into its quiet part or crossing the subject, or its subject is cut out and stands huge on a flat ground; never a picture with a caption band under it. Elsewhere the title may be cropped by the page, run up the side, stand at the foot, cross the middle or sit tiny in a vast field. Words never run through other words. No two pages hold the title in the same place, and at most one in the top left.
+  photo: a real thing, dish, place or person sells it. At least one of the three unless the brief rules photos out. Ask for a scene a stock library has plenty of, at its most beautiful; a rare moment comes back as a poor picture.
+  type: a word, letter or number of the brief becomes the picture through size, stacking, turning, repeating or an unusual place. Set type is solid; it cannot be bent, sheared, sliced or melted, and no letter is cut by the edge of the page or crossed by another word.
+  drawn: an illustration that fills the page, its subject large, known at a glance and seen from its best side, with a front and a distance, lit from one side. The designers draw with paths, ellipses and gradients: bottles, food, plants, buildings, landscapes, weather, vehicles and objects come out well; faces, hands, animals and lone abstract shapes do not.
+- the composition. A photo fills the whole page with the title locked into its quiet part, or its subject is cut out and stands huge on a flat ground; never a picture with a caption band under it. Elsewhere the title may run from side to side, climb up the side, stand at the foot, cross the middle or hang in the sky of a drawing. It is always read first or second, at least half as wide as the page. No two pages hold it in the same place, and at most one in the top left.
 - the colours: three grounds of clearly different hue and lightness, one of them light, one deep or saturated, strong contrast between ground and ink. The colour everybody expects of the subject owns one page at most. Think of inks a printer mixes: tomato, oxblood, mustard, bottle green, cobalt, sky, coral, rose, bone, black. Indigo, violet, dusty teal and neon lime are what every machine picks: avoid them.
-- the temper and the typeface: say one loud, one warm, one quiet, whatever suits. Three faces of three different kinds; monospace only for technical subjects.
+- the temper: say one loud, one warm, one quiet, whatever suits. Three typefaces of three different kinds, each at home in this trade: a perfume is not shouted in poster caps, a race is not whispered in a thin serif. Monospace only for technical subjects.
 
 name: how the client would point at it, in sentence case, without "the": Cut fig, Paper river, Giant 50. No title words, no poetry. Use only what the brief says: no invented slogans, dates, people or places. Write for a designer: concrete things, sizes, crops.
 
@@ -83,7 +83,7 @@ ${HERO[d.hero]}${photo ? ` ${d.photo || "what it is about"}; again in other word
 Composition: ${d.layout}
 Title in ${d.face}.${
       ground
-        ? ` The page already has its shape and its ground, ${ground}; ink ${ink}, accent ${accent}. Shades of these are fine, other hues are not${photo ? " beyond what the photo brings" : ""}.`
+        ? ` The page already has its shape and its ground, ${ground}; ink ${ink}, accent ${accent}. Shades of these are fine, other hues are not${photo ? ", but the photo keeps its own colours: no tint over it, only what the words need to be read" : ""}.`
         : ""
     }`,
     doc,
