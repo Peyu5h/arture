@@ -74,10 +74,8 @@ export function Bar({
       role="toolbar"
       aria-label="Presentation controls"
       // a press must not move the focus here, or space would press the button again
-      onPointerDown={(e) => {
-        e.preventDefault();
-        e.stopPropagation();
-      }}
+      onMouseDown={(e) => e.preventDefault()}
+      onPointerDown={(e) => e.stopPropagation()}
       onPointerUp={(e) => e.stopPropagation()}
       className={cn(
         "absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center rounded-md border border-white/15 bg-[#161614] p-1 text-sm text-white transition-opacity duration-(--duration-slow) focus-within:opacity-100",

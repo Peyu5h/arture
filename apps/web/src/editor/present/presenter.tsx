@@ -66,7 +66,13 @@ function Room({ show, title }: { show: Show; title: string }) {
   const next = slide && step(slides, slide.id, 1);
 
   return (
-    <div className="flex h-dvh flex-col bg-bg text-fg text-sm">
+    // biome-ignore lint/a11y/noStaticElementInteractions: a pressed button must not keep the focus, or space presses it again
+    <div
+      onMouseDown={(e) => {
+        if ((e.target as Element).closest("button")) e.preventDefault();
+      }}
+      className="flex h-dvh flex-col bg-bg text-fg text-sm"
+    >
       <header className="flex h-12 shrink-0 items-center gap-3 border-border border-b bg-surface px-4">
         <h1 className="truncate font-medium">{title}</h1>
         <p role="status" className="truncate text-fg-muted text-xs">

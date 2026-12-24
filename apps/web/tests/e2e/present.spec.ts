@@ -157,6 +157,13 @@ test("notes are one undo step, stay out of exports and show in the presenter win
   await page.waitForTimeout(1300);
   await expect(desk.getByRole("timer")).toHaveText(time!);
   await expect(stage(page).getByRole("timer")).toHaveText(time!);
+  // space after a click on a button still goes on
+  await desk.keyboard.press("Space");
+  await on(page, 2);
+  await expect(desk.getByRole("button", { name: "Start the timer" })).toBeVisible();
+  await stage(page).getByRole("button", { name: "Previous slide" }).click();
+  await page.keyboard.press("Space");
+  await on(page, 2);
 
   // either goes on without the other
   await desk.getByRole("button", { name: "End show" }).click();
@@ -165,7 +172,7 @@ test("notes are one undo step, stay out of exports and show in the presenter win
   await desk.keyboard.press("End");
   await here(3);
   await start(page);
-  await here(1);
+  await here(2);
   await desk.close();
   await page.keyboard.press("End");
   await on(page, 3);
