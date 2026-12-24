@@ -372,6 +372,16 @@ test("a run goes on behind another panel and is still there after a reload", asy
   // the conversation is there again after a reload
   await page.reload();
   await expect(dock.getByText(/I added your request/)).toBeVisible({ timeout: 15000 });
+  // also when it was asked for before the answer had ended
+  await page.route("**/get-messages*", async (route) => {
+    const response = await route.fetch();
+    const stored = (await response.json()) as { parts: { type: string }[] }[];
+    const last = stored.at(-1)!;
+    last.parts = last.parts.filter((p) => p.type !== "text");
+    await route.fulfill({ response, json: stored });
+  });
+  await page.reload();
+  await expect(dock.getByText(/I added your request/)).toBeVisible({ timeout: 15000 });
 });
 
 // an open dock waiting for a prompt should not spend every frame on its mascot

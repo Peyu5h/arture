@@ -1,6 +1,8 @@
 import { Directions, houseDirections } from "@arture/ai-client/approaches";
 import { ReadDocResult, SYSTEM, tools, withDesign } from "@arture/ai-client/tools";
 import { AIChatAgent, type OnChatMessageOptions } from "@cloudflare/ai-chat";
+import { MessageType } from "@cloudflare/ai-chat/types";
+import type { Connection } from "agents";
 import {
   convertToModelMessages,
   createTextStreamResponse,
@@ -58,6 +60,13 @@ export class ArtureAgent extends AIChatAgent<Env> {
       });
     await this.ctx.storage.put(what, [...recent, now]);
     return null;
+  }
+
+  // a page asks for its history and then connects: an answer that ended in between would be cut off
+  override onConnect(connection: Connection) {
+    if (this._openChatTurns().length || !this.messages.length) return;
+    const type = MessageType.CF_AGENT_CHAT_MESSAGES;
+    connection.send(JSON.stringify({ type, messages: this.messages, connect: true }));
   }
 
   // one model step. the tools have no execute here, so the stream ends at a tool call and the
