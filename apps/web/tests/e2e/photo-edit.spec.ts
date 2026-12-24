@@ -1,4 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./settings-open";
 
 const CLOUD = "https://res.cloudinary.com/demo/image/upload";
 const KEPT = `${CLOUD}/v1/arture/u/w/a.png`;
