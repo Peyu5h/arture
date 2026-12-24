@@ -193,6 +193,14 @@ describe("lint", () => {
         ["text", words(100)],
       ]);
     expect(kinds(bar(98), fakeCtx())).toContain("covered");
+    const struck = (text: string) => {
+      const p = page([
+        ["text", { x: 100, y: 100, w: 600, h: 80, runs: [run(text, 80)] }],
+        ["rect", { x: 100, y: 145, w: 800, h: 4, fills: dark }],
+      ]);
+      return lint(p.engine.store, p.id, fakeCtx()).find((i) => i.kind === "covered")?.severity;
+    };
+    expect([struck("Friday nine"), struck("$49")]).toEqual(["error", "warn"]);
     expect(kinds(bar(80), fakeCtx())).not.toContain("covered");
   });
 

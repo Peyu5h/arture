@@ -261,9 +261,11 @@ export function lint(store: DocStore, pageId: string, ctx?: Ctx): LintIssue[] {
         t.id,
         "covered",
         // a drawn shape in front of part of a huge headline can be the idea; over small type, or
-        // with the straight edge of a panel or a photo, it never is. a line along the words can
-        // strike out an old price; one down through them is a slip
-        (through && upright) || over > 0.6 || (over > 0.15 && (s.straight || t.size < short * 0.06))
+        // with the straight edge of a panel or a photo, it never is. a line along a number
+        // can strike out an old price; through words it is a slip
+        (through && (upright || !/\d/.test(t.said))) ||
+          over > 0.6 ||
+          (over > 0.15 && (s.straight || t.size < short * 0.06))
           ? "error"
           : "warn",
         through
