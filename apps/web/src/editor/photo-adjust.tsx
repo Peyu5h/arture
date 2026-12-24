@@ -62,7 +62,7 @@ export function PhotoAdjust({
         const value = Math.min(100, toSlider(s, tones[s.key] ?? s.off));
         return (
           <label key={s.key} className="flex h-6 items-center gap-2 text-fg-muted text-xs">
-            <span className="w-[86px] shrink-0">{s.label}</span>
+            <span className="w-24 shrink-0 whitespace-nowrap">{s.label}</span>
             <input
               type="range"
               min={s.off ? -100 : 0}
