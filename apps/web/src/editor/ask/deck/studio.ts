@@ -1,4 +1,4 @@
-import { groundUnder, type SlideBrief, shuffled } from "@arture/ai-client";
+import { groundUnder, layoutsOf, type SlideBrief, shuffled } from "@arture/ai-client";
 import type { Engine } from "@arture/engine";
 import type { Line } from "../draft-line";
 import { keepPhotos } from "../tools";
@@ -7,6 +7,9 @@ import { isOpen, pool } from "./pool";
 import { drawSlide, photosFor, type SlideJob } from "./slide";
 import type { SlideWish } from "./slide-request";
 import { pagesFor, slidesOf, unmade } from "./slides";
+
+const elsewhere = ({ slide }: SlideBrief) =>
+  `Another layout. Until now it was this one: ${layoutsOf(slide.kind)[slide.layout]?.how} In the new one the title stands in another place and the picture has another size, crop or angle, so that nobody takes it for the old one.`;
 
 // everyone who draws slides of one design, three at a time
 export function studio(engine: Engine, at: Promise<Line>) {
@@ -51,7 +54,8 @@ export function studio(engine: Engine, at: Promise<Line>) {
       const slides = all.map((s) => s.brief.slide);
       const slide = what === "layout" ? shuffled(slides, i) : brief.slide;
       const ground = groundUnder(slide, brief.look, brief.ground);
-      draw([{ page, brief: { ...brief, slide, ground }, again: { what, wish } }]);
+      const again = what === "layout" ? { what, wish: elsewhere(brief) } : { what, wish };
+      draw([{ page, brief: { ...brief, slide, ground }, again }]);
     },
     // a deck without the slides nobody got to
     async stop() {

@@ -43,13 +43,13 @@ notes: what the speaker says while it stands there, as spoken: the story behind 
 
 ${
   one
-    ? `This is one slide from the middle of the talk, neither its cover nor its closing. Give back an outline with this slide alone: still a ${one.kind}, its title still its own conclusion and not the name of the deck, its figures and picture as they are unless they were asked about.`
+    ? `This is one slide from the middle of the talk, neither its cover nor its closing. Give back an outline with this slide alone: still a ${one.kind}, its title its own conclusion and not the name of the deck. The client asks for other words: say title, message and facts anew, so that the difference is heard at once. Figures and picture stay as they are unless they were asked about.`
     : n
       ? `Exactly ${n} slide${n === 1 ? "" : "s"}, cover and closing included.`
       : `8 to 10 slides, cover and closing included; never more than ${MAX_SLIDES}.`
 } Write in the language of the brief.${
     now
-      ? `\n\nTHE OUTLINE NOW: ${JSON.stringify(now)}\nThe client says: ${change || "Go over it once more."}\nGive back the whole outline with that done${count ? "" : ", with more or fewer slides only if they ask for it"}. What they did not mention stays word for word.`
+      ? `\n\nTHE OUTLINE NOW: ${JSON.stringify(now)}\nThe client says: ${change || "Go over it once more."}\nGive back the whole outline with that done${count ? "" : ", with more or fewer slides only if they ask for it"}.${one ? "" : " What they did not mention stays word for word."}`
       : ""
   }`;
 }
@@ -69,8 +69,8 @@ First think about the subject: what it is made of, where it happens, which light
 
 idea: one picture that runs through all slides.
 device: one real thing from that world that comes back on every slide and does something as the talk goes on: a diver's gauge whose pointer sinks, a thread that is being sewn, a tide that rises up the right edge, a candle that burns down, a zip that opens, a cut paper edge. Anybody must be able to say what it is. A plain line that gets longer is a progress bar, and no deck wants one. Designers draw it from your words alone, with rectangles, ellipses and paths, so say its parts, its size and place in pixels, its colour roles and what is different on slide 1, in the middle and on the last. It stands straight on the slide without a frame, strip or panel behind it, takes one edge or one corner, at most 160px deep, stays out of the words, has no words or figures of its own and is not decoration such as dots, waves, stars, corner marks or a grid. It either runs off the edge or keeps 60px from it.
-colours: five with strong differences. ground owns most slides. second is a ground as well, as far from the first as day from night or as one ink from another. accent is seen from the last row against both, support is the quiet partner in charts and drawings. Think of inks, enamel, cloth, soil, glazes. Cream with a serif and terracotta, navy with teal, violet, neon on black and grey on white are what every machine picks: avoid them unless the subject itself is that colour.
-display and text: a display face with a character that belongs to the trade and still reads in a title of eight words; a text face that is plain beside it. One family for both is fine when it has weights.
+colours: five with strong differences. ground owns most slides. second is a ground as well, as far from the first as day from night or as one ink from another. accent is seen from the last row against both, support is the quiet partner in charts and drawings. Think of inks, enamel, cloth, soil, glazes. Cream, beige or sand as ground, orange, rust or terracotta as accent, navy with teal, violet, neon on black and grey on white are what every machine picks: avoid them unless the subject itself is that colour. Take the colour from the thing you thought of, at full strength: cobalt enamel, signal yellow, billiard green, oxblood, sulphur, rose, ice, petrol, chalk on slate. A ground may be a strong colour itself.
+display and text: a display face with a character that belongs to the trade and still reads in a title of eight words; a text face that is plain beside it. Archivo, Space Grotesk and Inter are what every machine picks: look further down the list, to the face a sign painter, printer or engineer of that trade would have used. One family for both is fine when it has weights.
 photos: how all photos look, so that strangers' pictures sit together.
 margin, titleSize, number: the grid every slide keeps. Large type and few words want 100 or more.
 name: how the client would point at it, in sentence case, 1 to 3 words: Depth gauge, Enamel signs, Flour and crust.

@@ -19,7 +19,6 @@ export type SlideJob = {
 };
 const REMAKE = {
   redo: "The client saw this version and wants a clearly better one: another picture, another scale.",
-  layout: "This is the slide as it was. The words stay, everything is laid out anew as told.",
   rewrite: "This is the slide now. Keep its picture and composition as far as the new words allow.",
 };
 type Found = Awaited<ReturnType<typeof findPhotos>>;
@@ -107,7 +106,8 @@ export async function drawSlide(
     return b ? [inShort(b, which)] : [];
   });
   if (found?.ok && layoutsOf(brief.slide.kind)[brief.slide.layout]?.photo) searched.add(own);
-  const was = again && sheet(engine, [page]);
+  const seen = again && again.what !== "layout" ? again.what : undefined;
+  const was = seen && sheet(engine, [page]);
   const finished = pages.filter((p) => p !== page && briefOf(engine, p) && whole(p));
   const me = designer(at, own, page, {
     path: "/slide",
@@ -120,11 +120,12 @@ export async function drawSlide(
       photos: !!found?.ok,
       wish: again?.wish,
     },
+    // whoever sees the old layout draws it again, so for another one it is only told
     ask: opening(
       brief,
       found,
       sheet(engine, finished.slice(0, Math.max(3, i))),
-      was && again ? [REMAKE[again.what], was] : undefined,
+      was ? [REMAKE[seen], was] : undefined,
     ),
     faces: [brief.look.display, brief.look.text],
     work: { brief },
