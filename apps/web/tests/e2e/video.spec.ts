@@ -257,12 +257,13 @@ test("a transition is added, changed, seen and undone from the keyboard", async 
   await page.keyboard.press("Enter");
   await page.getByRole("menuitemradio", { name: "Push" }).press("Enter");
   await page.getByRole("menuitemradio", { name: "1 s", exact: true }).press("Enter");
-  await page.keyboard.press("Escape");
   await expect(cut(page)).toHaveAttribute("aria-label", "Push, at 0:04");
   // half of each clip is on show at the cut
   await expect.poll(() => colourAt(page, 0.3, 0.9)).toBe("blue");
   await expect.poll(() => colourAt(page, 0.7, 0.9)).toBe("red");
 
+  // keys pressed while the menu is still closing are for the editor again
+  await page.keyboard.press("Escape");
   await page.keyboard.press("Control+z");
   await page.keyboard.press("Control+z");
   await expect(cut(page)).toHaveAttribute("aria-label", "Crossfade, at 0:04");
