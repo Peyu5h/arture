@@ -14,8 +14,10 @@ import { SKILL_IDS, SKILL_INDEX } from "./skills";
 export const LoadSkill = z.object({ id: z.enum(SKILL_IDS) });
 export const ShowPlan = z.object({
   title: z.string().max(80),
-  steps: z.array(z.string().max(120)).min(2).max(6),
+  steps: z.array(z.string().max(120)).min(2).max(6).describe("3 to 7 words each"),
 });
+// progress the user sees: the plan step a call belongs to
+const step = z.number().int().min(1).max(6).optional().describe("the plan step this is for");
 export const QUESTION_KINDS = ["one", "many", "date", "color", "text"] as const;
 export const Question = z.object({
   q: z.string().max(140),
@@ -29,12 +31,17 @@ export const Answers = z.object({
 });
 
 export const FindPhotos = z.object({
+  step,
   query: z.string().min(2).max(80),
   shape: z.enum(["tall", "wide", "square"]).optional().describe("the shape of the space to fill"),
 });
 // a tool result with a jpeg data url beside its facts; the model gets it as a real picture
-export const Seen = z.looseObject({ ok: z.boolean(), image: z.string().optional() });
-function picture({ image, ...facts }: z.infer<typeof Seen>) {
+export const Seen = z.looseObject({
+  ok: z.boolean(),
+  image: z.string().optional(),
+  thumbs: z.array(z.string()).optional(),
+});
+function picture({ image, thumbs: _, ...facts }: z.infer<typeof Seen>) {
   const data = image?.split(",")[1];
   return {
     type: "content" as const,
@@ -82,12 +89,12 @@ text: text (\n breaks lines), font, size, weight, italic, color, spacing (letter
 rect, ellipse: fill, stroke, radius. frame: the same and clips its children, whose x and y are relative to it. line: from 0,0 to w,h with stroke. path: d with viewBox [w, h]; draw any shape you can describe.
 image: asset "photo:<id>" from find_photos, crop {x, y, zoom} (x, y 0..1 is the point kept in view), radius, mask (a shape name such as arch, blob, circle, or your own path in a 100 by 100 box), adjust {gray 0..1, brightness, contrast, saturate}.
 Returns new ids, errors, how big each text came out, and issues to weigh.`,
-    inputSchema: OpBatch,
+    inputSchema: z.object({ step, ...OpBatch.shape }),
   }),
   look: tool({
     description:
       "See the page as it is now. Always look before you call a new design or a big change finished, and again after fixing it.",
-    inputSchema: z.object({}),
+    inputSchema: z.object({ step }),
     outputSchema: Seen,
     toModelOutput: ({ output }) => picture(output),
   }),
@@ -139,7 +146,7 @@ export function withDesign(system: string, doc: unknown) {
 export const SYSTEM = `You are Arture's designer: an art director with hands, working in the user's open design.
 The design comes with each request; read_doc only if missing or stale.
 Small edits to existing layers (text, colour, size, position, order, delete, duplicate): straight to apply_ops with the least change that does it, then one short sentence. No plan, no look.
-New designs and big changes, work like a designer: load_skill for the kind of work, decide the idea, show_plan, gather what it needs (find_photos, design_kit, find_elements), build it back to front in a few apply_ops batches, look, fix what a good art director would send back, look again. Finish in one or two sentences.
+New designs and big changes, work like a designer: load_skill for the kind of work, decide the idea, show_plan, gather what it needs (find_photos, design_kit, find_elements), build it back to front in a few apply_ops batches, look, fix what a good art director would send back, look again. Say which plan step each call is for in step, so the user can follow. Finish in one or two plain sentences, no markdown.
 Results list issues: fix the errors. Warnings are advice; keep overlap, bleed or extreme scale when it is on purpose and looks right.
 Use only facts the user gave. Never invent names, dates, prices, addresses, links or sponsors; leave them out, or ask when the piece cannot work without them. At most one ask_user per request, never about style: choose it.
 Keep the user's content unless they ask to replace it. Essential text must be readable at a glance.
