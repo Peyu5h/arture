@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { look, type Work } from "@/editor/ask/look";
 import { perform } from "@/editor/ask/tools";
 import { dataUrl } from "@/editor/export/files";
-import { loadCanvasFonts } from "@/lib/canvas-fonts";
+import { loadCanvasFonts } from "@/lib/font-catalogue";
 
 declare global {
   interface Window {

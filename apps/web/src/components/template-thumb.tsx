@@ -4,8 +4,6 @@ import type { Template } from "@arture/templates";
 import { cn } from "@arture/ui";
 import { useInView } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { loadCanvasFonts } from "@/lib/canvas-fonts";
-import { ensureFont, ensureScripts } from "@/lib/font-catalogue";
 import { staticThumb } from "./thumbs";
 
 const SIZE = 480;
@@ -31,19 +29,23 @@ export function renderThumb(t: Template) {
   const job = queue
     .then(idle)
     .then(() =>
-      Promise.all([import("@arture/engine"), import("@arture/templates"), loadCanvasFonts()]),
+      Promise.all([
+        import("@arture/engine"),
+        import("@arture/templates"),
+        import("@/lib/font-catalogue"),
+      ]),
     )
     .then(async ([{ applyOps, Engine, renderPage }, { templateBatch }, fonts]) => {
-      // a thumbnail drawn with fallback fonts is shown but not kept
-      if (!fonts) cache.delete(t.slug);
       const engine = new Engine();
       const page = engine.addPage(t.w, t.h, t.background);
       applyOps(engine, templateBatch(t, page));
       const runs = [...engine.store.all()].flatMap((n) => (n.type === "text" ? n.runs : []));
-      await Promise.all([
-        ...[...new Set(runs.map((r) => r.font))].map(ensureFont),
-        ensureScripts(runs.map((r) => r.text)),
+      const ok = await Promise.all([
+        ...[...new Set(runs.map((r) => r.font))].map(fonts.ensureFont),
+        fonts.ensureScripts(runs.map((r) => r.text)),
       ]);
+      // a thumbnail drawn with fallback fonts is shown but not kept
+      if (ok.includes(false)) cache.delete(t.slug);
       const { width, height } = sized(t);
       const zoom = width / t.w;
       const canvas = document.createElement("canvas");

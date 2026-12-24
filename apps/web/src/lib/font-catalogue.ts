@@ -1,6 +1,6 @@
-import { clearTextLayouts } from "@arture/engine";
+import { clearTextLayouts, setFontFallbacks } from "@arture/engine";
 import { CANVAS_FACES } from "./canvas-fonts";
-import { INDIC, SCRIPT_FALLBACK, SCRIPTS, type Script, scriptsIn } from "./indic-fonts";
+import { FALLBACK_FAMILIES, INDIC, SCRIPT_FALLBACK, SCRIPTS, scriptsIn } from "./indic-fonts";
 
 export type FontCategory = "Sans" | "Serif" | "Display" | "Script" | "Mono" | "World";
 type Face = readonly [file: string, weight: string, style?: string, range?: string];
@@ -71,6 +71,15 @@ const loads = new Map<string, Promise<boolean>>();
 const listeners = new Set<() => void>();
 const faces = new Map<string, FontFace>();
 
+const facesOf = (family: string): readonly Face[] => {
+  const own = CANVAS_FACES.filter((f) => f.family === family);
+  return own.length
+    ? own.map((f) => [f.file, f.weight, f.style] as const)
+    : (CATALOGUE.find((x) => x.family === family)?.faces ?? []);
+};
+// the interface is set in the same geist file (app/theme-fonts.ts), so it is not fetched twice
+const cssGeist = () => [...document.fonts].find((f) => f.family.replace(/["']/g, "") === "Geist");
+
 // one FontFace per file, added unloaded so dom text can pull it in too; load() fetches it
 export function fontFace(
   family: string,
@@ -79,7 +88,12 @@ export function fontFace(
   style = "normal",
   range?: string,
 ) {
-  let f = faces.get(file);
+  let f = faces.get(file) ?? (family === "Geist" ? cssGeist() : undefined);
+  // a face that failed stays failed; trying again takes a new one
+  if (f?.status === "error") {
+    document.fonts.delete(f);
+    f = undefined;
+  }
   if (!f) {
     f = new FontFace(family, `url(/fonts/${file}.woff2)`, {
       weight,
@@ -87,8 +101,8 @@ export function fontFace(
       ...(range ? { unicodeRange: range } : {}),
     });
     document.fonts.add(f);
-    faces.set(file, f);
   }
+  faces.set(file, f);
   return f;
 }
 
@@ -97,56 +111,61 @@ function loaded() {
   for (const l of listeners) l();
 }
 
-// loads the fallback face of every indian script in the texts, so canvas and export agree
+// loads what draws the characters a run's own font lacks, so canvas and export agree: geist, and
+// the fallback face of every indian script in the texts
 export function ensureScripts(texts: Iterable<string>) {
-  const need = new Set<Script>();
-  for (const t of texts) for (const s of scriptsIn(t)) need.add(s);
-  const pending = [...need]
+  const text = [...texts].join("");
+  if (!text) return Promise.resolve(true);
+  const pending = scriptsIn(text)
     .map((s) => {
       const f = SCRIPT_FALLBACK[s];
       return fontFace(f.family, f.file, "100 800", "normal", f.range);
     })
     .filter((f) => f.status !== "loaded");
-  if (!pending.length) return Promise.resolve(true);
-  return Promise.all(pending.map((f) => f.load())).then(
+  return Promise.all([ensureFont("Geist"), load(pending)]).then((ok) => ok.every(Boolean));
+}
+
+const load = (files: FontFace[]) =>
+  Promise.all(files.map((f) => f.load())).then(
     () => {
-      loaded();
+      if (files.length) loaded();
       return true;
     },
     () => false,
   );
-}
 
 // makes a family usable by dom text without fetching it; the browser pulls only the ranges it draws
 export function registerFont(family: string) {
-  for (const [file, weight, style, range] of CATALOGUE.find((x) => x.family === family)?.faces ??
-    [])
+  for (const [file, weight, style, range] of facesOf(family))
     fontFace(family, file, weight, style, range);
 }
 
-// resolves true once every face of the family is registered; unknown families are left to the browser
+// resolves true once every face of the family is here; unknown families are left to the browser
 export function ensureFont(family: string) {
-  const f = CATALOGUE.find((x) => x.family === family);
-  if (!f) return Promise.resolve(true);
   let hit = loads.get(family);
   if (!hit) {
-    hit = Promise.all(
-      f.faces.map(([file, weight, style, range]) =>
-        fontFace(family, file, weight, style, range).load(),
+    hit = load(
+      facesOf(family).map(([file, weight, style, range]) =>
+        fontFace(family, file, weight, style, range),
       ),
-    ).then(
-      () => {
-        loaded();
-        return true;
-      },
-      () => {
-        loads.delete(family);
-        return false;
-      },
-    );
+    ).then((ok) => {
+      if (!ok) loads.delete(family);
+      return ok;
+    });
     loads.set(family, hit);
   }
   return hit;
+}
+
+const BUILT_IN = [...new Set(CANVAS_FACES.map((f) => f.family))];
+export const loadCanvasFonts = () =>
+  Promise.all(BUILT_IN.map(ensureFont)).then((ok) => ok.every(Boolean));
+
+setFontFallbacks(FALLBACK_FAMILIES);
+if (typeof document !== "undefined") {
+  // a face nobody waited for is fetched by the text that needs it, which is then drawn again
+  for (const f of BUILT_IN) if (f !== "Geist") registerFont(f);
+  document.fonts.addEventListener("loadingdone", loaded);
 }
 
 export function onFontLoad(l: () => void) {
@@ -167,7 +186,7 @@ export function fontFiles(family: string, weight: number, italic = false): FontF
     const styled = own.filter((f) => (f.style === "italic") === italic);
     const pool = styled.length ? styled : own;
     const f = pool.find((x) => covers(x.weight, weight)) ?? pool[0]!;
-    return [{ url: f.url, weight: f.weight, italic: f.style === "italic" }];
+    return [{ url: `/fonts/${f.file}.woff2`, weight: f.weight, italic: f.style === "italic" }];
   }
   const c = CATALOGUE.find((x) => x.family === family);
   if (!c) return [];

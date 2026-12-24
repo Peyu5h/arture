@@ -12,7 +12,7 @@ import {
 import { Download } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { ensureFont } from "@/lib/font-catalogue";
-import { usedFonts } from "../doc";
+import { usedFonts } from "../used-fonts";
 import { download, type Out, safeName } from "./files";
 import { type RasterFormat, rasterPage } from "./raster";
 

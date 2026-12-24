@@ -12,7 +12,6 @@ import {
 import { MediaPool, Peaks, Player, Thumbs } from "@arture/video/media";
 import { IndexeddbPersistence } from "y-indexeddb";
 import * as Y from "yjs";
-import { loadCanvasFonts } from "@/lib/canvas-fonts";
 import { ensureFont, ensureScripts, onFontLoad } from "@/lib/font-catalogue";
 import { media, sweep } from "./media-store";
 
@@ -56,7 +55,7 @@ export class Session {
     this.peaks = new Peaks(this.pool);
     this.off.push(
       this.tl.store.subscribe(() => {
-        this.fonts();
+        void this.fonts();
         this.changed();
         this.player.refresh();
       }),
@@ -111,13 +110,11 @@ export class Session {
   }
 
   fonts() {
-    const texts: string[] = [];
-    for (const c of this.tl.store.allClips())
-      if (c.type === "text") {
-        texts.push(c.text);
-        void ensureFont(c.font);
-      }
-    void ensureScripts(texts);
+    const texts = [...this.tl.store.allClips()].filter((c) => c.type === "text");
+    return Promise.all([
+      ...texts.map((c) => ensureFont(c.font)),
+      ensureScripts(texts.map((c) => c.text)),
+    ]);
   }
 
   async findMissing() {
@@ -152,7 +149,7 @@ export async function openSession(id: string, size: { w: number; h: number }, si
     void persistence.destroy();
     ydoc.destroy();
   };
-  await Promise.all([persistence.whenSynced, loadCanvasFonts()]);
+  await persistence.whenSynced;
   if (signal.aborted) {
     close();
     throw signal.reason;
@@ -160,7 +157,7 @@ export async function openSession(id: string, size: { w: number; h: number }, si
   const session = new Session(id, ydoc);
   session.tl.seed(size.w, size.h);
   session.tl.history.manager.clear();
-  session.fonts();
+  await session.fonts();
   void session.findMissing().then(() =>
     sweep(
       id,

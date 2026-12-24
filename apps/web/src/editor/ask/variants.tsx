@@ -3,8 +3,9 @@
 import { applyOps, Engine, LOCAL } from "@arture/engine";
 import { applyPairing, PALETTES, pairingsFor, restyle } from "@arture/templates";
 import { Shuffle, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as Y from "yjs";
+import { ensureFont } from "@/lib/font-catalogue";
 import { measureContext } from "../design-check";
 import { drawThumbnail } from "../thumbnail";
 
@@ -12,14 +13,17 @@ const icon = { size: 14, strokeWidth: 1.5, absoluteStrokeWidth: true };
 
 type Variant = { label: string; ops: unknown[]; scratch: Engine };
 
+function pairingsAt(engine: Engine, pageId: string, round: number) {
+  const all = pairingsFor(engine.store, pageId);
+  return [0, 1, 2, 3].map((i) => all[(round * 3 + i * 5) % all.length]!);
+}
+
 // four style directions for the page: a palette and a font pairing each, spread across the
 // library and moved on by `round`; built on a throwaway copy so nothing touches the design
 function variantsOf(engine: Engine, pageId: string, round: number): Variant[] {
   const update = Y.encodeStateAsUpdate(engine.ydoc);
-  const pairings = pairingsFor(engine.store, pageId);
-  return [0, 1, 2, 3].map((i) => {
+  return pairingsAt(engine, pageId, round).map((pairing, i) => {
     const palette = PALETTES[(round * 4 + i * 7) % PALETTES.length]!;
-    const pairing = pairings[(round * 3 + i * 5) % pairings.length]!;
     const doc = new Y.Doc();
     Y.applyUpdate(doc, update);
     const scratch = new Engine(doc);
@@ -49,7 +53,20 @@ export function Variants({
   onClose: () => void;
 }) {
   const [round, setRound] = useState(0);
-  const list = useMemo(() => variantsOf(engine, pageId, round), [engine, pageId, round]);
+  const [list, setList] = useState<Variant[]>([]);
+  // text is measured to fit, so its typefaces come first
+  useEffect(() => {
+    let live = true;
+    const faces = pairingsAt(engine, pageId, round).flatMap((p) =>
+      [p.display, p.text, p.latin ?? []].flat(),
+    );
+    void Promise.all(faces.map((f) => ensureFont(f.family))).then(
+      () => live && setList(variantsOf(engine, pageId, round)),
+    );
+    return () => {
+      live = false;
+    };
+  }, [engine, pageId, round]);
   const use = (v: Variant) => {
     applyOps(engine, { label: `Style: ${v.label}`, ops: v.ops }, { origin: LOCAL });
     onClose();
@@ -78,6 +95,10 @@ export function Variants({
         </button>
       </header>
       <ul className="grid grid-cols-2 gap-2">
+        {!list.length &&
+          [0, 1, 2, 3].map((i) => (
+            <li key={i} aria-hidden className="h-36 animate-pulse rounded-sm bg-surface-hover" />
+          ))}
         {list.map((v) => (
           <li key={v.label}>
             <button

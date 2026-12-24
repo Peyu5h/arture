@@ -4,7 +4,7 @@ import { TEMPLATES } from "@arture/templates";
 import { useEffect, useState } from "react";
 import { renderThumb } from "@/components/template-thumb";
 import { thumbHash } from "@/components/thumbs";
-import { loadCanvasFonts } from "@/lib/canvas-fonts";
+import { loadCanvasFonts } from "@/lib/font-catalogue";
 
 type Drawn = { slug: string; hash: string; src: string };
 

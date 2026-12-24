@@ -1,10 +1,8 @@
-import { GeistMono } from "geist/font/mono";
-import { GeistSans } from "geist/font/sans";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { themeScript } from "@/lib/theme";
 import { Providers } from "./providers";
-import { dmMono, dmSans } from "./theme-fonts";
+import { dmMono, dmSans, Geist, GeistMono } from "./theme-fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -25,7 +23,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html
       lang="en"
       data-theme="graphite"
-      className={`${GeistSans.variable} ${GeistMono.variable} ${dmSans.variable} ${dmMono.variable}`}
+      className={`${Geist.variable} ${GeistMono.variable} ${dmSans.variable} ${dmMono.variable}`}
       suppressHydrationWarning
     >
       <head>
