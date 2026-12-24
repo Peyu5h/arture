@@ -24,6 +24,8 @@ export class Player {
   // audio clock time of timeline frame 0; null while stopped or getting ready
   private zero: number | null = null;
   private pos = 0;
+  // a frame shown in place of the playhead's, while an edge is dragged
+  private looking: number | null = null;
   private shown = -1;
   private stale = true;
   private settling = false;
@@ -138,6 +140,12 @@ export class Player {
     else this.refresh();
   }
 
+  look(frame: number | null) {
+    if (this.looking === frame) return;
+    this.looking = frame;
+    this.refresh();
+  }
+
   step(by: number) {
     this.pause();
     this.seek(this.pos + by);
@@ -217,12 +225,12 @@ export class Player {
     if (this.settling) return;
     this.settling = true;
     while (!this.state.playing && this.ctx) {
-      const f = this.pos;
+      const f = this.looking ?? this.pos;
       const cut = this.cut();
       await this.scene.ready(cut, f);
       if (this.state.playing) break;
       this.draw(f);
-      if (this.pos === f && this.cut() === cut) break;
+      if ((this.looking ?? this.pos) === f && this.cut() === cut) break;
     }
     this.settling = false;
   }

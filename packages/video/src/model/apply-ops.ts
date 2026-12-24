@@ -1,7 +1,7 @@
 import type { ApplyResult, OpError, Origin } from "@arture/engine";
 import { isTmpId } from "@arture/schema";
 import { TimelineBatch, type TimelineOp } from "./ops";
-import { isFree, nextFree } from "./place";
+import { isFree, nextFree, trimmed } from "./place";
 import {
   type Asset,
   Clip,
@@ -275,28 +275,9 @@ function trim(
 ): Step {
   const asset = "in" in clip ? tl.store.asset(clip.asset) : undefined;
   const source = asset ? sourceFrames(asset, tl.store.project.fps) : Number.POSITIVE_INFINITY;
-  const used = "in" in clip ? clip.in : 0;
-  const end = endOf(clip);
-  if (op.edge === "end") {
-    const next = siblings.find((c) => c.start >= end && c.id !== clip.id);
-    const room = op.ripple || !next ? Number.POSITIVE_INFINITY : next.start;
-    const to = Math.max(clip.start + 1, Math.min(op.to, room, clip.start + source - used));
-    tl.patch(clip.id, { dur: to - clip.start });
-    if (op.ripple) shift(tl, siblings, end, to - end, clip.id);
-    return OK;
-  }
-  const before = siblings.filter((c) => endOf(c) <= clip.start && c.id !== clip.id).at(-1);
-  // a picture has no frames before its first one, only empty track
-  const floor = "in" in clip ? clip.start - used : 0;
-  const room = op.ripple || !before ? 0 : endOf(before);
-  const to = Math.min(end - 1, Math.max(op.to, floor, room));
-  const by = to - clip.start;
-  tl.patch(clip.id, {
-    dur: clip.dur - by,
-    ...("in" in clip && { in: used + by }),
-    ...(!op.ripple && { start: to }),
-  });
-  if (op.ripple) shift(tl, siblings, end, -by, clip.id);
+  const next = trimmed(clip, op.edge, op.to, siblings, source, op.ripple);
+  tl.patch(clip.id, next);
+  if (op.ripple) shift(tl, siblings, endOf(clip), next.dur - clip.dur, clip.id);
   return OK;
 }
 

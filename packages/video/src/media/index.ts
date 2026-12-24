@@ -4,5 +4,7 @@ export * from "../render/scene";
 export * from "./frames";
 export * from "./mix";
 export * from "./pcm";
+export * from "./peaks";
 export * from "./pool";
 export * from "./probe";
+export * from "./thumbs";

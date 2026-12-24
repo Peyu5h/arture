@@ -8,7 +8,7 @@ type Input = ReturnType<typeof openInput>;
 
 // larger pictures are scaled down as they are decoded; a 4K frame alone is 33 MB
 const MAX_SIDE = 2560;
-const MAX_IMAGES = 12;
+const MAX_IMAGES = 8;
 
 // open files of one project, shared by playback, thumbnails and waveforms
 export class MediaPool {
@@ -108,6 +108,10 @@ export class MediaPool {
       entry = fresh;
     }
     return entry.done;
+  }
+
+  async smallImage(id: string, height: number) {
+    return createImageBitmap(await this.blob(id), { resizeHeight: height, resizeQuality: "high" });
   }
 
   private async decodeImage(id: string) {

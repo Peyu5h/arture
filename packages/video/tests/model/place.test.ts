@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { clock, isFree, nearestCut, nearestFree, nextFree, snap, timecode } from "../../src";
+import {
+  clock,
+  isFree,
+  nearestCut,
+  nearestFree,
+  nextFree,
+  patched,
+  snap,
+  timecode,
+} from "../../src";
+import { project } from "./fixture";
 
 const clips = [
   { id: "a", start: 0, dur: 100 },
@@ -40,4 +50,23 @@ it("writes timecodes", () => {
   expect(timecode(30 * 3661, 30)).toBe("1:01:01:00");
   expect(clock(7.4)).toBe("0:07");
   expect(clock(3723)).toBe("1:02:03");
+});
+
+it("shows moved clips on their new track, in order, without touching the original", () => {
+  const { tl, add } = project();
+  const a = add({ dur: 30 });
+  const b = add({ dur: 30 });
+  const text = add({ type: "text", dur: 30, props: { text: "Hi" } });
+  const cut = tl.store.cut();
+  const next = patched(
+    cut,
+    new Map([
+      [a, { start: 90 }],
+      [text, { trackId: "video-1", start: 70 }],
+    ]),
+  );
+  const ids = (c: typeof cut) => c.tracks.map((t) => t.clips.map((x) => x.id));
+  expect(ids(next)).toEqual([[], [b, text, a], []]);
+  expect(ids(cut)).toEqual([[], [a, b], [text]]);
+  expect(patched(cut, new Map())).toBe(cut);
 });

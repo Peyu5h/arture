@@ -1,4 +1,4 @@
-import { type Clip, endOf } from "./schema";
+import { type Clip, type Cut, endOf } from "./schema";
 
 type Span = { id: string; start: number; dur: number };
 
@@ -56,6 +56,61 @@ export function nearestCut(clips: readonly Span[], at: number, skip?: Set<string
       if (Math.abs(edge - at) < Math.abs(best - at)) best = edge;
   }
   return best;
+}
+
+// where a clip ends up when one edge is moved, held by its source and its neighbours
+export function trimmed(
+  clip: Clip,
+  edge: "start" | "end",
+  to: number,
+  siblings: readonly Clip[],
+  // frames in the source; Infinity for words and pictures
+  source: number,
+  ripple = false,
+): { start: number; dur: number; in?: number } {
+  const used = "in" in clip ? clip.in : 0;
+  const end = endOf(clip);
+  if (edge === "end") {
+    const next = siblings.find((c) => c.start >= end && c.id !== clip.id);
+    const room = ripple || !next ? Number.POSITIVE_INFINITY : next.start;
+    const at = Math.max(clip.start + 1, Math.min(to, room, clip.start + source - used));
+    return { start: clip.start, dur: at - clip.start };
+  }
+  const before = siblings.filter((c) => endOf(c) <= clip.start && c.id !== clip.id).at(-1);
+  // a picture has no frames before its first one, only empty track
+  const floor = "in" in clip ? clip.start - used : 0;
+  const room = ripple || !before ? 0 : endOf(before);
+  const at = Math.min(end - 1, Math.max(to, floor, room));
+  const by = at - clip.start;
+  return {
+    // a ripple closes up to where the clip began
+    start: ripple ? clip.start : at,
+    dur: clip.dur - by,
+    ...("in" in clip && { in: used + by }),
+  };
+}
+
+// a cut as it would be with some clips changed, for showing a gesture before it is written
+export function patched(cut: Cut, changes: ReadonlyMap<string, Partial<Clip>>): Cut {
+  if (!changes.size) return cut;
+  const moved: Clip[] = [];
+  const tracks = cut.tracks.map((t) => {
+    const clips = t.clips.filter((c) => {
+      const p = changes.get(c.id);
+      if (p) moved.push({ ...c, ...p } as Clip);
+      return !p;
+    });
+    return clips.length === t.clips.length ? t : { ...t, clips };
+  });
+  return {
+    ...cut,
+    tracks: tracks.map((t) => {
+      const here = moved.filter((c) => c.trackId === t.id);
+      return here.length
+        ? { ...t, clips: [...t.clips, ...here].sort((a, b) => a.start - b.start) }
+        : t;
+    }),
+  };
 }
 
 export function clipAt(clips: readonly Clip[], frame: number) {
