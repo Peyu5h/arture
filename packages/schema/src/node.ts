@@ -124,6 +124,8 @@ export const PageNode = z.object({
   skipped: z.boolean().optional(),
   // how it comes on when presenting; a plain cut when absent
   transition: Transition.optional(),
+  // what a slide was made from, so it can be made again: a SlideBrief of ai-client
+  brief: z.record(z.string(), z.unknown()).optional(),
 });
 export const FrameNode = z.object({
   ...base,
