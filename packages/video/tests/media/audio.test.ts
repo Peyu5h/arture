@@ -74,21 +74,22 @@ describe("segments", () => {
     const { tl, run, add } = project();
     const v = add({ dur: 90 });
     run({ op: "split", id: v, at: 30, as: "tmp_r" });
-    expect(segments(tl.store.cut())).toEqual([
-      { key: "v:0", asset: "v", start: 0, end: 90 * 1600, offset: 0, volume: 1 },
-    ]);
+    const [one, ...rest] = segments(tl.store.cut());
+    expect(one).toMatchObject({ key: "v:0", asset: "v", start: 0, end: 90 * 1600, offset: 0 });
+    expect(one!.gain(10)).toBe(1);
+    expect(rest).toEqual([]);
     const song = add({ type: "audio", props: { asset: "a", in: 60, volume: 0.5 }, dur: 30 });
     run({ op: "track", id: "video-1", props: { muted: true } });
-    expect(segments(tl.store.cut())).toMatchObject([
-      { asset: "a", offset: 60 * 1600, volume: 0.5 },
-    ]);
+    const [heard] = segments(tl.store.cut());
+    expect(heard).toMatchObject({ asset: "a", offset: 60 * 1600 });
+    expect(heard!.gain(10)).toBe(0.5);
     applyOps(tl, { label: "x", ops: [{ op: "update", id: song, props: { volume: 0 } }] });
     expect(segments(tl.store.cut())).toEqual([]);
   });
 });
 
 describe("mix", () => {
-  const seg = { key: "k", asset: "a", start: 1000, end: 3000, offset: 0, volume: 0.5 };
+  const seg = { key: "k", asset: "a", start: 1000, end: 3000, offset: 0, gain: () => 0.5 };
   const ones = async (_: unknown, __: number, n: number) =>
     [new Float32Array(n).fill(1), new Float32Array(n).fill(1)] as [Float32Array, Float32Array];
 
@@ -109,7 +110,7 @@ describe("mix", () => {
   });
 
   it("never leaves the range speakers take", async () => {
-    const loud = { ...seg, volume: 2 };
+    const loud = { ...seg, gain: () => 2 };
     const [l] = await mix([loud, loud], 0, 4000, ones);
     expect(Math.max(...l)).toBe(1);
   });

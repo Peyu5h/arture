@@ -1,4 +1,6 @@
-import { type Cut, endOf } from "../model/schema";
+import { type Clip, type Cut, endOf } from "../model/schema";
+import { sourceFrames, timelineAt } from "../model/source";
+import { type Join, joinInto } from "../model/transition";
 import { RATE, type Stereo } from "./pcm";
 
 export interface Segment {
@@ -9,8 +11,10 @@ export interface Segment {
   end: number;
   // source samples minus timeline samples
   offset: number;
-  volume: number;
+  // how loud it is at a timeline sample
+  gain: (at: number) => number;
 }
+type Sound = Extract<Clip, { volume: number }>;
 
 // clips cut from the same take in the same place share one key, so one decoder can run through
 export const sourceKey = (c: { asset: string; start: number; in: number }) =>
@@ -18,35 +22,53 @@ export const sourceKey = (c: { asset: string; start: number; in: number }) =>
 
 // what is heard: unmuted clips with sound, with splits that line up joined back into one
 export function segments(cut: Cut): Segment[] {
-  const per = RATE / cut.project.fps;
+  const { fps } = cut.project;
+  const per = RATE / fps;
   const out: Segment[] = [];
   for (const t of cut.tracks) {
     if (t.muted) continue;
-    let last = null as Segment | null;
-    for (const c of t.clips) {
-      if (!("volume" in c) || c.volume <= 0 || !cut.assets[c.asset]?.sound) continue;
-      const start = Math.round(c.start * per);
-      const end = Math.round(endOf(c) * per);
+    let last = null as (Segment & { clip: Sound }) | null;
+    t.clips.forEach((c, i) => {
+      if (!("volume" in c)) return;
+      const asset = cut.assets[c.asset];
+      if (!asset?.sound || c.volume <= 0) return;
+      const [into, away] = [sounding(joinInto(t.clips, i)), sounding(joinInto(t.clips, i + 1))];
+      // a transition is heard past the cut too, as far as the source goes
+      const first = Math.max(into?.from ?? c.start, timelineAt(c, 0));
+      const end = away ? away.from + away.dur : endOf(c);
+      const start = Math.round(first * per);
+      const stop = Math.round(Math.min(end, timelineAt(c, sourceFrames(asset, fps))) * per);
+      const gain = (at: number) => c.volume * share(at / per, into, away);
       const key = sourceKey(c);
-      if (last?.key === key && last.end === start && last.volume === c.volume) last.end = end;
-      else {
-        last = {
-          key,
-          asset: c.asset,
-          start,
-          end,
-          offset: Math.round((c.in - c.start) * per),
-          volume: c.volume,
-        };
-        out.push(last);
+      if (last?.key === key && last.end === start && last.clip.volume === c.volume) {
+        const before = last.gain;
+        last.gain = (at) => (at < start ? before(at) : gain(at));
+        last.end = stop;
+        last.clip = c;
+        return;
       }
-    }
+      const offset = Math.round((c.in - c.start) * per);
+      last = { key, asset: c.asset, start, end: stop, offset, gain, clip: c };
+      out.push(last);
+    });
   }
   return out;
 }
 
+// between two parts of one take the sound just runs on
+const sounding = (j: Join | null) =>
+  j && "volume" in j.out && "volume" in j.into && sourceKey(j.out) === sourceKey(j.into) ? null : j;
+
+// equal power, so the middle of a transition is not a dip in loudness
+function share(frame: number, into: Join | null, away: Join | null) {
+  const through = (j: Join) => Math.max(0, Math.min(1, (frame - j.from) / j.dur)) * (Math.PI / 2);
+  return (into ? Math.sin(through(into)) : 1) * (away ? Math.cos(through(away)) : 1);
+}
+
 // 3 ms at each end of a segment, so a hard cut does not click
 const EDGE = Math.round(RATE * 0.003);
+// loudness is worked out once a millisecond and runs straight in between
+const STEP = RATE / 1000;
 
 type Read = (s: Segment, from: number, count: number) => Promise<Stereo>;
 
@@ -64,9 +86,16 @@ export async function mix(
       const b = Math.min(from + count, s.end);
       if (b <= a) return;
       const src = await read(s, a + s.offset, b - a);
+      let [g0, g1] = [0, 0];
       for (let i = 0; i < b - a; i++) {
         const at = a + i;
-        const g = s.volume * Math.min(1, (at - s.start + 1) / EDGE, (s.end - at) / EDGE);
+        const into = at % STEP;
+        if (!i || !into) {
+          g0 = s.gain(at - into);
+          g1 = s.gain(at - into + STEP);
+        }
+        const edge = Math.min(1, (at - s.start + 1) / EDGE, (s.end - at) / EDGE);
+        const g = (g0 + ((g1 - g0) * into) / STEP) * edge;
         const o = at - from;
         out[0][o]! += src[0][i]! * g;
         out[1][o]! += src[1][i]! * g;

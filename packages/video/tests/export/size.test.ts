@@ -20,7 +20,7 @@ it("stacks what is on show back to front and skips hidden tracks", () => {
   const { tl, run, add } = project();
   const v = add({ dur: 60 });
   const t = add({ type: "text", start: 30, dur: 60, props: { text: "Hi" } });
-  const at = (f: number) => layersAt(tl.store.cut(), f).map((c) => c.id);
+  const at = (f: number) => layersAt(tl.store.cut(), f).map((l) => l.clip.id);
   expect(at(0)).toEqual([v]);
   expect(at(30)).toEqual([v, t]);
   expect(at(60)).toEqual([t]);

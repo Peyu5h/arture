@@ -3,14 +3,22 @@ import { FrameReader } from "../media/frames";
 import { sourceKey } from "../media/mix";
 import type { MediaPool } from "../media/pool";
 import type { ClipOf, Cut } from "../model/schema";
-import { type Ctx, compose, layersAt } from "./compose";
+import { sourceAt, sourceFrames } from "../model/source";
+import { joinInto } from "../model/transition";
+import { type Ctx, clipsAt, compose } from "./compose";
 
 type Video = ClipOf<"video">;
 // decoders kept warm while scrubbing about; each holds ten frames at most
 const IDLE = 2;
 
-// the middle of the frame, so sources with slightly rounded times never skip or repeat
-const timeIn = (c: Video, frame: number, fps: number) => (c.in + frame - c.start + 0.5) / fps;
+// seconds into the source; past either end, where a transition may ask, the last picture there holds
+function timeIn(cut: Cut, c: Video, frame: number) {
+  const { fps } = cut.project;
+  const asset = cut.assets[c.asset];
+  const last = asset ? sourceFrames(asset, fps) - 0.5 : Number.POSITIVE_INFINITY;
+  // the middle of the frame, so sources with slightly rounded times never skip or repeat
+  return Math.max(0, Math.min(last, sourceAt(c, frame + 0.5))) / fps;
+}
 
 // the decoders behind a cut: one per take on show, plus those about to start
 export class Scene {
@@ -31,31 +39,26 @@ export class Scene {
     return r;
   }
 
-  // starts what this frame needs, and opens clips that begin within `ahead` frames
+  // starts what this frame needs, and opens clips that show up within `ahead` frames
   prepare(cut: Cut, frame: number, ahead = 0) {
-    const { fps } = cut.project;
-    const needed = new Set<string>();
-    if (ahead)
-      for (const t of cut.tracks)
-        for (const c of t.hidden ? [] : t.clips) {
-          if (c.type !== "video" || c.start <= frame || c.start > frame + ahead) continue;
-          const key = sourceKey(c);
-          // a take already running will simply reach this clip
-          if (
-            needed.has(key) ||
-            layersAt(cut, frame).some((l) => l.type === "video" && sourceKey(l) === key)
-          )
-            continue;
-          needed.add(key);
-          this.reader(c).peek(timeIn(c, c.start, fps));
-        }
-    for (const c of layersAt(cut, frame)) {
-      if (c.type !== "video") continue;
-      needed.add(sourceKey(c));
+    const now = clipsAt(cut, frame).filter((c) => c.type === "video");
+    const needed = new Set(now.map(sourceKey));
+    for (const c of now) {
+      const t = timeIn(cut, c, frame);
       const r = this.reader(c);
-      r.peek(timeIn(c, frame, fps));
-      if (r.late(timeIn(c, frame, fps))) this.late++;
+      r.peek(t);
+      if (r.late(t)) this.late++;
     }
+    for (const t of ahead ? cut.tracks : [])
+      t.clips.forEach((c, i) => {
+        if (t.hidden || c.type !== "video") return;
+        const from = joinInto(t.clips, i)?.from ?? c.start;
+        const key = sourceKey(c);
+        // a take already running will simply reach this clip
+        if (from <= frame || from > frame + ahead || needed.has(key)) return;
+        needed.add(key);
+        this.reader(c).peek(timeIn(cut, c, from));
+      });
     this.closeIdle(needed);
   }
 
@@ -63,12 +66,12 @@ export class Scene {
   async ready(cut: Cut, frame: number): Promise<string | null> {
     this.prepare(cut, frame);
     const failed = await Promise.all(
-      layersAt(cut, frame).map(async (c) => {
+      clipsAt(cut, frame).map(async (c) => {
         if (c.type === "text") return null;
         let ok = true;
         if (c.type === "video") {
           const r = this.reader(c);
-          await r.at(timeIn(c, frame, cut.project.fps));
+          await r.at(timeIn(cut, c, frame));
           ok = !r.error;
         } else {
           await this.media.loadImage(c.asset);
@@ -84,9 +87,7 @@ export class Scene {
     const k = ctx.canvas.width / cut.project.w;
     ctx.setTransform(k, 0, 0, k, 0, 0);
     compose(ctx, cut, frame, (c) =>
-      c.type === "video"
-        ? this.reader(c).peek(timeIn(c, frame, cut.project.fps))
-        : this.media.image(c.asset),
+      c.type === "video" ? this.reader(c).peek(timeIn(cut, c, frame)) : this.media.image(c.asset),
     );
   }
 

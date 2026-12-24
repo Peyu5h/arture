@@ -1,24 +1,27 @@
 import type { ApplyResult, OpError, Origin } from "@arture/engine";
 import { isTmpId } from "@arture/schema";
 import { TimelineBatch, type TimelineOp } from "./ops";
-import { isFree, nextFree, trimmed } from "./place";
+import { nextFree } from "./place";
+import { Clip, endOf, isVisual, kindOf, PROJECT_ID, Project } from "./schema";
+import { sourceFrames } from "./source";
 import {
-  type Asset,
-  Clip,
-  type ClipType,
-  endOf,
-  kindOf,
-  PROJECT_ID,
-  Project,
-  type Track,
-  type TrackKind,
-} from "./schema";
+  fail,
+  joins,
+  newTrack,
+  OK,
+  part,
+  prune,
+  type Step,
+  settle,
+  shift,
+  trim,
+  used,
+  usualTrack,
+} from "./steps";
 import type { Timeline } from "./timeline";
+import { type Pairs, touching } from "./transition";
 
-type Step = { ok: true } | { ok: false; error: string };
 type Ids = Record<string, string>;
-const fail = (error: string): Step => ({ ok: false, error });
-const OK: Step = { ok: true };
 
 // the only way the document changes; one batch is one undo step
 export function applyOps(
@@ -33,29 +36,20 @@ export function applyOps(
   const errors: OpError[] = [];
   let applied = 0;
   const filled = new Set(used(tl));
+  const joined = joins(tl);
   tl.transact(() => {
     parsed.data.ops.forEach((op, index) => {
-      const r = applyOne(tl, op, ids);
+      const r = applyOne(tl, op, ids, joined);
       if (r.ok) applied++;
       else errors.push({ index, message: r.error });
     });
     prune(tl, filled);
+    part(tl, joined);
   }, opts.origin ?? "ai");
   return { applied, errors, ids };
 }
 
-const used = (tl: Timeline) =>
-  tl.store.tracks().flatMap((t) => (tl.store.clips(t.id).length ? [t.id] : []));
-
-// a track this batch emptied goes away, unless it is the last of its kind
-function prune(tl: Timeline, filled: Set<string>) {
-  for (const id of filled) {
-    const t = tl.store.track(id);
-    if (t && !tl.store.clips(id).length && tl.store.tracks(t.kind).length > 1) tl.remove(id);
-  }
-}
-
-function applyOne(tl: Timeline, op: TimelineOp, ids: Ids): Step {
+function applyOne(tl: Timeline, op: TimelineOp, ids: Ids, joined: Pairs): Step {
   const { store } = tl;
   const real = (id: string) => (isTmpId(id) ? (ids[id] ?? id) : id);
   const claim = (as: string | undefined) => {
@@ -169,6 +163,11 @@ function applyOne(tl: Timeline, op: TimelineOp, ids: Ids): Step {
       if (!next.success) return fail(issues(next.error));
       const extra = unknownProps(op.props, next.data);
       if (extra) return fail(extra);
+      if (op.props.transition) {
+        if (!touching(siblings, siblings.indexOf(clip)))
+          return fail(`no clip touches the start of ${op.id}, so there is nothing to change from`);
+        joined.delete(clip.id);
+      }
       tl.patch(clip.id, op.props);
       return OK;
     }
@@ -195,14 +194,17 @@ function applyOne(tl: Timeline, op: TimelineOp, ids: Ids): Step {
       if (op.at <= clip.start || op.at >= endOf(clip))
         return fail(`frame ${op.at} is not inside ${op.id} (${clip.start} to ${endOf(clip)})`);
       const left = op.at - clip.start;
+      const id = claim(op.as);
       tl.patch(clip.id, { dur: left });
       tl.write({
-        ...clip,
-        id: claim(op.as),
+        ...first(clip),
+        id,
         start: op.at,
         dur: clip.dur - left,
         ...("in" in clip && { in: clip.in + left }),
       });
+      // what followed the whole clip now follows its second half
+      for (const [next, before] of joined) if (before === clip.id) joined.set(next, id);
       return OK;
     }
     case "delete":
@@ -211,7 +213,7 @@ function applyOne(tl: Timeline, op: TimelineOp, ids: Ids): Step {
       return OK;
     case "duplicate":
       tl.write({
-        ...clip,
+        ...first(clip),
         id: claim(op.as),
         start: nextFree(siblings, endOf(clip), clip.dur),
       });
@@ -219,69 +221,15 @@ function applyOne(tl: Timeline, op: TimelineOp, ids: Ids): Step {
   }
 }
 
+// a clip as it is with nothing before it
+const first = (c: Clip): Clip => (isVisual(c) ? { ...c, transition: undefined } : c);
+
 const FROZEN = new Set(["id", "type", "trackId", "start", "dur", "in", "asset"]);
 
 // the schema drops keys it does not know, so they are named instead of reported as done
 function unknownProps(props: Record<string, unknown>, clip: Clip) {
   const extra = Object.keys(props).filter((k) => !(k in clip) && props[k] != null);
   return extra.length ? `unknown prop ${extra.join(", ")} for a ${clip.type} clip` : null;
-}
-
-export function sourceFrames(asset: Asset, fps: number) {
-  // the epsilon keeps 3.0000001 s and 2.9999999 s at the same length
-  return asset.kind === "image" ? 0 : Math.max(1, Math.floor(asset.seconds * fps + 1e-3));
-}
-
-// video and pictures go to the back track; words and sound take the first free layer, if any
-function usualTrack(tl: Timeline, type: ClipType, start: number, dur: number) {
-  const tracks = tl.store.tracks(kindOf(type));
-  if (type === "video" || type === "image") return tracks[0];
-  return (type === "text" ? tracks.slice(1) : tracks).find((t) =>
-    isFree(tl.store.clips(t.id), start, dur),
-  );
-}
-
-function newTrack(tl: Timeline, id: string, kind: TrackKind, index: string) {
-  tl.write({ id, type: "track", kind, index, muted: false, hidden: false });
-  return id;
-}
-
-// checks a clip fits where it is going, making room first when inserting
-function settle(tl: Timeline, clip: Clip, track: Track, insert = false): Step {
-  if (track.kind !== kindOf(clip.type))
-    return fail(`${clip.type} clips cannot go on the ${track.kind} track ${track.id}`);
-  const others = tl.store.clips(track.id).filter((c) => c.id !== clip.id);
-  if (insert) {
-    if (others.some((c) => c.start < clip.start && endOf(c) > clip.start))
-      return fail(`frame ${clip.start} is inside a clip; insert at a cut or split it first`);
-    const next = others.find((c) => c.start >= clip.start);
-    if (next) shift(tl, others, clip.start, Math.max(0, endOf(clip) - next.start));
-    return OK;
-  }
-  const hit = others.find((c) => c.start < endOf(clip) && endOf(c) > clip.start);
-  return hit
-    ? fail(`frames ${clip.start} to ${endOf(clip)} overlap clip ${hit.id} on track ${track.id}`)
-    : OK;
-}
-
-function shift(tl: Timeline, clips: readonly Clip[], from: number, by: number, skip?: string) {
-  if (!by) return;
-  for (const c of clips)
-    if (c.start >= from && c.id !== skip) tl.patch(c.id, { start: Math.max(0, c.start + by) });
-}
-
-function trim(
-  tl: Timeline,
-  clip: Clip,
-  siblings: readonly Clip[],
-  op: Extract<TimelineOp, { op: "trim" }>,
-): Step {
-  const asset = "in" in clip ? tl.store.asset(clip.asset) : undefined;
-  const source = asset ? sourceFrames(asset, tl.store.project.fps) : Number.POSITIVE_INFINITY;
-  const next = trimmed(clip, op.edge, op.to, siblings, source, op.ripple);
-  tl.patch(clip.id, next);
-  if (op.ripple) shift(tl, siblings, endOf(clip), next.dur - clip.dur, clip.id);
-  return OK;
 }
 
 function position<T>(at: T, real: (id: string) => string): T {

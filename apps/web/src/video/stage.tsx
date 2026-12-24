@@ -118,7 +118,7 @@ function Overlay({
   // renders again only when a different set of clips is on show, not on every frame
   const shown = useSyncExternalStore(session.player.onFrame, () =>
     layersAt(cut, Math.min(session.player.frame, session.player.end - 1))
-      .map((c) => c.id)
+      .map((l) => l.clip.id)
       .join(" "),
   );
   const layers = shown

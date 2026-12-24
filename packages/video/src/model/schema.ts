@@ -44,6 +44,12 @@ export const Asset = z.object({
   addedAt: z.number().default(0),
 });
 
+export const TransitionType = z.enum(["crossfade", "fade-black", "slide", "push", "wipe", "zoom"]);
+export const Transition = z.object({
+  type: TransitionType,
+  dur: Length.describe("length in frames, centred on the cut"),
+});
+
 const placed = {
   id: z.string(),
   trackId: z.string(),
@@ -55,6 +61,9 @@ const visual = {
   y: z.number().default(0).describe("centre, in px below the frame's centre"),
   scale: z.number().min(0.01).max(20).default(1).describe("1 fits the whole picture in the frame"),
   opacity: z.number().min(0).max(1).default(1),
+  transition: Transition.optional().describe(
+    "how the clip before gives way to this one; only while the two touch",
+  ),
 };
 const source = {
   asset: z.string(),
@@ -99,6 +108,8 @@ export type Project = z.infer<typeof Project>;
 export type TrackKind = z.infer<typeof TrackKind>;
 export type Track = z.infer<typeof Track>;
 export type Asset = z.infer<typeof Asset>;
+export type TransitionType = z.infer<typeof TransitionType>;
+export type Transition = z.infer<typeof Transition>;
 export type Clip = z.infer<typeof Clip>;
 export type ClipType = Clip["type"];
 export type ClipOf<T extends ClipType> = Extract<Clip, { type: T }>;
