@@ -1,6 +1,6 @@
 "use client";
 
-import type { DeckLook } from "@arture/ai-client";
+import { type DeckLook, MAX_SLIDES } from "@arture/ai-client";
 import { Button } from "@arture/ui";
 import { CardAction, enter, Response, Shimmer } from "@arture/ui/agent";
 import { Plus, X } from "lucide-react";
@@ -176,14 +176,14 @@ export function DeckCard({
             className="flex items-center gap-2 border-border border-t py-1 pr-1.5 pl-3 text-sm"
           >
             <span className="flex-1">{failed.text}</span>
-            {failed.retry && <CardAction onClick={() => void plan.write()}>Try again</CardAction>}
+            {failed.retry && <CardAction onClick={() => void plan.again()}>Try again</CardAction>}
           </div>
         )}
         {!pages && !p.writing && n > 0 && (
           <footer className="flex items-center gap-1 border-border border-t p-1.5">
             <Button
               variant="ghost"
-              disabled={n >= 20}
+              disabled={n >= MAX_SLIDES}
               onClick={() => {
                 added.current = plan.add();
               }}

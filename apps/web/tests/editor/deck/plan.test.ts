@@ -63,7 +63,12 @@ it("writes an outline that can be changed by hand", async () => {
 
 it("a change is written over the outline there is, and one that fails leaves it", async () => {
   const sent = answers({
-    outline: [{ body: outline("One", "Two") }, { body: outline("Uno", "Dos") }, { status: 500 }],
+    outline: [
+      { body: outline("One", "Two") },
+      { body: outline("Uno", "Dos") },
+      { status: 500 },
+      { body: outline("A", "B", "C") },
+    ],
   });
   const p = deckPlan(at, "Bees");
   await written(p);
@@ -74,6 +79,13 @@ it("a change is written over the outline there is, and one that fails leaves it"
   await p.write("longer");
   expect(titles(p)).toEqual(["Uno", "Dos"]);
   expect(p.get().error).toBeTruthy();
+  // trying again asks for the same change of the same outline
+  await p.again();
+  expect(sent.at(-1)!.body).toMatchObject({
+    change: "longer",
+    now: { slides: [{ title: "Uno" }, {}] },
+  });
+  expect(titles(p)).toEqual(["A", "B", "C"]);
 });
 
 it("a stop keeps what is written of a new outline", async () => {

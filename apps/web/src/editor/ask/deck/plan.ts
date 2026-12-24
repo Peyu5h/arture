@@ -84,6 +84,7 @@ export function deckPlan(at: Promise<Line>, brief: string) {
   let pen = new AbortController();
   const seen: string[] = [];
   let added = 0;
+  let asked: string | undefined;
   const set = (next: Partial<Outlined>) => {
     state = { ...state, ...next };
     for (const l of listeners) l();
@@ -98,11 +99,12 @@ export function deckPlan(at: Promise<Line>, brief: string) {
     },
     set,
     // writes the outline, or changes the one there is
-    async write(change?: string) {
+    async write(change?: string): Promise<void> {
       const now = change
         ? { title: state.title, audience: state.audience, slides: state.slides }
         : undefined;
       const before = state;
+      asked = change;
       pen = new AbortController();
       const signal = AbortSignal.any([quit.signal, pen.signal]);
       set({ writing: true, error: undefined });
@@ -164,6 +166,8 @@ export function deckPlan(at: Promise<Line>, brief: string) {
       set({ slides: slides.toSpliced(Math.max(1, slides.length - 1), 0, { ...EMPTY, id }) });
       return id;
     },
+    // what failed, once more
+    again: () => me.write(asked),
     halt: () => pen.abort(),
     quit: () => quit.abort(),
   };
