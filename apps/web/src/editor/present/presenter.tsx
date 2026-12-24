@@ -6,7 +6,6 @@ import { EyeOff } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { IndexeddbPersistence } from "y-indexeddb";
 import * as Y from "yjs";
-import { loadCanvasFonts } from "@/lib/canvas-fonts";
 import { images } from "@/lib/images";
 import { localDocs, UNTITLED } from "@/lib/local-docs";
 import { slidesOf, step } from "./deck";
@@ -23,7 +22,7 @@ async function openDeck(docId: string) {
   await saved.whenSynced;
   await saved.destroy();
   const engine = new Engine(ydoc);
-  await Promise.all([loadCanvasFonts(), fontsReady(engine)]);
+  await fontsReady(engine);
   void images.ready(engine);
   return engine;
 }
