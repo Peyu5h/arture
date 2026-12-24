@@ -11,7 +11,6 @@ import { type OpenDoc, openDoc } from "./doc";
 import { DRAG_TYPE } from "./insert/drag";
 import { CanvasMenu } from "./menus";
 import { AddPage, PageBar } from "./page-bar";
-import { Pages } from "./pages";
 import { bindCommands } from "./shortcuts";
 import { CanvasSkeleton, MAIN } from "./skeletons";
 import { loadRich, TextEditor } from "./text/text-editor";
@@ -21,6 +20,10 @@ import { type UiState, Viewport } from "./viewport";
 
 const ContextBar = dynamic(() => import("./context-bar").then((m) => m.ContextBar), {
   ssr: false,
+});
+const SlideDock = dynamic(() => import("./slides/dock").then((m) => m.SlideDock), {
+  ssr: false,
+  loading: () => <div aria-busy className="h-[104px] shrink-0 border-border border-t bg-surface" />,
 });
 
 export type Session = { engine: OpenDoc["engine"]; vp: Viewport; pageId: string };
@@ -175,7 +178,7 @@ export function Workspace({
           </>
         )}
       </div>
-      {ctx && !ctx.vp.stacked && <Pages engine={ctx.engine} vp={ctx.vp} ui={ui} />}
+      {ctx && !ctx.vp.stacked && <SlideDock vp={ctx.vp} page={ctx.pageId} />}
     </main>
   );
 }

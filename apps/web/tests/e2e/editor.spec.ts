@@ -55,22 +55,22 @@ test("insert panel searches and adds an icon", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Add balloon", exact: true })).toBeVisible();
 });
 
-test("slide decks keep the pages strip: add, duplicate, switch, delete", async ({ page }) => {
+test("slide decks keep the slide strip: add, duplicate, switch, delete", async ({ page }) => {
   await page.goto("/app");
   await page
     .getByRole("region", { name: "Start a design" })
     .getByRole("button", { name: /Presentation/ })
     .click();
   await page.waitForURL(/\/app\/d\//);
-  const pages = page.getByRole("navigation", { name: "Pages" });
-  await expect(pages.getByRole("button", { name: "Page 1", exact: true })).toBeVisible();
-  await pages.getByRole("button", { name: "Add page" }).click();
-  await expect(pages.getByRole("button", { name: "Page 2", exact: true })).toHaveAttribute(
+  const pages = page.getByRole("navigation", { name: "Slides" });
+  await expect(pages.getByRole("button", { name: "Slide 1", exact: true })).toBeVisible();
+  await pages.getByRole("button", { name: "Add slide" }).click();
+  await expect(pages.getByRole("button", { name: "Slide 2", exact: true })).toHaveAttribute(
     "aria-current",
     "page",
   );
   await expect(page.getByText("Empty page.")).toBeVisible();
-  await pages.getByRole("button", { name: "Page 1", exact: true }).click();
+  await pages.getByRole("button", { name: "Slide 1", exact: true }).click();
   await page.getByLabel("Design canvas").focus();
   await page.keyboard.press("r");
   const box = (await page.getByLabel("Design canvas").boundingBox())!;
@@ -78,16 +78,16 @@ test("slide decks keep the pages strip: add, duplicate, switch, delete", async (
   await page.mouse.down();
   await page.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2 + 40, { steps: 3 });
   await page.mouse.up();
-  await pages.getByRole("button", { name: "Page 1", exact: true }).hover();
-  await pages.getByRole("button", { name: "Page 1 actions" }).click();
-  await page.getByRole("menuitem", { name: "Duplicate page" }).click();
-  await expect(pages.getByRole("button", { name: /^Page \d$/ })).toHaveCount(3);
+  await pages.getByRole("button", { name: "Slide 1", exact: true }).hover();
+  await pages.getByRole("button", { name: "Slide 1 actions" }).click();
+  await page.getByRole("menuitem", { name: "Duplicate slide" }).click();
+  await expect(pages.getByRole("button", { name: /^Slide \d$/ })).toHaveCount(3);
   await showLayers(page);
   await expect(page.getByRole("region", { name: "Layers" }).getByText("rect")).toBeVisible();
-  await pages.getByRole("button", { name: "Page 2", exact: true }).hover();
-  await pages.getByRole("button", { name: "Page 2 actions" }).click();
-  await page.getByRole("menuitem", { name: "Delete page" }).click();
-  await expect(pages.getByRole("button", { name: /^Page \d$/ })).toHaveCount(2);
+  await pages.getByRole("button", { name: "Slide 2", exact: true }).hover();
+  await pages.getByRole("button", { name: "Slide 2 actions" }).click();
+  await page.getByRole("menuitem", { name: "Delete slide" }).click();
+  await expect(pages.getByRole("button", { name: /^Slide \d$/ })).toHaveCount(2);
 });
 
 test("context menu groups, palette aligns, selection bar fits a phone", async ({ page }) => {
