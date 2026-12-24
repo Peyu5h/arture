@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { concept, isPlain } from "../src/concept";
+import { concept, readName } from "../src/concept";
 import { SHAPES } from "../src/shapes";
 import { DOODLES } from "./doodles";
 import { icons, SETS } from "./sets";
@@ -58,8 +58,8 @@ async function designerTags(): Promise<Tagged[]> {
 const counts = new Map<string, Map<string, number>>();
 for (const [name, tags] of await designerTags()) {
   // "calendar-off" is tagged disabled and hidden; that says nothing about calendars
-  if (!isPlain(name)) continue;
-  const idea = concept(name);
+  const { idea, plain } = readName(name);
+  if (!plain) continue;
   const seen = counts.get(idea) ?? new Map<string, number>();
   counts.set(idea, seen);
   for (const raw of tags) {

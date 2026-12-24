@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { concept, isPlain } from "../src/concept";
+import { concept, readName } from "../src/concept";
 
 it("reads the idea behind an icon name", () => {
   for (const [name, idea] of [
@@ -14,7 +14,7 @@ it("reads the idea behind an icon name", () => {
 });
 
 it("tells a bare drawing from its states", () => {
-  expect(isPlain("calendar")).toBe(true);
-  expect(isPlain("calendar-off")).toBe(false);
-  expect(isPlain("waving-hand-dark")).toBe(false);
+  expect(readName("calendar").plain).toBe(true);
+  expect(readName("calendar-off").plain).toBe(false);
+  expect(readName("waving-hand-dark").plain).toBe(false);
 });

@@ -13,7 +13,7 @@ const WIDTH = DIMS / 8;
 const bits = Uint8Array.from(atob(BITS), (c) => c.charCodeAt(0));
 
 // the ideas and shapes nearest to a query's embedding, best first
-export function related(vector: ArrayLike<number>, limit = 40): Related {
+export function related(vector: ArrayLike<number>, limit = 100): Related {
   // what each byte of a row adds to its dot product, so a row costs 128 lookups
   const sums = new Float32Array(WIDTH * 256);
   for (let at = 0; at < WIDTH; at++)

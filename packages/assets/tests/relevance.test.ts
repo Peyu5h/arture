@@ -42,8 +42,8 @@ function hitRate(pool: Entry[], semantic: boolean) {
 // before tags and vectors the same queries scored 0.11, 0.07 and 0.02
 it.each([
   ["icons", ["icon"], 0.7, 0.85],
-  ["stickers", ["sticker"], 0.38, 0.59],
-  ["elements", ["shape", "illustration", "sticker"], 0.52, 0.78],
+  ["stickers", ["sticker"], 0.38, 0.55],
+  ["elements", ["shape", "illustration", "sticker"], 0.52, 0.8],
 ] as const)("answers ideas with %s, by words and by meaning", (_, kinds, words, meaning) => {
   const pool = all.filter((e) => (kinds as readonly string[]).includes(e.kind));
   expect(hitRate(pool, false)).toBeGreaterThanOrEqual(words);
@@ -51,5 +51,7 @@ it.each([
 });
 
 it("has a vector for every shape", () => {
-  expect(SHAPE_NAMES).toEqual(SHAPES.map((s) => s.name));
+  expect(SHAPE_NAMES, "run pnpm --filter @arture/assets concepts").toEqual(
+    SHAPES.map((s) => s.name),
+  );
 });

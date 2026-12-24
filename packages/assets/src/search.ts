@@ -1,4 +1,4 @@
-import { concept, isPlain, nameWords, TONE } from "./concept";
+import { readName } from "./concept";
 import { SHAPES } from "./shapes";
 import { SYN } from "./synonyms";
 import type { Kind, Library, Related, Style } from "./types";
@@ -31,6 +31,7 @@ export type Options = {
   sure?: boolean | undefined;
 };
 
+const NONE: string[] = [];
 const split = (s: string | undefined) => s?.split(/[ ,]+/).filter(Boolean) ?? [];
 
 // flattens the library rows once; shapes come first so they win ties
@@ -51,22 +52,20 @@ export function entries(lib: Library): Entry[] {
     rank: i,
   }));
   const tags = new Map(Object.entries(lib.tags ?? {}).map(([idea, t]) => [idea, split(t)]));
+  const groups = lib.sets.map((s) => s.cats?.map(split) ?? []);
   for (const [name, si, st, chunk, cat] of lib.items) {
     const set = lib.sets[si]!;
-    const idea = concept(name);
+    const read = readName(name);
     out.push({
+      ...read,
       id: `${set.id}:${name}`,
       name,
       set: set.id,
       kind: set.kind,
       style: STYLES[st]!,
       chunk,
-      idea,
-      plain: isPlain(name),
-      tone: TONE.test(name),
-      words: nameWords(name),
-      tags: tags.get(idea) ?? [],
-      group: cat === undefined ? [] : split(set.cats?.[cat]),
+      tags: tags.get(read.idea) ?? NONE,
+      group: cat === undefined ? NONE : groups[si]![cat]!,
       rank: SHAPES.length + si,
     });
   }
@@ -112,7 +111,7 @@ export function search(all: readonly Entry[], query: string, options: Options = 
   const pool = all.filter(
     (e) => (!kind || e.kind === kind) && (!set || e.set === set) && (!style || e.style === style),
   );
-  if (!q) return { hits: pool.slice(0, limit), total: pool.length };
+  if (!q) return { hits: pool.slice(0, limit), sure: pool.length, total: pool.length };
   const typed = q.split(/[\s,-]+/).filter(Boolean);
   const telling = typed.filter((t) => !FILLER.has(t));
   const terms = (telling.length ? telling : typed).map(matcher);
@@ -128,7 +127,7 @@ export function search(all: readonly Entry[], query: string, options: Options = 
     const near = close >= (e.kind === "shape" ? NEAR.shape : NEAR.idea) ? close : 0;
     const named = e.idea === phrase ? (e.plain ? 120 : 60) : e.idea.startsWith(phrase) ? 30 : 0;
     const band = fits.every((f) => f >= SURE) ? BAND.sure : near ? BAND.related : BAND.loose;
-    const score = band === BAND.related ? near * 400 : named + mean;
+    const score = band === BAND.related ? near * 400 + mean : named + mean;
     if (score) scored.push({ e, band, score: score - e.name.length * 0.5 - e.rank * 0.01 });
   }
   const order = () => scored.sort((a, b) => b.band - a.band || b.score - a.score);
@@ -144,5 +143,9 @@ export function search(all: readonly Entry[], query: string, options: Options = 
     if (s.band > BAND.more && (repeat || s.e.tone)) s.band = BAND.more;
   }
   const list = order().filter((s) => !sure || s.band === BAND.sure);
-  return { hits: list.slice(0, limit).map((s) => s.e), total: list.length };
+  return {
+    hits: list.slice(0, limit).map((s) => s.e),
+    sure: list.filter((s) => s.band === BAND.sure).length,
+    total: list.length,
+  };
 }

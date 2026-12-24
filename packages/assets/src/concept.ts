@@ -9,19 +9,25 @@ const STATES = new Set(
 );
 export const TONE = /-(light|medium-light|medium|medium-dark|dark)$/;
 
-export const nameWords = (name: string) =>
+const nameWords = (name: string) =>
   name
     .replace(TONE, "")
     .split(/[-\s]+/)
     .filter((w) => w && !NOISE.has(w) && !/^\d+$/.test(w));
 
-export function concept(name: string) {
-  const w = nameWords(name);
-  while (w.length > 1 && FRAMES.has(w[0]!)) w.shift();
-  while (w.length > 1 && (STATES.has(w.at(-1)!) || FRAMES.has(w.at(-1)!))) w.pop();
-  return w.join(" ") || name;
+// drawn as the bare idea means no badge, no state and no skin tone variant
+export function readName(name: string) {
+  const words = nameWords(name);
+  let from = 0;
+  let to = words.length;
+  while (to - from > 1 && FRAMES.has(words[from]!)) from++;
+  while (to - from > 1 && (STATES.has(words[to - 1]!) || FRAMES.has(words[to - 1]!))) to--;
+  const tone = TONE.test(name);
+  return {
+    words,
+    tone,
+    idea: words.slice(from, to).join(" ") || name,
+    plain: !tone && to - from === words.length,
+  };
 }
-
-// drawn as the bare idea: no badge, no state, no skin tone variant
-export const isPlain = (name: string) =>
-  !TONE.test(name) && concept(name) === nameWords(name).join(" ");
+export const concept = (name: string) => readName(name).idea;
