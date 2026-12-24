@@ -86,7 +86,10 @@ export class FrameReader<F extends Frame> {
     try {
       while (!this.closed && !this.error && !this.ready(this.want)) {
         const t = this.want;
-        if (this.behind(t) || (await this.worthJumping(t))) await this.seek(t);
+        const jump = this.behind(t) || (await this.worthJumping(t));
+        // a decoder started after close() would never be stopped
+        if (this.closed) break;
+        if (jump) await this.seek(t);
         else if (this.next) {
           this.advance();
           this.onFrame();

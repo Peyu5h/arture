@@ -87,6 +87,16 @@ describe("FrameReader", () => {
     expect(openFrames()).toBe(base);
   });
 
+  it("does not start decoding again when closed while it looks for a key frame", async () => {
+    const { source, log } = clip(20, 30);
+    const r = new FrameReader(source);
+    await r.at(1);
+    void r.at(12);
+    r.close();
+    await new Promise((d) => setTimeout(d, 20));
+    expect(log.seeks).toEqual([1]);
+  });
+
   it("reports a decoder failure instead of retrying forever", async () => {
     let calls = 0;
     const r = new FrameReader({
