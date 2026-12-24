@@ -127,6 +127,9 @@ export function useSlides(
       const after = e.clientX > r.left + r.width / 2;
       if (drop?.id !== id || drop.after !== after) setDrop({ id, after });
     },
+    onDragLeave(e: DragEvent) {
+      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDrop(null);
+    },
     onDragEnd: () => setDrop(null),
     onDrop(e: DragEvent) {
       e.preventDefault();
