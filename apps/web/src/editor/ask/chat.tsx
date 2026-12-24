@@ -136,7 +136,11 @@ export function Chat({
   const start = (text: string) => {
     const cmd = instant(text);
     if (cmd) {
-      const ok = cmd.when?.(ctx) ?? true;
+      const can = () => cmd.when?.(ctx) ?? true;
+      // with nothing selected, "this" is what was just made
+      if (!engine.selected.length && !can())
+        engine.select([...made(messages)].filter((id) => engine.store.get(id)?.type !== "page"));
+      const ok = can();
       const mark = engine.history.mark();
       if (ok) cmd.run(ctx);
       const reply = ok ? cmd.label.replace("…", "") : "Select a layer first";
