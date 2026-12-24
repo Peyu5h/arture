@@ -251,4 +251,13 @@ describe("lint", () => {
     const found = lint(p.engine.store, p.id).filter((i) => i.kind === "empty_box");
     expect(found.map((i) => i.id)).toEqual([p.engine.store.childIds(p.id)[0]]);
   });
+
+  it("notices a page left bare at one end for more than a third", () => {
+    const lines = (...ys: number[]): Parameters<typeof page>[0] =>
+      ys.map((y) => ["text", { x: 100, y, w: 700, h: 100, runs: [run(`Line ${y}`, 80)] }]);
+    expect(kinds(page(lines(80, 220, 360)))).toContain("bare");
+    expect(kinds(page(lines(80, 220, 840)))).not.toContain("bare");
+    // one title on a new page is a start, not an unfinished design
+    expect(kinds(page(lines(80)))).not.toContain("bare");
+  });
 });

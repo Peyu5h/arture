@@ -1,19 +1,9 @@
 import type { Node, NodeOf } from "@arture/schema";
 import type { DocStore } from "./doc-store";
-import {
-  type Box,
-  behind,
-  type Ctx,
-  covers,
-  emptyBoxes,
-  hex,
-  local,
-  mix,
-  opaque,
-  overlap,
-} from "./ground";
+import { type Box, behind, type Ctx, covers, hex, local, mix, opaque, overlap } from "./ground";
 import { inkOf, layoutText } from "./render/text";
 import { contrast } from "./resolve";
+import { bareEnd, emptyBoxes } from "./space";
 
 export type LintKind =
   | "off_page"
@@ -27,6 +17,7 @@ export type LintKind =
   | "text_overlap"
   | "covered"
   | "empty_box"
+  | "bare"
   | "repeated"
   | "too_many_fonts"
   | "weak_hierarchy"
@@ -47,6 +38,7 @@ export const LINT = {
   largeText: 0.035,
   decorative: 0.35,
   maxFonts: 3,
+  bare: 1 / 3,
   maxColours: 6,
 } as const;
 
@@ -270,6 +262,14 @@ export function lint(store: DocStore, pageId: string, ctx?: Ctx): LintIssue[] {
           : `${what} covers ${Math.round(over * 100)}% of ${label(store.get(t.id)!)}`,
       );
     }
+  const end = bareEnd(store, page, order);
+  if (texts.length >= 3 && end.to - end.from > page.h * LINT.bare)
+    add(
+      pageId,
+      "bare",
+      "warn",
+      `nothing sits between y ${Math.round(end.from)} and ${Math.round(end.to)} of ${page.h}; make the content larger, spread it out or put a picture there`,
+    );
   if (fonts.size > LINT.maxFonts)
     add(
       pageId,

@@ -8,7 +8,12 @@ import { secondTry } from "./retry";
 export function issuesOf(engine: Engine, pageId: string, measure?: Measure) {
   return lint(engine.store, pageId, measure)
     .slice(0, 10)
-    .map(({ id, severity, message }) => ({ id, severity, message }));
+    .map(({ id, kind, severity, message }) => ({
+      id,
+      // a person may want a page half bare; an agent that leaves one has not finished it
+      severity: kind === "bare" ? "error" : severity,
+      message,
+    }));
 }
 
 const Partial = z.object({ ops: z.array(z.unknown()) });
