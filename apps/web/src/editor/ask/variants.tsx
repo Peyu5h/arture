@@ -1,7 +1,7 @@
 "use client";
 
 import { applyOps, Engine, LOCAL } from "@arture/engine";
-import { applyPairing, PAIRINGS, PALETTES, restyle } from "@arture/templates";
+import { applyPairing, PALETTES, pairingsFor, restyle } from "@arture/templates";
 import { Shuffle, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as Y from "yjs";
@@ -16,9 +16,10 @@ type Variant = { label: string; ops: unknown[]; scratch: Engine };
 // library and moved on by `round`; built on a throwaway copy so nothing touches the design
 function variantsOf(engine: Engine, pageId: string, round: number): Variant[] {
   const update = Y.encodeStateAsUpdate(engine.ydoc);
+  const pairings = pairingsFor(engine.store, pageId);
   return [0, 1, 2, 3].map((i) => {
     const palette = PALETTES[(round * 4 + i * 7) % PALETTES.length]!;
-    const pairing = PAIRINGS[(round * 3 + i * 5) % PAIRINGS.length]!;
+    const pairing = pairings[(round * 3 + i * 5) % pairings.length]!;
     const doc = new Y.Doc();
     Y.applyUpdate(doc, update);
     const scratch = new Engine(doc);

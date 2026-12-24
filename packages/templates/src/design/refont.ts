@@ -1,6 +1,6 @@
 import { type DocStore, layoutText } from "@arture/engine";
 import type { NodeOf, Op, TextRun } from "@arture/schema";
-import type { Face, Pairing } from "./type";
+import { type Face, PAIRINGS, type Pairing } from "./type";
 
 export type Measure = Parameters<typeof layoutText>[0];
 type Script = Pairing["script"];
@@ -75,6 +75,16 @@ export function refont(
     else ops.push(op);
   }
   return ops;
+}
+
+// the pairings that suit a page: latin ones, and those for the other scripts on it
+export function pairingsFor(store: DocStore, pageId: string) {
+  const scripts = new Set<Script>(["latin"]);
+  for (const id of store.descendants(pageId)) {
+    const n = store.get(id);
+    if (n?.type === "text") for (const r of n.runs) scripts.add(scriptOf(r.text));
+  }
+  return PAIRINGS.filter((p) => scripts.has(p.script));
 }
 
 export function applyPairing(store: DocStore, pageId: string, p: Pairing, ctx?: Measure): Op[] {

@@ -1,7 +1,7 @@
 "use client";
 
 import type { Engine } from "@arture/engine";
-import { applyPairing, PAIRINGS, type Pairing, scriptOf } from "@arture/templates";
+import { applyPairing, type Pairing, pairingsFor } from "@arture/templates";
 import { Popover, PopoverContent, PopoverTrigger } from "@arture/ui";
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
@@ -22,14 +22,7 @@ export function Pairings({ engine, pageId, vp }: { engine: Engine; pageId: strin
       onOpenChange={(o) => {
         setOpen(o);
         if (!o) return;
-        // the page's scripts as they are when the list opens
-        const scripts = new Set(
-          engine.store.descendants(pageId).flatMap((id) => {
-            const n = engine.store.get(id);
-            return n?.type === "text" ? n.runs.map((r) => scriptOf(r.text)) : [];
-          }),
-        );
-        const next = PAIRINGS.filter((p) => p.script === "latin" || scripts.has(p.script));
+        const next = pairingsFor(engine.store, pageId);
         setList(next);
         for (const p of next) void ensureFont(p.display.family);
       }}

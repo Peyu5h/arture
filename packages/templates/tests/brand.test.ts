@@ -5,6 +5,7 @@ import {
   applyPairing,
   brandPalette,
   PAIRINGS,
+  pairingsFor,
   refont,
   restyle,
   scriptOf,
@@ -89,6 +90,20 @@ describe("applyBrand", () => {
       .find((n) => n?.type === "text" && n.runs[0]!.text === "Nora Lind");
     expect(name).toMatchObject({ runs: [{ font: h.family }] });
     expect(lint(engine.store, page).filter((i) => i.kind === "low_contrast")).toEqual([]);
+  });
+});
+
+describe("pairingsFor", () => {
+  it.each([
+    ["quote-card", ["latin"]],
+    ["health-camp-malayalam", ["latin", "malayalam"]],
+  ])("%s gets pairings for its own scripts", (slug, scripts) => {
+    const t = TEMPLATES.find((x) => x.slug === slug)!;
+    const engine = new Engine();
+    const page = engine.addPage(t.w, t.h, t.background);
+    applyOps(engine, templateBatch(t, page));
+    const got = new Set(pairingsFor(engine.store, page).map((p) => p.script));
+    expect([...got].sort()).toEqual(scripts);
   });
 });
 
