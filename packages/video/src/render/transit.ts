@@ -60,7 +60,7 @@ export function transit(
         c.restore();
       };
       const mid = smooth(clamp((p - 0.3) / 0.4));
-      return dissolve(ctx, mid, near(out, 1 + p ** 2), near(into, 1 + (1 - p) ** 2));
+      return dissolve(ctx, mid, near(out, 1 + 1.6 * p ** 2), near(into, 1 + 1.6 * (1 - p) ** 2));
     }
   }
 }
