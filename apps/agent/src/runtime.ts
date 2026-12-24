@@ -4,7 +4,7 @@ import { convertToModelMessages, isStepCount, streamText, type UIMessage } from 
 import type { Allowance } from "./allowance";
 import { DraftRequest, draftPrompt } from "./draft";
 import { type ModelEnv, type Role, resolveModel } from "./model";
-import { freshPictures, isBigWork, steps, unfinished } from "./turns";
+import { freshPictures, isBigWork, nextTool, steps } from "./turns";
 
 export interface Env extends ModelEnv {
   ArtureAgent: DurableObjectNamespace<ArtureAgent>;
@@ -54,12 +54,7 @@ export class ArtureAgent extends AIChatAgent<Env> {
       messages: await convertToModelMessages(freshPictures(messages), { tools }),
       tools,
       // past the limit the agent must wrap up in words
-      toolChoice:
-        steps(messages) >= MAX_STEPS
-          ? "none"
-          : design && unfinished(messages)
-            ? "required"
-            : "auto",
+      toolChoice: steps(messages) >= MAX_STEPS ? "none" : design ? nextTool(messages) : "auto",
       stopWhen: isStepCount(8),
       // a layout is thought through first; quick edits answer at once
       ...(role === "pro" && { reasoning: "low" as const }),

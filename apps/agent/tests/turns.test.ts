@@ -1,6 +1,6 @@
 import type { UIMessage } from "ai";
 import { expect, test } from "vitest";
-import { freshPictures, isBigWork, steps, unfinished } from "../src/turns";
+import { freshPictures, isBigWork, nextTool, steps, unfinished } from "../src/turns";
 
 const look = (n: number) => ({
   type: "tool-look" as const,
@@ -67,6 +67,14 @@ test("a design cannot end before a clean look at its last change", () => {
   expect(isBigWork([chat[0]!, { id: "a", role: "assistant", parts: [near] }] as UIMessage[])).toBe(
     false,
   );
+  // reading the page over and over is no progress
+  const next = (...parts: object[]) =>
+    nextTool([chat[0]!, { id: "a", role: "assistant", parts }] as UIMessage[]);
+  expect(next(did("apply_ops"))).toBe("required");
+  expect(next(did("apply_ops"), did("find_photos"))).toBe("required");
+  expect(next(did("apply_ops"), did("read_doc"))).toMatchObject({ toolName: "look" });
+  expect(next(did("apply_ops"), broken, did("read_doc"))).toMatchObject({ toolName: "apply_ops" });
+  expect(next(did("apply_ops"), did("look", { issues: [] }))).toBe("auto");
   // it tried, and the user is waiting
   expect(after(did("apply_ops"), ...Array(5).fill(broken))).toBe(false);
 });

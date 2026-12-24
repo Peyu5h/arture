@@ -51,6 +51,22 @@ export function unfinished(messages: readonly UIMessage[]) {
   return issues.some((i) => i.severity === "error");
 }
 
+// calls that move an unfinished design no further
+const IDLE = new Set(["read_doc", "show_plan", "load_skill", "ask_user"]);
+
+// an agent that reads its page again and again is sent to look at it, or to fix what it saw
+export function nextTool(messages: readonly UIMessage[]) {
+  if (!unfinished(messages)) return "auto";
+  const calls = messages
+    .flatMap((m) => m.parts.filter(isToolUIPart))
+    .filter((p) => !close(p))
+    .map((p) => getToolName(p));
+  if (!IDLE.has(calls.at(-1)!)) return "required";
+  const drew = calls.findLastIndex((name) => DRAWS.has(name));
+  const toolName = drew > calls.lastIndexOf("look") ? ("look" as const) : ("apply_ops" as const);
+  return { type: "tool" as const, toolName };
+}
+
 // tools an agent reaches for when a request is more than a small edit
 const BIG = new Set(["load_skill", "show_plan", "design_kit", "find_photos", "look"]);
 
