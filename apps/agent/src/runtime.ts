@@ -62,7 +62,7 @@ export class ArtureAgent extends AIChatAgent<Env> {
             : "auto",
       stopWhen: isStepCount(8),
       // a layout is thought through first; quick edits answer at once
-      ...(role === "pro" && { reasoning: "medium" as const }),
+      ...(role === "pro" && { reasoning: "low" as const }),
       maxOutputTokens: 32_000,
       ...(signal && { abortSignal: signal }),
       onStepFinish: ({ usage }) =>
