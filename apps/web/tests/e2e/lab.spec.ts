@@ -180,3 +180,31 @@ test("a look sees tilted and tight letters run into each other", async ({ page }
   });
   expect(said).toEqual([expect.stringMatching(/"ALL" run into "OFF"/)]);
 });
+
+test("a look sees two facts on one line that read as a single phrase", async ({ page }) => {
+  await page.goto("/app/_design/lab");
+  await page.locator("html[data-lab=ready]").waitFor({ state: "attached" });
+  const said = await page.evaluate(async () => {
+    const lab = window.lab!;
+    const p = lab.start(1000, 1000);
+    const pair = (y: number, [a, b]: [string, string], x: number, color = "#0a0a50") =>
+      [a, b].map((text, i) => ({
+        op: "create",
+        id: `tmp_${y}_${i}`,
+        type: "text",
+        parentId: p,
+        text,
+        props: { x: i ? x : 60, y, w: 420, h: 70, size: 50, color: i ? color : "#0a0a50" },
+      }));
+    const ops = [
+      ...pair(100, ["8 to 1", "Mill Square"], 205),
+      ...pair(300, ["8 to 2", "Oak Square"], 500),
+      ...pair(500, ["Open air", "film night"], 270, "#d02020"),
+      ...pair(700, ["$", "89"], 95),
+    ];
+    await lab.tool("apply_ops", { label: "t", ops });
+    const { issues } = (await lab.look()) as { issues: { message: string }[] };
+    return issues.filter((i) => i.message.includes("one phrase")).map((i) => i.message);
+  });
+  expect(said).toEqual([expect.stringMatching(/"8 to 1" and "Mill Square"/)]);
+});
