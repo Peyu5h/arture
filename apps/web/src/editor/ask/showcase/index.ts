@@ -18,6 +18,15 @@ export const SHOWCASES: Entry[] = [
     load: () => import("./runner.json"),
   },
   {
+    id: "deck",
+    title: "Pitch deck",
+    note: "5 slides",
+    prompt:
+      "A five slide pitch deck for Unsalted, a start-up that turns sea water into drinking water.",
+    wide: true,
+    load: () => import("./deck.json"),
+  },
+  {
     id: "festival",
     title: "Summer festival",
     note: "Poster",
