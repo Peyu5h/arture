@@ -1,0 +1,1912 @@
+{
+  "id": "festival",
+  "title": "Summer festival",
+  "note": "Poster",
+  "start": {
+    "label": "Summer festival",
+    "prompt": "Poster for Golden Hour, an open air music festival at sunset, 14 to 16 August at Saltmere Bay, from 4 pm until sundown",
+    "steps": [
+      {
+        "tool": "show_plan",
+        "input": {
+          "title": "Golden Hour poster",
+          "steps": [
+            "Paint the evening sky and sea",
+            "Drop the sun out of the o",
+            "Set the name edge to edge",
+            "Hang the dates and the place"
+          ]
+        }
+      },
+      {
+        "tool": "apply_ops",
+        "input": {
+          "step": 1,
+          "label": "Paint the sky and the sea",
+          "ops": [
+            {
+              "op": "update",
+              "id": "page",
+              "props": {
+                "name": "Golden Hour poster",
+                "w": 1200,
+                "h": 1800,
+                "background": "#fbcbb1"
+              }
+            },
+            {
+              "op": "create",
+              "id": "tmp_sky",
+              "type": "rect",
+              "parentId": "page",
+              "props": {
+                "name": "Sky",
+                "x": 0,
+                "y": 0,
+                "w": 1200,
+                "h": 1090,
+                "fill": {
+                  "colors": ["#f39c92", "#fdd8b8"],
+                  "angle": 180
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "tool": "apply_ops",
+        "input": {
+          "step": 2,
+          "label": "Drop the sun out of the o",
+          "ops": [
+            {
+              "op": "create",
+              "id": "tmp_sun1",
+              "type": "ellipse",
+              "parentId": "page",
+              "props": {
+                "name": "Sun 1",
+                "x": 288,
+                "y": 150.9,
+                "w": 174.4,
+                "h": 174.4,
+                "fill": {
+                  "colors": ["#c92d2f", "#c81f22"],
+                  "angle": 180
+                }
+              }
+            },
+            {
+              "op": "create",
+              "id": "tmp_sun2",
+              "type": "ellipse",
+              "parentId": "page",
+              "props": {
+                "name": "Sun 2",
+                "x": 277.6,
+                "y": 168.3,
+                "w": 220.7,
+                "h": 220.7,
+                "fill": {
+                  "colors": ["#dc382b", "#dc2f1d"],
+                  "angle": 180
+                }
+              }
+            },
+            {
+              "op": "create",
+              "id": "tmp_sun3",
+              "type": "ellipse",
+              "parentId": "page",
+              "props": {
+                "name": "Sun 3",
+                "x": 265.9,
+                "y": 189.5,
+                "w": 279.4,
+                "h": 279.4,
+                "fill": {
+                  "colors": ["#e94829", "#e94219"],
+                  "angle": 180
+                }
+              }
+            },
+            {
+              "op": "create",
+              "id": "tmp_sun4",
+              "type": "ellipse",
+              "parentId": "page",
+              "props": {
+                "name": "Sun 4",
+                "x": 253.1,
+                "y": 215,
+                "w": 353.7,
+                "h": 353.7,
+                "fill": {
+                  "colors": ["#f05b27", "#f05716"],
+                  "angle": 180
+                }
+              }
+            },
+            {
+              "op": "create",
+              "id": "tmp_sun5",
+              "type": "ellipse",
+              "parentId": "page",
+              "props": {
+                "name": "Sun 5",
+                "x": 240.4,
+                "y": 245.2,
+                "w": 447.8,
+                "h": 447.8,
+                "fill": {
+                  "colors": ["#f57227", "#f56f14"],
+                  "angle": 180
+                }
+              }
+            },
+            {
+              "op": "create",
+              "id": "tmp_sun6",
+              "type": "ellipse",
+              "parentId": "page",
+              "props": {
+                "name": "Sun 6",
+                "x": 229.8,
+                "y": 279.9,
+                "w": 566.9,
+                "h": 566.9,
+                "fill": {
+                  "colors": ["#f98c28", "#f98a17"],
+                  "angle": 180
+                }
+              }
+            },
+            {
+              "op": "create",
+              "id": "tmp_sun7",
+              "type": "ellipse",
+              "parentId": "page",
+              "props": {
+                "name": "Sun 7",
+                "x": 225.3,
+                "y": 318.4,
+                "w": 717.6,
+                "h": 717.6,
+                "fill": {
+                  "colors": ["#fca62c", "#fca51e"],
+                  "angle": 180
+                }
+              }
+            },
+            {
+              "op": "create",
+              "id": "tmp_sun8",
+              "type": "ellipse",
+              "parentId": "page",
+              "props": {
+                "name": "Sun 8",
+                "x": 233.7,
+                "y": 358.4,
+                "w": 908.4,
+                "h": 908.4,
+                "fill": {
+                  "colors": ["#febc33", "#febb28"],
+                  "angle": 180
+                }
+              }
+            },
+            {
+              "op": "create",
+              "id": "tmp_sun9",
+              "type": "ellipse",
+              "parentId": "page",
+              "props": {
+                "name": "Setting sun",
+                "x": 267,
+                "y": 395,
+                "w": 1150,
+                "h": 1150,
+                "fill": {
+                  "colors": ["#ffd14a", "#ffd044"],
+                  "angle": 180
+                }
+              }
+            },
+            {
+              "op": "create",
+              "id": "tmp_sea",
+              "type": "rect",
+              "parentId": "page",
+              "props": {
+                "name": "Sea",
+                "x": 0,
+                "y": 1090,
+                "w": 1200,
+                "h": 710,
+                "fill": "#330817"
+              }
+            },
+            {
+              "op": "create",
+              "id": "tmp_glint1",
+              "type": "path",
+              "parentId": "page",
+              "props": {
+                "name": "Glint 1",
+                "fill": {
+                  "colors": ["#ffcb35", "#ffcb35"]
+                },
+                "x": 258,
+                "y": 1106,
+                "w": 1132,
+                "h": 30,
+                "viewBox": [1000, 20],
+                "d": "M0 10C180 2 330 0 500 0C670 0 820 2 1000 10C820 18 670 20 500 20C330 20 180 18 0 10Z"
+              }
+            },
+            {
+              "op": "create",
+              "id": "tmp_glint2",
+              "type": "path",
+              "parentId": "page",
+              "props": {
+                "name": "Glint 2",
+                "fill": {
+                  "colors": ["#fec030", "#fec030"]
+                },
+                "x": 305,
+                "y": 1141.8,
+                "w": 991.5,
+                "h": 28.3,
+                "viewBox": [1000, 20],
+                "d": "M0 10C180 2 330 0 500 0C670 0 820 2 1000 10C820 18 670 20 500 20C330 20 180 18 0 10Z"
+              }
+            },
+            {
+              "op": "create",
+              "id": "tmp_glint3",
+              "type": "path",
+              "parentId": "page",
+              "props": {
+                "name": "Glint 3",
+                "fill": {
+                  "colors": ["#fcb32a", "#fcb32a"]
+                },
+                "x": 278.2,
+                "y": 1176.1,
+                "w": 885.2,
+                "h": 26.7,
+                "viewBox": [1000, 20],
+                "d": "M0 10C180 2 330 0 500 0C670 0 820 2 1000 10C820 18 670 20 500 20C330 20 180 18 0 10Z"
+              }
+            },
+            {
+              "op": "create",
+              "id": "tmp_glint4",
+              "type": "path",
+              "parentId": "page",
+              "props": {
+                "name": "Glint 4",
+                "fill": {
+                  "colors": ["#fba623", "#fba623"]
+                },
+                "x": 319,
+                "y": 1209.9,
+                "w": 788.7,
+                "h": 25,
+                "viewBox": [1000, 20],
+                "d": "M0 10C180 2 330 0 500 0C670 0 820 2 1000 10C820 18 670 20 500 20C330 20 180 18 0 10Z"
+              }
+            },
+            {
+              "op": "create",
+              "id": "tmp_glint5",
+              "type": "path",
+              "parentId": "page",
+              "props": {
+                "name": "Glint 5",
+                "fill": {
+                  "colors": ["#fa9719", "#fa9719"]
+                },
+                "x": 298.5,
+                "y": 1243.4,
+                "w": 697.9,
+                "h": 23.3,
+                "viewBox": [1000, 20],
+                "d": "M0 10C180 2 330 0 500 0C670 0 820 2 1000 10C820 18 670 20 500 20C330 20 180 18 0 10Z"
+              }
+            },
+            {
+              "op": "create",
+              "id": "tmp_glint6",
+              "type": "path",
+              "parentId": "page",
+              "props": {
+                "name": "Glint 6",
+                "fill": {
+                  "colors": ["#f48815", "#f48815"]
+                },
+                "x": 333,
+                "y": 1276.6,
+                "w": 611.2,
+                "h": 21.7,
+                "viewBox": [1000, 20],
+                "d": "M0 10C180 2 330 0 500 0C670 0 820 2 1000 10C820 18 670 20 500 20C330 20 180 18 0 10Z"
+              }
+            },
+            {
+              "op": "create",
+              "id": "tmp_glint7",
+              "type": "path",
+              "parentId": "page",
+              "props": {
+                "name": "Glint 7",
+                "fill": {
+                  "colors": ["#ea7819", "#ea7819"]
+                },
+                "x": 318.7,
+                "y": 1309.6,
+                "w": 527.6,
+                "h": 20,
+                "viewBox": [1000, 20],
+                "d": "M0 10C180 2 330 0 500 0C670 0 820 2 1000 10C820 18 670 20 500 20C330 20 180 18 0 10Z"
+              }
+            },
+            {
+              "op": "create",
+              "id": "tmp_glint8",
+              "type": "path",
+              "parentId": "page",
+              "props": {
+                "name": "Glint 8",
+                "fill": {
+                  "colors": ["#df651c", "#df651c"]
+                },
+                "x": 347.1,
+                "y": 1342.5,
+                "w": 446.4,
+                "h": 18.3,
+                "viewBox": [1000, 20],
+                "d": "M0 10C180 2 330 0 500 0C670 0 820 2 1000 10C820 18 670 20 500 20C330 20 180 18 0 10Z"
+              }
+            },
+            {
+              "op": "create",
+              "id": "tmp_glint9",
+              "type": "path",
+              "parentId": "page",
+              "props": {
+                "name": "Glint 9",
+                "fill": {
+                  "colors": ["#d44c1f", "#d44c1f"]
+                },
+                "x": 339,
+                "y": 1375.2,
+                "w": 367.3,
+                "h": 16.7,
+                "viewBox": [1000, 20],
+                "d": "M0 10C180 2 330 0 500 0C670 0 820 2 1000 10C820 18 670 20 500 20C330 20 180 18 0 10Z"
+              }
+            },
+            {
+              "op": "create",
+              "id": "tmp_glint10",
+              "type": "path",
+              "parentId": "page",
+              "props": {
+                "name": "Glint 10",
+                "fill": {
+                  "colors": ["#c81f22", "#c81f22"]
+                },
+                "x": 361.1,
+                "y": 1407.8,
+                "w": 290,
+                "h": 15,
+                "viewBox": [1000, 20],
+                "d": "M0 10C180 2 330 0 500 0C670 0 820 2 1000 10C820 18 670 20 500 20C330 20 180 18 0 10Z"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "tool": "apply_ops",
+        "input": {
+          "step": 3,
+          "label": "Set golden hour edge to edge",
+          "ops": [
+            {
+              "op": "create",
+              "id": "tmp_osun",
+              "type": "ellipse",
+              "parentId": "page",
+              "props": {
+                "name": "Sun in the o",
+                "x": 427.4,
+                "y": 1502.4,
+                "w": 145.4,
+                "h": 159.4,
+                "fill": {
+                  "colors": ["#ffcb35", "#ffcb35fe"],
+                  "radial": true
+                }
+              }
+            },
+            {
+              "op": "create",
+              "id": "tmp_golden",
+              "type": "text",
+              "parentId": "page",
+              "text": "golden",
+              "props": {
+                "name": "Golden",
+                "x": 71.4,
+                "y": 81.8,
+                "w": 1065,
+                "h": 226,
+                "font": "Plus Jakarta Sans",
+                "size": 322,
+                "weight": 800,
+                "color": "#330817",
+                "spacing": -9.7,
+                "lineHeight": 0.7
+              }
+            },
+            {
+              "op": "create",
+              "id": "tmp_hour",
+              "type": "text",
+              "parentId": "page",
+              "text": "hour",
+              "props": {
+                "name": "Hour",
+                "x": 54.6,
+                "y": 1340.7,
+                "w": 1068,
+                "h": 349,
+                "font": "Plus Jakarta Sans",
+                "size": 498,
+                "weight": 800,
+                "color": "#fbcbb1",
+                "spacing": -14.9,
+                "lineHeight": 0.7
+              }
+            }
+          ]
+        }
+      },
+      {
+        "tool": "apply_ops",
+        "input": {
+          "step": 4,
+          "label": "Hang the dates and the place",
+          "ops": [
+            {
+              "op": "create",
+              "id": "tmp_d14",
+              "type": "text",
+              "parentId": "page",
+              "text": "14",
+              "props": {
+                "name": "Date 14",
+                "x": 78.9,
+                "y": 685.9,
+                "w": 129,
+                "h": 100,
+                "font": "Plus Jakarta Sans",
+                "size": 124,
+                "weight": 800,
+                "color": "#330817",
+                "spacing": -4,
+                "lineHeight": 0.8
+              }
+            },
+            {
+              "op": "create",
+              "id": "tmp_d15",
+              "type": "text",
+              "parentId": "page",
+              "text": "15",
+              "props": {
+                "name": "Date 15",
+                "x": 78.9,
+                "y": 813.9,
+                "w": 123,
+                "h": 100,
+                "font": "Plus Jakarta Sans",
+                "size": 124,
+                "weight": 800,
+                "color": "#330817",
+                "spacing": -4,
+                "lineHeight": 0.8
+              }
+            },
+            {
+              "op": "create",
+              "id": "tmp_d16",
+              "type": "text",
+              "parentId": "page",
+              "text": "16",
+              "props": {
+                "name": "Date 16",
+                "x": 78.9,
+                "y": 941.9,
+                "w": 121,
+                "h": 100,
+                "font": "Plus Jakarta Sans",
+                "size": 124,
+                "weight": 800,
+                "color": "#330817",
+                "spacing": -4,
+                "lineHeight": 0.8
+              }
+            },
+            {
+              "op": "create",
+              "id": "tmp_month",
+              "type": "text",
+              "parentId": "page",
+              "text": "August",
+              "props": {
+                "name": "Month",
+                "x": 81.6,
+                "y": 631.8,
+                "w": 115,
+                "h": 39,
+                "font": "Plus Jakarta Sans",
+                "size": 32,
+                "weight": 700,
+                "color": "#330817",
+                "lineHeight": 1.2
+              }
+            },
+            {
+              "op": "create",
+              "id": "tmp_place",
+              "type": "text",
+              "parentId": "page",
+              "text": "Saltmere\nBay",
+              "props": {
+                "name": "Place",
+                "x": 80.8,
+                "y": 1134.4,
+                "w": 161,
+                "h": 77,
+                "font": "Plus Jakarta Sans",
+                "size": 36,
+                "weight": 800,
+                "color": "#fbcbb1",
+                "spacing": -0.5,
+                "lineHeight": 1.1
+              }
+            },
+            {
+              "op": "create",
+              "id": "tmp_hours",
+              "type": "text",
+              "parentId": "page",
+              "text": "4 pm until\nsundown",
+              "props": {
+                "name": "Hours",
+                "x": 80.9,
+                "y": 1222.5,
+                "w": 128,
+                "h": 66,
+                "font": "Plus Jakarta Sans",
+                "size": 27,
+                "weight": 500,
+                "color": "#fbcbb1",
+                "lineHeight": 1.2
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "reply": "The sun falls out of the o in golden, grows on its way down and ends in the o of hour. Every sun, glint and word is its own layer."
+  },
+  "next": [
+    {
+      "label": "Add the line-up",
+      "prompt": "Add the line-up, a headliner and four acts for each day",
+      "steps": [
+        {
+          "tool": "show_plan",
+          "input": {
+            "title": "Line-up in the sun",
+            "steps": ["Set each headliner beside its date", "List the other acts below"]
+          }
+        },
+        {
+          "tool": "apply_ops",
+          "input": {
+            "step": 1,
+            "label": "Set the headliners",
+            "ops": [
+              {
+                "op": "create",
+                "id": "tmp_head14",
+                "type": "text",
+                "parentId": "page",
+                "text": "Marigold Static",
+                "props": {
+                  "name": "Headliner 14",
+                  "x": 341.8,
+                  "y": 685,
+                  "w": 463,
+                  "h": 64,
+                  "font": "Plus Jakarta Sans",
+                  "size": 64,
+                  "weight": 800,
+                  "color": "#330817",
+                  "spacing": -1.6,
+                  "lineHeight": 1
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_head15",
+                "type": "text",
+                "parentId": "page",
+                "text": "The Long Evenings",
+                "props": {
+                  "name": "Headliner 15",
+                  "x": 345.3,
+                  "y": 813,
+                  "w": 555,
+                  "h": 64,
+                  "font": "Plus Jakarta Sans",
+                  "size": 64,
+                  "weight": 800,
+                  "color": "#330817",
+                  "spacing": -1.6,
+                  "lineHeight": 1
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_head16",
+                "type": "text",
+                "parentId": "page",
+                "text": "Saint Apricot",
+                "props": {
+                  "name": "Headliner 16",
+                  "x": 343.9,
+                  "y": 941,
+                  "w": 397,
+                  "h": 64,
+                  "font": "Plus Jakarta Sans",
+                  "size": 64,
+                  "weight": 800,
+                  "color": "#330817",
+                  "spacing": -1.6,
+                  "lineHeight": 1
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tool": "apply_ops",
+          "input": {
+            "step": 2,
+            "label": "List the other acts",
+            "ops": [
+              {
+                "op": "create",
+                "id": "tmp_acts14",
+                "type": "text",
+                "parentId": "page",
+                "text": "Fen Arlow, Slow Ferry, Tin Meridian, Lumen Choir",
+                "props": {
+                  "name": "Acts 14",
+                  "x": 343.9,
+                  "y": 758.8,
+                  "w": 630,
+                  "h": 33,
+                  "font": "Plus Jakarta Sans",
+                  "size": 27,
+                  "weight": 600,
+                  "color": "#330817",
+                  "lineHeight": 1.2
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_acts15",
+                "type": "text",
+                "parentId": "page",
+                "text": "Ottoline Vane, Copper Kites, Nils Harrow, Dune Radio",
+                "props": {
+                  "name": "Acts 15",
+                  "x": 344.5,
+                  "y": 886.8,
+                  "w": 696,
+                  "h": 33,
+                  "font": "Plus Jakarta Sans",
+                  "size": 27,
+                  "weight": 600,
+                  "color": "#330817",
+                  "lineHeight": 1.2
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_acts16",
+                "type": "text",
+                "parentId": "page",
+                "text": "Coral Engine, Ida Merrow, Wild Barley, Night Post",
+                "props": {
+                  "name": "Acts 16",
+                  "x": 344.5,
+                  "y": 1014.8,
+                  "w": 639,
+                  "h": 33,
+                  "font": "Plus Jakarta Sans",
+                  "size": 27,
+                  "weight": 600,
+                  "color": "#330817",
+                  "lineHeight": 1.2
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "reply": "Each day now has its headliner and four more acts, in line with its date. The names are placeholders, so type over them."
+    },
+    {
+      "label": "Night version",
+      "prompt": "Make a night version with a full moon",
+      "steps": [
+        {
+          "tool": "show_plan",
+          "input": {
+            "title": "Golden Hour after dark",
+            "steps": [
+              "Turn the sky and sea to night",
+              "Swap the sun for a full moon",
+              "Relight the words"
+            ]
+          }
+        },
+        {
+          "tool": "apply_ops",
+          "input": {
+            "step": 1,
+            "label": "Turn the sky and sea to night",
+            "ops": [
+              {
+                "op": "update",
+                "id": "page",
+                "props": {
+                  "background": "#04111f"
+                }
+              },
+              {
+                "op": "update",
+                "id": "tmp_sky",
+                "props": {
+                  "fill": {
+                    "colors": ["#061726", "#1f5166"],
+                    "angle": 180
+                  }
+                }
+              },
+              {
+                "op": "update",
+                "id": "tmp_sea",
+                "props": {
+                  "fill": "#04111f"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tool": "apply_ops",
+          "input": {
+            "step": 2,
+            "label": "Let the moon come up",
+            "ops": [
+              {
+                "op": "update",
+                "id": "tmp_sun1",
+                "props": {
+                  "fill": {
+                    "colors": ["#24384b", "#0c2f45"],
+                    "angle": 180
+                  }
+                }
+              },
+              {
+                "op": "update",
+                "id": "tmp_sun2",
+                "props": {
+                  "fill": {
+                    "colors": ["#244156", "#0e3a51"],
+                    "angle": 180
+                  }
+                }
+              },
+              {
+                "op": "update",
+                "id": "tmp_sun3",
+                "props": {
+                  "fill": {
+                    "colors": ["#254d64", "#114760"],
+                    "angle": 180
+                  }
+                }
+              },
+              {
+                "op": "update",
+                "id": "tmp_sun4",
+                "props": {
+                  "fill": {
+                    "colors": ["#275b73", "#165670"],
+                    "angle": 180
+                  }
+                }
+              },
+              {
+                "op": "update",
+                "id": "tmp_sun5",
+                "props": {
+                  "fill": {
+                    "colors": ["#2c6a81", "#1e677f"],
+                    "angle": 180
+                  }
+                }
+              },
+              {
+                "op": "update",
+                "id": "tmp_sun6",
+                "props": {
+                  "fill": {
+                    "colors": ["#347d90", "#2a7a8e"],
+                    "angle": 180
+                  }
+                }
+              },
+              {
+                "op": "update",
+                "id": "tmp_sun7",
+                "props": {
+                  "fill": {
+                    "colors": ["#46929f", "#3f909d"],
+                    "angle": 180
+                  }
+                }
+              },
+              {
+                "op": "update",
+                "id": "tmp_sun8",
+                "props": {
+                  "fill": {
+                    "colors": ["#8dbfb9", "#8bbeb8"],
+                    "angle": 180
+                  }
+                }
+              },
+              {
+                "op": "update",
+                "id": "tmp_sun9",
+                "props": {
+                  "fill": {
+                    "colors": ["#f8f1da", "#f8f1d9"],
+                    "angle": 180
+                  },
+                  "name": "Full moon"
+                }
+              },
+              {
+                "op": "update",
+                "id": "tmp_glint1",
+                "props": {
+                  "fill": {
+                    "colors": ["#f8f1d9", "#f8f1d9"]
+                  }
+                }
+              },
+              {
+                "op": "update",
+                "id": "tmp_glint2",
+                "props": {
+                  "fill": {
+                    "colors": ["#dfe0cd", "#dfe0cd"]
+                  }
+                }
+              },
+              {
+                "op": "update",
+                "id": "tmp_glint3",
+                "props": {
+                  "fill": {
+                    "colors": ["#c1cdc1", "#c1cdc1"]
+                  }
+                }
+              },
+              {
+                "op": "update",
+                "id": "tmp_glint4",
+                "props": {
+                  "fill": {
+                    "colors": ["#9db7b4", "#9db7b4"]
+                  }
+                }
+              },
+              {
+                "op": "update",
+                "id": "tmp_glint5",
+                "props": {
+                  "fill": {
+                    "colors": ["#6a9ea5", "#6a9ea5"]
+                  }
+                }
+              },
+              {
+                "op": "update",
+                "id": "tmp_glint6",
+                "props": {
+                  "fill": {
+                    "colors": ["#3c8a98", "#3c8a98"]
+                  }
+                }
+              },
+              {
+                "op": "update",
+                "id": "tmp_glint7",
+                "props": {
+                  "fill": {
+                    "colors": ["#357d8c", "#357d8c"]
+                  }
+                }
+              },
+              {
+                "op": "update",
+                "id": "tmp_glint8",
+                "props": {
+                  "fill": {
+                    "colors": ["#2d6f80", "#2d6f80"]
+                  }
+                }
+              },
+              {
+                "op": "update",
+                "id": "tmp_glint9",
+                "props": {
+                  "fill": {
+                    "colors": ["#225d71", "#225d71"]
+                  }
+                }
+              },
+              {
+                "op": "update",
+                "id": "tmp_glint10",
+                "props": {
+                  "fill": {
+                    "colors": ["#114760", "#114760"]
+                  }
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_mare1",
+                "type": "ellipse",
+                "parentId": "page",
+                "at": {
+                  "after": "tmp_sun9"
+                },
+                "props": {
+                  "name": "Crater 1",
+                  "x": 902,
+                  "y": 464,
+                  "w": 216,
+                  "h": 216,
+                  "fill": {
+                    "colors": ["#efe6c8", "#efe6c8"]
+                  }
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_mare2",
+                "type": "ellipse",
+                "parentId": "page",
+                "at": {
+                  "after": "tmp_mare1"
+                },
+                "props": {
+                  "name": "Crater 2",
+                  "x": 834,
+                  "y": 454,
+                  "w": 132,
+                  "h": 132,
+                  "fill": {
+                    "colors": ["#efe6c8", "#efe6c8"]
+                  }
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_mare3",
+                "type": "ellipse",
+                "parentId": "page",
+                "at": {
+                  "after": "tmp_mare2"
+                },
+                "props": {
+                  "name": "Crater 3",
+                  "x": 1028,
+                  "y": 586,
+                  "w": 128,
+                  "h": 128,
+                  "fill": {
+                    "colors": ["#efe6c8", "#efe6c8"]
+                  }
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_mare4",
+                "type": "ellipse",
+                "parentId": "page",
+                "at": {
+                  "after": "tmp_mare3"
+                },
+                "props": {
+                  "name": "Crater 4",
+                  "x": 834,
+                  "y": 608,
+                  "w": 48,
+                  "h": 48,
+                  "fill": {
+                    "colors": ["#efe6c8", "#efe6c8"]
+                  }
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_mare5",
+                "type": "ellipse",
+                "parentId": "page",
+                "at": {
+                  "after": "tmp_mare4"
+                },
+                "props": {
+                  "name": "Crater 5",
+                  "x": 738,
+                  "y": 576,
+                  "w": 28,
+                  "h": 28,
+                  "fill": {
+                    "colors": ["#efe6c8", "#efe6c8"]
+                  }
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_star1",
+                "type": "ellipse",
+                "parentId": "page",
+                "at": {
+                  "after": "tmp_sky"
+                },
+                "props": {
+                  "name": "Star 1",
+                  "x": 100,
+                  "y": 466,
+                  "w": 8,
+                  "h": 8,
+                  "fill": "#f8f1d9"
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_star2",
+                "type": "ellipse",
+                "parentId": "page",
+                "at": {
+                  "after": "tmp_star1"
+                },
+                "props": {
+                  "name": "Star 2",
+                  "x": 173,
+                  "y": 553,
+                  "w": 6,
+                  "h": 6,
+                  "fill": "#f8f1d9"
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_star3",
+                "type": "ellipse",
+                "parentId": "page",
+                "at": {
+                  "after": "tmp_star2"
+                },
+                "props": {
+                  "name": "Star 3",
+                  "x": 127,
+                  "y": 101,
+                  "w": 6,
+                  "h": 6,
+                  "fill": "#f8f1d9"
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_star4",
+                "type": "ellipse",
+                "parentId": "page",
+                "at": {
+                  "after": "tmp_star3"
+                },
+                "props": {
+                  "name": "Star 4",
+                  "x": 325.5,
+                  "y": 57.5,
+                  "w": 9,
+                  "h": 9,
+                  "fill": "#f8f1d9"
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_star5",
+                "type": "ellipse",
+                "parentId": "page",
+                "at": {
+                  "after": "tmp_star4"
+                },
+                "props": {
+                  "name": "Star 5",
+                  "x": 838.5,
+                  "y": 66.5,
+                  "w": 7,
+                  "h": 7,
+                  "fill": "#f8f1d9"
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_star6",
+                "type": "ellipse",
+                "parentId": "page",
+                "at": {
+                  "after": "tmp_star5"
+                },
+                "props": {
+                  "name": "Star 6",
+                  "x": 997,
+                  "y": 101,
+                  "w": 6,
+                  "h": 6,
+                  "fill": "#f8f1d9"
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_star7",
+                "type": "ellipse",
+                "parentId": "page",
+                "at": {
+                  "after": "tmp_star6"
+                },
+                "props": {
+                  "name": "Star 7",
+                  "x": 1114,
+                  "y": 60,
+                  "w": 8,
+                  "h": 8,
+                  "fill": "#f8f1d9"
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_star8",
+                "type": "ellipse",
+                "parentId": "page",
+                "at": {
+                  "after": "tmp_star7"
+                },
+                "props": {
+                  "name": "Star 8",
+                  "x": 1094,
+                  "y": 400,
+                  "w": 8,
+                  "h": 8,
+                  "fill": "#f8f1d9"
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_star9",
+                "type": "ellipse",
+                "parentId": "page",
+                "at": {
+                  "after": "tmp_star8"
+                },
+                "props": {
+                  "name": "Star 9",
+                  "x": 989.2,
+                  "y": 369.2,
+                  "w": 5.6,
+                  "h": 5.6,
+                  "fill": "#f8f1d9"
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_star10",
+                "type": "ellipse",
+                "parentId": "page",
+                "at": {
+                  "after": "tmp_star9"
+                },
+                "props": {
+                  "name": "Star 10",
+                  "x": 417.4,
+                  "y": 109.4,
+                  "w": 5.2,
+                  "h": 5.2,
+                  "fill": "#f8f1d9"
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_star11",
+                "type": "ellipse",
+                "parentId": "page",
+                "at": {
+                  "after": "tmp_star10"
+                },
+                "props": {
+                  "name": "Star 11",
+                  "x": 83.4,
+                  "y": 583.4,
+                  "w": 5.2,
+                  "h": 5.2,
+                  "fill": "#f8f1d9"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tool": "apply_ops",
+          "input": {
+            "step": 3,
+            "label": "Relight the words",
+            "ops": [
+              {
+                "op": "update",
+                "id": "tmp_golden",
+                "props": {
+                  "color": "#f8f1d9"
+                }
+              },
+              {
+                "op": "update",
+                "id": "tmp_d14",
+                "props": {
+                  "color": "#f8f1d9"
+                }
+              },
+              {
+                "op": "update",
+                "id": "tmp_d15",
+                "props": {
+                  "color": "#f8f1d9"
+                }
+              },
+              {
+                "op": "update",
+                "id": "tmp_d16",
+                "props": {
+                  "color": "#f8f1d9"
+                }
+              },
+              {
+                "op": "update",
+                "id": "tmp_month",
+                "props": {
+                  "color": "#f8f1d9"
+                }
+              },
+              {
+                "op": "update",
+                "id": "tmp_hour",
+                "props": {
+                  "color": "#f8f1d9"
+                }
+              },
+              {
+                "op": "update",
+                "id": "tmp_place",
+                "props": {
+                  "color": "#f8f1d9"
+                }
+              },
+              {
+                "op": "update",
+                "id": "tmp_hours",
+                "props": {
+                  "color": "#f8f1d9"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "reply": "The evening is now a full moon over dark water. The last of the sun stays in the o of hour."
+    },
+    {
+      "label": "Make a ticket",
+      "prompt": "Make a ticket to match, with a stub to tear off",
+      "steps": [
+        {
+          "tool": "show_plan",
+          "input": {
+            "title": "Golden Hour ticket",
+            "steps": [
+              "Cut the ticket and its stub",
+              "Put the sun on the tear line",
+              "Set the words on both parts"
+            ]
+          }
+        },
+        {
+          "tool": "apply_ops",
+          "input": {
+            "step": 1,
+            "label": "Cut the ticket and its stub",
+            "ops": [
+              {
+                "op": "create",
+                "id": "tmp_ticket",
+                "type": "page",
+                "parentId": "none",
+                "props": {
+                  "name": "Golden Hour ticket",
+                  "w": 1800,
+                  "h": 780,
+                  "background": "#330817"
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_tk",
+                "type": "frame",
+                "parentId": "tmp_ticket",
+                "props": {
+                  "name": "Ticket",
+                  "x": 70,
+                  "y": 75,
+                  "w": 1660,
+                  "h": 630,
+                  "fill": {
+                    "colors": ["#f39c92", "#fdd8b8"],
+                    "angle": 180
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tool": "apply_ops",
+          "input": {
+            "step": 2,
+            "label": "Put the sun on the tear line",
+            "ops": [
+              {
+                "op": "create",
+                "id": "tmp_tl1",
+                "type": "ellipse",
+                "parentId": "tmp_tk",
+                "props": {
+                  "name": "Morning sun 1",
+                  "x": 195,
+                  "y": 452.1,
+                  "w": 116,
+                  "h": 116,
+                  "fill": {
+                    "colors": ["#c92d2f", "#c81f22"],
+                    "angle": 180
+                  }
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_tl2",
+                "type": "ellipse",
+                "parentId": "tmp_tk",
+                "props": {
+                  "name": "Morning sun 2",
+                  "x": 201.5,
+                  "y": 397.7,
+                  "w": 138,
+                  "h": 138,
+                  "fill": {
+                    "colors": ["#dc382b", "#dc2f1d"],
+                    "angle": 180
+                  }
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_tl3",
+                "type": "ellipse",
+                "parentId": "tmp_tk",
+                "props": {
+                  "name": "Morning sun 3",
+                  "x": 215,
+                  "y": 338.2,
+                  "w": 164.1,
+                  "h": 164.1,
+                  "fill": {
+                    "colors": ["#e94829", "#e94219"],
+                    "angle": 180
+                  }
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_tl4",
+                "type": "ellipse",
+                "parentId": "tmp_tk",
+                "props": {
+                  "name": "Morning sun 4",
+                  "x": 239.5,
+                  "y": 274.8,
+                  "w": 195.1,
+                  "h": 195.1,
+                  "fill": {
+                    "colors": ["#f05b27", "#f05716"],
+                    "angle": 180
+                  }
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_tl5",
+                "type": "ellipse",
+                "parentId": "tmp_tk",
+                "props": {
+                  "name": "Morning sun 5",
+                  "x": 280.5,
+                  "y": 209.8,
+                  "w": 232,
+                  "h": 232,
+                  "fill": {
+                    "colors": ["#f57227", "#f56f14"],
+                    "angle": 180
+                  }
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_tl6",
+                "type": "ellipse",
+                "parentId": "tmp_tk",
+                "props": {
+                  "name": "Morning sun 6",
+                  "x": 345.9,
+                  "y": 147.2,
+                  "w": 275.9,
+                  "h": 275.9,
+                  "fill": {
+                    "colors": ["#f98c28", "#f98a17"],
+                    "angle": 180
+                  }
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_tl7",
+                "type": "ellipse",
+                "parentId": "tmp_tk",
+                "props": {
+                  "name": "Morning sun 7",
+                  "x": 447.4,
+                  "y": 93.6,
+                  "w": 328.1,
+                  "h": 328.1,
+                  "fill": {
+                    "colors": ["#fca62c", "#fca51e"],
+                    "angle": 180
+                  }
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_tl8",
+                "type": "ellipse",
+                "parentId": "tmp_tk",
+                "props": {
+                  "name": "Morning sun 8",
+                  "x": 601.5,
+                  "y": 59.3,
+                  "w": 390.2,
+                  "h": 390.2,
+                  "fill": {
+                    "colors": ["#febc33", "#febb28"],
+                    "angle": 180
+                  }
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_tr1",
+                "type": "ellipse",
+                "parentId": "tmp_tk",
+                "props": {
+                  "name": "Evening sun 1",
+                  "x": 1279.2,
+                  "y": 452.1,
+                  "w": 116,
+                  "h": 116,
+                  "fill": {
+                    "colors": ["#c92d2f", "#c81f22"],
+                    "angle": 180
+                  }
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_tr2",
+                "type": "ellipse",
+                "parentId": "tmp_tk",
+                "props": {
+                  "name": "Evening sun 2",
+                  "x": 1261.4,
+                  "y": 396.8,
+                  "w": 153.1,
+                  "h": 153.1,
+                  "fill": {
+                    "colors": ["#e94829", "#e94219"],
+                    "angle": 180
+                  }
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_tr3",
+                "type": "ellipse",
+                "parentId": "tmp_tk",
+                "props": {
+                  "name": "Evening sun 3",
+                  "x": 1227,
+                  "y": 328.8,
+                  "w": 202,
+                  "h": 202,
+                  "fill": {
+                    "colors": ["#f57227", "#f56f14"],
+                    "angle": 180
+                  }
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_tr4",
+                "type": "ellipse",
+                "parentId": "tmp_tk",
+                "props": {
+                  "name": "Evening sun 4",
+                  "x": 1162.7,
+                  "y": 247.6,
+                  "w": 266.5,
+                  "h": 266.5,
+                  "fill": {
+                    "colors": ["#fca62c", "#fca51e"],
+                    "angle": 180
+                  }
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_tr5",
+                "type": "ellipse",
+                "parentId": "tmp_tk",
+                "props": {
+                  "name": "Evening sun 5",
+                  "x": 1044.9,
+                  "y": 155.5,
+                  "w": 351.7,
+                  "h": 351.7,
+                  "fill": {
+                    "colors": ["#febc33", "#febb28"],
+                    "angle": 180
+                  }
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_tsun",
+                "type": "ellipse",
+                "parentId": "tmp_tk",
+                "props": {
+                  "name": "Noon sun",
+                  "x": 832,
+                  "y": 60,
+                  "w": 464,
+                  "h": 464,
+                  "fill": {
+                    "colors": ["#ffd14a", "#ffd044"],
+                    "angle": 180
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tool": "apply_ops",
+          "input": {
+            "step": 3,
+            "label": "Set the words on both parts",
+            "ops": [
+              {
+                "op": "create",
+                "id": "tmp_tgolden",
+                "type": "text",
+                "parentId": "tmp_tk",
+                "text": "golden",
+                "props": {
+                  "name": "Ticket golden",
+                  "x": 53,
+                  "y": 407.3,
+                  "w": 702,
+                  "h": 149,
+                  "font": "Plus Jakarta Sans",
+                  "size": 212,
+                  "weight": 800,
+                  "color": "#330817",
+                  "spacing": -6.4,
+                  "lineHeight": 0.7
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_thour",
+                "type": "text",
+                "parentId": "tmp_tk",
+                "text": "hour",
+                "props": {
+                  "name": "Ticket hour",
+                  "x": 1147.6,
+                  "y": 407.3,
+                  "w": 456,
+                  "h": 149,
+                  "font": "Plus Jakarta Sans",
+                  "size": 212,
+                  "weight": 800,
+                  "color": "#330817",
+                  "spacing": -6.4,
+                  "lineHeight": 0.7
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_tplace",
+                "type": "text",
+                "parentId": "tmp_tk",
+                "text": "Saltmere Bay",
+                "props": {
+                  "name": "Ticket place",
+                  "x": 58.9,
+                  "y": 54.5,
+                  "w": 220,
+                  "h": 37,
+                  "font": "Plus Jakarta Sans",
+                  "size": 34,
+                  "weight": 800,
+                  "color": "#330817",
+                  "spacing": -0.5,
+                  "lineHeight": 1.1
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_tdates",
+                "type": "text",
+                "parentId": "tmp_tk",
+                "text": "14, 15, 16 August\n4 pm until sundown",
+                "props": {
+                  "name": "Ticket dates",
+                  "x": 59.2,
+                  "y": 100.4,
+                  "w": 228,
+                  "h": 63,
+                  "font": "Plus Jakarta Sans",
+                  "size": 24,
+                  "weight": 600,
+                  "color": "#330817",
+                  "lineHeight": 1.3
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_tadmit",
+                "type": "text",
+                "parentId": "tmp_tk",
+                "text": "Admit one",
+                "props": {
+                  "name": "Admit",
+                  "x": 1429.6,
+                  "y": 54.5,
+                  "w": 171,
+                  "h": 37,
+                  "font": "Plus Jakarta Sans",
+                  "size": 34,
+                  "weight": 800,
+                  "color": "#330817",
+                  "spacing": -0.5,
+                  "lineHeight": 1.1,
+                  "align": "right"
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_tno",
+                "type": "text",
+                "parentId": "tmp_tk",
+                "text": "No. 00415",
+                "props": {
+                  "name": "Ticket number",
+                  "x": 1477.3,
+                  "y": 100.4,
+                  "w": 124,
+                  "h": 32,
+                  "font": "Plus Jakarta Sans",
+                  "size": 24,
+                  "weight": 600,
+                  "color": "#330817",
+                  "lineHeight": 1.3,
+                  "align": "right"
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_tcode",
+                "type": "path",
+                "parentId": "tmp_tk",
+                "props": {
+                  "name": "Barcode",
+                  "x": 1409,
+                  "y": 152,
+                  "w": 191,
+                  "h": 92,
+                  "viewBox": [191, 92],
+                  "d": "M0 0H4V92H0ZM9 0H13V92H9ZM17 0H23V92H17ZM28 0H30V92H28ZM33 0H39V92H33ZM43 0H49V92H43ZM52 0H54V92H52ZM58 0H61V92H58ZM64 0H66V92H64ZM71 0H73V92H71ZM78 0H82V92H78ZM86 0H92V92H86ZM95 0H101V92H95ZM103 0H109V92H103ZM111 0H113V92H111ZM115 0H117V92H115ZM120 0H126V92H120ZM128 0H132V92H128ZM135 0H139V92H135ZM144 0H146V92H144ZM151 0H153V92H151ZM156 0H160V92H156ZM162 0H164V92H162ZM168 0H171V92H168ZM175 0H181V92H175ZM183 0H186V92H183ZM189 0H191V92H189Z",
+                  "fill": {
+                    "colors": ["#330817", "#330817"]
+                  }
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_tperf",
+                "type": "path",
+                "parentId": "tmp_tk",
+                "props": {
+                  "name": "Perforation",
+                  "x": 1059,
+                  "y": 27,
+                  "w": 10,
+                  "h": 576,
+                  "viewBox": [10, 576],
+                  "d": "M0 5a5 5 0 1 0 10 0a5 5 0 1 0 -10 0ZM0 25a5 5 0 1 0 10 0a5 5 0 1 0 -10 0ZM0 45a5 5 0 1 0 10 0a5 5 0 1 0 -10 0ZM0 65a5 5 0 1 0 10 0a5 5 0 1 0 -10 0ZM0 85a5 5 0 1 0 10 0a5 5 0 1 0 -10 0ZM0 105a5 5 0 1 0 10 0a5 5 0 1 0 -10 0ZM0 125a5 5 0 1 0 10 0a5 5 0 1 0 -10 0ZM0 145a5 5 0 1 0 10 0a5 5 0 1 0 -10 0ZM0 165a5 5 0 1 0 10 0a5 5 0 1 0 -10 0ZM0 185a5 5 0 1 0 10 0a5 5 0 1 0 -10 0ZM0 205a5 5 0 1 0 10 0a5 5 0 1 0 -10 0ZM0 225a5 5 0 1 0 10 0a5 5 0 1 0 -10 0ZM0 245a5 5 0 1 0 10 0a5 5 0 1 0 -10 0ZM0 265a5 5 0 1 0 10 0a5 5 0 1 0 -10 0ZM0 285a5 5 0 1 0 10 0a5 5 0 1 0 -10 0ZM0 305a5 5 0 1 0 10 0a5 5 0 1 0 -10 0ZM0 325a5 5 0 1 0 10 0a5 5 0 1 0 -10 0ZM0 345a5 5 0 1 0 10 0a5 5 0 1 0 -10 0ZM0 365a5 5 0 1 0 10 0a5 5 0 1 0 -10 0ZM0 385a5 5 0 1 0 10 0a5 5 0 1 0 -10 0ZM0 405a5 5 0 1 0 10 0a5 5 0 1 0 -10 0ZM0 425a5 5 0 1 0 10 0a5 5 0 1 0 -10 0ZM0 445a5 5 0 1 0 10 0a5 5 0 1 0 -10 0ZM0 465a5 5 0 1 0 10 0a5 5 0 1 0 -10 0ZM0 485a5 5 0 1 0 10 0a5 5 0 1 0 -10 0ZM0 505a5 5 0 1 0 10 0a5 5 0 1 0 -10 0ZM0 525a5 5 0 1 0 10 0a5 5 0 1 0 -10 0ZM0 545a5 5 0 1 0 10 0a5 5 0 1 0 -10 0ZM0 565a5 5 0 1 0 10 0a5 5 0 1 0 -10 0ZM0 585a5 5 0 1 0 10 0a5 5 0 1 0 -10 0Z",
+                  "fill": {
+                    "colors": ["#330817", "#330817"]
+                  }
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_bite1",
+                "type": "ellipse",
+                "parentId": "tmp_tk",
+                "props": {
+                  "name": "Tear notch top",
+                  "x": 1040,
+                  "y": -24,
+                  "w": 48,
+                  "h": 48,
+                  "fill": {
+                    "colors": ["#330817", "#330817"]
+                  }
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_bite2",
+                "type": "ellipse",
+                "parentId": "tmp_tk",
+                "props": {
+                  "name": "Tear notch bottom",
+                  "x": 1040,
+                  "y": 606,
+                  "w": 48,
+                  "h": 48,
+                  "fill": {
+                    "colors": ["#330817", "#330817"]
+                  }
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_bite3",
+                "type": "ellipse",
+                "parentId": "tmp_tk",
+                "props": {
+                  "name": "Corner 1",
+                  "x": -30,
+                  "y": -30,
+                  "w": 60,
+                  "h": 60,
+                  "fill": {
+                    "colors": ["#330817", "#330817"]
+                  }
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_bite4",
+                "type": "ellipse",
+                "parentId": "tmp_tk",
+                "props": {
+                  "name": "Corner 2",
+                  "x": 1630,
+                  "y": -30,
+                  "w": 60,
+                  "h": 60,
+                  "fill": {
+                    "colors": ["#330817", "#330817"]
+                  }
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_bite5",
+                "type": "ellipse",
+                "parentId": "tmp_tk",
+                "props": {
+                  "name": "Corner 3",
+                  "x": -30,
+                  "y": 600,
+                  "w": 60,
+                  "h": 60,
+                  "fill": {
+                    "colors": ["#330817", "#330817"]
+                  }
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_bite6",
+                "type": "ellipse",
+                "parentId": "tmp_tk",
+                "props": {
+                  "name": "Corner 4",
+                  "x": 1630,
+                  "y": 600,
+                  "w": 60,
+                  "h": 60,
+                  "fill": {
+                    "colors": ["#330817", "#330817"]
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "reply": "The ticket is on a new page. Tear off the stub and the sun goes down."
+    }
+  ]
+}
