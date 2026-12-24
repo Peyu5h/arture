@@ -149,6 +149,33 @@ test("import, split, trim, add text, play and export", async ({ page }) => {
   expect(made.peak).toBeGreaterThan(0.1);
 });
 
+test("trimming a clip keeps the cut after it closed", async ({ page }) => {
+  await start(page);
+  for (let i = 0; i < 2; i++) {
+    await page.keyboard.press("Shift+ArrowRight");
+    await page.keyboard.press("s");
+  }
+  await expect(clips(page)).toHaveCount(3);
+  await page.keyboard.press("Escape");
+  const length = page.locator("[data-length]");
+  const middle = (await clips(page).nth(1).boundingBox())!;
+  await clips(page).nth(1).click();
+  await page.mouse.move(middle.x + middle.width - 3, middle.y + 30);
+  await page.mouse.down();
+  await page.mouse.move(middle.x + middle.width / 2, middle.y + 30, { steps: 6 });
+  await page.mouse.up();
+  await expect(length).toHaveText(/00:03:[12]\d/);
+  // the front edge follows the pointer and closes up when let go
+  await page.mouse.move(middle.x + 3, middle.y + 30);
+  await page.mouse.down();
+  await page.mouse.move(middle.x + middle.width / 4, middle.y + 30, { steps: 6 });
+  await page.mouse.up();
+  await expect(length).toHaveText(/00:03:0\d/);
+  await page.keyboard.press("Control+z");
+  await page.keyboard.press("Control+z");
+  await expect(length).toHaveText(/00:04:00/);
+});
+
 test("an edit and its footage are still there after a reload", async ({ page }) => {
   await start(page);
   await page.keyboard.press("Shift+ArrowRight");

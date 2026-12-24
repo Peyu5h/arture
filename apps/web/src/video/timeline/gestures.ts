@@ -11,7 +11,7 @@ import {
   type TrackKind,
   trimmed,
 } from "@arture/video";
-import type { Gesture, Session } from "../session";
+import type { Session } from "../session";
 import { drag } from "./drag";
 import type { TimelineView } from "./view";
 
@@ -216,6 +216,13 @@ export function dragEdge(
   const asset = "in" in clip ? store.asset(clip.asset) : undefined;
   const source = asset ? sourceFrames(asset, store.project.fps) : Number.POSITIVE_INFINITY;
   const from = edge === "start" ? clip.start : endOf(clip);
+  const siblings = store.clips(clip.trackId);
+  // on the main track a closed cut stays closed: the rest follows, so trimming leaves no black
+  const joined =
+    edge === "end"
+      ? siblings.some((c) => c.start === from)
+      : !from || siblings.some((c) => endOf(c) === from);
+  const ripple = joined && clip.trackId === store.tracks("visual")[0]?.id;
   const offset = from - view.frameAt(e.clientX);
   const skip = new Set([id]);
   let to = from;
@@ -225,16 +232,26 @@ export function dragEdge(
       move(ev) {
         const wanted = view.frameAt(ev.clientX) + offset;
         const hit = snapped(session, view, [wanted], skip, ev.ctrlKey || ev.metaKey);
-        const aim = Math.max(0, Math.round(wanted + (hit?.by ?? 0)));
-        const next = trimmed(clip, edge, aim, store.clips(clip.trackId), source);
-        to = edge === "start" ? next.start : endOf(next);
-        const gesture: Gesture = { clips: new Map([[id, next]]) };
-        session.show(hit && to === aim ? { ...gesture, guide: hit.at } : gesture);
+        const aim = Math.round(wanted + (hit?.by ?? 0));
+        const next = trimmed(clip, edge, aim, siblings, source, ripple);
+        const by = next.dur - clip.dur;
+        to = edge === "start" ? from - by : from + by;
+        // a front edge moving in stays under the pointer and closes up once let go
+        const closing = ripple && edge === "start" && by < 0;
+        const clips = new Map<string, Partial<Clip>>([
+          [id, closing ? { ...next, start: to } : next],
+        ]);
+        if (ripple && !closing)
+          for (const c of siblings)
+            if (c.start >= endOf(clip)) clips.set(c.id, { start: c.start + by });
+        session.show({ clips, ...(hit && to === aim && { guide: hit.at }) });
         // the stage shows the frame the cut will fall on
-        if (clip.type !== "audio") session.player.look(edge === "start" ? to : to - 1);
+        const shown = clips.get(id) as Pick<Clip, "start" | "dur">;
+        if (clip.type !== "audio")
+          session.player.look(edge === "start" ? shown.start : endOf(shown) - 1);
       },
       end(ok) {
-        if (ok && to !== from) session.apply("Trim", [{ op: "trim", id, edge, to }]);
+        if (ok && to !== from) session.apply("Trim", [{ op: "trim", id, edge, to, ripple }]);
         else session.show(null);
         session.player.look(null);
       },

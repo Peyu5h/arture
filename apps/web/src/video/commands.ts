@@ -42,12 +42,13 @@ const some = (c: Ctx) => c.session.tl.selected.length > 0;
 const chosen = ({ session }: Ctx) =>
   session.tl.selected.flatMap((id) => session.tl.store.clip(id) ?? []);
 
-// the selected clips under the playhead, or with nothing selected the main footage there
+// the selected clips under the playhead, or else the main footage there
 function under(c: Ctx): Clip[] {
   const { tl, player } = c.session;
   const f = player.frame;
   const inside = (x: Clip) => x.start < f && f < endOf(x);
-  if (tl.selected.length) return chosen(c).filter(inside);
+  const picked = chosen(c).filter(inside);
+  if (picked.length) return picked;
   const hit = [...tl.store.tracks("visual"), ...tl.store.tracks("audio")]
     .map((t) => tl.store.clips(t.id).find(inside))
     .find((x) => x);

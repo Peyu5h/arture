@@ -77,9 +77,9 @@ export function trimmed(
     return { start: clip.start, dur: at - clip.start };
   }
   const before = siblings.filter((c) => endOf(c) <= clip.start && c.id !== clip.id).at(-1);
-  // a picture has no frames before its first one, only empty track
-  const floor = "in" in clip ? clip.start - used : 0;
-  const room = ripple || !before ? 0 : endOf(before);
+  const floor = "in" in clip ? clip.start - used : Number.NEGATIVE_INFINITY;
+  // a ripple makes its own room by pushing the rest along
+  const room = ripple ? Number.NEGATIVE_INFINITY : before ? endOf(before) : 0;
   const at = Math.min(end - 1, Math.max(to, floor, room));
   const by = at - clip.start;
   return {

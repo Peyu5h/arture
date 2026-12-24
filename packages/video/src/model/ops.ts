@@ -38,7 +38,12 @@ export const TrimOp = z.object({
   op: z.literal("trim"),
   id: Id,
   edge: z.enum(["start", "end"]),
-  to: Frame.describe("timeline frame the edge moves to; stops at the source and at neighbours"),
+  to: z
+    .number()
+    .int()
+    .describe(
+      "timeline frame the edge moves to; stops at the source and at neighbours; below 0 only with ripple",
+    ),
   ripple: z.boolean().optional().describe("later clips on the track follow the edge"),
 });
 export const SplitOp = z.object({

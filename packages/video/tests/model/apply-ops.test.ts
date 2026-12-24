@@ -115,6 +115,18 @@ describe("trim", () => {
     expect(show()).toEqual([`${a} 0+150@50`, `${b} 180+60@0`]);
   });
 
+  it("lets a rippled first clip have its beginning back", () => {
+    const { run, add, show } = project();
+    const a = add();
+    const b = add({ dur: 60 });
+    run({ op: "trim", id: a, edge: "start", to: 50, ripple: true });
+    expect(show()).toEqual([`${a} 0+250@50`, `${b} 250+60@0`]);
+    run({ op: "trim", id: a, edge: "start", to: -20, ripple: true });
+    expect(show()).toEqual([`${a} 0+270@30`, `${b} 270+60@0`]);
+    run({ op: "trim", id: a, edge: "start", to: -999, ripple: true });
+    expect(show()).toEqual([`${a} 0+300@0`, `${b} 300+60@0`]);
+  });
+
   it("lets a picture grow to any length", () => {
     const { run, add, show } = project();
     const id = add({ type: "image", props: { asset: "i" } });
