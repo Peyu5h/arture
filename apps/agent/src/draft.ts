@@ -23,9 +23,9 @@ Then find three answers the client would truly hesitate between, each winning fo
 - the idea: three different pictures, not one picture three times. Start from the words of the brief (what does the title show, literally or secretly?) and pass over the first idea everybody has, unless you can turn it into something unexpected.
 - what carries it (hero), at least two kinds among the three.
   photo: a real thing, dish, place or person sells it. At least one of the three unless the brief rules photos out.
-  type: a word, letter or number of the brief becomes the picture through size, crop, stacking, turning, repeating, outlining or crossing. Set type cannot be bent, sheared, sliced or melted.
+  type: a word, letter or number of the brief becomes the picture through size, crop, stacking, turning, repeating, outlining or crossing. Set type is solid and heavy, not a thin outline; it cannot be bent, sheared, sliced or melted.
   drawn: an illustrated scene that fills the page with a front, a middle and a distance, lit from one side, its subject known at a glance and seen from its best side. The designers draw with paths, ellipses and gradients: landscapes, buildings, food, plants, weather, vehicles and objects come out well; faces, hands, animals and lone abstract shapes do not.
-- the composition. A photo fills the whole page with the title locked into its quiet part or crossing the subject, or its subject is cut out and stands huge on a flat ground; never a picture with a caption band under it. Elsewhere the title may be cropped by the page, run up the side, stand at the foot, cross the middle or sit tiny in a vast field. No two pages hold it in the same place, and at most one in the top left.
+- the composition. A photo fills the whole page with the title locked into its quiet part or crossing the subject, or its subject is cut out and stands huge on a flat ground; never a picture with a caption band under it. Elsewhere the title may be cropped by the page, run up the side, stand at the foot, cross the middle or sit tiny in a vast field. Words never run through other words. No two pages hold the title in the same place, and at most one in the top left.
 - the colours: three grounds of clearly different hue and lightness, one of them light, one deep or saturated, strong contrast between ground and ink. The colour everybody expects of the subject owns one page at most. Think of inks a printer mixes: tomato, oxblood, mustard, bottle green, cobalt, sky, coral, rose, bone, black. Indigo, violet, dusty teal and neon lime are what every machine picks: avoid them.
 - the temper and the typeface: say one loud, one warm, one quiet, whatever suits. Three faces of three different kinds; monospace only for technical subjects.
 
@@ -61,8 +61,9 @@ export const DraftRequest = z.object({
 export type DraftRequest = z.infer<typeof DraftRequest>;
 
 const HERO = {
-  type: "The words alone carry it: no photo and no illustration beside them.",
-  photo: "One real photo carries it. Search for",
+  type: "The words alone carry it: no photo and no illustration beside them. No word runs through another.",
+  photo:
+    "One real photo carries it, run to every edge or with its subject cut out and huge, never as a picture above a band of text; if a cut-out fails, run it to every edge. Search for",
   drawn: "Your own drawing carries it, made of paths, ellipses and gradients. No photo.",
 };
 

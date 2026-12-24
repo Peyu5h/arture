@@ -85,6 +85,9 @@ export function nextTool(messages: readonly UIMessage[]) {
   // a fix is looked at next: asked for just any tool, a model that thinks it is done finds none
   if (ok && calls.at(-1) === "apply_ops" && called(messages, "look"))
     return { type: "tool" as const, toolName: "look" as const };
+  // nor does the page change by being looked at
+  if (calls.at(-1) === "look" && calls.at(-2) === "look")
+    return { type: "tool" as const, toolName: "apply_ops" as const };
   if (!IDLE.has(calls.at(-1)!)) return "required";
   const drew = calls.findLastIndex((name) => DRAWS.has(name));
   const toolName = drew > calls.lastIndexOf("look") ? ("look" as const) : ("apply_ops" as const);

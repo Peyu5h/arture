@@ -109,6 +109,8 @@ test("a design cannot end before a clean look at its last change", () => {
   const boxed = did("look", { issues: [{ severity: "error", fix: "edit_photo" }] });
   expect(next(did("apply_ops"), boxed)).toMatchObject({ toolName: "edit_photo" });
   expect(next(did("apply_ops"), boxed, did("edit_photo"))).toBe("required");
+  // a second look at the same page shows the same page
+  expect(next(did("apply_ops"), broken, broken)).toMatchObject({ toolName: "apply_ops" });
   // it tried, and the user is waiting
   expect(after(did("apply_ops"), ...Array(5).fill(broken))).toBe(false);
 });
