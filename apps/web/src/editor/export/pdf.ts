@@ -26,6 +26,7 @@ import {
 import { svgPathToOperators } from "pdf-lib/es/api/svgPath";
 import { fontFiles } from "@/lib/font-catalogue";
 import { images } from "@/lib/images";
+import { sample, seeThrough } from "@/lib/pixels";
 import type { Out } from "./files";
 import { HiddenText } from "./pdf-hidden";
 import { fonts, outline, outlined } from "./pdf-text";
@@ -192,8 +193,10 @@ export async function pdfPages(engine: Engine, pageIds: string[], name: string):
       ctx.setTransform(k, 0, 0, k, m * k, m * k);
       drawLocal(ctx, engine.store, { ...n, opacity: 1 } as Node, new Map(), images.get);
       // photos that cover their box go in as jpeg, anything that can be see-through as png
-      const opaque =
+      const boxed =
         n.type === "image" && !n.radius && !n.mask && n.fit !== "fit" && !n.effects?.length;
+      const small = boxed && src ? sample(src, 200) : null;
+      const opaque = !!small && !seeThrough(small);
       const blob = await new Promise<Blob | null>((r) =>
         canvas.toBlob(r, opaque ? "image/jpeg" : "image/png", 0.9),
       );
