@@ -12,7 +12,7 @@
           "title": "Golden Hour poster",
           "steps": [
             "Paint the evening sky and sea",
-            "Drop the sun out of the o",
+            "Drop the sun from the o",
             "Set the name edge to edge",
             "Hang the dates and the place"
           ]
@@ -58,7 +58,7 @@
         "tool": "apply_ops",
         "input": {
           "step": 2,
-          "label": "Drop the sun out of the o",
+          "label": "Drop the sun from the o",
           "ops": [
             {
               "op": "create",
@@ -764,18 +764,14 @@
           "tool": "show_plan",
           "input": {
             "title": "Golden Hour after dark",
-            "steps": [
-              "Turn the sky and sea to night",
-              "Swap the sun for a full moon",
-              "Relight the words"
-            ]
+            "steps": ["Turn sky and sea to night", "Swap the sun for a moon", "Relight the words"]
           }
         },
         {
           "tool": "apply_ops",
           "input": {
             "step": 1,
-            "label": "Turn the sky and sea to night",
+            "label": "Turn sky and sea to night",
             "ops": [
               {
                 "op": "update",
@@ -1354,7 +1350,7 @@
             "title": "Golden Hour ticket",
             "steps": [
               "Cut the ticket and its stub",
-              "Put the sun on the tear line",
+              "Put the sun over the tear",
               "Set the words on both parts"
             ]
           }
@@ -1401,7 +1397,7 @@
           "tool": "apply_ops",
           "input": {
             "step": 2,
-            "label": "Put the sun on the tear line",
+            "label": "Put the sun over the tear",
             "ops": [
               {
                 "op": "create",
