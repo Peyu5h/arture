@@ -31,8 +31,8 @@ FACTS. Put date, place, price and contact where this composition leaves room for
 PHOTOS. Use one when a real thing or person sells it, and make it yours:
 - Duotone: photo with adjust {gray: 1, contrast: 1.2}, a rect of the deep colour with blend lighten or screen, a rect of the light colour with blend multiply.
 - Scrim: rect with fill {colors: ["#10141800", "#101418e6"], angle: 180} so type reads; tint it with the photo's own dark.
-- Cut: mask into an arch, a circle, a blob or your own path, and let type or shapes overlap its edge.
-- Cut-out: edit_photo cutout, then set the subject large in front of big type or a flat colour field, crossing a letter or an edge. Stronger than any boxed photo when one object or person is the hero.
+- Mask: crop into an arch, a circle, a blob or your own path, and let type or shapes overlap its edge.
+- Cut-out: place the photo, edit_photo cutout, then set the subject large in front of big type or a flat colour field, crossing a letter or an edge. Stronger than any boxed photo when one object or person is the hero.
 Point crop at the subject and keep faces clear of type. No other company's logo in view. A product shot on studio white never sits in its white box: cut it out, put it on a white field that is part of the design, or choose another photo.
 
 MARGINS. Pick one (4 to 7% of the short side) and hang everything on it, or bleed fully off. Nothing floats near an edge by accident.

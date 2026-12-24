@@ -74,7 +74,7 @@ export const tools = {
     inputSchema: z.object({}),
   }),
   load_skill: tool({
-    description: "Load the step by step guide for one kind of work from the skill list.",
+    description: "Load the guide for one kind of work from the skill list.",
     inputSchema: LoadSkill,
   }),
   show_plan: tool({
@@ -93,12 +93,12 @@ Every layer: x, y, w, h, rotation, opacity, name, blend (multiply, screen, overl
 Colours are #rrggbb, or #rrggbbaa to see through. fill is a colour or {colors: [...], angle, radial, at: [0..1]}; angle 90 runs left to right, 180 top to bottom. stroke {color, width, dash}.
 text: text (\n breaks lines), font, size, weight, italic, color, spacing (letter spacing in px, negative tightens), align, valign, lineHeight (0.85 for big stacked type), stroke; color #00000000 leaves only the outline. fit: true sizes the words until they reach the width or height of their box: use it for every big line, one line per layer, in a box tall enough that the width decides.
 rect, ellipse: fill, stroke, radius. frame: the same and clips its children. line: from 0,0 to w,h with stroke. path: d with viewBox [w, h]; draw any shape you can describe.
-image: asset "photo:<id>" from find_photos, crop {x, y, zoom} (x, y 0..1 is the point kept in view), radius, mask (a shape name such as arch, blob, circle, or your own path in a 100 by 100 box), adjust {gray 0..1, brightness, contrast, saturate; 1 is unchanged}.
+image: asset "photo:<id>" from find_photos, crop {x, y, zoom} (x, y 0..1 is the point kept in view), radius, mask (crops to a shape name such as arch, blob, circle, or your own path in a 100 by 100 box), adjust {gray 0..1, brightness, contrast, saturate; 1 is unchanged}.
 scale {id, with: [other ids], by}: bigger or smaller as one piece, keeping gaps and alignment.
 align {ids, to, x, y, margin}: to a side or the middle of to: "page", "selection" (each other) or a layer's id, margin px in. Text goes by its letters, not its box.
 distribute {ids, axis, gap}: equal gaps, or gap px each, in a row (x) or column (y).
 Never guess coordinates for things that should line up, be centred or evenly spaced: end the batch with these two.
-Returns new ids, errors, how big each text came out, and issues to weigh.`,
+Returns ids, errors, text sizes, issues.`,
     inputSchema: z.object({ step, ...OpBatch.shape }),
   }),
   look: tool({
@@ -110,21 +110,20 @@ Returns new ids, errors, how big each text came out, and issues to weigh.`,
   }),
   find_photos: tool({
     description:
-      "Search real stock photos. Returns a numbered contact sheet you can see, with ids to use as asset. Search for the concrete scene and mood (saxophone player dark stage), not the topic (jazz); search again if none is right.",
+      "Search stock photos. Returns a numbered sheet you can see, with ids to use as asset. Search for the concrete scene and mood (saxophone player dark stage), not the topic (jazz); search again if none is right.",
     inputSchema: FindPhotos,
     outputSchema: Seen,
     toModelOutput: ({ output }) => picture(output),
   }),
   edit_photo: tool({
     description:
-      "Edit a photo layer in place; takes 10 to 20 seconds, returns a picture of it. cutout removes the background: a cut-out subject over big type or a colour field beats a boxed photo. erase takes out the thing you name in what. expand paints past the edges to a ratio. enhance fixes light and noise. Never undress, sexualise or degrade a person, or change a face or body.",
+      "Edit a photo layer in place; takes 10 to 20 seconds, returns a picture of it. cutout removes the background, which a mask never does; the subject alone over big type or a colour field beats a boxed photo. erase takes out the thing you name in what. expand paints past the edges to a ratio. enhance fixes light and noise. Never undress, sexualise or degrade a person, or change a face or body.",
     inputSchema: z.object({ step, ...EditPhoto.shape }),
     outputSchema: Seen,
     toModelOutput: ({ output }) => picture(output),
   }),
   design_kit: tool({
-    description:
-      "Palettes and font pairings that suit a mood or occasion. Starting points to bend, not a menu to obey.",
+    description: "Palettes and font pairings for a mood or occasion: starting points to bend.",
     inputSchema: DesignKitInput,
   }),
   apply_palette: tool({
@@ -165,7 +164,7 @@ The design comes with each request; read_doc only if missing or stale.
 Small edits to existing layers (text, colour, size, position, order, photo, delete, duplicate): straight to apply_ops or edit_photo with the least change that does it, then one short sentence. No plan, no look. Bigger or smaller means scale, with every layer that makes up the thing they named (all lines of a stacked headline, a logo and its name). The background is the page's own background prop. If your change makes text unreadable or layers collide, fix that in the same batch.
 New designs and big changes: load_skill for the kind of work, decide the idea, show_plan, gather what it needs (find_photos, design_kit, find_elements), build it back to front in a few apply_ops batches, look, fix what a good art director would send back, look again. Give each call its plan step in step. Finish in one or two plain sentences: no markdown, no dashes, nothing left for the user to fix.
 Results list issues: fix the errors. Warnings are advice; keep overlap, bleed or extreme scale when it is on purpose and looks right.
-Use only facts the user gave. Never invent names, dates, prices, addresses, links, sponsors, slogans or taglines; leave them out, or ask when the piece cannot work without them. At most one ask_user per request, never about style: choose it. An answer of "you decide" on a fact only they know gets a plain placeholder such as "Band name", and you say so at the end.
+Use only facts the user gave. Never invent names, dates, prices, addresses, links, sponsors, slogans or taglines; leave them out. Ask only when a new piece would have no content at all without the answer, once per request, never for style, wording or what the request already says: decide those. An answer of "you decide" on a fact only they know gets a plain placeholder such as "Band name", and you say so at the end.
 Keep the user's content unless they ask to replace it. Essential text must be readable at a glance.
 Political designs: made-up independent candidates only, neutral symbols, no party names, colours or symbols.
 Match the user's language, currency and date style; keep each script as written.
