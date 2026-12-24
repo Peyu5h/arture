@@ -96,7 +96,8 @@ export function lint(store: DocStore, pageId: string, ctx?: Ctx): LintIssue[] {
       if ("fills" in n && n.fills[0]?.t === "solid" && !decor) colours.add(hex(n.fills[0].color));
       // near an edge without touching it reads as a mistake; touching it reads as a bleed
       const gaps = [at.x, at.y, page.w - at.x - at.w, page.h - at.y - at.h];
-      const rule = n.type === "line" ? Math.abs(n.h) < 2 : n.h <= short * 0.008;
+      const thin = short * 0.012;
+      const rule = n.type === "line" ? Math.abs(n.h) < 2 : Math.min(n.w, n.h) <= thin;
       const straight = n.type === "rect" || (n.type === "image" && !n.mask);
       if (!n.blend && n.opacity > 0.9 && (opaque(n) || (rule && !n.rotation)))
         shapes.push({ id, box: at, rule, straight, z: i });
@@ -246,8 +247,13 @@ export function lint(store: DocStore, pageId: string, ctx?: Ctx): LintIssue[] {
     for (const s of shapes) {
       const { x, y, w, h } = t.box;
       const across = Math.min(x + w, s.box.x + s.box.w) - Math.max(x, s.box.x);
+      const down = Math.min(y + h, s.box.y + s.box.h) - Math.max(y, s.box.y);
+      const upright = s.box.h > s.box.w;
       const through =
-        s.rule && across > w * 0.2 && s.box.y > y + h * 0.15 && s.box.y < y + h * 0.85;
+        s.rule &&
+        (upright
+          ? down > h * 0.2 && across > t.size * 0.02
+          : across > w * 0.2 && s.box.y > y + h * 0.15 && s.box.y < y + h * 0.85);
       const over = s.z > order.indexOf(t.id) ? covers(store.get(s.id)!, s.box, t.box, ctx) : 0;
       if (!through && over < 0.08) continue;
       const what = label(store.get(s.id)!);
@@ -255,8 +261,11 @@ export function lint(store: DocStore, pageId: string, ctx?: Ctx): LintIssue[] {
         t.id,
         "covered",
         // a drawn shape in front of part of a huge headline can be the idea; over small type, or
-        // with the straight edge of a panel or a photo, it never is
-        over > 0.6 || (over > 0.15 && (s.straight || t.size < short * 0.06)) ? "error" : "warn",
+        // with the straight edge of a panel or a photo, it never is. a line along the words can
+        // strike out an old price; one down through them is a slip
+        (through && upright) || over > 0.6 || (over > 0.15 && (s.straight || t.size < short * 0.06))
+          ? "error"
+          : "warn",
         through
           ? `${what} runs through ${label(store.get(t.id)!)}`
           : `${what} covers ${Math.round(over * 100)}% of ${label(store.get(t.id)!)}`,

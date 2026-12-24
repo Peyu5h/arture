@@ -187,6 +187,13 @@ describe("lint", () => {
       ["text", words(100)],
     ]);
     expect(kinds(under, fakeCtx())).not.toContain("covered");
+    const bar = (x: number) =>
+      page([
+        ["rect", { x, y: 60, w: 8, h: 600, fills: dark }],
+        ["text", words(100)],
+      ]);
+    expect(kinds(bar(98), fakeCtx())).toContain("covered");
+    expect(kinds(bar(80), fakeCtx())).not.toContain("covered");
   });
 
   it("sees type that runs from paper onto a dark shape", () => {
