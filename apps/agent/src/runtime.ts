@@ -68,8 +68,7 @@ export class ArtureAgent extends AIChatAgent<Env> {
               ? nextTool(messages)
               : "auto",
       stopWhen: isStepCount(8),
-      // a layout is thought through first; quick edits answer at once
-      ...(work.designing && { reasoning: "low" as const }),
+      reasoning: "low",
       // eight times the longest design step seen
       maxOutputTokens: 8_000,
       ...(work.signal && { abortSignal: work.signal }),
@@ -115,14 +114,14 @@ export class ArtureAgent extends AIChatAgent<Env> {
     const blank = doc.success && doc.data.items.length === 0;
     const design = isBigWork(this.messages);
     const designing = blank || design;
-    return this.step(designing ? await this.designer() : "worker", system, this.messages, {
+    return this.step(await this.designer(), system, this.messages, {
       designing,
       photo: blank && design && !wantsDrawing(this.messages),
       signal: options?.abortSignal,
     });
   }
 
-  // quick edits stay on the fast model; designing gets the strong one while there is some left
+  // the strong model, while there is some left for today
   private async designer(): Promise<Role> {
     const { AI_ROLE_PRO, Allowance, DESIGN_STEPS_PER_DAY } = this.env;
     if (!AI_ROLE_PRO) return "worker";
