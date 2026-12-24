@@ -28,7 +28,7 @@ Faces: ${FACES.map((f) => `${f.family} (${f.feel}${"one" in f ? ", one weight" :
 
 FACTS. Put date, place, price and contact where this composition leaves room for them, in a form that belongs to the idea: one long line across the page, a column hung off a letter of the headline, a huge date, words along an edge or turned up the side, a ticket, a label on the object. Say each fact once. The stock layout (small caps label at top left, hairline, headline, picture, hairline, facts in columns along the foot) is on every machine-made poster; do not use it, or any part of it by habit. Hairline tables are for real lists only: menus, timetables, programmes. A print poster has no buttons.
 
-PHOTOS. Use one when a real thing or person sells it, and make it yours:
+PHOTOS. Use one when a real thing or person sells it: a lamp, a shoe, a plant or a dish as the hero is a photo, cut out, never something you drew from a few shapes. Make it yours:
 - Duotone: photo with adjust {gray: 1, contrast: 1.2}, a rect of the deep colour with blend lighten or screen, a rect of the light colour with blend multiply.
 - Scrim: rect with fill {colors: ["#10141800", "#101418e6"], angle: 180} so type reads; tint it with the photo's own dark.
 - Mask: crop into an arch, a circle, a blob or your own path, and let type or shapes overlap its edge.
