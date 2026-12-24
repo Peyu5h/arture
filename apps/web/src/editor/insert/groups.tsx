@@ -42,8 +42,8 @@ export function ShapeGroups({
   const rest = hits.filter((e) => e.kind !== "shape" && e.set !== "doodles").slice(0, shown);
 
   const section = (title: string, list: readonly Entry[], total = list.length) => (
-    <section key={title} aria-label={title} className="pb-3">
-      <div className="flex items-center justify-between px-1 pb-1.5 text-fg-subtle text-xs">
+    <section key={title} aria-label={title} className="pb-4">
+      <div className="flex items-center justify-between px-2 pb-1 text-fg-subtle text-xs">
         <h3>{title}</h3>
         {total > FOLDED && (
           <button
@@ -69,10 +69,12 @@ export function ShapeGroups({
 
   return (
     <>
-      {groups.map(([title, list]) =>
-        section(title, open.includes(title) ? list : list.slice(0, FOLDED), list.length),
+      {groups.map(
+        ([title, list]) =>
+          list.length > 0 &&
+          section(title, open.includes(title) ? list : list.slice(0, FOLDED), list.length),
       )}
-      {section("Illustrations", rest, 0)}
+      {rest.length > 0 && section("Illustrations", rest, 0)}
     </>
   );
 }

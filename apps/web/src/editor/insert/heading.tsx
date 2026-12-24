@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 export function Heading({ children, side }: { children: string; side?: ReactNode }) {
   return (
-    <div className="flex h-7 items-center justify-between px-1 text-fg-subtle text-xs">
+    <div className="flex h-7 items-center justify-between px-2 text-fg-subtle text-xs">
       <h3>{children}</h3>
       {side}
     </div>

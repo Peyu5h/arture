@@ -93,10 +93,10 @@ export function Tile({
       }}
       onClick={() => onPick(e)}
       className={cn(
-        "grid aspect-square min-h-0 grid-cols-1 grid-rows-1 place-items-center rounded-sm text-fg/85 transition-colors duration-(--duration-fast) hover:bg-a-4 hover:text-fg focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2 active:bg-a-5",
-        big ? "p-2" : "p-2.5",
+        "grid aspect-square min-h-0 grid-cols-1 grid-rows-1 place-items-center rounded-[8px] text-fg/85 transition-colors duration-(--duration-fast) hover:bg-a-4 hover:text-fg focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2 active:bg-a-5",
+        big ? "p-2.5" : "p-3",
         // black line work needs paper under it in the dark theme
-        e.set === "doodles" ? "bg-a-3 dark:bg-fg/85 dark:hover:bg-fg/95" : "bg-a-3",
+        e.set === "doodles" && "p-1 dark:bg-fg/85 dark:hover:bg-fg/95",
       )}
     >
       <Preview e={e} vb={vb} />

@@ -5,6 +5,7 @@ import { Button, cn } from "@arture/ui";
 import { Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
+import { authClient } from "@/lib/auth-client";
 import { blobs, type LocalFile } from "@/lib/blobs";
 import { Asset } from "@/server/uploads-schema";
 import { addFiles, cloud, placeFile, sync } from "../upload";
@@ -16,7 +17,9 @@ const Listed = z.object({ ok: z.literal(true), assets: z.array(Asset) });
 // local files first, then cloud ones this browser does not hold
 async function load(): Promise<Item[]> {
   const local = await blobs.all();
-  const r = await fetch("/api/uploads").catch(() => null);
+  // a visitor without a session has nothing in the cloud
+  const { data: session } = await authClient.getSession().catch(() => ({ data: null }));
+  const r = session && (await fetch("/api/uploads").catch(() => null));
   const json = r?.ok ? Listed.safeParse(await r.json()) : null;
   const have = new Set(local.map((f) => f.sha));
   const remote = (json?.success ? json.data.assets : [])

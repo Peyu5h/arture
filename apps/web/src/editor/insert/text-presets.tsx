@@ -121,14 +121,14 @@ function Group({
 }) {
   return (
     <section className="pb-3">
-      <h3 className="px-1 pb-1.5 text-fg-subtle text-xs">{title}</h3>
-      <div className="space-y-1">
+      <h3 className="px-2 pb-1 text-fg-subtle text-xs">{title}</h3>
+      <div>
         {items.map((p) => (
           <button
             key={p.label}
             type="button"
             onClick={() => void ensureFont(p.family).then(() => onPick(p))}
-            className="block w-full overflow-hidden rounded-sm border border-border px-3 py-2.5 text-left transition-colors duration-(--duration-fast) hover:border-border-strong hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-ring active:bg-surface-active"
+            className="block w-full overflow-hidden rounded-[8px] px-2 py-2 text-left transition-colors duration-(--duration-fast) hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-ring active:bg-surface-active"
           >
             <span
               className="block truncate text-fg leading-tight"
@@ -142,7 +142,7 @@ function Group({
             >
               {p.text}
             </span>
-            <span className="mt-1 block text-fg-subtle text-xs">
+            <span className="mt-0.5 block text-fg-subtle text-xs">
               {p.label} · {p.family}
             </span>
           </button>
