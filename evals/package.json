@@ -7,7 +7,8 @@
     "typecheck": "tsc -p .",
     "test": "vitest run",
     "eval": "tsx src/cli.ts",
-    "eval:live": "tsx src/cli.ts --live"
+    "eval:live": "tsx src/cli.ts --live",
+    "posters": "tsx src/posters.ts"
   },
   "dependencies": {
     "@ai-sdk/provider": "4.0.40",
@@ -18,6 +19,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.2",
     "@types/node": "26.6.11",
     "tsx": "4.23.15",
     "typescript": "6.0.3",
