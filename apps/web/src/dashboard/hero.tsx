@@ -15,12 +15,16 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { Card } from "@/components/cards";
 import { TemplateThumb } from "@/components/template-thumb";
-import { docHref, type LocalDoc, localDocs } from "@/lib/local-docs";
+import { docHref, type LocalDoc, localDocs, sizeLabel } from "@/lib/local-docs";
 import { FORMATS, type Format, KINDS } from "@/lib/presets";
 import { ago } from "./ago";
 
-const VIDEO = FORMATS.find((f) => f.id === "video")!;
-const SIZES = FORMATS.filter((f) => f.ready && f.w && f !== VIDEO);
+// the kinds with an editor of their own open it from the row under the prompt
+const OWN: Partial<Record<(typeof KINDS)[number], Format>> = {
+  Doc: FORMATS.find((f) => f.id === "doc")!,
+  Video: FORMATS.find((f) => f.id === "video")!,
+};
+const SIZES = FORMATS.filter((f) => f.ready && f.w && f !== OWN.Video);
 const IDEAS = [
   { text: "Festive sale post", size: "square" },
   { text: "Quarterly review title slide", size: "slides" },
@@ -86,11 +90,11 @@ export function Hero({
             </span>
             <span aria-hidden className="mx-1 hidden h-4 w-px bg-border sm:block" />
             {KINDS.slice(1).map((k) =>
-              k === VIDEO.label ? (
-                <Tooltip key={k} label="Start a new video">
+              OWN[k] ? (
+                <Tooltip key={k} label={`Start a new ${OWN[k].label.toLowerCase()}`}>
                   <button
                     type="button"
-                    onClick={() => onCreate(VIDEO)}
+                    onClick={() => onCreate(OWN[k]!)}
                     className="hidden h-7 items-center rounded-sm px-2 text-fg-muted text-xs transition-colors duration-(--duration-fast) hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring active:bg-surface-active sm:inline-flex"
                   >
                     {k}
@@ -204,7 +208,7 @@ function ContinueCard({
         <div className="min-w-0 flex-1">
           <p className="truncate font-medium text-sm">{last.title}</p>
           <p className="text-fg-subtle text-xs tabular-nums">
-            {last.w} × {last.h} · edited {ago(last.updatedAt)}
+            {sizeLabel(last)} · edited {ago(last.updatedAt)}
           </p>
         </div>
         <span className="inline-flex h-7 items-center gap-1 rounded-sm bg-accent px-2.5 font-medium text-accent-fg text-sm shadow-ctl-accent transition-colors duration-(--duration-fast) group-hover:bg-accent-hover group-focus-visible:outline-2 group-focus-visible:outline-ring">

@@ -17,7 +17,7 @@ import type { Card } from "@/components/cards";
 import { LogoMark } from "@/components/logo";
 import { docHref, localDocs, UNTITLED } from "@/lib/local-docs";
 import type { Format } from "@/lib/presets";
-import { handOver, isFootage } from "@/video/handoff";
+import { handOver, isFootage, isWriting } from "@/video/handoff";
 import { AccountMenu } from "./account-menu";
 import { ComingRow, StartRow } from "./create-grid";
 import { Hero } from "./hero";
@@ -96,14 +96,15 @@ export function Dashboard({
 
   const create = (f: Format, title?: string) => {
     if (f.id === "video") return router.push(docHref(localDocs.createVideo()));
+    if (f.id === "doc") return router.push(docHref(localDocs.createDoc()));
     if (!f.w || !f.h) return setCustom(true);
     open(f.w, f.h, title ?? `Untitled ${f.label.toLowerCase()}`);
   };
   const open = (w: number, h: number, title: string, template?: string) =>
     router.push(`/app/d/${localDocs.create(w, h, title, template).id}`);
   const use = (t: Card) => open(t.w, t.h, t.title, t.slug);
-  // images become a design with one page per image, and with footage they become a video;
-  // other kinds are named honestly
+  // images become a design with one page per image, with footage they become a video, and a word
+  // or markdown file becomes a document; other kinds are named honestly
   const importFiles = async (list: FileList | null) => {
     const files = [...(list ?? [])];
     if (!files.length) return;
@@ -116,6 +117,12 @@ export function Dashboard({
         doc.id,
         files.filter((f) => isFootage(f) || isImageFile(f)),
       );
+      return router.push(docHref(doc));
+    }
+    const writing = files.find(isWriting);
+    if (writing) {
+      const doc = localDocs.createDoc({ title: writing.name.replace(/\.\w+$/, "") });
+      handOver(doc.id, [writing]);
       return router.push(docHref(doc));
     }
     const pictures = files.filter(isImageFile);
@@ -263,7 +270,7 @@ function CustomSize({
 const KINDS: [RegExp, string][] = [
   [/\.pdf$/i, "PDF"],
   [/\.pptx?$/i, "PowerPoint"],
-  [/\.docx?$/i, "Word"],
+  [/\.doc$/i, "Old Word (.doc)"],
   [/\.xlsx?$|\.csv$/i, "Spreadsheet"],
   [/\.svg$/i, "SVG"],
 ];

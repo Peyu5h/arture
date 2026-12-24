@@ -24,7 +24,7 @@ export function NewMenu({
           <MenuItem key={f.id} onSelect={() => onCreate(f)}>
             {f.label}
             <span className="ml-auto text-fg-subtle text-xs tabular-nums">
-              {f.w ? `${f.w}×${f.h}` : "Any"}
+              {f.w ? `${f.w}×${f.h}` : f.id === "custom" && "Any"}
             </span>
           </MenuItem>
         ))}

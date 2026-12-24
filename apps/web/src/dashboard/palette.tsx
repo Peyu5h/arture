@@ -11,7 +11,7 @@ import {
 import { FileImage, Monitor, Moon, Plus, Sun, Palette as Swatch } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
-import { docHref, type LocalDoc } from "@/lib/local-docs";
+import { docHref, type LocalDoc, sizeLabel } from "@/lib/local-docs";
 import { FORMATS, type Format } from "@/lib/presets";
 import { setTheme, THEMES, themeName } from "@/lib/theme";
 
@@ -46,9 +46,7 @@ export function Palette({
                 onSelect={run(() => router.push(docHref(d)))}
               >
                 <FileImage /> {d.title}
-                <span className="ml-auto text-fg-subtle text-xs tabular-nums">
-                  {d.w}×{d.h}
-                </span>
+                <span className="ml-auto text-fg-subtle text-xs tabular-nums">{sizeLabel(d)}</span>
               </CommandItem>
             ))}
           </CommandGroup>

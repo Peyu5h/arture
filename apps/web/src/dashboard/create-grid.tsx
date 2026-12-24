@@ -28,7 +28,7 @@ export function StartRow({ onCreate }: { onCreate: (f: Format) => void }) {
               </span>
               <span className="mt-2.5 block truncate font-medium text-sm">{f.label}</span>
               <span className="block text-fg-muted text-xs tabular-nums">
-                {f.w ? `${f.w} × ${f.h}` : "Any size"}
+                {f.w ? `${f.w} × ${f.h}` : (f.note ?? "Any size")}
               </span>
             </button>
           </li>
@@ -47,7 +47,7 @@ export function ComingRow() {
           One canvas, one agent, every format
         </span>
       </h2>
-      <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
         {SOON.map((f) => (
           <li
             key={f.id}

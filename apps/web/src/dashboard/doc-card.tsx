@@ -25,7 +25,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ComponentProps, type ReactNode, useState } from "react";
 import { duplicateDoc } from "@/lib/duplicate";
-import { docHref, type LocalDoc, localDocs } from "@/lib/local-docs";
+import { docHref, type LocalDoc, localDocs, sizeLabel } from "@/lib/local-docs";
 import { ago } from "./ago";
 
 const icon = { size: 14, strokeWidth: 1.5, absoluteStrokeWidth: true };
@@ -208,7 +208,7 @@ function GridBody({ doc, ...rest }: BodyProps) {
       </div>
       <p className="mt-2.5 truncate pr-2 font-medium text-sm">{doc.title}</p>
       <p className="text-fg-muted text-xs tabular-nums">
-        {doc.kind === "video" ? "Video" : `${doc.w} × ${doc.h}`} · {ago(doc.updatedAt)}
+        {sizeLabel(doc)} · {ago(doc.updatedAt)}
       </p>
     </Link>
   );
@@ -236,7 +236,7 @@ function RowBody({ doc, ...rest }: BodyProps) {
         )}
       </span>
       <span className="hidden w-28 text-fg-muted text-xs tabular-nums sm:block">
-        {doc.w} × {doc.h}
+        {sizeLabel(doc)}
       </span>
       <span className="w-28 text-right text-fg-muted text-xs">{ago(doc.updatedAt)}</span>
     </Link>
