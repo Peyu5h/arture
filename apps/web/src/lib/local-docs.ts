@@ -13,7 +13,7 @@ const Entry = z.object({
   // nothing on it yet
   blank: z.optional(z.literal(true)),
   // absent for a design
-  kind: z.optional(z.literal("video")),
+  kind: z.optional(z.enum(["video", "doc"])),
   // the agent has worked on it, so there is a conversation to load
   chat: z.optional(z.literal(true)),
   // the finished example it began as: the layers by their names, the turns played and where
@@ -29,7 +29,10 @@ const Entry = z.object({
 });
 export type LocalDoc = z.infer<typeof Entry>;
 export const docHref = (d: Pick<LocalDoc, "id" | "kind">) =>
-  `/app/${d.kind === "video" ? "v" : "d"}/${d.id}`;
+  `/app/${d.kind === "video" ? "v" : d.kind ? "w" : "d"}/${d.id}`;
+// what the lists say next to a name
+export const sizeLabel = (d: Pick<LocalDoc, "kind" | "w" | "h">) =>
+  d.kind === "video" ? "Video" : d.kind ? "Document" : `${d.w} × ${d.h}`;
 
 export const KEY = "arture:docs";
 const THUMB = "arture:thumb:";
@@ -54,6 +57,7 @@ function write(docs: LocalDoc[]) {
 }
 
 export const UNTITLED = "Untitled design";
+export const UNTITLED_DOC = "Untitled document";
 export const localDocs = {
   subscribe(l: () => void) {
     listeners.add(l);
@@ -96,6 +100,21 @@ export const localDocs = {
       updatedAt: Date.now(),
       starred: false,
       kind: "video",
+    };
+    write([doc, ...read()]);
+    return doc;
+  },
+  createDoc(from: Partial<LocalDoc> = {}) {
+    const doc: LocalDoc = {
+      id: crypto.randomUUID(),
+      title: UNTITLED_DOC,
+      blank: true,
+      ...from,
+      w: 794,
+      h: 1024,
+      updatedAt: Date.now(),
+      starred: false,
+      kind: "doc",
     };
     write([doc, ...read()]);
     return doc;

@@ -1,0 +1,70 @@
+import { cn } from "@arture/ui";
+import type { Editor } from "@tiptap/core";
+import { useEffect, useState } from "react";
+import { useEditorValue } from "./use-editor";
+
+type Entry = { pos: number; level: number; text: string };
+
+const headings = (e: Editor) => {
+  const out: Entry[] = [];
+  e.state.doc.forEach((n, pos) => {
+    if (n.type.name === "heading" && n.textContent.trim())
+      out.push({ pos, level: n.attrs.level, text: n.textContent });
+  });
+  return out;
+};
+
+// the headings beside a wide page; the one being read stands out
+export function Outline({ editor, scroller }: { editor: Editor; scroller: HTMLElement }) {
+  const list = useEditorValue(editor, headings);
+  const [on, setOn] = useState(0);
+  useEffect(() => {
+    const look = () => {
+      const edge = scroller.getBoundingClientRect().top + 96;
+      const above = list.filter((h) => {
+        const dom = editor.view.nodeDOM(h.pos);
+        return dom instanceof HTMLElement && dom.getBoundingClientRect().top <= edge;
+      });
+      setOn(Math.max(0, above.length - 1));
+    };
+    look();
+    scroller.addEventListener("scroll", look, { passive: true });
+    return () => scroller.removeEventListener("scroll", look);
+  }, [editor, scroller, list]);
+  if (list.length < 2) return null;
+  const top = Math.min(...list.map((h) => h.level));
+  const go = (h: Entry) => {
+    const dom = editor.view.nodeDOM(h.pos);
+    if (!(dom instanceof HTMLElement)) return;
+    const y = dom.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    scroller.scrollBy({ top: y - 48, behavior: calm ? "auto" : "smooth" });
+    editor.commands.setTextSelection(h.pos + 1);
+  };
+  return (
+    <nav
+      aria-label="Outline"
+      data-chrome
+      className="absolute top-20 right-6 z-(--z-panel) hidden max-h-[60vh] w-52 overflow-y-auto min-[1240px]:block"
+    >
+      <ul className="border-border border-l">
+        {list.map((h, i) => (
+          <li key={h.pos}>
+            <button
+              type="button"
+              aria-current={i === on ? "location" : undefined}
+              onClick={() => go(h)}
+              style={{ paddingLeft: 12 + (h.level - top) * 12 }}
+              className={cn(
+                "-ml-px block w-full truncate border-transparent border-l py-1 pr-1 text-left text-fg-subtle text-xs hover:text-fg focus-visible:outline-2 focus-visible:outline-ring",
+                i === on && "border-fg text-fg",
+              )}
+            >
+              {h.text}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}

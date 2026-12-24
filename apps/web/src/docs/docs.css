@@ -1,0 +1,485 @@
+/* the page: 16px text on a column of about 70 characters */
+.doc-scroll {
+  --gutter: 5.5rem;
+  --column: 38.5rem;
+}
+.doc-column {
+  width: min(100%, calc(var(--column) + 2 * var(--gutter)));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+.doc-scroll[data-wide] .doc-column {
+  width: 100%;
+  max-width: 96rem;
+}
+@media (max-width: 767px) {
+  .doc-scroll {
+    --gutter: 1.25rem;
+  }
+}
+
+.doc-body {
+  outline: none;
+  min-height: 40vh;
+  padding-bottom: 30vh;
+  font-size: 1rem;
+  line-height: 1.6875rem;
+  overflow-wrap: break-word;
+  white-space: break-spaces;
+  font-variant-ligatures: none;
+}
+.doc-body > * + *,
+.doc-body :is(blockquote, td, th, [data-callout] > div) > * + * {
+  margin-top: 0.625rem;
+}
+.doc-body :is(h1, h2, h3) {
+  font-weight: 600;
+  text-wrap: balance;
+}
+.doc-body h1 {
+  margin-top: 2.5rem;
+  font-size: 1.75rem;
+  line-height: 2.25rem;
+  letter-spacing: -0.02em;
+}
+.doc-body h2 {
+  margin-top: 2rem;
+  font-size: 1.375rem;
+  line-height: 1.875rem;
+  letter-spacing: -0.012em;
+}
+.doc-body h3 {
+  margin-top: 1.5rem;
+  font-size: 1.125rem;
+  line-height: 1.625rem;
+  letter-spacing: -0.006em;
+}
+.doc-body > :first-child {
+  margin-top: 0;
+}
+.doc-body strong {
+  font-weight: 600;
+}
+.doc-body a[href]:not(figure a) {
+  color: var(--link);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklch, currentColor 40%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.doc-body :not(pre) > code {
+  padding: 0.125rem 0.3125rem;
+  border-radius: 2px;
+  background: var(--surface-active);
+  font-size: 0.875em;
+}
+.doc-body mark {
+  padding-block: 0.125rem;
+  background: var(--warning-border);
+  color: inherit;
+}
+.dark .doc-body mark {
+  background: var(--warning-border);
+}
+
+/* lists */
+.doc-body :is(ul, ol) {
+  padding-left: 1.5rem;
+}
+.doc-body ul {
+  list-style: disc;
+}
+.doc-body ul ul {
+  list-style: circle;
+}
+.doc-body ol {
+  list-style: decimal;
+}
+.doc-body ol ol {
+  list-style: lower-alpha;
+}
+.doc-body ol ol ol {
+  list-style: lower-roman;
+}
+.doc-body li::marker {
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+.doc-body li + li,
+.doc-body li > :is(ul, ol),
+.doc-body li > div > :is(ul, ol),
+.doc-body li p + p {
+  margin-top: 0.25rem;
+}
+.doc-body ul[data-type="taskList"] {
+  padding-left: 0;
+  list-style: none;
+}
+.doc-body ul[data-type="taskList"] li {
+  display: flex;
+  gap: 0.5rem;
+}
+.doc-body ul[data-type="taskList"] li > div {
+  flex: 1;
+  min-width: 0;
+}
+.doc-body li > label {
+  display: flex;
+  align-items: center;
+  height: 1.6875rem;
+}
+.doc-body li > label input {
+  display: grid;
+  place-content: center;
+  width: 1rem;
+  height: 1rem;
+  border: 1.5px solid var(--n-9);
+  border-radius: 2px;
+  appearance: none;
+  cursor: pointer;
+}
+.doc-body li > label input:hover {
+  border-color: var(--fg);
+}
+.doc-body li > label input:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.doc-body li > label input:checked::before {
+  content: "";
+  width: 0.625rem;
+  height: 0.625rem;
+  background: var(--accent-fg);
+  clip-path: polygon(14% 44%, 0 62%, 42% 100%, 100% 18%, 82% 4%, 40% 68%);
+}
+.doc-body li[data-checked="true"] > div > p {
+  color: var(--fg-subtle);
+  text-decoration: line-through;
+  text-decoration-color: var(--n-8);
+}
+
+/* quote, callout, divider */
+.doc-body blockquote {
+  padding: 0.125rem 0 0.125rem 1rem;
+  border-left: 2px solid var(--fg);
+}
+.doc-body [data-callout] {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  gap: 0.375rem;
+  padding: 0.75rem 1rem 0.75rem 0.625rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+}
+.doc-body [data-callout] > button {
+  display: grid;
+  place-items: center;
+  height: 1.6875rem;
+  border-radius: 2px;
+  color: var(--fg-muted);
+}
+.doc-body [data-callout] > button:hover {
+  background: var(--surface-hover);
+}
+.doc-body [data-callout="tip"] {
+  border-color: var(--success-border);
+  background: var(--success-subtle);
+}
+.doc-body [data-callout="tip"] > button {
+  color: var(--success-text);
+}
+.doc-body [data-callout="warning"] {
+  border-color: var(--warning-border);
+  background: var(--warning-subtle);
+}
+.doc-body [data-callout="warning"] > button {
+  color: var(--warning-text);
+}
+.doc-body hr {
+  height: 1px;
+  margin-block: 1.75rem;
+  border: 0;
+  background: var(--border-strong);
+}
+
+/* code */
+.doc-code {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+}
+.doc-code pre {
+  overflow-x: auto;
+  padding: 0.875rem 1rem;
+  font-size: 0.84375rem;
+  line-height: 1.375rem;
+  tab-size: 2;
+}
+.doc-code-bar {
+  position: absolute;
+  top: 0.375rem;
+  right: 0.375rem;
+  z-index: 1;
+  display: flex;
+  gap: 0.125rem;
+  opacity: 0;
+  background: var(--bg-subtle);
+  font-size: 0.75rem;
+  transition: opacity var(--duration-fast);
+}
+.doc-code:hover .doc-code-bar,
+.doc-code-bar:focus-within {
+  opacity: 1;
+}
+@media (hover: none) {
+  .doc-code-bar {
+    opacity: 1;
+  }
+}
+.doc-code-bar :is(select, button) {
+  height: 1.5rem;
+  padding-inline: 0.375rem;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--fg-muted);
+}
+.doc-code-bar option {
+  background: var(--surface-raised);
+  color: var(--fg);
+}
+.doc-code-bar :is(select, button):hover {
+  background-color: var(--surface-hover);
+  color: var(--fg);
+}
+.hljs-comment,
+.hljs-quote {
+  color: var(--fg-subtle);
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-tag,
+.hljs-name,
+.hljs-section {
+  color: var(--link);
+}
+.hljs-string,
+.hljs-regexp,
+.hljs-addition {
+  color: var(--success-text);
+}
+.hljs-number,
+.hljs-literal,
+.hljs-attr,
+.hljs-attribute,
+.hljs-type,
+.hljs-built_in {
+  color: var(--warning-text);
+}
+
+/* tables */
+.tableWrapper {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+.doc-body table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  line-height: 1.5rem;
+}
+.doc-body :is(td, th) {
+  position: relative;
+  padding: 0.4375rem 0.625rem;
+  border: 1px solid var(--border-strong);
+  text-align: left;
+  vertical-align: top;
+}
+.doc-body th {
+  background: var(--bg-subtle);
+  font-weight: 500;
+}
+.doc-body .selectedCell::after {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklch, var(--selection) 14%, transparent);
+  content: "";
+  pointer-events: none;
+}
+.column-resize-handle {
+  position: absolute;
+  top: 0;
+  right: -1.5px;
+  bottom: 0;
+  width: 2px;
+  background: var(--ring);
+  pointer-events: none;
+}
+.resize-cursor {
+  cursor: col-resize;
+}
+
+/* pictures and designs */
+.doc-body figure {
+  margin-block: 1.25rem;
+}
+.doc-frame {
+  position: relative;
+  width: var(--w, 100%);
+  margin-inline: auto;
+}
+@media (max-width: 767px) {
+  .doc-frame {
+    width: max(var(--w, 100%), 60%);
+  }
+}
+.doc-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.doc-frame a {
+  display: block;
+  background: var(--canvas-bg);
+  outline: 1px solid var(--border);
+}
+.doc-frame a img {
+  height: 100%;
+}
+.doc-frame a:hover,
+.doc-frame a:focus-visible {
+  outline: 2px solid var(--border-control);
+}
+.doc-frame a:focus-visible {
+  outline-color: var(--ring);
+}
+figure[data-missing] .doc-frame {
+  aspect-ratio: 16 / 6;
+  border: 1px dashed var(--border-control);
+  background: var(--bg-subtle);
+}
+figure[data-missing] .doc-frame :is(img, a) {
+  display: none;
+}
+figure[data-picture][data-missing] .doc-frame::after {
+  display: grid;
+  height: 100%;
+  place-items: center;
+  color: var(--fg-muted);
+  content: "This picture is not on this device";
+  font-size: 0.8125rem;
+}
+.doc-size {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0.875rem;
+  cursor: ew-resize;
+  opacity: 0;
+  touch-action: none;
+  transition: opacity var(--duration-fast);
+}
+.doc-size::after {
+  position: absolute;
+  top: calc(50% - 1.25rem);
+  left: calc(50% - 2px);
+  width: 4px;
+  height: 2.5rem;
+  max-height: 60%;
+  border: 1px solid oklch(1 0 0 / 0.7);
+  border-radius: 2px;
+  background: oklch(0.2 0 0 / 0.75);
+  content: "";
+}
+.doc-size[data-side="left"] {
+  left: 0;
+}
+.doc-size[data-side="right"] {
+  right: 0;
+}
+.doc-frame:hover .doc-size,
+.ProseMirror-selectednode .doc-size {
+  opacity: 1;
+}
+.doc-body figcaption {
+  min-height: 1.5rem;
+  padding-top: 0.375rem;
+  color: var(--fg-muted);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  text-align: center;
+}
+.doc-body figcaption[data-empty="true"]::before {
+  float: left;
+  width: 100%;
+  height: 0;
+  color: var(--fg-subtle);
+  content: "Add a caption";
+  opacity: 0;
+  pointer-events: none;
+}
+.doc-body figure:is(:hover, .ProseMirror-selectednode, .has-focus) figcaption::before {
+  opacity: 1;
+}
+.doc-body [data-design] figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+}
+.doc-body [data-design] figcaption svg {
+  width: 0.75rem;
+}
+
+/* what is chosen, found or about to be */
+.doc-body .is-empty:not(figure)::before {
+  float: left;
+  height: 0;
+  color: var(--fg-subtle);
+  content: attr(data-placeholder);
+  pointer-events: none;
+}
+.doc-held {
+  background: color-mix(in oklch, var(--selection) 28%, transparent);
+}
+.doc-body .ProseMirror-selectednode:not(figure) {
+  border-radius: 2px;
+  background: color-mix(in oklch, var(--selection) 14%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in oklch, var(--selection) 14%, transparent);
+}
+.doc-body figure.ProseMirror-selectednode .doc-frame {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.ProseMirror-hideselection *::selection {
+  background: transparent;
+}
+.doc-hit {
+  background: color-mix(in oklch, var(--warning) 35%, transparent);
+}
+.doc-hit-on {
+  background: var(--warning);
+  color: var(--warning-fg);
+}
+.doc-drop {
+  background: var(--ring);
+}
+.ProseMirror-gapcursor {
+  position: absolute;
+  display: none;
+  pointer-events: none;
+}
+.ProseMirror-gapcursor::after {
+  position: absolute;
+  top: -2px;
+  display: block;
+  width: 1.25rem;
+  border-top: 1px solid var(--fg);
+  content: "";
+}
+.ProseMirror-focused .ProseMirror-gapcursor {
+  display: block;
+}
