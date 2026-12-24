@@ -98,7 +98,7 @@ export function FillControl({
                     stops: fill.stops.map((x, j) => (j === i ? { ...x, c: e.target.value } : x)),
                   })
                 }
-                className="h-6 w-8 cursor-default rounded-xs border border-border bg-transparent"
+                className="h-6 w-8 shrink-0 cursor-default rounded-xs border border-border bg-transparent"
               />
             ))}
             <Slider
