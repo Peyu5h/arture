@@ -41,3 +41,21 @@ export function nameFor(text: string) {
   const short = name.length > 48 ? name.slice(0, 48).replace(/\s+\S*$/, "") : name;
   return short.charAt(0).toUpperCase() + short.slice(1);
 }
+
+const DECK = String.raw`(?:decks?|slide\s?shows?|presentations?|keynotes?)`;
+const ANY_DECK = /\b(?:decks?|slides|slide\s?shows?|presentations?|keynotes?)\b/i;
+// one slide is a page like any other, and not every deck is one
+const NOT_ONE =
+  /\b(?:(?:tape|card|playing|sun|skate\w*|pool|roof)\s?decks?|decks? of cards|deck\s?chairs?|presentation (?:box|folder|cards?))\b/i;
+const A_NEW = new RegExp(
+  String.raw`^\W*(?:(?:please|can you|could you|now)\s+)*(?:(?:make|create|build|design|draft|write|prepare|generate|do|give|i need|we need|i want)\s+(?:me\s+|us\s+)?)?(?:(?:a|an|another|new)\s+)(?:[\w-]+\s+){0,5}?${DECK}\b`,
+  "i",
+);
+
+// a whole deck to be made, also where it is asked for before or after a long text to make it
+// from. on pages that are taken only a clear wish for a new one counts, the rest are changes
+export function wantsDeck(text: string, blank: boolean) {
+  const ask = text.length > 600 ? `${text.slice(0, 300)}\n${text.slice(-300)}` : text;
+  if (NOT_ONE.test(ask)) return false;
+  return blank ? ANY_DECK.test(ask) : A_NEW.test(ask);
+}

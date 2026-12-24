@@ -1,0 +1,110 @@
+import { inkOn, type SlideBrief } from "@arture/ai-client";
+import { contrast, type Engine } from "@arture/engine";
+import { drawThumbnail } from "../../thumbnail";
+import type { Issue } from "../look";
+import { isNumber, numbered, SIZE } from "./slides";
+
+const PX = 24;
+const [W, H] = [520, 32];
+const SAMPLE = "Example figures";
+const hex = (n: number) => Math.round(n).toString(16).padStart(2, "0");
+
+// the box of the page number and of what stands beside it, in the margin of the deck
+function place({ look }: SlideBrief) {
+  const { margin, number } = look;
+  const right = number.endsWith("right");
+  return {
+    x: right ? SIZE.w - margin - W : margin,
+    y: (number.startsWith("top") ? margin / 2 : SIZE.h - margin / 2) - H / 2,
+    w: W,
+    h: H,
+    align: right ? "right" : "left",
+  };
+}
+
+// the colour the page has there, without what we put on it
+function behind(engine: Engine, page: string, side: "left" | "right", y: number, x: number) {
+  const canvas = document.createElement("canvas");
+  if (!drawThumbnail(engine, page, canvas, 480)) return "#ffffff";
+  const k = 480 / SIZE.w;
+  const from = side === "right" ? x + W - 60 : x;
+  const [w, h] = [Math.ceil(60 * k), Math.ceil(H * k)];
+  const { data } = canvas.getContext("2d")!.getImageData(from * k, y * k, w, h);
+  const mean = [0, 1, 2].map((c) => {
+    let sum = 0;
+    for (let i = c; i < data.length; i += 4) sum += data[i]!;
+    return sum / (data.length / 4);
+  });
+  return `#${mean.map(hex).join("")}`;
+}
+
+// puts the page number on a slide, over everything else and in a colour that can be read there,
+// and says so where numbers are stand-ins. drawn by us, so all slides have the same one
+export function stamp(engine: Engine, page: string, brief: SlideBrief, n: number) {
+  const { slide, look, ground } = brief;
+  const { store } = engine;
+  const old = store
+    .childIds(page)
+    .filter((id) => isNumber(store.get(id)!) || store.get(id)!.name === SAMPLE);
+  engine.transact(() => {
+    for (const id of old) engine.removeNode(id);
+  }, "ai");
+  const ends = slide.kind === "cover" || slide.kind === "closing";
+  if (!store.childIds(page).length || (ends && !slide.sample)) return;
+  const at = place(brief);
+  const on = behind(engine, page, at.align as "left" | "right", at.y, at.x);
+  const inks = [inkOn(look, ground), inkOn(look, "ground"), "#ffffff", "#0b0b0b"];
+  const color = inks.find((c) => contrast(c, on) >= 4.5) ?? inks[0]!;
+  const run = { font: look.text, weight: 500, size: PX, color };
+  const text = (name: string, words: string, x: number, more: object) =>
+    engine.writeNode({
+      type: "text",
+      id: engine.newId(),
+      parentId: page,
+      index: engine.indexFor(page),
+      name,
+      x,
+      y: at.y,
+      w: at.w,
+      h: at.h,
+      rotation: 0,
+      opacity: 1,
+      visible: true,
+      locked: false,
+      sizingW: "fixed",
+      sizingH: "fixed",
+      runs: [{ text: words, ...run }],
+      align: at.align as "left" | "right",
+      valign: "middle",
+      lineHeight: 1.2,
+      autoSize: "fixed",
+      ...more,
+    });
+  engine.transact(() => {
+    if (!ends) text("Page number", `${n}`, at.x, { role: numbered });
+    const past = ends ? 0 : 60;
+    if (slide.sample) text(SAMPLE, SAMPLE, at.x + (at.align === "right" ? -past : past), {});
+  }, "ai");
+}
+
+const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+
+// what a look at the page alone cannot know: the words and numbers the slide has to show
+export function missing(engine: Engine, page: string, { slide }: SlideBrief): Issue[] {
+  const all = engine.store.descendants(page).map((id) => engine.store.get(id)!);
+  const words = all.flatMap((n) =>
+    n.type === "text" ? [plain(n.runs.map((r) => r.text).join(""))] : [],
+  );
+  const said = words.join(" ");
+  const add = (message: string): Issue => ({ id: page, severity: "error", message });
+  // a title may be split over several layers, one line each
+  const left = slide.title.split(/\s+/).filter((w) => plain(w) && !said.includes(plain(w)));
+  return [
+    ...(left.length
+      ? [add(`the title "${slide.title}" is not on the slide word for word; set it`)]
+      : []),
+    ...(slide.chart.form !== "none" && !all.some((n) => n.type === "group" && n.name === "Chart")
+      ? [add("the numbers are not on the slide; draw them with draw_chart")]
+      : []),
+  ];
+}
