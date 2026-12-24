@@ -1,4 +1,5 @@
 import type { VideoSample } from "mediabunny";
+import { fadeAt } from "../model/motion";
 import {
   type ClipOf,
   type Cut,
@@ -44,7 +45,7 @@ export function compose(ctx: Ctx, cut: Cut, frame: number, picture: PictureOf) {
   ctx.fillStyle = project.background;
   ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   ctx.restore();
-  const draw = (c: VisualClip) => (to: Ctx) => drawClip(to, project, c, picture);
+  const draw = (c: VisualClip) => (to: Ctx) => drawClip(to, project, c, frame, picture);
   for (const { clip, join } of layersAt(cut, frame))
     if (join) {
       // the middle of the frame, so the first and last are as far from done as each other
@@ -53,10 +54,11 @@ export function compose(ctx: Ctx, cut: Cut, frame: number, picture: PictureOf) {
     } else draw(clip)(ctx);
 }
 
-function drawClip(ctx: Ctx, { w, h }: Project, c: VisualClip, picture: PictureOf) {
-  if (c.opacity <= 0) return;
+function drawClip(ctx: Ctx, { w, h }: Project, c: VisualClip, frame: number, picture: PictureOf) {
+  const alpha = c.opacity * fadeAt(c, frame - c.start + 0.5);
+  if (alpha <= 0) return;
   ctx.save();
-  ctx.globalAlpha = c.opacity;
+  ctx.globalAlpha = alpha;
   ctx.translate(w / 2 + c.x, h / 2 + c.y);
   ctx.scale(c.scale, c.scale);
   if (c.type === "text") drawWords(ctx, c);

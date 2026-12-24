@@ -1,3 +1,4 @@
+import { fadeAt } from "../model/motion";
 import { type Clip, type Cut, endOf } from "../model/schema";
 import { sourceFrames, timelineAt } from "../model/source";
 import { type Join, joinInto } from "../model/transition";
@@ -38,9 +39,10 @@ export function segments(cut: Cut): Segment[] {
       const end = away ? away.from + away.dur : endOf(c);
       const start = Math.round(first * per);
       const stop = Math.round(Math.min(end, timelineAt(c, sourceFrames(asset, fps))) * per);
-      const gain = (at: number) => c.volume * share(at / per, into, away);
+      const gain = (at: number) =>
+        c.volume * fadeAt(c, at / per - c.start) * share(at / per, into, away);
       const key = sourceKey(c);
-      if (last?.key === key && last.end === start && last.clip.volume === c.volume) {
+      if (last?.key === key && last.end === start && runsOn(last.clip, c)) {
         const before = last.gain;
         last.gain = (at) => (at < start ? before(at) : gain(at));
         last.end = stop;
@@ -54,6 +56,9 @@ export function segments(cut: Cut): Segment[] {
   }
   return out;
 }
+
+// nothing changes at the cut, so there is no click to hide
+const runsOn = (a: Sound, b: Sound) => a.volume === b.volume && !a.fadeOut && !b.fadeIn;
 
 // between two parts of one take the sound just runs on
 const sounding = (j: Join | null) =>

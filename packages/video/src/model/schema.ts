@@ -55,6 +55,8 @@ const placed = {
   trackId: z.string(),
   start: Frame.describe("first frame on the timeline"),
   dur: Length.describe("length in frames"),
+  fadeIn: Frame.default(0).describe("frames it takes to appear, sound included"),
+  fadeOut: Frame.default(0).describe("frames it takes to go, sound included"),
 };
 const visual = {
   x: z.number().default(0).describe("centre, in px right of the frame's centre"),

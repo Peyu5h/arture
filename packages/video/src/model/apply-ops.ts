@@ -195,9 +195,10 @@ function applyOne(tl: Timeline, op: TimelineOp, ids: Ids, joined: Pairs): Step {
         return fail(`frame ${op.at} is not inside ${op.id} (${clip.start} to ${endOf(clip)})`);
       const left = op.at - clip.start;
       const id = claim(op.as);
-      tl.patch(clip.id, { dur: left });
+      tl.patch(clip.id, { dur: left, fadeOut: 0 });
       tl.write({
         ...first(clip),
+        fadeIn: 0,
         id,
         start: op.at,
         dur: clip.dur - left,

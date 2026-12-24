@@ -141,6 +141,13 @@ function ProjectProps({
   );
 }
 
+// a ramp up, or down for the way out
+const Ramp = ({ down }: { down?: boolean }) => (
+  <svg viewBox="0 0 12 12" aria-hidden className={cn("size-3", down && "-scale-x-100")}>
+    <path d="M1.5 10.5 10.5 2v8.5z" fill="none" stroke="currentColor" strokeLinejoin="round" />
+  </svg>
+);
+
 function Timing({ session, clip, fps }: { session: Session; clip: Clip; fps: number }) {
   const frames = (s: number) => Math.max(0, Math.round(s * fps));
   return (
@@ -169,6 +176,24 @@ function Timing({ session, clip, fps }: { session: Session; clip: Clip; fps: num
           }
         />
       </div>
+      {(["fadeIn", "fadeOut"] as const).map((side) => {
+        const label = `${side === "fadeIn" ? "Fade in" : "Fade out"}, in seconds`;
+        return (
+          <div key={side} title={label}>
+            <NumberField
+              label={label}
+              glyph={<Ramp down={side === "fadeOut"} />}
+              value={Math.min(clip[side], clip.dur) / fps}
+              step={0.1}
+              min={0}
+              max={(clip.dur - (side === "fadeIn" ? clip.fadeOut : clip.fadeIn)) / fps}
+              onCommit={(s) =>
+                session.apply("Fade", [{ op: "update", id: clip.id, props: { [side]: frames(s) } }])
+              }
+            />
+          </div>
+        );
+      })}
     </div>
   );
 }

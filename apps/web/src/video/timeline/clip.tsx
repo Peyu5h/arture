@@ -3,6 +3,7 @@ import { type Asset, type Clip, clock } from "@arture/video";
 import { CaseSensitive, FileWarning, Image, Music, VolumeX } from "lucide-react";
 import { memo } from "react";
 import type { Session } from "../session";
+import { Fades } from "./fades";
 import { dragClip, dragEdge } from "./gestures";
 import { Strip } from "./strip";
 import type { TimelineView } from "./view";
@@ -114,6 +115,14 @@ export const ClipBox = memo(function ClipBox({
           <span className="truncate">{name}</span>
         </span>
       )}
+      <Fades
+        session={session}
+        view={view}
+        clip={clip}
+        scale={scale}
+        selected={selected}
+        room={width > 40}
+      />
       {(["start", "end"] as const).map((edge) => (
         <span
           key={edge}
