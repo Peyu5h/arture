@@ -116,6 +116,8 @@ export const PageNode = z.object({
   ...base,
   type: z.literal("page"),
   background: z.union([Color, Gradient]).default("#ffffff"),
+  // what the speaker says; never drawn
+  notes: z.string().max(5000).optional(),
 });
 export const FrameNode = z.object({
   ...base,
