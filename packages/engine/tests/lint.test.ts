@@ -134,4 +134,58 @@ describe("lint", () => {
     );
     expect(kinds(p)).toEqual(expect.arrayContaining(["too_many_fonts", "weak_hierarchy"]));
   });
+
+  const dark = [{ t: "solid", color: "#101010" }];
+  const white = (props: Props) => ({
+    w: 400,
+    h: 60,
+    runs: [run("Doors at nine", 48, "#ffffff")],
+    ...props,
+  });
+
+  it("reads the colour under type on a turned shape", () => {
+    // upright it would miss the words; turned a quarter it runs behind all of them
+    const band = { x: 440, y: 340, w: 200, h: 700, rotation: 90, fills: dark };
+    const p = page([
+      ["rect", band],
+      ["text", white({ x: 340, y: 660 })],
+    ]);
+    expect(kinds(p, fakeCtx())).not.toContain("low_contrast");
+  });
+
+  it("does not judge type on the ragged part of a drawn shape", () => {
+    const hill = {
+      x: 0,
+      y: 500,
+      w: 1080,
+      h: 580,
+      viewBox: [100, 100],
+      d: "M0 0 L100 0 L100 100 L0 100 Z",
+      fills: dark,
+    };
+    const p = page([
+      ["path", hill],
+      ["text", white({ x: 60, y: 560 })],
+    ]);
+    expect(kinds(p, fakeCtx())).not.toContain("low_contrast");
+  });
+
+  it("notices a shape over words and a rule through them", () => {
+    const words = (y: number) => ({ x: 100, y, w: 600, h: 80, runs: [run("Friday nine", 80)] });
+    const over = page([
+      ["text", words(100)],
+      ["rect", { x: 100, y: 90, w: 200, h: 100, fills: dark }],
+    ]);
+    expect(kinds(over, fakeCtx())).toContain("covered");
+    const rule = page([
+      ["rect", { x: 100, y: 145, w: 800, h: 4, fills: dark }],
+      ["text", words(100)],
+    ]);
+    expect(kinds(rule, fakeCtx())).toContain("covered");
+    const under = page([
+      ["rect", { x: 100, y: 230, w: 800, h: 4, fills: dark }],
+      ["text", words(100)],
+    ]);
+    expect(kinds(under, fakeCtx())).not.toContain("covered");
+  });
 });

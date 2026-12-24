@@ -1,6 +1,7 @@
 import { isTmpId, type Node, Node as NodeSchema, type Op, OpBatch } from "@arture/schema";
 import type { Engine, Origin } from "./engine";
 import { backgroundOf, DEFAULT_STYLE, resolveColor, roleRun, type StyleContext } from "./resolve";
+import { scalePatches } from "./scale";
 import { expandProps } from "./shorthand";
 import { replaceText } from "./text-runs";
 
@@ -109,6 +110,16 @@ function applyOne(
       const r = withProps(node, op.props);
       if (!r.ok) return r;
       engine.patchNode(node.id, r.props);
+      return { ok: true };
+    }
+    case "scale": {
+      const all = [op.id, ...op.with].map(resolveId);
+      const nodes = all.flatMap((x) => (x && store.get(x)) || []);
+      if (nodes.length < all.length || nodes.some((n) => n.parentId !== node.parentId || n.locked))
+        return { ok: false, error: "scale takes unlocked layers that share a parent" };
+      if (node.type === "page") return { ok: false, error: "scale takes layers, not the page" };
+      const ids = nodes.map((n) => n.id);
+      for (const [x, patch] of scalePatches(store, ids, op.by)) engine.patchNode(x, patch);
       return { ok: true };
     }
     case "delete":

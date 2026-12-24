@@ -16,6 +16,7 @@ export type LintKind =
   | "orphan"
   | "tight_margin"
   | "text_overlap"
+  | "covered"
   | "too_many_fonts"
   | "weak_hierarchy"
   | "too_many_colours";
@@ -54,24 +55,39 @@ function mix(fg: string, bg: string, a: number) {
     .join("")}`;
 }
 
+// a page point in the layer's own straightened frame, since layers turn about their centre
+function local(b: Box, degrees: number, x: number, y: number) {
+  if (!degrees) return { x, y };
+  const r = (-degrees * Math.PI) / 180;
+  const [cx, cy] = [b.x + b.w / 2, b.y + b.h / 2];
+  const [dx, dy] = [x - cx, y - cy];
+  return {
+    x: cx + dx * Math.cos(r) - dy * Math.sin(r),
+    y: cy + dx * Math.sin(r) + dy * Math.cos(r),
+  };
+}
+
 const average = (cs: string[]) => cs.reduce((a, c, i) => mix(c, a, 1 / (i + 1)));
 
 // the colour drawn under a point: the topmost filled shape before the text, else the page.
-// null when a photo is there, since only looking can tell
+// null when a photo or the ragged part of a path is there, since only looking can tell
 function behind(
   store: DocStore,
   order: string[],
   upTo: number,
-  x: number,
-  y: number,
+  px: number,
+  py: number,
   page: string,
 ): string | null {
   for (let i = upTo - 1; i >= 0; i--) {
     const n = store.get(order[i]!)!;
-    if (!n.visible || n.rotation) continue;
+    if (!n.visible) continue;
+    const at = store.absolute(n.id);
+    const b = { x: at.x, y: at.y, w: n.w, h: n.h };
+    const { x, y } = local(b, n.rotation, px, py);
+    if (!inside(b, x, y)) continue;
     if (n.type === "image") {
-      const p = store.absolute(n.id);
-      if (n.opacity > 0.2 && inside({ x: p.x, y: p.y, w: n.w, h: n.h }, x, y)) return null;
+      if (n.opacity > 0.2) return null;
       continue;
     }
     if (n.opacity < 0.9 || n.blend) continue;
@@ -86,14 +102,9 @@ function behind(
           : [];
     // see-through paint lets whatever is under it decide
     if (!colours.length || colours.some((c) => c.length > 7)) continue;
-    const a = store.absolute(n.id);
-    const b = { x: a.x, y: a.y, w: n.w, h: n.h };
-    // paths only count near their middle, where any shape is likely filled
-    const box =
-      n.type === "path"
-        ? { x: b.x + b.w * 0.2, y: b.y + b.h * 0.2, w: b.w * 0.6, h: b.h * 0.6 }
-        : b;
-    if (!inside(box, x, y)) continue;
+    // any shape is likely filled near its middle
+    const middle = { x: b.x + b.w * 0.2, y: b.y + b.h * 0.2, w: b.w * 0.6, h: b.h * 0.6 };
+    if (n.type === "path" && !inside(middle, x, y)) return null;
     if (n.type === "ellipse") {
       const dx = (x - b.x - b.w / 2) / (b.w / 2);
       const dy = (y - b.y - b.h / 2) / (b.h / 2);
@@ -133,6 +144,7 @@ export function lint(store: DocStore, pageId: string, ctx?: Ctx): LintIssue[] {
   const margin = short * LINT.margin;
   const order = store.descendants(pageId);
   const texts: { id: string; box: Box; size: number }[] = [];
+  const shapes: { id: string; box: Box; rule: boolean; z: number }[] = [];
   const fonts = new Set<string>();
   const colours = new Set<string>();
 
@@ -150,6 +162,14 @@ export function lint(store: DocStore, pageId: string, ctx?: Ctx): LintIssue[] {
       if ("fills" in n && n.fills[0]?.t === "solid" && !decor) colours.add(hex(n.fills[0].color));
       // near an edge without touching it reads as a mistake; touching it reads as a bleed
       const gaps = [at.x, at.y, page.w - at.x - at.w, page.h - at.y - at.h];
+      const rule = n.type === "line" ? Math.abs(n.h) < 2 : n.h <= short * 0.008;
+      const solid =
+        n.type === "image" ||
+        ((n.type === "rect" || n.type === "ellipse") &&
+          n.fills[0]?.t === "solid" &&
+          n.fills[0].color.length < 8);
+      if (!n.rotation && !n.blend && n.opacity > 0.9 && (rule || solid))
+        shapes.push({ id, box: at, rule, z: i });
       const spans = at.w >= page.w * 0.9 || at.h >= page.h * 0.9;
       if (!decor && !spans && gaps.some((g) => g > 1 && g < margin / 2))
         add(
@@ -217,11 +237,14 @@ export function lint(store: DocStore, pageId: string, ctx?: Ctx): LintIssue[] {
       }
     }
     if (c.layout && c.lines) {
+      const { box } = c;
+      const bleeds = box.x < 0 || box.y < 0 || box.x + box.w > page.w || box.y + box.h > page.h;
       if (c.layout.height > n.h + 2 || c.layout.lines.some((l) => l.width > n.w + 2))
         add(
           id,
           "overflow",
-          "error",
+          // running off the page is usually meant
+          bleeds ? "warn" : "error",
           `${label(n)} does not fit its box; enlarge the box or reduce the size`,
         );
       const last = c.lines[c.lines.length - 1] ?? "";
@@ -259,6 +282,24 @@ export function lint(store: DocStore, pageId: string, ctx?: Ctx): LintIssue[] {
           "warn",
           `${label(store.get(b.id)!)} overlaps ${label(store.get(a.id)!)}`,
         );
+    }
+  for (const t of texts)
+    for (const s of shapes) {
+      const { x, y, w, h } = t.box;
+      const across = Math.min(x + w, s.box.x + s.box.w) - Math.max(x, s.box.x);
+      const through =
+        s.rule && across > w * 0.2 && s.box.y > y + h * 0.15 && s.box.y < y + h * 0.85;
+      const over = s.z > order.indexOf(t.id) ? overlap(t.box, s.box) / (w * h || 1) : 0;
+      if (!through && over < 0.08) continue;
+      const what = label(store.get(s.id)!);
+      add(
+        t.id,
+        "covered",
+        over > 0.6 ? "error" : "warn",
+        through
+          ? `${what} runs through ${label(store.get(t.id)!)}`
+          : `${what} covers ${Math.round(over * 100)}% of ${label(store.get(t.id)!)}`,
+      );
     }
   if (fonts.size > LINT.maxFonts)
     add(

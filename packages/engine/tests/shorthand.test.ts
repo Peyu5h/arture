@@ -204,4 +204,21 @@ describe("the design vocabulary the agent is taught", () => {
     });
     expect(node).toMatchObject({ blend: "multiply", adjust: { gray: 1, contrast: 1.2 } });
   });
+
+  it("forgives a near miss instead of losing the layer", () => {
+    const { engine, rect, text } = setup();
+    const fill = { colors: ["#111111", "#222222", "#333333"], at: [0, 1] };
+    const r = applyOps(engine, {
+      label: "near",
+      ops: [
+        { op: "update", id: rect, props: { fill } },
+        { op: "update", id: text, props: { valign: "center" } },
+      ],
+    });
+    expect(r.errors).toEqual([]);
+    expect(engine.store.get(rect)).toMatchObject({
+      fills: [{ stops: [{ o: 0 }, { o: 0.5 }, { o: 1 }] }],
+    });
+    expect(engine.store.get(text)).toMatchObject({ valign: "middle" });
+  });
 });

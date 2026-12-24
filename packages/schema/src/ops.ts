@@ -20,10 +20,8 @@ const Props = z
   .record(z.string(), z.unknown())
   .describe("node props; geometry in parent-local px; omit to keep defaults");
 
-const Id = z
-  .string()
-  .min(1)
-  .describe("existing id, or tmp_<name> for a node created in this batch");
+// existing, or tmp_<name> for a node created in this batch; said once in the tool, not per field
+const Id = z.string().min(1);
 
 export const CreateOp = z.object({
   op: z.literal("create"),
@@ -61,6 +59,13 @@ export const TextOp = z.object({
   color: ColorRef.optional(),
 });
 
+export const ScaleOp = z.object({
+  op: z.literal("scale"),
+  id: Id,
+  with: z.array(Id).max(60).default([]),
+  by: z.number().min(0.05).max(20),
+});
+
 export const Op = z.discriminatedUnion("op", [
   CreateOp,
   UpdateOp,
@@ -68,6 +73,7 @@ export const Op = z.discriminatedUnion("op", [
   MoveOp,
   ReorderOp,
   TextOp,
+  ScaleOp,
 ]);
 
 export const OpBatch = z.object({

@@ -11,4 +11,5 @@ export * from "./render/hit-test";
 export * from "./render/paint";
 export * from "./render/text";
 export * from "./resolve";
+export * from "./scale";
 export * from "./text-runs";

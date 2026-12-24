@@ -8,8 +8,10 @@ function paint(v: unknown) {
   if (typeof v === "string") return { t: "solid", color: v };
   if (!isObject(v) || !Array.isArray(v.colors)) return v;
   const { colors, angle, radial, at } = v;
+  // a list of places that does not match the colours is dropped rather than failing the layer
+  const places = Array.isArray(at) && at.length === colors.length ? at : null;
   const stops = colors.map((c, i) => ({
-    o: Array.isArray(at) ? at[i] : i / Math.max(1, colors.length - 1),
+    o: places ? places[i] : i / Math.max(1, colors.length - 1),
     c,
   }));
   return radial ? { t: "radial", stops } : { t: "linear", angle: angle ?? 180, stops };
@@ -56,6 +58,7 @@ export function expandProps(node: Node, props: Props) {
 function letters(now: readonly TextRun[], props: Props) {
   const { fill, color, size, fontSize, font, text, weight, italic, underline, ...rest } = props;
   const { spacing, letterSpacing, ...out } = rest;
+  if (out.valign === "center") out.valign = "middle";
   const px = size ?? fontSize;
   const same = {
     color: color ?? fill,
