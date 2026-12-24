@@ -2,8 +2,9 @@ import { cn } from "@arture/ui";
 import { type Cut, NEW_TRACK } from "@arture/video";
 import { CaseSensitive, Eye, EyeOff, Film, Music, Volume2, VolumeX } from "lucide-react";
 import type { Session } from "../session";
-import { ClipBox } from "./clip";
+import { ClipBox, nameOf } from "./clip";
 import { CutHandle } from "./cut";
+import { KeyMarks } from "./keys";
 import { HEAD, type TimelineView, type ViewState } from "./view";
 
 type Row = Cut["tracks"][number];
@@ -105,6 +106,20 @@ export function TrackRow({
         ))}
         {track.kind === "visual" &&
           track.clips.map((c) => <CutHandle key={c.id} clip={c} session={session} state={state} />)}
+        {track.clips.map(
+          (c) =>
+            c.keys && (
+              <KeyMarks
+                key={c.id}
+                clip={c}
+                name={nameOf(c, "asset" in c ? cut.assets[c.asset] : undefined)}
+                session={session}
+                view={view}
+                state={state}
+                height={height}
+              />
+            ),
+        )}
         {ghost && (
           <span
             className="pointer-events-none absolute inset-y-0 rounded-[5px] border border-selection border-dashed bg-selection/15"

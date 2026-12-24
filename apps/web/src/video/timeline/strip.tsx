@@ -1,5 +1,5 @@
 import type { Asset, Clip } from "@arture/video";
-import { stepFor, type Thumb } from "@arture/video/media";
+import { loudness, stepFor, type Thumb } from "@arture/video/media";
 import { useEffect, useRef } from "react";
 import type { Session } from "../session";
 
@@ -125,7 +125,8 @@ function wave(
     const x = i * BAR - offset * perSecond - left;
     if (x > width) break;
     const v = p.session.peaks.max(p.asset.id, (i * BAR) / perSecond, ((i + 1) * BAR) / perSecond);
-    const size = v === null ? 1 : Math.max(1, Math.min(1, v * clip.volume) * (band - 4));
+    const loud = loudness(clip, clip.start + (x + left) / p.scale);
+    const size = v === null ? 1 : Math.max(1, Math.min(1, v * loud) * (band - 4));
     ctx.rect(x, middle - size / 2, BAR - 1, size);
   }
   ctx.fill();

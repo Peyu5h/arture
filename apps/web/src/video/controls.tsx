@@ -53,7 +53,7 @@ export function Slider({
   const id = useId();
   const ref = useRelease((v) => onCommit(Number(v)));
   return (
-    <div className="flex h-7 items-center gap-2 px-2 text-xs">
+    <div className="flex h-7 min-w-0 flex-1 items-center gap-2 px-2 text-xs">
       <label htmlFor={id} className="w-14 shrink-0 text-fg-muted">
         {label}
       </label>

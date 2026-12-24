@@ -1,11 +1,12 @@
 import { Button, cn } from "@arture/ui";
-import { type ClipOf, isVisual, type VisualClip } from "@arture/video";
+import { type ClipOf, isVisual, keyed, type VisualClip, valueAt } from "@arture/video";
 import { clipSize, layersAt } from "@arture/video/media";
 import { Import } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { headIn } from "./playhead";
 import type { Session } from "./session";
 import { drag } from "./timeline/drag";
-import { useSession } from "./use-session";
+import { usePlaying, useSession } from "./use-session";
 
 const NEAR = 6;
 let probe: CanvasRenderingContext2D | null = null;
@@ -115,16 +116,24 @@ function Overlay({
 }) {
   const [guides, setGuides] = useState<{ x: boolean; y: boolean }>({ x: false, y: false });
   const cut = session.cut();
-  // renders again only when a different set of clips is on show, not on every frame
-  const shown = useSyncExternalStore(session.player.onFrame, () =>
-    layersAt(cut, Math.min(session.player.frame, session.player.end - 1))
-      .map((l) => l.clip.id)
-      .join(" "),
-  );
+  const { playing } = usePlaying(session);
+  // renders again only when other clips are on show or one that moves is looked at frame by frame
+  const shown = useSyncExternalStore(session.player.onFrame, () => {
+    const now = layersAt(cut, Math.min(session.player.frame, session.player.end - 1));
+    const moving = !playing && now.some((l) => l.clip.keys);
+    return [...now.map((l) => l.clip.id), moving ? session.player.frame : ""].join(" ");
+  });
   const layers = shown
     .split(" ")
     .flatMap((id) => cut.tracks.flatMap((t) => t.clips.filter((c) => c.id === id)))
     .filter(isVisual);
+  // where a clip is now, which is not where its plain values say once it has keys
+  const spot = (c: VisualClip) => {
+    const at = headIn(session, c);
+    const [x, y] = [valueAt(c, "x", at), valueAt(c, "y", at)];
+    return { x, y, scale: valueAt(c, "scale", at), rotation: valueAt(c, "rotation", at) };
+  };
+  const change = (c: VisualClip, props: Partial<VisualClip>) => keyed(c, props, headIn(session, c));
   const box = (c: VisualClip) => {
     const size = clipSize(
       measure(),
@@ -132,30 +141,32 @@ function Overlay({
       cut.project,
       "asset" in c ? cut.assets[c.asset] : undefined,
     );
-    const w = size.w * c.scale * fit.k;
-    const h = size.h * c.scale * fit.k;
-    return { w, h, left: fit.w / 2 + c.x * fit.k - w / 2, top: fit.h / 2 + c.y * fit.k - h / 2 };
+    const { x, y, scale, rotation } = spot(c);
+    const [w, h] = [size.w * scale * fit.k, size.h * scale * fit.k];
+    return { w, h, x: fit.w / 2 + x * fit.k, y: fit.h / 2 + y * fit.k, rotation };
   };
-  const selected = layers.filter((c) => session.tl.selected.includes(c.id));
+  // an outline cannot keep up with a clip that moves while it plays
+  const selected = layers.filter((c) => session.tl.selected.includes(c.id) && !(playing && c.keys));
   const only = selected.length === 1 ? selected[0]! : null;
   const lost = layers.find((c) => "asset" in c && session.missing.has(c.asset));
 
   const carry = (e: React.PointerEvent, clip: VisualClip) => {
-    let to = { x: clip.x, y: clip.y };
+    const from = spot(clip);
+    let to = { x: from.x, y: from.y };
     const { clientX, clientY } = e;
     drag(e, {
       move(ev) {
-        const x = clip.x + (ev.clientX - clientX) / fit.k;
-        const y = clip.y + (ev.clientY - clientY) / fit.k;
+        const x = from.x + (ev.clientX - clientX) / fit.k;
+        const y = from.y + (ev.clientY - clientY) / fit.k;
         const near = NEAR / fit.k;
         const mid = { x: Math.abs(x) < near, y: Math.abs(y) < near };
         to = { x: mid.x ? 0 : Math.round(x), y: mid.y ? 0 : Math.round(y) };
         setGuides(mid);
-        session.show({ clips: new Map([[clip.id, to]]) });
+        session.show({ clips: new Map([[clip.id, change(clip, to)]]) });
       },
       end(ok) {
         setGuides({ x: false, y: false });
-        if (ok) session.apply("Move", [{ op: "update", id: clip.id, props: to }]);
+        if (ok) session.apply("Move", [{ op: "update", id: clip.id, props: change(clip, to) }]);
         else session.show(null);
       },
     });
@@ -164,20 +175,22 @@ function Overlay({
   const resize = (e: React.PointerEvent, clip: VisualClip) => {
     e.stopPropagation();
     const host = (e.currentTarget as HTMLElement).closest("[data-stage]")!.getBoundingClientRect();
-    const cx = host.left + fit.w / 2 + clip.x * fit.k;
-    const cy = host.top + fit.h / 2 + clip.y * fit.k;
+    const was = spot(clip);
+    const cx = host.left + fit.w / 2 + was.x * fit.k;
+    const cy = host.top + fit.h / 2 + was.y * fit.k;
     const from = Math.hypot(e.clientX - cx, e.clientY - cy);
-    let { scale } = clip;
+    let { scale } = was;
     drag(e, {
       move(ev) {
         const by = Math.hypot(ev.clientX - cx, ev.clientY - cy) / Math.max(8, from);
-        scale = Math.min(20, Math.max(0.02, Math.round(clip.scale * by * 1000) / 1000));
+        scale = Math.min(20, Math.max(0.02, Math.round(was.scale * by * 1000) / 1000));
         // exactly full size is what people aim for
         if (Math.abs(scale - 1) < 0.02) scale = 1;
-        session.show({ clips: new Map([[clip.id, { scale }]]) });
+        session.show({ clips: new Map([[clip.id, change(clip, { scale })]]) });
       },
       end(ok) {
-        if (ok) session.apply("Resize", [{ op: "update", id: clip.id, props: { scale } }]);
+        if (ok)
+          session.apply("Resize", [{ op: "update", id: clip.id, props: change(clip, { scale }) }]);
         else session.show(null);
       },
     });
@@ -189,7 +202,12 @@ function Overlay({
     const y = e.clientY - host.top;
     const inside = (c: VisualClip) => {
       const b = box(c);
-      return x >= b.left && x <= b.left + b.w && y >= b.top && y <= b.top + b.h;
+      // the pointer turned back by the clip's own turn
+      const a = (-b.rotation * Math.PI) / 180;
+      const [dx, dy] = [x - b.x, y - b.y];
+      const across = dx * Math.cos(a) - dy * Math.sin(a);
+      const down = dx * Math.sin(a) + dy * Math.cos(a);
+      return Math.abs(across) <= b.w / 2 && Math.abs(down) <= b.h / 2;
     };
     // a small selected clip under a larger one can still be picked up
     return (only && inside(only) ? only : null) ?? [...layers].reverse().find(inside);
@@ -216,7 +234,13 @@ function Overlay({
           <div
             key={c.id}
             className="pointer-events-none absolute outline-1 outline-selection"
-            style={{ left: b.left, top: b.top, width: b.w, height: b.h }}
+            style={{
+              left: b.x - b.w / 2,
+              top: b.y - b.h / 2,
+              width: b.w,
+              height: b.h,
+              rotate: `${b.rotation}deg`,
+            }}
           >
             {c === only &&
               [

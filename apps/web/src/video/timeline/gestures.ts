@@ -30,7 +30,7 @@ function* points(session: Session, skip: ReadonlySet<string>) {
     }
 }
 
-function snapped(
+export function snapped(
   session: Session,
   view: TimelineView,
   edges: number[],
