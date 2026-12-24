@@ -7,6 +7,9 @@ import { Crosshair, ScanSearch, ZoomIn } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { autoFocus } from "@/lib/focus";
 import { images } from "@/lib/images";
+import { isPhoto } from "./edit-image";
+import { PhotoAdjust } from "./photo-adjust";
+import { PhotoEdits } from "./photo-edits";
 
 type Crop = { x: number; y: number; zoom: number };
 const CENTRE: Crop = { x: 0.5, y: 0.5, zoom: 1 };
@@ -32,8 +35,11 @@ export function ImageProps({
   const set = (label: string, c: Partial<Crop>) =>
     onCommit(label, { fit: "crop", crop: { ...crop, ...c } });
 
+  const photo = isPhoto(n);
+
   return (
     <div className="space-y-2">
+      {photo && <PhotoEdits key={n.id} n={n} src={src} />}
       <SegmentedControl
         label="Image fit"
         className="w-full [&>*]:flex-1"
@@ -72,6 +78,7 @@ export function ImageProps({
           </p>
         </>
       )}
+      {photo && <PhotoAdjust key={`tones ${n.id}`} n={n} onCommit={onCommit} />}
     </div>
   );
 }

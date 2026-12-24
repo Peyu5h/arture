@@ -25,6 +25,9 @@ export type { Tool, UiState } from "./viewport-types";
 
 const HANDLE = 8;
 
+// the one on screen, for controls that are handed a layer and nothing else
+export const current: { vp: Viewport | null } = { vp: null };
+
 // owns the canvas, view and pointer tools; react only reads ui state
 export class Viewport {
   private ctx: CanvasRenderingContext2D;
@@ -77,9 +80,11 @@ export class Viewport {
     );
     this.resize();
     this.fit();
+    current.vp = this;
   }
 
   destroy() {
+    if (current.vp === this) current.vp = null;
     cancelAnimationFrame(this.frame);
     for (const c of this.cleanup) c();
   }
