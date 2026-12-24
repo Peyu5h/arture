@@ -93,7 +93,7 @@ export function Chat({
     return () => clearTimeout(t);
   }, [busy, error, engine, last, ask, since]);
 
-  // a small addition is ready to nudge; a whole design is easier to judge without handles
+  // new work is easier to judge without handles on it
   const request = messages
     .findLast((m) => m.role === "user")
     ?.parts.find((p) => p.type === "text")?.text;
@@ -101,7 +101,7 @@ export function Chat({
   useEffect(() => {
     const ids = added.split(",").filter((id) => (engine.store.get(id)?.type ?? "page") !== "page");
     const all = engine.store.childIds(pageId).every((id) => ids.includes(id));
-    if (ids.length) engine.select(ids.length > (all ? 2 : 3) ? [] : ids);
+    if (ids.length) engine.select([]);
     if (request && all && ids.length > 3) localDocs.name(docId, nameFor(request));
   }, [added, request, engine, pageId, docId]);
 

@@ -27,10 +27,12 @@ import { AskUser, LoadSkill, ShowPlan } from "./tools";
 const OnPage = z.looseObject({ page: z.string() });
 const SHAPE_ENTRIES = entries({ v: 1, sets: [], items: [] });
 
-// the largest words on a page, to tell it from the others by
-function headline(engine: Engine, pageId: string) {
+// the words on a page by layer, largest first, so a change to the names or the date reaches
+// every page they are on
+function words(engine: Engine, pageId: string) {
   const texts = outline(engine.store, pageId).filter((i) => i.text);
-  return texts.sort((a, b) => b.size! - a.size!)[0]?.text ?? "";
+  const top = texts.sort((a, b) => b.size! - a.size!).slice(0, 20);
+  return Object.fromEntries(top.map((i) => [i.id, i.text]));
 }
 
 // the agent's tools run where the document lives (the browser, or node in evals); results go
@@ -71,7 +73,9 @@ export function runTool(
     const page = engine.store.get(pageId)!;
     const items = outline(engine.store, pageId);
     const ids = new Set(items.map((i) => i.id));
-    const pages = engine.store.pages().map((p) => ({ id: p.id, about: headline(engine, p.id) }));
+    const pages = engine.store
+      .pages()
+      .map(({ id }) => ({ id, ...(id !== pageId && { words: words(engine, id) }) }));
     return {
       pageId,
       page: { w: page.w, h: page.h },

@@ -33,17 +33,18 @@ test("read doc names the other pages, and tools work on the page they are given"
   };
   expect(run("read_doc", {})).not.toHaveProperty("pages");
   const next = { op: "create", id: "tmp_two", type: "page", props: {} };
-  text("tmp_Small", page, 20);
+  const small = text("tmp_Small", page, 20) as { ids: Record<string, string> };
   const { ids } = run("apply_ops", { label: "t", ops: [next] }) as { ids: { tmp_two: string } };
   const two = ids.tmp_two;
   text("tmp_Fine print", "tmp_two", 20);
   text("tmp_Second", "tmp_two", 90);
-  const pages = [
-    { id: page, about: "tmp_Small" },
-    { id: two, about: "tmp_Second" },
-  ];
-  expect(run("read_doc", {})).toMatchObject({ pageId: page, pages });
-  expect(run("read_doc", { page: "tmp_two" })).toMatchObject({ pageId: two, pages });
+  // the words of the others come by layer, so a change can reach them
+  const first = ReadDocResult.parse(run("read_doc", {}));
+  expect(first).toMatchObject({ pageId: page, pages: [{ id: page }, { id: two }] });
+  expect(Object.values(first.pages![1]!.words!)).toEqual(["tmp_Second", "tmp_Fine print"]);
+  expect(first.pages![0]).not.toHaveProperty("words");
+  const second = ReadDocResult.parse(run("read_doc", { page: "tmp_two" }));
+  expect(second.pages![0]!.words).toEqual({ [small.ids.tmp_Small!]: "tmp_Small" });
   expect(run("read_doc", { page: "nope" })).toMatchObject({ ok: false });
   run("add_element", { page: two, name: "star", x: 9, y: 9, w: 9, h: 9, color: "#c2410c" });
   expect(engine.store.childIds(page)).toHaveLength(1);
