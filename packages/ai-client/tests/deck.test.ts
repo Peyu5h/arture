@@ -103,6 +103,18 @@ test("one colour owns most of a deck, and no two neighbours break away from it",
   for (const [i, g] of all.entries()) if (g === "second") expect(all[i - 1]).not.toBe("second");
 });
 
+test("a short deck breaks its colour once where it can be seen", () => {
+  const deck = [
+    slide({ kind: "cover", photo: "sea", layout: "horizon" }),
+    slide({ kind: "picture", photo: "lens", layout: "cutout" }),
+    slide({ kind: "process", layout: "drawing" }),
+    slide({ kind: "comparison", layout: "halves" }),
+    slide({ kind: "closing", photo: "sea", layout: "echo" }),
+  ];
+  const seen = grounds(deck).slice(1, 4);
+  expect(seen.filter((g) => g === "second")).toHaveLength(1);
+});
+
 test("a photo that fills a slide has the darker ground under it", () => {
   const look = houseLook();
   const { colours } = look;

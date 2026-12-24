@@ -37,6 +37,9 @@ export function shuffled(slides: readonly Slide[], i: number): Slide {
   return { ...s, layout: free[0] ?? next[0] ?? s.layout };
 }
 
+// one with a photo to every edge
+const covered = (s: Slide) => !!s.photo && shapeOf(s) === "full";
+
 type Ground = SlideBrief["ground"];
 const LOUD = new Set<Slide["kind"]>(["statement", "number", "quote", "agenda", "closing"]);
 // which colour owns each slide: mostly one, broken by another now and then, and by the accent once
@@ -57,14 +60,20 @@ export function grounds(slides: readonly Slide[]): Ground[] {
       s.kind !== "chart",
   );
   if (slides.length > 5 && at > 0) out[at] = "accent";
+  // under a photo nobody sees the ground, so the break has to be on another slide
+  else if (
+    slides.length > 3 &&
+    at > 0 &&
+    !out.some((g, i) => g !== "ground" && !covered(slides[i]!))
+  )
+    out[at] = "second";
   return out;
 }
 
 // words over a photo that fills the slide are light on dark: a photo that fades into a light
 // ground turns to fog
 export function groundUnder(slide: Slide, look: DeckLook, ground: Ground): Ground {
-  const way = layoutsOf(slide.kind)[slide.layout];
-  if (!slide.photo || !way?.photo || way.shape !== "full") return ground;
+  if (!covered(slide)) return ground;
   const { colours: c } = look;
   return contrast(c.ground, "#ffffff") > contrast(c.second, "#ffffff") ? "ground" : "second";
 }
