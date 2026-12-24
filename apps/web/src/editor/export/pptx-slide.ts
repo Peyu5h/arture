@@ -1,4 +1,4 @@
-import { type DocStore, fitRect, layoutText } from "@arture/engine";
+import { type DocStore, fitRect, isBent, layoutText, topOf } from "@arture/engine";
 import type { Node, NodeOf, Paint, Stroke } from "@arture/schema";
 import type { Picture, Placed, Tools } from "./pptx-pictures";
 import {
@@ -12,7 +12,7 @@ import {
   shadow,
   xfrm,
 } from "./pptx-shape";
-import { esc, textBox, topOf } from "./pptx-text";
+import { esc, textBox } from "./pptx-text";
 
 // the opacity of everything around a layer, and what to add to its place
 type Level = { a: number; x: number; y: number };
@@ -110,7 +110,7 @@ export async function slideXml(
     const fx = n.effects ?? [];
     if (n.type === "group") return false;
     if (fx.length > 1 || fx.some((e) => e.t === "blur")) return true;
-    if (n.type === "text") return !!("curve" in n && n.curve) || (n.strokes?.length ?? 0) > 1;
+    if (n.type === "text") return isBent(n) || (n.strokes?.length ?? 0) > 1;
     return false;
   };
 
@@ -156,9 +156,8 @@ export async function slideXml(
   // the room a layer's drawing takes in its own space
   const inked = (n: Node): Box => {
     if (n.type !== "text") return { x: 0, y: 0, w: n.w, h: n.h };
-    const { lines, width, height } = layoutText(tools.measure, n);
-    const x = Math.min(...lines.map((s) => s.pieces[0]?.x ?? 0));
-    return { x, y: topOf(n, height), w: width, h: height };
+    const words = layoutText(tools.measure, n);
+    return { x: words.left, y: topOf(n, words), w: words.width, h: words.height };
   };
   const cut = (n: Node, frame: Node) => {
     const b = bounds(n, inked(n));
@@ -192,11 +191,10 @@ export async function slideXml(
     return xml;
   };
 
-  const ground: Paint | string = page.background;
   const xml = await each(page.id, { a: 1, ...at });
   return {
     pictures,
-    xml: `<p:cSld><p:bg><p:bgPr>${fill(ground, 1, page.w, page.h)}<a:effectLst/></p:bgPr></p:bg><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>${xml}</p:spTree></p:cSld>`,
+    xml: `<p:cSld><p:bg><p:bgPr>${fill(page.background, 1, page.w, page.h)}<a:effectLst/></p:bgPr></p:bg><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>${xml}</p:spTree></p:cSld>`,
   };
 }
 

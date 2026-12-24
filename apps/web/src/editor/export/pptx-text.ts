@@ -1,4 +1,4 @@
-import type { Line, TextLayout } from "@arture/engine";
+import { type Line, type TextLayout, topOf } from "@arture/engine";
 import type { NodeOf, TextRun } from "@arture/schema";
 import { INDIC, SCRIPT_FALLBACK, scriptsIn } from "@/lib/indic-fonts";
 import { type Box, fill, line } from "./pptx-shape";
@@ -151,11 +151,6 @@ function widthOf(all: Block[], n: Text) {
   return { wraps, w: wraps ? Math.min((wide + Math.max(wide, next)) / 2, wide * 1.04) : n.w };
 }
 
-// how far down its box the words start
-export function topOf(n: Text, height: number) {
-  return n.valign === "middle" ? (n.h - height) / 2 : n.valign === "bottom" ? n.h - height : 0;
-}
-
 // the text as one box: where it goes in the layer's own space, and what is in it
 export async function textBox(
   n: Text,
@@ -195,7 +190,7 @@ export async function textBox(
   const anchor = { top: "t", middle: "ctr", bottom: "b" }[n.valign];
   const x = n.align === "center" ? (n.w - w) / 2 : n.align === "right" ? n.w - w : 0;
   return {
-    box: { x, y: topOf(n, layout.height) + first, w, h: height },
+    box: { x, y: topOf(n, layout) + first, w, h: height },
     xml: `<p:txBody><a:bodyPr wrap="${wraps ? "square" : "none"}" lIns="0" tIns="0" rIns="0" bIns="0" anchor="${anchor}"><a:noAutofit/></a:bodyPr><a:lstStyle/>${paras.join("")}</p:txBody>`,
   };
 }

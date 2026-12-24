@@ -34,8 +34,7 @@ export async function pptxFile(store: DocStore, pageIds: string[], title: string
     const fit = Math.min(w / page.w, h / page.h);
     const at = { x: (w / fit - page.w) / 2, y: (h / fit - page.h) / 2 };
     const { xml, pictures } = await slideXml(store, page, tools, k * fit, at);
-    const notes = "notes" in page && typeof page.notes === "string" ? page.notes.trim() : "";
-    slides.push({ xml, pictures, notes });
+    slides.push({ xml, pictures, notes: page.notes?.trim() });
   }
   return pack(slides, { title, w: emu(w, k), h: emu(h, k), fonts: typefaces(store, pages) });
 }
