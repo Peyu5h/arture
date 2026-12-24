@@ -4,7 +4,7 @@ import { cn } from "@arture/ui";
 import { Mascot } from "@arture/ui/agent";
 import { CaseSensitive, Image, LayoutTemplate, Shapes, Smile, Sparkle, Upload } from "lucide-react";
 import { type ReactNode, useSyncExternalStore } from "react";
-import { agentFocus } from "./ask/focus";
+import { agentFocus } from "./ask/focus-store";
 import type { Tab } from "./insert/panel";
 
 // what the left side shows: the agent, or a shelf of things to add

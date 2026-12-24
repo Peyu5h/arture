@@ -3,7 +3,7 @@
 import type { Engine } from "@arture/engine";
 import { MousePointer2 } from "lucide-react";
 import { useEffect, useRef } from "react";
-import { agentFocus } from "./ask/focus";
+import { agentFocus } from "./ask/focus-store";
 import type { Viewport } from "./viewport";
 
 // dashed outlines on the layers the agent is editing, and a cursor chip under its latest edit
