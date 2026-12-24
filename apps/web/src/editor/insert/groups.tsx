@@ -2,15 +2,19 @@ import { type Entry, SHAPES, type ShapeCat } from "@arture/assets";
 import { Tile } from "./tile";
 
 const GROUPS: [ShapeCat, string][] = [
-  ["badge", "Badges and labels"],
   ["basic", "Basic shapes"],
+  ["abstract", "Abstract"],
+  ["organic", "Organic"],
+  ["brush", "Brush strokes"],
+  ["paper", "Paper"],
+  ["badge", "Badges and labels"],
   ["frame", "Frames"],
-  ["divider", "Dividers"],
-  ["decoration", "Decorations"],
-  ["ornament", "Ornaments"],
-  ["pattern", "Patterns"],
   ["arrow", "Arrows"],
   ["callout", "Callouts"],
+  ["decoration", "Doodles and lines"],
+  ["pattern", "Patterns"],
+  ["divider", "Dividers"],
+  ["ornament", "Ornaments"],
   ["nature", "Nature"],
 ];
 const CAT = new Map(SHAPES.map((s) => [s.name, s.cat]));

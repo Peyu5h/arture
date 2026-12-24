@@ -1,9 +1,15 @@
+import { FORMS } from "./forms";
 import { circle, polygon, rrect, scallop, stamp, star } from "./geo";
 import { MARKS } from "./marks";
 import { MOTIFS } from "./motifs";
+import { STROKES } from "./strokes";
 
 export const SHAPE_CATS = [
   "basic",
+  "abstract",
+  "organic",
+  "brush",
+  "paper",
   "badge",
   "frame",
   "divider",
@@ -96,7 +102,7 @@ const CORE: Shape[] = [
     name: "octagon",
     cat: "basic",
     d: polygon(8, Math.PI / 8),
-    tags: "polygon stop geometry",
+    tags: "polygon stop geometry warning danger",
     use: "stop or warning sign",
   },
   {
@@ -139,7 +145,7 @@ const CORE: Shape[] = [
     name: "cross",
     cat: "basic",
     d: "M35 0h30v35h35v30h-35v35h-30v-35h-35v-30h35Z",
-    tags: "plus add medical",
+    tags: "plus add medical health hospital pharmacy",
     use: "plus sign, health or add",
   },
   {
@@ -154,7 +160,7 @@ const CORE: Shape[] = [
     name: "star",
     cat: "badge",
     d: star(5, 20),
-    tags: "rating favourite",
+    tags: "rating favourite success victory best",
     use: "rating, highlight, neutral candidate symbol",
   },
   { name: "star six", cat: "badge", d: star(6, 28), tags: "rating", use: "accent star" },
@@ -205,21 +211,21 @@ const CORE: Shape[] = [
     name: "rosette",
     cat: "badge",
     d: `${scallop(16, 3, 36, 50, 38)}M36 64L24 98L37 91L45 100L50 70ZM64 64L76 98L63 91L55 100L50 70Z`,
-    tags: "award prize winner medal",
+    tags: "award prize winner medal victory achievement",
     use: "award, winner or first prize",
   },
   {
     name: "shield",
     cat: "badge",
     d: "M50 2L92 16V48C92 74 74 90 50 98C26 90 8 74 8 48V16Z",
-    tags: "security trust crest safe",
+    tags: "security trust crest safe protection insurance cyber",
     use: "trust, safety, crest behind initials",
   },
   {
     name: "tag",
     cat: "badge",
     d: "M4 30L30 4h60a6 6 0 0 1 6 6v80a6 6 0 0 1-6 6H30L4 70Z",
-    tags: "label price",
+    tags: "label price sale discount shop money",
     use: "price label pointing at a product",
   },
   {
@@ -248,7 +254,7 @@ const CORE: Shape[] = [
     name: "ticket",
     cat: "badge",
     d: "M0 0H100V40A10 10 0 0 0 100 60V100H0V60A10 10 0 0 0 0 40Z",
-    tags: "coupon pass entry voucher",
+    tags: "coupon pass entry voucher discount concert cinema",
     use: "coupon, entry pass or voucher",
   },
   {
@@ -260,4 +266,4 @@ const CORE: Shape[] = [
   },
 ];
 
-export const SHAPES: Shape[] = [...CORE, ...MARKS, ...MOTIFS];
+export const SHAPES: Shape[] = [...CORE, ...FORMS, ...STROKES, ...MARKS, ...MOTIFS];

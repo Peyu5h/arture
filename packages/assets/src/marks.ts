@@ -14,7 +14,7 @@ export const MARKS: Shape[] = [
     name: "arrow up",
     cat: "arrow",
     d: "M38 100V40H14L50 0L86 40H62V100Z",
-    tags: "growth increase rise",
+    tags: "growth increase rise success upload",
     use: "growth, increase, scroll up",
   },
   {
@@ -78,19 +78,25 @@ export const MARKS: Shape[] = [
   },
 
   { name: "flower", cat: "nature", d: petals(6), tags: "petal floral", use: "soft floral accent" },
-  { name: "clover", cat: "nature", d: petals(4), tags: "petal floral luck", use: "playful accent" },
+  {
+    name: "clover",
+    cat: "nature",
+    d: petals(4),
+    tags: "petal floral luck irish spring",
+    use: "playful accent",
+  },
   {
     name: "heart",
     cat: "nature",
     d: "M50 90C20 68 2 50 2 30C2 14 14 4 28 4c10 0 18 6 22 14C54 10 62 4 72 4c14 0 26 10 26 26c0 20-18 38-48 60Z",
-    tags: "love like wedding valentine",
+    tags: "love like wedding valentine romantic charity care health",
     use: "love, wedding, thank you",
   },
   {
     name: "sun",
     cat: "nature",
     d: `${star(16, 36, 50)}${circle(50, 50, 31)}${circle(50, 50, 25)}`,
-    tags: "sunny summer morning sankranti pongal",
+    tags: "sunny summer morning vacation energy sankranti pongal",
     use: "summer, morning, harvest festival",
     evenodd: true,
   },
@@ -105,14 +111,14 @@ export const MARKS: Shape[] = [
     name: "drop",
     cat: "nature",
     d: "M50 2C50 2 86 44 86 66A36 36 0 0 1 14 66C14 44 50 2 50 2Z",
-    tags: "water rain oil",
+    tags: "water rain oil liquid clean hydration",
     use: "water, rain, oil",
   },
   {
     name: "mountain",
     cat: "nature",
     d: "M0 90L34 30L52 58L66 40L100 90Z",
-    tags: "hills travel trek outdoor",
+    tags: "hills travel trek outdoor adventure peak achievement",
     use: "travel or outdoor poster",
   },
   {
@@ -126,7 +132,7 @@ export const MARKS: Shape[] = [
     name: "leaf",
     cat: "nature",
     d: "M6 94C6 40 40 6 94 6C94 60 60 94 6 94Z",
-    tags: "nature plant green organic",
+    tags: "nature plant green organic eco sustainability herbal vegan",
     use: "organic, fresh, vegetarian",
   },
   {
