@@ -87,11 +87,13 @@ export function baselineIn(h: number, size: number, descent: number) {
   return h >= size * 1.2 ? h * 0.75 : h - Math.min(h / 4, descent);
 }
 
+// the format takes lines of up to 1584 points
+const TALLEST = 2112;
 type Block = { bits: Bit[]; lines: Line[]; back: boolean; h: number; before: number };
 
 // paragraphs with the line height and the space above that put every baseline where it is on the
 // canvas. one that wraps stays whole while its lines step evenly, or goes in line by line
-function blocks(n: Text, layout: TextLayout, tools: TextTools) {
+function blocks(n: Text, layout: TextLayout, tools: TextTools, k: number) {
   const paras = paragraphs(n.runs);
   const biggest = (l: Line) =>
     l.pieces.reduce(
@@ -105,7 +107,7 @@ function blocks(n: Text, layout: TextLayout, tools: TextTools) {
     const [first] = lines as [Line];
     const run = biggest(first);
     const down = tools.descent(run);
-    let h = pitch;
+    let h = Math.min(pitch, TALLEST / k);
     if (bottom === null) {
       top = first.baseline - baselineIn(h, run.size, down);
       bottom = top;
@@ -159,7 +161,7 @@ export async function textBox(
   a: number,
   k: number,
 ): Promise<{ box: Box; xml: string }> {
-  const { out, top: first, height } = blocks(n, layout, tools);
+  const { out, top: first, height } = blocks(n, layout, tools, k);
   const { wraps, w } = widthOf(out, n);
   const pt = (px: number) => Math.round(px * 75 * k);
   const inside = { x: 0, y: 0, w: n.w, h: n.h };
