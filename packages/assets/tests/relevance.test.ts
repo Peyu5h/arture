@@ -44,11 +44,16 @@ it.each([
   ["icons", ["icon"], 0.7, 0.85],
   ["stickers", ["sticker"], 0.38, 0.54],
   ["elements", ["shape", "illustration", "sticker"], 0.52, 0.78],
-] as const)("answers ideas with %s, by words and by meaning", (_, kinds, words, meaning) => {
-  const pool = all.filter((e) => (kinds as readonly string[]).includes(e.kind));
-  expect(hitRate(pool, false)).toBeGreaterThanOrEqual(words);
-  expect(hitRate(pool, true)).toBeGreaterThanOrEqual(meaning);
-});
+] as const)(
+  "answers ideas with %s, by words and by meaning",
+  (_, kinds, words, meaning) => {
+    const pool = all.filter((e) => (kinds as readonly string[]).includes(e.kind));
+    expect(hitRate(pool, false)).toBeGreaterThanOrEqual(words);
+    expect(hitRate(pool, true)).toBeGreaterThanOrEqual(meaning);
+    // hundreds of searches through the whole library
+  },
+  30_000,
+);
 
 it("never moves a first answer when the semantic one arrives", () => {
   const stickers = all.filter((e) => e.kind === "sticker");

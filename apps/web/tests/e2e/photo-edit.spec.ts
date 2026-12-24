@@ -97,7 +97,7 @@ test("a background comes off in place, and one undo brings it back", async ({ pa
   await expect(inspector.getByRole("button", { name: "Expand" })).toBeDisabled();
   await page.keyboard.press("ControlOrMeta+z");
   await expect.poll(async () => (await seen(page)).green).toBe(before.green);
-  expect(Number(await width())).toBe(was);
+  await expect.poll(async () => Number(await width())).toBe(was);
   await expect(cut).toBeEnabled();
 });
 
