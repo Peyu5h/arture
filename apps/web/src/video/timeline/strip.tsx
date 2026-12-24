@@ -1,4 +1,4 @@
-import type { Asset, Clip } from "@arture/video";
+import { type Asset, type Clip, sourceAt, timelineAt } from "@arture/video";
 import { loudness, stepFor, type Thumb } from "@arture/video/media";
 import { useEffect, useRef } from "react";
 import type { Session } from "../session";
@@ -86,23 +86,33 @@ function paint(canvas: HTMLCanvasElement, p: StripProps) {
   }
 }
 
+// where a width on screen falls in the source, and the way back, whatever the clip's speed
+function ruler({ clip, scale }: StripProps, left: number) {
+  const take = "in" in clip ? clip : { in: 0, start: clip.start };
+  return {
+    // source frames under so many pixels
+    frames: (px: number) => sourceAt(take, clip.start + px / scale) - take.in,
+    first: sourceAt(take, clip.start + left / scale),
+    x: (source: number) => (timelineAt(take, source) - clip.start) * scale - left,
+  };
+}
+
 // tiles are laid out from the start of the source, so trimming the front does not shuffle them
 function pictures(ctx: CanvasRenderingContext2D, p: StripProps, left: number, width: number) {
-  const { asset, clip, scale, session } = p;
+  const { asset, clip, session } = p;
   const { fps } = session.tl.store.project;
   const tile = Math.max(8, (p.height * asset.w) / asset.h || p.height);
-  const offset = "in" in clip ? clip.in * scale : 0;
-  const perSecond = scale * fps;
-  const step = stepFor(tile / perSecond);
-  for (let k = Math.floor((offset + left) / tile); k * tile < offset + left + width; k++) {
-    const x = k * tile - offset - left;
+  const at = ruler(p, left);
+  const long = at.frames(tile);
+  const step = stepFor(long / fps);
+  for (let k = Math.floor(at.first / long); at.x(k * long) < width; k++) {
     let pic: Thumb | null;
     if (asset.kind === "image") pic = session.thumbs.image(asset.id);
     else {
-      const at = Math.max("in" in clip ? clip.in / fps : 0, (k * tile) / perSecond);
-      pic = session.thumbs.video(asset.id, Math.min(at, asset.seconds - 0.05), step);
+      const seconds = Math.max("in" in clip ? clip.in : 0, k * long) / fps;
+      pic = session.thumbs.video(asset.id, Math.min(seconds, asset.seconds - 0.05), step);
     }
-    if (pic) ctx.drawImage(pic, x, 0, tile + 0.5, p.height);
+    if (pic) ctx.drawImage(pic, at.x(k * long), 0, tile + 0.5, p.height);
   }
 }
 
@@ -115,16 +125,14 @@ function wave(
   band: number,
 ) {
   const { fps } = p.session.tl.store.project;
-  const perSecond = p.scale * fps;
-  const offset = clip.in / fps;
   const middle = p.height - band / 2;
+  const at = ruler(p, left);
+  const long = at.frames(BAR);
   // bars are placed on the source too, so they do not shimmer while an edge is dragged
-  const first = Math.floor((offset * perSecond + left) / BAR);
   ctx.beginPath();
-  for (let i = first; ; i++) {
-    const x = i * BAR - offset * perSecond - left;
-    if (x > width) break;
-    const v = p.session.peaks.max(p.asset.id, (i * BAR) / perSecond, ((i + 1) * BAR) / perSecond);
+  for (let i = Math.floor(at.first / long); at.x(i * long) <= width; i++) {
+    const x = at.x(i * long);
+    const v = p.session.peaks.max(p.asset.id, (i * long) / fps, ((i + 1) * long) / fps);
     const loud = loudness(clip, clip.start + (x + left) / p.scale);
     const size = v === null ? 1 : Math.max(1, Math.min(1, v * loud) * (band - 4));
     ctx.rect(x, middle - size / 2, BAR - 1, size);

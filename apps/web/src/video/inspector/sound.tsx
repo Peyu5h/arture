@@ -1,4 +1,4 @@
-import { type Clip, isVisual, valueAt } from "@arture/video";
+import { type Clip, HEARD_UP_TO, isVisual, valueAt } from "@arture/video";
 import { Section, Slider } from "../controls";
 import { useHeadIn } from "../playhead";
 import type { Session } from "../session";
@@ -20,6 +20,9 @@ export function Sound({ session, clip, live, set }: Edit & { session: Session; c
         />
         <KeyButton session={session} clip={clip} at={at} set={set} prop="volume" name="volume" />
       </div>
+      {"speed" in clip && clip.speed > HEARD_UP_TO && (
+        <p className="px-2 text-fg-muted text-xs">Silent above {HEARD_UP_TO}× speed.</p>
+      )}
       {!isVisual(clip) && <KeyRow session={session} clip={clip} at={at} set={set} />}
     </Section>
   );
