@@ -14,7 +14,7 @@ import {
   Tooltip,
 } from "@arture/ui";
 import { ChevronDown, Play, Presentation, SkipBack } from "lucide-react";
-import { keyLabel } from "../commands";
+import { keyLabel } from "../key-label";
 import type { Viewport } from "../viewport";
 import { slidesOf, transitionOf } from "./deck";
 import { openPresenter, showing } from "./request";

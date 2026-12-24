@@ -3,7 +3,7 @@
 import { cn, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@arture/ui";
 import { ArrowLeft, ArrowRight, Copy, CopyPlus, Ellipsis, Eye, EyeOff, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { keyLabel } from "../commands";
+import { keyLabel } from "../key-label";
 import { type Slide, shown } from "../present/deck";
 import { SlidePicture } from "../present/picture";
 import type { Viewport } from "../viewport";
