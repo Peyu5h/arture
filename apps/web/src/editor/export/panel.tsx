@@ -16,7 +16,9 @@ import { usedFonts } from "../doc";
 import { download, type Out, safeName } from "./files";
 import { type RasterFormat, rasterPage } from "./raster";
 
-type Format = RasterFormat | "svg" | "pdf";
+type Format = RasterFormat | "svg" | "pdf" | "pptx";
+// one file for the whole design, however many pages
+const WHOLE = ["pdf", "pptx"];
 type Opts = { format: Format; scale: number; pages: "current" | "all"; transparent: boolean };
 const KEY = "arture:export";
 const DEFAULTS: Opts = { format: "png", scale: 2, pages: "current", transparent: false };
@@ -27,6 +29,7 @@ const FORMATS = [
   { value: "webp", label: "WebP" },
   { value: "svg", label: "SVG" },
   { value: "pdf", label: "PDF" },
+  { value: "pptx", label: "PPTX" },
 ] as const;
 const HINT: Record<Format, string> = {
   png: "Sharp image, keeps transparency",
@@ -34,6 +37,7 @@ const HINT: Record<Format, string> = {
   webp: "Small image for the web",
   svg: "Vector, editable in other tools",
   pdf: "Vector with selectable text, for print",
+  pptx: "Slides with editable text and shapes",
 };
 
 function saved(): Opts {
@@ -52,6 +56,10 @@ export async function runExport(engine: Engine, pageId: string, title: string, o
   if (o.format === "pdf") {
     const { pdfPages } = await import("./pdf");
     return download([await pdfPages(engine, ids, name)], name);
+  }
+  if (o.format === "pptx") {
+    const { pptxPages } = await import("./pptx");
+    return download([await pptxPages(engine, ids, name)], name);
   }
   const files: Out[] = [];
   const { svgPage } = o.format === "svg" ? await import("./svg") : { svgPage: null };
@@ -94,7 +102,7 @@ export function ExportMenu({
   };
   const page = engine?.store.get(pageId);
   const count = engine?.store.pages().length ?? 1;
-  const raster = o.format !== "svg" && o.format !== "pdf";
+  const raster = o.format !== "svg" && !WHOLE.includes(o.format);
   const pages = count < 2 ? "current" : o.pages;
 
   const go = async () => {
@@ -122,10 +130,13 @@ export function ExportMenu({
             label="Format"
             items={FORMATS}
             value={o.format}
-            onChange={(format) => set({ format })}
+            onChange={(format) => set({ format, ...(format === "pptx" && { pages: "all" }) })}
             className="w-full [&>*]:flex-1"
           />
           <p className="mt-1.5 text-[11px] text-fg-subtle">{HINT[o.format]}</p>
+          {o.format === "pptx" && engine && (
+            <p className="text-[11px] text-fg-subtle">{typefaces(engine)}</p>
+          )}
         </Field>
         {raster && (
           <Field label="Size">
@@ -155,7 +166,7 @@ export function ExportMenu({
               onChange={(v) => set({ pages: v })}
               className="w-full [&>*]:flex-1"
             />
-            {pages === "all" && o.format !== "pdf" && (
+            {pages === "all" && !WHOLE.includes(o.format) && (
               <p className="mt-1.5 text-[11px] text-fg-subtle">One file per page, in a zip</p>
             )}
           </Field>
@@ -178,6 +189,14 @@ export function ExportMenu({
       </PopoverContent>
     </Popover>
   );
+}
+
+// a presentation draws its words with the typefaces of the computer it is opened on
+function typefaces(engine: Engine) {
+  const used = usedFonts(engine);
+  if (!used.length) return null;
+  const names = new Intl.ListFormat("en").format(used);
+  return `Looks right with ${names} installed`;
 }
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
