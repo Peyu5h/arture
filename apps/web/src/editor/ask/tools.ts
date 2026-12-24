@@ -52,7 +52,7 @@ export async function perform(
 }
 
 const Font = z.object({ props: z.object({ font: z.string() }) });
-function fontsIn(name: string, input: unknown): string[] {
+export function fontsIn(name: string, input: unknown): string[] {
   const { id, ops } = (input ?? {}) as { id?: unknown; ops?: unknown };
   const pair = name === "apply_fonts" && PAIRINGS.find((p) => p.id === id);
   if (pair) return [pair.display.family, pair.text.family];

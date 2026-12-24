@@ -1,0 +1,43 @@
+import type { Showcase } from "./format";
+
+type Entry = Pick<Showcase, "id" | "title" | "note"> & {
+  prompt: string;
+  wide?: boolean;
+  load: () => Promise<{ default: unknown }>;
+};
+
+// what the empty panel offers. the words are here so the designs load only when one is picked;
+// a test keeps the two the same
+export const SHOWCASES: Entry[] = [
+  {
+    id: "runner",
+    title: "Shoe launch",
+    note: "Poster",
+    prompt:
+      "A loud launch poster for our new running shoe, Loop. Less shoe, more go. Out 14 March.",
+    load: () => import("./runner.json"),
+  },
+  {
+    id: "festival",
+    title: "Summer festival",
+    note: "Poster",
+    prompt:
+      "Poster for Golden Hour, an open air music festival at sunset, 14 to 16 August at Saltmere Bay, from 4 pm until sundown",
+    load: () => import("./festival.json"),
+  },
+  {
+    id: "wedding",
+    title: "Wedding invitation",
+    note: "Front and back",
+    prompt:
+      "Wedding invitation for Iris and Rowan, front and back, Saturday 19 June at half past two in the walled garden at Alder House",
+    load: () => import("./wedding.json"),
+  },
+];
+
+const plain = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+export const sameWords = (a: string, b: string) => plain(a) === plain(b);

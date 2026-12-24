@@ -28,13 +28,15 @@ import { describeBatch, drawBatch } from "./preview";
 import { useQueue } from "./queue";
 import { useRewind } from "./rewind";
 import { readRun } from "./run";
+import { type Shown, useShowcase } from "./showcase/use-showcase";
 import { keepPhotos } from "./tools";
 import { Variants } from "./variants";
 import { YourTurn } from "./your-turn";
 
 // something done from the chat without the agent: a typed command, a draft that was picked.
 // at is how many messages came before it, mark the design as it was
-type Local = { id: string; at: number; text: string; reply: string; ok: boolean; mark?: unknown };
+type Note = { id: string; at: number; text: string; reply: string; ok: boolean; mark?: unknown };
+type Local = Note | Shown;
 
 export function Chat({
   ctx,
@@ -51,7 +53,7 @@ export function Chat({
   const { engine, pageId, vp } = ctx;
   const link = useLink(ctx, docId);
   const { host, session: s } = link;
-  const { messages, last, busy, ask, down, error } = s;
+  const { messages, last, ask, down, error } = s;
   const rewind = useRewind(engine, messages);
   const { undone } = rewind;
   const [local, setLocal] = useState<Local[]>([]);
@@ -61,6 +63,21 @@ export function Chat({
   const [styles, setStyles] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
   const [sent, setSent] = useState(0);
+
+  const show = useShowcase(engine, docId, {
+    count: messages.length,
+    undone,
+    view: (id) => vp.setPage(id),
+    put: (x) =>
+      setLocal((all) =>
+        all.some((l) => l.id === x.id && l.at === x.at)
+          ? all.map((l) => (l.id === x.id && l.at === x.at ? x : l))
+          : [...all, x],
+      ),
+  });
+  const { work } = show;
+  const busy = s.busy || !!work;
+  const layers = work?.layers ?? s.layers;
 
   const took = useRef(new Map<string, number>());
   const was = useRef(busy);
@@ -89,7 +106,7 @@ export function Chat({
   }, [added, request, engine, pageId, docId]);
 
   // the view goes with the work when it moves to another page
-  const at = engine.store.absolute(s.layers.at(-1) ?? "").page?.id;
+  const at = engine.store.absolute(layers.at(-1) ?? "").page?.id;
   useEffect(() => {
     if (at && at !== vp.getState().page) vp.setPage(at);
   }, [at, vp]);
@@ -99,7 +116,7 @@ export function Chat({
       ? ["sad", down ? "Offline, reconnecting" : "Something went wrong"]
       : ask
         ? ["asking", "Waiting for you"]
-        : s.writing
+        : s.writing || work
           ? ["working", "Editing the canvas"]
           : busy
             ? ["thinking", "Thinking"]
@@ -107,13 +124,13 @@ export function Chat({
               ? ["happy", "Done"]
               : [typing ? "typing" : "idle", "Ready"];
 
-  const focus = (hover ?? s.layers).join();
+  const focus = (hover ?? layers).join();
   useEffect(() => {
     agentFocus.set({ ids: focus ? focus.split(",") : [], working: busy && !hover, mood });
   }, [focus, busy, hover, mood]);
   useEffect(() => () => agentFocus.set({ ids: [], working: false, mood: "idle" }), []);
 
-  const note = (l: Omit<Local, "id" | "at">) =>
+  const note = (l: Omit<Note, "id" | "at">) =>
     setLocal((all) => [...all, { ...l, id: `local_${all.length}`, at: messages.length }]);
   const blank = engine.store.childIds(pageId).length === 0;
   const start = (text: string) => {
@@ -125,6 +142,7 @@ export function Chat({
       const reply = ok ? cmd.label.replace("…", "") : "Select a layer first";
       return note({ text, reply, ok, ...(ok && cmd.group !== "View" && { mark }) });
     }
+    if (show.take(text, pageId, blank)) return;
     // asking for options on an empty page puts three designers on it instead of one
     if (blank && wantsOptions(text)) {
       link.wake();
@@ -139,7 +157,7 @@ export function Chat({
     const t = text.trim();
     if (!t) return false;
     // typed commands need no agent; they only wait while an edit is being written
-    const wait = instant(t) ? s.writing : busy || queue.lined;
+    const wait = instant(t) ? s.writing || work : busy || queue.lined;
     if (!wait && down && !instant(t)) return false;
     if (wait) queue.add(t);
     else start(t);
@@ -170,6 +188,22 @@ export function Chat({
     local.map((l, k) => {
       if (l.at !== at) return null;
       const later = messages.length > at || local.length > k + 1;
+      if ("m" in l)
+        return (
+          <Fragment key={l.id}>
+            <UserBubble>{l.text}</UserBubble>
+            <Message
+              m={l.m}
+              onHover={setHover}
+              running={work?.id === l.id}
+              waiting={false}
+              since={work?.since ?? 0}
+              took={undefined}
+              note="Saved example"
+              back={back(l.mark, after(at, k), later, l.id)}
+            />
+          </Fragment>
+        );
       return (
         <Fragment key={l.id}>
           <UserBubble>{l.text}</UserBubble>
@@ -183,13 +217,16 @@ export function Chat({
     });
 
   const story = last && !busy && !ask && !error ? readRun(last.parts, false) : null;
-  const more = story?.changed && !story.small && !undone.has(last!.id) && !queue.items.length;
+  const more =
+    !busy &&
+    !queue.items.length &&
+    (show.begun || (story?.changed && !story.small && !undone.has(last!.id)));
   const photo = [...engine.store.all()].some((n) => n.type === "image");
   const failed = error ? explain(error) : null;
   const fresh =
     !messages.length &&
     !local.length &&
-    !(link.waiting || link.loading || draft || styles || down || host === null);
+    !(show.loading || link.waiting || link.loading || draft || styles || down || host === null);
   return (
     <>
       <DockHeader
@@ -254,16 +291,17 @@ export function Chat({
             );
           })}
           {link.waiting && <UserBubble>{link.waiting}</UserBubble>}
-          {busy && !last && <Thinking />}
+          {s.busy && !last && <Thinking />}
           {more && (
             <FollowUps
               items={[
+                ...show.left.map((t) => ({ label: t.label, onPick: () => send(t.prompt) })),
                 { label: "Try other styles", onPick: () => setStyles(true) },
                 photo
                   ? { label: "Different photo", onPick: () => send("Use a different photo") }
                   : { label: "Add a photo", onPick: () => send("Add a fitting photo to this") },
                 { label: "Bolder", onPick: () => send("Bolder: larger type, stronger contrast") },
-              ]}
+              ].slice(0, Math.max(3, show.left.length + 1))}
             />
           )}
           {draft && (
@@ -320,7 +358,8 @@ export function Chat({
           onSend={send}
           onStop={() => {
             queue.hold();
-            s.stop();
+            if (work) show.stop();
+            else s.stop();
           }}
           onTyping={setTyping}
           canInstant={(t) => !!instant(t)}

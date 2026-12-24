@@ -45,6 +45,7 @@ export function Message({
   waiting,
   since,
   took: ms,
+  note,
   back,
   onHover,
 }: {
@@ -55,6 +56,8 @@ export function Message({
   // when this turn began, in ms since epoch, and how long it took once over
   since: number;
   took: number | undefined;
+  // where it comes from, when the agent did not make it just now
+  note?: string;
   // the way back to before this request
   back: ReactNode;
   onHover: (ids: string[] | null) => void;
@@ -125,7 +128,11 @@ export function Message({
             running ? (
               <Elapsed since={since} />
             ) : (
-              [run.made > 0 && `${run.made} layer${run.made === 1 ? "" : "s"}`, ms && took(ms)]
+              [
+                run.made > 0 && `${run.made} layer${run.made === 1 ? "" : "s"}`,
+                ms && took(ms),
+                note,
+              ]
                 .filter(Boolean)
                 .join(" · ") || "Finished"
             )

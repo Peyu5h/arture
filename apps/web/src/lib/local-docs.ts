@@ -13,6 +13,14 @@ const Entry = z.object({
   kind: z.literal("video").optional(),
   // the agent has worked on it, so there is a conversation to load
   chat: z.literal(true).optional(),
+  // the finished example it began as: the layers by their names, the turns played and where
+  showcase: z
+    .object({
+      id: z.string(),
+      names: z.record(z.string(), z.string()),
+      turns: z.array(z.object({ id: z.string(), n: z.number(), at: z.number() })),
+    })
+    .optional(),
   // imported images waiting to become the first pages on first open
   images: z.array(z.object({ sha: z.string(), w: z.number(), h: z.number() })).optional(),
 });

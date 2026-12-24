@@ -1,33 +1,14 @@
 import { type Starter, Starters } from "@arture/ui/agent";
-import { AlignLeft, Languages, Palette, Type } from "lucide-react";
+import { AlignLeft, Columns3, Languages, Palette, Type } from "lucide-react";
+import { SHOWCASES } from "./showcase";
 
 const ic = { size: 16, strokeWidth: 1.5, absoluteStrokeWidth: true } as const;
-const NEW = [
-  {
-    title: "Club night",
-    note: "Poster",
-    picture: "/thumbs/night-shift.webp",
-    prompt: "Poster for a late-night club session, Friday 9 pm at The Lantern Hall",
-  },
-  {
-    title: "Weekend sale",
-    note: "Instagram story",
-    picture: "/thumbs/weekend-sale.webp",
-    prompt: "Instagram story for a weekend sale at my shop, 40% off everything",
-  },
-  {
-    title: "Birthday party",
-    note: "Invitation",
-    picture: "/thumbs/birthday-invite.webp",
-    prompt: "Birthday party invitation for Leo, who turns 5, Saturday 4 to 7 pm",
-  },
-  {
-    title: "Three ideas at once",
-    note: "Three designers, you pick",
-    picture: "/thumbs/form-follows.webp",
-    prompt: "Three options for an outdoor summer festival poster called Golden Hour",
-  },
-];
+const IDEAS = {
+  title: "Three ideas at once",
+  note: "Three designers, you pick",
+  icon: <Columns3 {...ic} />,
+  prompt: "Three options for a farmers market poster, Saturdays 8 to 1 at Mill Square",
+};
 const EDIT = [
   {
     title: "Make it bolder",
@@ -66,8 +47,11 @@ export function AskEmpty({
     return (
       <Starters
         greeting="What are we making?"
-        sub="Describe it, or start from one of these."
-        starters={NEW.map(ask)}
+        sub="Describe it, or watch a finished example being made."
+        starters={[
+          ...SHOWCASES.map((s) => ask({ ...s, picture: `/showcase/${s.id}.webp` })),
+          ask(IDEAS),
+        ]}
       />
     );
   const styles = {
