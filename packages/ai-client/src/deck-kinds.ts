@@ -44,7 +44,7 @@ export const KINDS = {
   statement: {
     when: "one sentence the whole talk turns on",
     recipe:
-      "One sentence and nothing that competes with it. The most important words are larger or in the accent colour.",
+      "One sentence and nothing that competes with it. The words that matter most are in the accent colour or at least twice as large as the rest; all others have one size.",
     layouts: {
       wall: {
         shape: "type",

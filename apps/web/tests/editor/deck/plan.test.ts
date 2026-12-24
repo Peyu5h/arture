@@ -12,6 +12,7 @@ const slide = (title: string) => ({
   layout: "",
   facts: [],
   chart: { form: "none", unit: "", labels: [], series: [] },
+  picture: "",
   photo: "",
   sample: false,
   notes: "",

@@ -99,6 +99,7 @@ test("the tool draws the numbers of the outline and nothing a model typed", () =
     layout: "wide",
     facts: [],
     chart: data("columns", [4, 8], { unit: "litres a day" }),
+    picture: "",
     photo: "",
     sample: false,
     notes: "",

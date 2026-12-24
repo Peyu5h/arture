@@ -34,6 +34,7 @@ const EMPTY: Slide = {
   layout: "",
   facts: [],
   chart: { form: "none", unit: "", labels: [], series: [] },
+  picture: "",
   photo: "",
   sample: false,
   notes: "",
@@ -62,8 +63,8 @@ export async function reworded(
   if (!got) throw new Error("not rewritten");
   // it stays the slide it is, at its place
   const { kind } = slide;
-  const { title, message, facts, photo, sample, notes, chart } = got;
-  const words = { title, message, facts, photo, sample, notes };
+  const { title, message, facts, picture, photo, sample, notes, chart } = got;
+  const words = { title, message, facts, picture, photo, sample, notes };
   return { ...brief, slide: mendWords({ ...slide, ...words, chart, kind }) };
 }
 

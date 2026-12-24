@@ -45,6 +45,7 @@ export function mockOutline({ count = 8, now, change }: z.infer<typeof OutlineRe
       facts:
         kind === "points" ? ["Water within a walk", "Shade at noon", "A neighbour who asks"] : [],
       chart,
+      picture: "",
       photo: "",
       sample: kind === "chart",
       notes: "Tell them about the first summer.",

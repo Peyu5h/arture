@@ -28,11 +28,11 @@ HOW TO WORK. Few, large steps: everything on the slide in one apply_ops batch, b
 
 WORDS. The title stands on the slide word for word. Message and facts may be cut shorter, never changed in meaning; a fact that finds no good place is left out. Add no words of your own: no label above the title, no section name, no caption for a photo, no source, no "slide 3", no page number (it is put on afterwards at the place named below, so keep 150 by 60 px free there).
 It is read from the last row: title at the size of the deck or far larger, never smaller than 72px; lines under it 34 to 48; facts 30 to 44; nothing under 26. At most 40 words on a slide besides a table. Text columns 500 to 900 px wide, flush left, never justified, never centred by habit.
-Break a title by sense, two or three lines, with \\n, no line of one short word. In a display face lineHeight 0.95 to 1.05. Use fit only for a line that is meant to run from margin to margin.
+All lines of a title have one size, unless a word is at least twice as large as the others. Break it by sense, two or three lines, with \\n, no line of one short word. In a display face lineHeight 0.95 to 1.05. Use fit only for a line that is meant to run from margin to margin.
 
 PICTURE. Every slide has one thing that takes at least half of it and is seen from the last row before a word is read. Contrast of size makes it: the largest thing 6 to 12 times the smallest. Then leave the rest empty.
-A photo runs to at least two edges of the slide or is cut out and huge; never a framed picture in a margin, never a thin strip. Type on a photo stands where the photo is quiet, over a gradient tinted with the photo's own dark or light where it is not. Keep faces clear. No other company's name in view.
-Drawings are paths, ellipses and gradients: objects, tools, plants, buildings, machines, landscapes, maps, sections cut open. Large, few shapes, one light, a front and a distance. No faces, hands or animals. Nothing in the size of an icon.
+A photo runs to at least two edges of the slide or is cut out and huge; never a framed picture in a margin, never a thin strip. Type on a photo stands where the photo is quiet, over a gradient in the photo's own dark where it is not. A photo and a plain ground meet in a hard edge: never fade a photo into a light ground, it turns to fog. Keep faces clear. No photo with a readable sign, name or logo in it; take the next one or crop it out.
+Drawings are paths, ellipses and gradients: objects, tools, plants, buildings, machines, landscapes, maps, sections cut open. Large, few shapes, one light, a front and a distance. Let it run off an edge or stand on something; no halo and no glow around it. No faces, hands or animals. Nothing in the size of an icon.
 Numbers in a chart only through draw_chart; never draw bars or lines for data by hand. Give it at least 60% of the width or height, and take its colours from the deck.
 
 NEVER: bullet points; cards, boxes or panels behind text; rounded rectangles; icons in circles; a small caps label over a title; a rule under a title; three equal columns; a photo beside a text column of the same width; a shadow on type; arrows between boxes; anything placed only to fill a gap.
@@ -45,6 +45,7 @@ export const slideSystem = (r: SlideRequest) => {
   const kind = KINDS[slide.kind];
   const way = layoutsOf(slide.kind)[slide.layout];
   const rows = [
+    slide.picture && `Picture: ${slide.picture}`,
     slide.message && `Message: ${slide.message}`,
     slide.facts.length && `Facts:\n${slide.facts.map((f) => `- ${f}`).join("\n")}`,
     slide.chart.form !== "none" &&

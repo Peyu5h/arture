@@ -47,6 +47,11 @@ export const Slide = z.object({
   layout: z.string().describe("the name of one of the ways to lay out this kind"),
   facts: z.array(z.string()).describe("up to 5, each at most 12 words, as they stand on the slide"),
   chart: ChartData.describe("form none unless kind is chart"),
+  picture: z
+    .string()
+    .describe(
+      "at most 25 words: the one thing seen on it before a word is read, and how it is cut",
+    ),
   photo: z.string().describe("2 to 6 words to search a photo by, or empty"),
   sample: z.boolean().describe("true when a number on it is a stand-in the client must replace"),
   notes: z.string().describe("what the speaker says, 2 to 4 sentences"),
