@@ -1,7 +1,7 @@
 import { applyOps, Engine } from "@arture/engine";
 import { PAIRINGS, TEMPLATES, templateBatch } from "@arture/templates";
 import { expect, test } from "vitest";
-import { runTool } from "../src";
+import { ReadDocResult, runTool } from "../src";
 
 const setup = () => {
   const engine = new Engine();
@@ -48,6 +48,15 @@ test("read doc names the other pages, and tools work on the page they are given"
   run("add_element", { page: two, name: "star", x: 9, y: 9, w: 9, h: 9, color: "#c2410c" });
   expect(engine.store.childIds(page)).toHaveLength(1);
   expect(engine.store.childIds(two)).toHaveLength(3);
+});
+
+test("what the user has selected reaches the agent", () => {
+  const { engine, page, run } = setup();
+  const star = { name: "star", x: 9, y: 9, w: 9, h: 9, color: "#c2410c" };
+  const { ids } = run("add_element", star) as { ids: { tmp_element: string } };
+  engine.select([ids.tmp_element]);
+  const doc = ReadDocResult.parse(run("read_doc", {}));
+  expect(doc).toMatchObject({ pageId: page, selected: [ids.tmp_element] });
 });
 
 test("find elements answers occasion words with shapes and hints", () => {

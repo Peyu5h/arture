@@ -154,6 +154,7 @@ export const ReadDocResult = z.object({
   pageId: z.string(),
   page: z.object({ w: z.number(), h: z.number() }),
   pages: z.array(z.object({ id: z.string(), about: z.string() })).optional(),
+  selected: z.array(z.string()).optional(),
   items: z.array(z.record(z.string(), z.unknown())),
 });
 
