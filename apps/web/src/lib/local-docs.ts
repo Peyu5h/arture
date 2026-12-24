@@ -9,10 +9,14 @@ const Entry = z.object({
   updatedAt: z.number(),
   starred: z.boolean().default(false),
   template: z.string().optional(),
+  // absent for a design
+  kind: z.literal("video").optional(),
   // imported images waiting to become the first pages on first open
   images: z.array(z.object({ sha: z.string(), w: z.number(), h: z.number() })).optional(),
 });
 export type LocalDoc = z.infer<typeof Entry>;
+export const docHref = (d: Pick<LocalDoc, "id" | "kind">) =>
+  `/app/${d.kind === "video" ? "v" : "d"}/${d.id}`;
 
 const KEY = "arture:docs";
 const THUMB = "arture:thumb:";
@@ -69,6 +73,19 @@ export const localDocs = {
       starred: false,
       ...(template && { template }),
       ...(images && { images }),
+    };
+    write([doc, ...read()]);
+    return doc;
+  },
+  createVideo(id: string = crypto.randomUUID(), w = 1920, h = 1080) {
+    const doc: LocalDoc = {
+      id,
+      title: "Untitled video",
+      w,
+      h,
+      updatedAt: Date.now(),
+      starred: false,
+      kind: "video",
     };
     write([doc, ...read()]);
     return doc;

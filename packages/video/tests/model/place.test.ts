@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   clock,
   isFree,
+  NEW_TRACK,
   nearestCut,
   nearestFree,
   nextFree,
@@ -69,4 +70,10 @@ it("shows moved clips on their new track, in order, without touching the origina
   expect(ids(next)).toEqual([[], [b, text, a], []]);
   expect(ids(cut)).toEqual([[], [a, b], [text]]);
   expect(patched(cut, new Map())).toBe(cut);
+  expect(ids(patched(cut, new Map([[a, { trackId: NEW_TRACK }]]), "visual"))).toEqual([
+    [],
+    [b],
+    [text],
+    [a],
+  ]);
 });

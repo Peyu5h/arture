@@ -162,7 +162,10 @@ function applyOne(tl: Timeline, op: TimelineOp, ids: Ids): Step {
     case "update": {
       const bad = Object.keys(op.props).filter((k) => FROZEN.has(k));
       if (bad.length) return fail(`cannot update ${bad.join(", ")}; use move, trim or add`);
-      const next = Clip.safeParse({ ...clip, ...op.props });
+      // null takes an optional prop away, since undefined does not survive json
+      const next = Clip.safeParse(
+        Object.fromEntries(Object.entries({ ...clip, ...op.props }).filter(([, v]) => v !== null)),
+      );
       if (!next.success) return fail(issues(next.error));
       const extra = unknownProps(op.props, next.data);
       if (extra) return fail(extra);

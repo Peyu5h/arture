@@ -1,0 +1,271 @@
+"use client";
+
+import {
+  Button,
+  ResizableGroup,
+  ResizableHandle,
+  ResizablePanel,
+  TooltipProvider,
+  useDefaultLayout,
+} from "@arture/ui";
+import { Download, X } from "lucide-react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { iconBtn } from "@/editor/toolbar";
+import { localDocs } from "@/lib/local-docs";
+import { ACCEPT, addFiles } from "./add-media";
+import type { Ctx } from "./commands";
+import { ExportMenu } from "./export/menu";
+import { Header } from "./header";
+import { Inspector, TEXT_ID } from "./inspector";
+import { bindKeys } from "./keys";
+import { MediaPanel } from "./panel/media";
+import { type Panel, Rail } from "./panel/rail";
+import { TextPanel } from "./panel/text";
+import { openSession, type Session } from "./session";
+import { Stage } from "./stage";
+import { watchThumbnail } from "./thumbnail";
+import { Timeline } from "./timeline/timeline";
+import { TimelineView } from "./timeline/view";
+import { Transport } from "./transport";
+
+const wide = (px: number) => matchMedia(`(min-width: ${px}px)`).matches;
+const TITLES: Record<Panel, string> = { media: "Media", text: "Text", adjust: "Adjust" };
+
+export function VideoEditor({ id }: { id: string }) {
+  const [session, setSession] = useState<Session | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [panel, setPanel] = useState<Panel | null>(() => (wide(768) ? "media" : null));
+  const [exporting, setExporting] = useState(false);
+  const view = useMemo(() => new TimelineView(), []);
+  const picker = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    let close: (() => void) | undefined;
+    const abort = new AbortController();
+    const meta = localDocs.get(id) ?? localDocs.createVideo(id);
+    openSession(id, meta, abort.signal)
+      .then((open) => {
+        if (abort.signal.aborted) return open.close();
+        const unwatch = watchThumbnail(open.session);
+        close = () => {
+          unwatch();
+          open.close();
+        };
+        setSession(open.session);
+      })
+      .catch((e: unknown) => {
+        if (!abort.signal.aborted) setError(e instanceof Error ? e.message : String(e));
+      });
+    return () => {
+      abort.abort();
+      close?.();
+      setSession(null);
+    };
+  }, [id]);
+
+  const ctx = useMemo<Ctx | null>(
+    () => session && { session, view, openExport: () => setExporting(true) },
+    [session, view],
+  );
+  useEffect(() => bindKeys(() => ctx), [ctx]);
+
+  const pick = useCallback(() => picker.current?.click(), []);
+  const editText = () => {
+    // the inspector has no column of its own on small screens
+    if (!wide(1024)) setPanel("adjust");
+    requestAnimationFrame(() => {
+      const el = document.querySelector<HTMLTextAreaElement>(`#${TEXT_ID}`);
+      el?.focus();
+      el?.select();
+    });
+  };
+
+  return (
+    <TooltipProvider>
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: drop target; the import button is the accessible path */}
+      <div
+        className="flex h-dvh flex-col bg-bg text-fg"
+        onDragOver={(e) => {
+          if (e.dataTransfer.types.includes("Files")) e.preventDefault();
+        }}
+        onDrop={(e) => {
+          const files = [...e.dataTransfer.files];
+          if (!files.length) return;
+          e.preventDefault();
+          if (session) void addFiles(session, files);
+        }}
+      >
+        <Header id={id} session={session}>
+          {session ? (
+            <ExportMenu session={session} open={exporting} onOpenChange={setExporting}>
+              <ExportButton />
+            </ExportMenu>
+          ) : (
+            <ExportButton disabled />
+          )}
+        </Header>
+        <input
+          ref={picker}
+          type="file"
+          multiple
+          accept={ACCEPT}
+          className="hidden"
+          aria-label="Choose media to import"
+          onChange={(e) => {
+            const files = [...(e.target.files ?? [])];
+            if (session && files.length) void addFiles(session, files);
+            e.target.value = "";
+          }}
+        />
+
+        <Split
+          top={
+            <div className="relative flex min-h-0 flex-1 max-md:flex-col">
+              <div className="flex max-md:hidden">
+                <Rail panel={panel} onPanel={setPanel} />
+              </div>
+              {panel && (
+                <aside
+                  aria-label={TITLES[panel]}
+                  className="z-20 flex min-h-0 flex-col bg-surface max-md:absolute max-md:inset-0 md:w-[300px] md:shrink-0 md:border-border md:border-r"
+                >
+                  <div className="flex h-10 shrink-0 items-center justify-between pr-1 pl-3">
+                    <h2 className="font-medium text-sm">{TITLES[panel]}</h2>
+                    <button
+                      type="button"
+                      aria-label="Close panel"
+                      onClick={() => setPanel(null)}
+                      className={iconBtn}
+                    >
+                      <X size={15} strokeWidth={1.25} aria-hidden />
+                    </button>
+                  </div>
+                  {!session ? (
+                    <PanelSkeleton />
+                  ) : panel === "media" ? (
+                    <MediaPanel session={session} onImport={pick} />
+                  ) : panel === "text" ? (
+                    <TextPanel session={session} />
+                  ) : (
+                    <div className="min-h-0 overflow-y-auto">{ctx && <Inspector ctx={ctx} />}</div>
+                  )}
+                </aside>
+              )}
+              <main className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-canvas">
+                {error ? (
+                  <Failed error={error} />
+                ) : session ? (
+                  <Stage session={session} onImport={pick} onEditText={editText} />
+                ) : (
+                  <StageSkeleton />
+                )}
+              </main>
+              <aside
+                aria-label="Inspector"
+                className="w-[264px] shrink-0 overflow-y-auto border-border border-l bg-surface max-lg:hidden"
+              >
+                {ctx ? <Inspector ctx={ctx} /> : <PanelSkeleton />}
+              </aside>
+            </div>
+          }
+          bottom={
+            ctx ? (
+              <>
+                <Transport ctx={ctx} />
+                <Timeline ctx={ctx} />
+              </>
+            ) : (
+              <TimelineSkeleton />
+            )
+          }
+        />
+        <div className="md:hidden">
+          <Rail panel={panel} onPanel={setPanel} />
+        </div>
+      </div>
+    </TooltipProvider>
+  );
+}
+
+function ExportButton(props: React.ComponentProps<typeof Button>) {
+  return (
+    <Button variant="primary" data-anim="export" className="anim ml-1" {...props}>
+      <Download strokeWidth={1.25} absoluteStrokeWidth aria-hidden />
+      Export
+    </Button>
+  );
+}
+
+function Split({ top, bottom }: { top: ReactNode; bottom: ReactNode }) {
+  const { defaultLayout, onLayoutChanged } = useDefaultLayout({
+    id: "arture:video-layout",
+    storage: localStorage,
+  });
+  return (
+    <ResizableGroup
+      orientation="vertical"
+      className="min-h-0 flex-1"
+      {...(defaultLayout && { defaultLayout })}
+      onLayoutChanged={onLayoutChanged}
+    >
+      <ResizablePanel id="stage" minSize={180} className="flex flex-col">
+        {top}
+      </ResizablePanel>
+      <ResizableHandle aria-label="Resize the timeline" />
+      <ResizablePanel
+        id="timeline"
+        defaultSize={300}
+        minSize={150}
+        groupResizeBehavior="preserve-pixel-size"
+        className="flex flex-col"
+      >
+        {bottom}
+      </ResizablePanel>
+    </ResizableGroup>
+  );
+}
+
+function Failed({ error }: { error: string }) {
+  return (
+    <div role="alert" className="absolute inset-0 grid place-items-center">
+      <div className="max-w-sm text-center">
+        <p className="text-sm">This video could not be opened.</p>
+        <p className="mt-1 text-fg-muted text-xs">{error}</p>
+        <Button className="mt-4" onClick={() => location.reload()}>
+          Try again
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function StageSkeleton() {
+  return (
+    <div aria-busy className="absolute inset-0 grid place-items-center p-4">
+      <div className="aspect-video max-h-full w-full max-w-[720px] animate-pulse rounded-[2px] bg-surface-hover" />
+    </div>
+  );
+}
+
+function PanelSkeleton() {
+  return (
+    <div aria-busy className="space-y-3 p-3">
+      {[60, 100, 80].map((w) => (
+        <div
+          key={w}
+          className="h-4 animate-pulse rounded-xs bg-surface-hover"
+          style={{ width: `${w}%` }}
+        />
+      ))}
+    </div>
+  );
+}
+
+function TimelineSkeleton() {
+  return (
+    <div aria-busy className="flex-1 space-y-2 bg-surface p-3 pt-14 pl-20">
+      <div className="h-14 w-2/3 animate-pulse rounded-sm bg-surface-hover" />
+      <div className="h-11 w-2/5 animate-pulse rounded-sm bg-surface-hover" />
+    </div>
+  );
+}

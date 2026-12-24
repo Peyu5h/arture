@@ -22,7 +22,11 @@ export const AddOp = z.object({
   insert: z.boolean().optional().describe("push later clips right to make room"),
   props: Props.default({}),
 });
-export const UpdateOp = z.object({ op: z.literal("update"), id: Id, props: Props });
+export const UpdateOp = z.object({
+  op: z.literal("update"),
+  id: Id,
+  props: Props.describe("null removes an optional prop"),
+});
 export const MoveOp = z.object({
   op: z.literal("move"),
   id: Id,

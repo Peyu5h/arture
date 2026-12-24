@@ -60,12 +60,12 @@ export class Player {
   };
 
   // runs on every tick with the exact position, for the playhead and the clock
-  onFrame(l: (frame: number) => void) {
+  onFrame = (l: (frame: number) => void) => {
     this.frameListeners.add(l);
     return () => {
       this.frameListeners.delete(l);
     };
-  }
+  };
 
   attach(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -78,7 +78,7 @@ export class Player {
     this.canvas.width = w;
     this.canvas.height = h;
     // resizing clears the canvas, so what is decoded goes straight back on
-    this.draw(this.frame);
+    this.draw(this.state.playing ? this.frame : this.view);
     this.refresh();
   }
 
@@ -90,6 +90,11 @@ export class Player {
 
   get frame() {
     return Math.floor(this.position + 1e-6);
+  }
+
+  // the frame to show while stopped; past the last one there is nothing, so that one stays up
+  private get view() {
+    return Math.min(this.looking ?? this.pos, Math.max(0, this.end - 1));
   }
 
   private get fps() {
@@ -125,7 +130,7 @@ export class Player {
     if (!this.state.playing) return;
     const at = this.frame;
     this.stop();
-    this.pos = Math.min(at, Math.max(0, this.end - 1));
+    this.pos = Math.min(at, this.end);
     this.set({ playing: false });
     this.tell();
     this.refresh();
@@ -225,12 +230,12 @@ export class Player {
     if (this.settling) return;
     this.settling = true;
     while (!this.state.playing && this.ctx) {
-      const f = this.looking ?? this.pos;
+      const f = this.view;
       const cut = this.cut();
       await this.scene.ready(cut, f);
       if (this.state.playing) break;
       this.draw(f);
-      if ((this.looking ?? this.pos) === f && this.cut() === cut) break;
+      if (this.view === f && this.cut() === cut) break;
     }
     this.settling = false;
   }

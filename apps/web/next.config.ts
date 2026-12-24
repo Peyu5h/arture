@@ -10,6 +10,7 @@ const config: NextConfig = {
     "@arture/ui",
     "@arture/db",
     "@arture/templates",
+    "@arture/video",
   ],
   serverExternalPackages: ["@electric-sql/pglite"],
   outputFileTracingIncludes: { "/api/[[...route]]": ["../../packages/db/drizzle/**"] },

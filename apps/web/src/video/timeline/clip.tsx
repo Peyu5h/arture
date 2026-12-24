@@ -1,0 +1,131 @@
+import { cn } from "@arture/ui";
+import { type Asset, type Clip, clock } from "@arture/video";
+import { CaseSensitive, FileWarning, Image, Music, VolumeX } from "lucide-react";
+import { memo } from "react";
+import type { Session } from "../session";
+import { dragClip, dragEdge } from "./gestures";
+import { Strip } from "./strip";
+import type { TimelineView } from "./view";
+
+const ic = { size: 12, strokeWidth: 1.5, absoluteStrokeWidth: true, "aria-hidden": true } as const;
+
+export const nameOf = (c: Clip, asset: Asset | undefined) =>
+  c.type === "text" ? c.text.split("\n")[0] || "Text" : (asset?.name ?? "Media");
+
+export const ClipBox = memo(function ClipBox({
+  clip,
+  asset,
+  session,
+  view,
+  scale,
+  height,
+  from,
+  to,
+  selected,
+  floating,
+  missing,
+  theme,
+}: {
+  clip: Clip;
+  asset: Asset | undefined;
+  session: Session;
+  view: TimelineView;
+  scale: number;
+  height: number;
+  from: number;
+  to: number;
+  selected: boolean;
+  // being carried, so it is drawn over what it passes
+  floating: boolean;
+  missing: boolean;
+  theme: string | undefined;
+}) {
+  const { fps } = session.tl.store.project;
+  const left = clip.start * scale;
+  const width = Math.max(2, clip.dur * scale - 1);
+  if (left > to || left + width < from) return null;
+  const name = nameOf(clip, asset);
+  const silent = "volume" in clip && clip.volume === 0 && asset?.sound;
+  const Icon = clip.type === "text" ? CaseSensitive : clip.type === "audio" ? Music : Image;
+  const onPicture = clip.type === "video" || clip.type === "image";
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: a button may not hold the drag handles
+    <div
+      role="button"
+      tabIndex={0}
+      data-clip={clip.id}
+      data-type={clip.type}
+      aria-pressed={selected}
+      aria-label={`${name}, at ${clock(clip.start / fps)}, ${clock(clip.dur / fps)} long`}
+      onPointerDown={(e) => {
+        if (e.button) return;
+        // a finger scrolls the timeline until the clip is chosen with a tap
+        if (e.pointerType === "touch" && !selected) return;
+        e.stopPropagation();
+        dragClip(e, session, view, clip.id);
+      }}
+      onClick={() => {
+        if (!session.tl.selected.includes(clip.id) && !session.gesture)
+          session.tl.select([clip.id]);
+      }}
+      onContextMenu={() => {
+        if (!session.tl.selected.includes(clip.id)) session.tl.select([clip.id]);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") session.tl.select([clip.id]);
+      }}
+      className={cn(
+        "group absolute top-0 cursor-default overflow-hidden rounded-[5px] border border-border-strong bg-surface-active outline-none focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-1",
+        selected && "touch-none border-selection ring-1 ring-selection",
+        floating && "z-10 opacity-85",
+      )}
+      style={{ left, width, height }}
+    >
+      {asset && !missing && (
+        <Strip
+          session={session}
+          clip={clip}
+          asset={asset}
+          width={width - 2}
+          height={height - 2}
+          scale={scale}
+          from={from - left}
+          to={to - left}
+          theme={theme}
+        />
+      )}
+      {width > 40 && (
+        <span
+          className={cn(
+            "pointer-events-none absolute left-2.5 flex max-w-[calc(100%-20px)] items-center gap-1 rounded-[3px] px-1 text-[11px] leading-4",
+            onPicture ? "top-0.5 bg-black/55 text-white" : "top-0.5 text-fg",
+            clip.type === "audio" && "left-1.5 max-w-[calc(100%-12px)]",
+            clip.type === "text" && "inset-y-0 top-0",
+          )}
+        >
+          {missing ? <FileWarning {...ic} /> : clip.type !== "video" && <Icon {...ic} />}
+          {silent && <VolumeX {...ic} />}
+          <span className="truncate">{name}</span>
+        </span>
+      )}
+      {(["start", "end"] as const).map((edge) => (
+        <span
+          key={edge}
+          aria-hidden
+          data-edge={edge}
+          onPointerDown={(e) => {
+            if (e.button || (e.pointerType === "touch" && !selected)) return;
+            e.stopPropagation();
+            dragEdge(e, session, view, clip.id, edge);
+          }}
+          className={cn(
+            "absolute inset-y-0 grid w-2 cursor-ew-resize place-items-center opacity-0 transition-opacity duration-(--duration-fast) before:h-3 before:w-0.5 before:rounded-full before:bg-white group-hover:opacity-100",
+            edge === "start" ? "left-0" : "right-0",
+            selected ? "bg-selection opacity-100" : "bg-black/45",
+            width < 24 && "w-1 before:hidden",
+          )}
+        />
+      ))}
+    </div>
+  );
+});

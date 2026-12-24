@@ -8,8 +8,7 @@ import {
   Mp4OutputFormat,
   Output,
   Quality,
-  StreamTarget,
-  type StreamTargetChunk,
+  type Target,
   type VideoCodec,
 } from "mediabunny";
 import { mix, segments } from "../media/mix";
@@ -66,7 +65,7 @@ export interface ExportJob {
   cut: Cut;
   size: ExportSize;
   blobOf: BlobOf;
-  target: WritableStream<StreamTargetChunk>;
+  target: Target;
   onProgress: (done: number, total: number) => void;
   signal: AbortSignal;
 }
@@ -91,7 +90,7 @@ export async function exportCut(job: ExportJob): Promise<ExportResult> {
   // room for the index is kept at the start of the file, so it can play while it downloads
   const output = new Output({
     format: new Mp4OutputFormat({ fastStart: "reserve" }),
-    target: new StreamTarget(job.target, { chunked: true, chunkSize: 1 << 22 }),
+    target: job.target,
   });
   const video = new CanvasSource(canvas, {
     codec: codecs.video,

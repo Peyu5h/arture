@@ -1,4 +1,4 @@
-import { type Clip, type Cut, endOf } from "./schema";
+import { type Clip, type Cut, endOf, type TrackKind } from "./schema";
 
 type Span = { id: string; start: number; dur: number };
 
@@ -90,11 +90,31 @@ export function trimmed(
   };
 }
 
+// the id of a track that will only exist once a drag ends
+export const NEW_TRACK = "new";
+
 // a cut as it would be with some clips changed, for showing a gesture before it is written
-export function patched(cut: Cut, changes: ReadonlyMap<string, Partial<Clip>>): Cut {
-  if (!changes.size) return cut;
+export function patched(
+  cut: Cut,
+  changes: ReadonlyMap<string, Partial<Clip>>,
+  newTrack?: TrackKind,
+): Cut {
+  if (!changes.size && !newTrack) return cut;
   const moved: Clip[] = [];
-  const tracks = cut.tracks.map((t) => {
+  const fresh: Cut["tracks"] = newTrack
+    ? [
+        {
+          id: NEW_TRACK,
+          type: "track",
+          kind: newTrack,
+          index: "",
+          muted: false,
+          hidden: false,
+          clips: [],
+        },
+      ]
+    : [];
+  const tracks = [...cut.tracks, ...fresh].map((t) => {
     const clips = t.clips.filter((c) => {
       const p = changes.get(c.id);
       if (p) moved.push({ ...c, ...p } as Clip);

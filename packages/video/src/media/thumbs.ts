@@ -6,7 +6,8 @@ const HEIGHT = 96;
 // about 30 MB of small pictures at most
 const MAX = 500;
 const BATCH = 12;
-const MAX_WAITING = 240;
+
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 // steps are powers of two seconds, so zooming reuses pictures instead of decoding new ones
 export const stepFor = (seconds: number) =>
@@ -68,19 +69,21 @@ export class Thumbs {
     if (this.busy) return;
     this.busy = true;
     // everything one paint asks for arrives together
-    await new Promise((r) => setTimeout(r));
+    await pause(0);
     while (this.waiting.size && !this.closed) {
-      const all = [...this.waiting].slice(-MAX_WAITING);
+      const all = [...this.waiting];
       const { asset, step } = all.at(-1)![1];
       const batch = all.filter(([, w]) => w.asset === asset && w.step === step).slice(-BATCH);
-      this.waiting = new Map(all.filter((e) => !batch.includes(e)));
       try {
         if (!step) this.keep(asset, await this.media.smallImage(asset, HEIGHT));
         else await this.decode(asset, step, batch);
       } catch {
         // a missing or broken file has no pictures; its clip says so
       }
+      // whatever is still on screen asks again when it repaints; the rest is no longer wanted
+      this.waiting.clear();
       for (const l of this.listeners) l();
+      await pause(40);
     }
     this.busy = false;
   }
