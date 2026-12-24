@@ -6,6 +6,10 @@
   "exports": {
     ".": "./src/index.ts",
     "./approaches": "./src/approaches.ts",
+    "./deck": "./src/deck.ts",
+    "./deck-kinds": "./src/deck-kinds.ts",
+    "./deck-house": "./src/deck-house.ts",
+    "./deck-tools": "./src/deck-tools.ts",
     "./tools": "./src/tools.ts",
     "./models": "./src/models.ts",
     "./skills": "./src/skills.ts",

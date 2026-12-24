@@ -1,8 +1,9 @@
 import { contrast } from "@arture/engine";
 import { expect, test } from "vitest";
 import { DeckLook, mendSlide, type Slide, SlideBrief, slidesIn } from "../src/deck";
+import { houseLook } from "../src/deck-house";
 import { KINDS, layoutsOf, SLIDE_KINDS } from "../src/deck-kinds";
-import { houseLook, inkOn, mendLook } from "../src/deck-look";
+import { inkOn, mendLook } from "../src/deck-look";
 import { arrange, grounds, shuffled } from "../src/deck-order";
 
 const slide = (p: Partial<Slide>): Slide => ({

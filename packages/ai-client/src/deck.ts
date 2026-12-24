@@ -96,24 +96,28 @@ function mendChart({ form, unit, labels, series }: ChartData): ChartData {
   return { form: fits ? form : "columns", unit: unit.trim(), labels, series: whole };
 }
 
-// what a model gets wrong now and then: the ends of a deck, a chart without numbers
-export function mendSlide(raw: Slide, i: number, n: number): Slide {
+// what a model gets wrong now and then in the words of a slide, and its numbers
+export function mendWords(raw: Slide): Slide {
   const chart = mendChart(raw.chart);
-  let { kind } = raw;
-  if (i === 0) kind = "cover";
-  else if (i === n - 1 && n > 2) kind = "closing";
-  else if (kind === "cover" || kind === "closing") kind = "statement";
-  else if (kind === "chart" && chart.form === "none")
-    kind = raw.facts.length > 2 ? "points" : "statement";
   return {
     ...raw,
-    kind,
     title: raw.title.trim().replace(/(?<![.!?])[.:]$/, ""),
     facts: raw.facts
       .map((f) => f.trim())
       .filter(Boolean)
       .slice(0, 6),
-    chart: kind === "chart" ? chart : NONE,
-    layout: raw.layout in KINDS[kind].layouts ? raw.layout : "",
+    chart: raw.kind === "chart" ? chart : NONE,
+    layout: raw.layout in KINDS[raw.kind].layouts ? raw.layout : "",
   };
+}
+
+// and in its place: the ends of a deck, a chart without numbers
+export function mendSlide(raw: Slide, i: number, n: number): Slide {
+  let { kind } = raw;
+  if (i === 0) kind = "cover";
+  else if (i === n - 1 && n > 2) kind = "closing";
+  else if (kind === "cover" || kind === "closing") kind = "statement";
+  else if (kind === "chart" && mendChart(raw.chart).form === "none")
+    kind = raw.facts.length > 2 ? "points" : "statement";
+  return mendWords({ ...raw, kind });
 }

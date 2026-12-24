@@ -1,0 +1,78 @@
+import { MAX_SLIDES, Outline } from "@arture/ai-client/deck";
+import { KINDS } from "@arture/ai-client/deck-kinds";
+import { z } from "zod";
+
+// a request may be a whole article: the outline is drawn from it
+const Brief = z.string().min(1).max(40_000);
+
+export const OutlineRequest = z.object({
+  brief: Brief,
+  count: z.number().int().min(1).max(MAX_SLIDES).optional(),
+  // an outline there is already, and what the client wants done to it
+  now: Outline.optional(),
+  change: z.string().max(4000).optional(),
+});
+
+const kinds = Object.entries(KINDS)
+  .map(([id, k]) => `- ${id}: ${k.when}. Ways: ${Object.keys(k.layouts).join(", ")}.`)
+  .join("\n");
+
+export function outlinePrompt({ count, now, change }: z.infer<typeof OutlineRequest>) {
+  const n = count ?? now?.slides.length;
+  return `You write the outline of a talk that somebody has to stand up and give. Slides are drawn from it afterwards, so everything the audience will read is decided here.
+
+STORY. Find the one thing the audience should think or do at the end, and put the slides in the order in which each makes the next one necessary. Begin with a picture or a tension, never with an agenda or an introduction; then what is at stake, the turn, the proof, what it takes, what happens now. One idea a slide. No fact and no thought twice.
+
+WORDS. Content, never commentary: nothing about the talk or the slide itself (no "overview", "introduction", "this slide", "in summary", "key takeaways", "why it matters", "thank you", "questions").
+title: a full thought of 3 to 9 words with a verb, one that can be said aloud and disagreed with. "Rent eats half of a cook's pay", not "Market overview", not "Challenges". The cover's title is the name of the deck: 1 to 5 words that make somebody look up. The closing's says what to do.
+message: what the slide proves, in one plain sentence that adds to the title and does not repeat it. Empty where the title is enough.
+facts: only what must be read on the slide, in its final wording and order, 2 to 5 of them where the kind needs them, none for a cover, statement or picture. A timeline has "1893: First public line", a process its steps, a comparison "Before: 40 minutes by bus" and "After: 12 minutes by tram", a table one row each with | between the cells and its head first.
+Sentence case. Short everyday words. Never unlock, empower, elevate, seamless, journey, landscape, game changer, reimagine, "not just X but Y", or a title cut in two by a colon.
+
+FACTS. From the brief first, exactly as it says them. If the subject is general knowledge, use what an encyclopedia would confirm and you are certain of, and prefer precise surprising facts to safe ones. About the client's own company, product, people, customers, prices or results, use only what the brief says. Where the story cannot do without a number only they know, put a plausible round one and set sample to true, so it is marked on the slide. Never invent a quote, a person, a customer or a source.
+If the brief is a long text, it is the source: take the story, the figures and the names from it, and leave out what does not serve the story.
+
+KINDS. Give each slide the kind its content asks for, and the way that suits it best:
+${kinds}
+First is a cover, last a closing. Neighbours are of different kinds. A deck of 6 or more has at least one number or chart, one picture and one slide that shows rather than tells (process, comparison, timeline), and at most one slide in four is points or table.
+chart: 3 to 12 values that are real, or sample. columns or a line for time, bars for a ranking, donut for up to 5 parts of a whole. Same unit throughout.
+photo: for the ways horizon, scene, full, window and cutout, and wherever a real thing sells it better: the concrete scene as a stock library would name it ("baker shaping dough early light"), never a concept ("teamwork"). About half of the slides have none.
+notes: what the speaker says while it stands there, as spoken: the story behind it, not the words on it.
+
+${
+  n
+    ? `Exactly ${n} slide${n === 1 ? "" : "s"}, cover and closing included.`
+    : `8 to 10 slides, cover and closing included; never more than ${MAX_SLIDES}.`
+} Write in the language of the brief.${
+    now
+      ? `\n\nTHE OUTLINE NOW: ${JSON.stringify(now)}\nThe client says: ${change || "Go over it once more."}\nGive back the whole outline with that done${count ? "" : ", with more or fewer slides only if they ask for it"}. What they did not mention stays word for word.`
+      : ""
+  }`;
+}
+
+export const LookRequest = z.object({
+  brief: Brief,
+  // titles of the slides, when they are known
+  slides: z.array(z.string().max(200)).max(MAX_SLIDES).default([]),
+  // names and ideas the person has seen already
+  seen: z.array(z.string().max(400)).max(30),
+});
+
+export function lookPrompt({ slides, seen }: z.infer<typeof LookRequest>) {
+  return `You are the art director of a design studio. A client needs a deck of slides, 1920 by 1080, drawn by several designers at the same time. Decide how it looks, once, so that it could have come from one hand and belongs to this subject alone.
+
+First think about the subject: what it is made of, where it happens, which light, tools, materials, papers, signs, maps and instruments belong to it. A deck about deep water is dark and has a depth gauge down its side; one about a bakery is the colour of crust and flour; one about a railway borrows its line maps and enamel signs. Pass over the look every tool gives such a deck.
+
+idea: one picture that runs through all slides.
+device: one thing from that world that comes back on every slide and moves or changes as the talk goes on: a gauge whose pointer sinks, a thread that gets longer, a sun that climbs, a road that runs from slide to slide, a ruler, a cut paper edge. Designers draw it from your words alone, so say exactly what it is made of, its size, its thickness, its colour role, where it stands in pixels, and what changes from one slide to the next ("a line 6px thick in accent along y 1000, from x 0 to 180 times the number of the slide"). It is slim and stands at an edge or runs through free space; it never needs words, never crosses text and is not decoration such as dots, waves, stars, corner marks or a grid.
+colours: five with strong differences. ground owns most slides. second is a ground as well, as far from the first as day from night or as one ink from another. accent is seen from the last row against both, support is the quiet partner in charts and drawings. Think of inks, enamel, cloth, soil, glazes. Cream with a serif and terracotta, navy with teal, violet, neon on black and grey on white are what every machine picks: avoid them unless the subject itself is that colour.
+display and text: a display face with a character that belongs to the trade and still reads in a title of eight words; a text face that is plain beside it. One family for both is fine when it has weights.
+photos: how all photos look, so that strangers' pictures sit together.
+margin, titleSize, number: the grid every slide keeps. Large type and few words want 100 or more.
+name: how the client would point at it, in sentence case, 1 to 3 words: Depth gauge, Enamel signs, Flour and crust.
+Write in the language of the brief.${slides.length ? `\n\nTHE SLIDES:\n${slides.map((s, i) => `${i + 1}. ${s}`).join("\n")}` : ""}${
+    seen.length
+      ? `\n\nThe client has seen these and wants another. Repeat none of their ideas, devices, colours or typefaces:\n${seen.map((s) => `- ${s}`).join("\n")}`
+      : ""
+  }`;
+}

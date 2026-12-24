@@ -1,4 +1,7 @@
 import { Directions, houseDirections } from "@arture/ai-client/approaches";
+import { DeckLook, Outline } from "@arture/ai-client/deck";
+import { houseLook } from "@arture/ai-client/deck-house";
+import { slideTools } from "@arture/ai-client/deck-tools";
 import { ReadDocResult, SYSTEM, tools, withDesign } from "@arture/ai-client/tools";
 import { AIChatAgent, type OnChatMessageOptions } from "@cloudflare/ai-chat";
 import { MessageType } from "@cloudflare/ai-chat/types";
@@ -13,9 +16,13 @@ import {
   toTextStream,
   type UIMessage,
 } from "ai";
+import type { z } from "zod";
 import type { Allowance } from "./allowance";
 import { DirectionsRequest, DraftRequest, directorPrompt, draftPrompt } from "./draft";
 import { type ModelEnv, type Role, resolveModel } from "./model";
+import { LookRequest, lookPrompt, OutlineRequest, outlinePrompt } from "./outline";
+import { mockOutline } from "./script-deck";
+import { SlideRequest, slidePrompt } from "./slide";
 import { called, freshPictures, isBigWork, nextTool, steps, wantsDrawing } from "./turns";
 
 export interface Env extends ModelEnv {
@@ -31,6 +38,17 @@ export interface Env extends ModelEnv {
 // per document and hour, so a stuck client or a script cannot run up the model bill. a draft's
 // history comes from the browser, so its steps are counted rather than its requests
 const HOURLY = { turns: 60, draftSteps: 600 };
+type Work = {
+  designing: boolean;
+  // it starts by looking for one
+  photo: boolean;
+  // the same step has just failed
+  again?: boolean;
+  signal?: AbortSignal | undefined;
+  // the tools it may use, all of them when left out
+  with?: typeof slideTools;
+};
+const PATHS = new Set(["directions", "draft", "outline", "look", "slide"]);
 // tool steps per request: enough for a design with several looks
 const MAX_STEPS = 40;
 
@@ -71,23 +89,17 @@ export class ArtureAgent extends AIChatAgent<Env> {
 
   // one model step. the tools have no execute here, so the stream ends at a tool call and the
   // browser runs it and comes back
-  private async step(
-    role: Role,
-    system: string,
-    messages: UIMessage[],
-    // photo: it starts by looking for one
-    // again: the same step has just failed
-    work: { designing: boolean; photo: boolean; again?: boolean; signal?: AbortSignal | undefined },
-  ) {
+  private async step(role: Role, system: string, messages: UIMessage[], work: Work) {
     const resolved = resolveModel(role, this.env);
     if (!resolved.ok) return new Response(resolved.error, { status: 503 });
     const needsPhoto = (m: UIMessage[]) =>
       resolved.id !== "mock" && work.photo && !called(m, "find_photos");
+    const hands = work.with ?? tools;
     const result = streamText({
       model: resolved.model,
       system,
-      messages: await convertToModelMessages(freshPictures(messages), { tools }),
-      tools,
+      messages: await convertToModelMessages(freshPictures(messages), { tools: hands }),
+      tools: hands,
       // past the limit the agent must wrap up in words
       toolChoice:
         steps(messages) >= MAX_STEPS
@@ -107,24 +119,27 @@ export class ArtureAgent extends AIChatAgent<Env> {
     return result.toUIMessageStreamResponse();
   }
 
-  // POST .../directions: what each of the three should make, streamed as it is decided
-  private async directions(request: Request) {
-    const body = DirectionsRequest.safeParse(await request.json().catch(() => null));
-    if (!body.success) return new Response("bad directions request", { status: 400 });
+  // an answer in json that is read while it is written
+  private async plan<T extends z.ZodType>(
+    request: Request,
+    schema: T,
+    system: string,
+    prompt: string,
+    // what the scripted model says
+    mock: () => z.input<T>,
+  ) {
     const limited = await this.spend("draftSteps");
     if (limited) return limited;
-    const { brief, page, seen } = body.data;
     const resolved = resolveModel(await this.designer(), this.env);
     if (!resolved.ok) return new Response(resolved.error, { status: 503 });
-    if (resolved.id === "mock")
-      return Response.json({ ...page, directions: houseDirections(seen) });
+    if (resolved.id === "mock") return Response.json(mock());
     const { stream } = streamText({
       model: resolved.model,
-      system: directorPrompt(body.data),
-      prompt: brief,
-      output: Output.object({ schema: Directions }),
+      system,
+      prompt,
+      output: Output.object({ schema }),
       reasoning: "low",
-      maxOutputTokens: 4_000,
+      maxOutputTokens: 12_000,
       abortSignal: request.signal,
       onStepFinish: tokens(resolved.id),
     });
@@ -133,23 +148,54 @@ export class ArtureAgent extends AIChatAgent<Env> {
     return createTextStreamResponse({ stream: toTextStream({ stream }), headers });
   }
 
-  // POST .../draft: a step of one of the three designers behind "show me options"
+  // work that is not part of the conversation: three directions for a brief and the steps of the
+  // designers who follow them, and a deck, from its outline to each slide
   override async onRequest(request: Request) {
-    const { pathname } = new URL(request.url);
-    if (request.method !== "POST") return super.onRequest(request);
-    if (pathname.endsWith("/directions")) return this.directions(request);
-    if (!pathname.endsWith("/draft")) return super.onRequest(request);
-    const body = DraftRequest.safeParse(await request.json().catch(() => null));
-    if (!body.success) return new Response("bad draft request", { status: 400 });
+    const path = new URL(request.url).pathname.split("/").at(-1)!;
+    if (request.method !== "POST" || !PATHS.has(path)) return super.onRequest(request);
+    const json = await request.json().catch(() => null);
+    const bad = () => new Response(`bad ${path} request`, { status: 400 });
+    if (path === "directions") {
+      const r = DirectionsRequest.safeParse(json).data;
+      if (!r) return bad();
+      return this.plan(request, Directions, directorPrompt(r), r.brief, () => ({
+        ...r.page,
+        directions: houseDirections(r.seen),
+      }));
+    }
+    if (path === "outline") {
+      const r = OutlineRequest.safeParse(json).data;
+      if (!r) return bad();
+      return this.plan(request, Outline, outlinePrompt(r), r.brief, () => mockOutline(r));
+    }
+    if (path === "look") {
+      const r = LookRequest.safeParse(json).data;
+      if (!r) return bad();
+      return this.plan(request, DeckLook, lookPrompt(r), r.brief, () => houseLook(r.seen));
+    }
+    if (path === "draft") {
+      const r = DraftRequest.safeParse(json).data;
+      if (!r) return bad();
+      return this.draw(request, draftPrompt(r), r, { photo: r.direction.hero === "photo" });
+    }
+    const r = SlideRequest.safeParse(json).data;
+    if (!r) return bad();
+    // photos are looked for while the slide waits for its turn
+    const photo = !!r.slide.photo && !r.photos;
+    return this.draw(request, slidePrompt(r), r, { photo, with: slideTools });
+  }
+
+  // a step of somebody who draws on a page of their own
+  private async draw(
+    { signal }: Request,
+    system: string,
+    { messages, again = false }: Pick<DraftRequest, "messages" | "again">,
+    work: Pick<Work, "photo" | "with">,
+  ) {
     const limited = await this.spend("draftSteps");
     if (limited) return limited;
-    const { messages, direction, again = false } = body.data;
-    return this.step(await this.designer(), draftPrompt(body.data), messages, {
-      designing: true,
-      photo: direction.hero === "photo",
-      again,
-      signal: request.signal,
-    });
+    const how = { ...work, designing: true, again, signal };
+    return this.step(await this.designer(), system, messages, how);
   }
 
   override async onChatMessage(_done: unknown, options?: OnChatMessageOptions) {

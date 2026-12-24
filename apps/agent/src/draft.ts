@@ -43,11 +43,9 @@ Write in the language of the brief.${
   }`;
 }
 
-// one step of one designer; its page and tools live in the browser, which sends the whole
+// where a designer stands. its page and tools live in the browser, which sends the whole
 // conversation each time, so nothing is kept here
-export const DraftRequest = z.object({
-  direction: Direction,
-  doc: ReadDocResult,
+export const Steps = {
   // the step before this one failed
   again: z.boolean().optional(),
   messages: z
@@ -59,7 +57,8 @@ export const DraftRequest = z.object({
     )
     .min(1)
     .max(4),
-});
+};
+export const DraftRequest = z.object({ direction: Direction, doc: ReadDocResult, ...Steps });
 export type DraftRequest = z.infer<typeof DraftRequest>;
 
 const HERO = {

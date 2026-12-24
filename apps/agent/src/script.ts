@@ -77,6 +77,9 @@ const results = (prompt: LanguageModelV4Prompt) =>
 export function nextStep(prompt: LanguageModelV4Prompt): LanguageModelV4StreamPart[] {
   const done = results(prompt);
   const last = prompt.at(-1)?.role === "tool" ? done.at(-1) : undefined;
+  const [first] = prompt;
+  if (first?.role === "system" && first.content.includes("YOUR SLIDE"))
+    return slideStep(first.content, last?.toolName);
   const ask = lastUserText(prompt).slice(0, 120) || "Your idea";
   if (!last)
     return [
@@ -141,6 +144,23 @@ export function nextStep(prompt: LanguageModelV4Prompt): LanguageModelV4StreamPa
   return text(
     "I added your request to the page as a heading. This is the offline model, so it can only do that; with a live model connected I make the real design.",
   );
+}
+
+// one slide of a deck: its title where its layout puts it, its numbers, a look
+function slideStep(system: string, last?: string): LanguageModelV4StreamPart[] {
+  if (last === "look") return text("Done.");
+  if (last) return call("look", {});
+  const line = (name: string) => system.match(new RegExp(`^${name}: (.*)$`, "m"))?.[1] ?? "";
+  const pageId = system.match(/"pageId":"([^"]+)"/)?.[1] ?? "";
+  const [low, chart] = [line("Laid out like this").length % 3, system.includes("draw_chart has")];
+  const props = { name: "Title", x: 120, y: 110 + low * 260, w: 1500, size: 96 };
+  const ops = [
+    { op: "create", id: "tmp_title", type: "text", parentId: pageId, text: line("Title"), props },
+  ];
+  const drawn = streamed("apply_ops", { label: "Draw the slide", ops });
+  if (!chart) return drawn;
+  const box = { x: 120, y: 480, w: 1680, h: 480 };
+  return [...drawn.slice(0, -1), ...call("draw_chart", box)];
 }
 
 // "clear ..." deletes every top-level layer, which waits for the user's approval

@@ -1,24 +1,11 @@
 import { applyOps, type Engine, setFont } from "@arture/engine";
 import type { NodeOf } from "@arture/schema";
-import { z } from "zod";
 import type { SlideBrief } from "../deck";
 import { chartStyle } from "../deck-look";
+import { DrawChart } from "../deck-tools";
 import { issuesOf } from "../live";
 import type { Measure } from "../prepare";
 import { type Box, chart, type Wide } from ".";
-
-const Colour = z.string().regex(/^#[0-9a-fA-F]{6}$/);
-export const DrawChart = z.object({
-  x: z.number(),
-  y: z.number(),
-  w: z.number(),
-  h: z.number(),
-  mark: z.string().optional().describe("the label of the part to bring out"),
-  size: z.number().optional().describe("px of its labels, 28 when left out"),
-  color: Colour.optional().describe("the marks"),
-  accent: Colour.optional().describe("the marked part"),
-  ink: Colour.optional().describe("words and lines"),
-});
 
 const rough: Wide = (text, size) => text.length * size * 0.56;
 const NAME = "Chart";

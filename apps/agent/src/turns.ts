@@ -15,12 +15,14 @@ export function freshPictures(messages: UIMessage[]): UIMessage[] {
       ...m,
       parts: m.parts
         .toReversed()
-        .map((p) => {
+        .flatMap((p): UIMessage["parts"] => {
+          // one that came with the request
+          if (p.type === "file") return seen++ < KEEP ? [p] : [];
           if (!isToolUIPart(p) || p.state !== "output-available" || !PICTURES.has(getToolName(p)))
-            return p;
-          if (seen++ < KEEP) return p;
+            return [p];
+          if (seen++ < KEEP) return [p];
           const { image: _, ...facts } = p.output as Record<string, unknown>;
-          return { ...p, output: facts } as typeof p;
+          return [{ ...p, output: facts } as typeof p];
         })
         .toReversed(),
     }))
@@ -47,7 +49,14 @@ export const wantsDrawing = (messages: readonly UIMessage[]) =>
     .findLast((m) => m.role === "user")
     ?.parts.some((p) => p.type === "text" && DRAWN.test(p.text)) ?? false;
 
-const DRAWS = new Set(["apply_ops", "add_element", "apply_palette", "apply_fonts", "edit_photo"]);
+const DRAWS = new Set([
+  "apply_ops",
+  "draw_chart",
+  "add_element",
+  "apply_palette",
+  "apply_fonts",
+  "edit_photo",
+]);
 const LOOKS = 5;
 
 // a design is finished only once a look at its last change finds nothing broken. after a few

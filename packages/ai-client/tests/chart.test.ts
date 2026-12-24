@@ -4,7 +4,7 @@ import { type Chart, chart, written } from "../src/chart";
 import { drawChart } from "../src/chart/draw";
 import { ticks } from "../src/chart/scale";
 import type { ChartData } from "../src/deck";
-import { houseLook } from "../src/deck-look";
+import { houseLook } from "../src/deck-house";
 
 const style = { ink: "#111111", color: "#aaaaaa", accent: "#dd3311", font: "Inter", size: 28 };
 const wide = (t: string, px: number) => t.length * px * 0.56;
