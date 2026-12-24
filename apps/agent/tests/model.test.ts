@@ -70,7 +70,7 @@ const doc = { pageId: "p1", page: { w: 1000, h: 500 }, items: [] };
 const firstCall = (parts: ReturnType<typeof nextStep>) =>
   parts.find((p) => p.type === "tool-call") as { type: string; toolName: string; input: string };
 
-test("the mock reads, plans, adds the request as a heading, then reports", () => {
+test("the mock reads, plans, adds the request as a heading, looks, then reports", () => {
   const first = nextStep([user]);
   expect(first[0]?.type).toBe("reasoning-start");
   expect(firstCall(first).toolName).toBe("read_doc");
@@ -86,7 +86,9 @@ test("the mock reads, plans, adds the request as a heading, then reports", () =>
     text: "Diwali sale at my bakery",
     props: { x: 100, w: 800 },
   });
-  const end = nextStep([...planned, result("apply_ops", { ok: true })]);
+  const added = [...planned, result("apply_ops", { ok: true })];
+  expect(firstCall(nextStep(added)).toolName).toBe("look");
+  const end = nextStep([...added, result("look", { ok: true })]);
   expect(end.some((p) => p.type === "text-delta")).toBe(true);
   expect(end.at(-1)).toMatchObject({ type: "finish", finishReason: { unified: "stop" } });
 });

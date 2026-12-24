@@ -30,3 +30,14 @@ export function steps(messages: readonly UIMessage[]) {
   const from = messages.findLastIndex((m) => m.role === "user");
   return messages.slice(from + 1).reduce((n, m) => n + m.parts.filter(isToolUIPart).length, 0);
 }
+
+// tools an agent reaches for when a request is more than a small edit
+const BIG = new Set(["load_skill", "show_plan", "design_kit", "find_photos", "look"]);
+
+// true once the agent itself has treated the current request as design work
+export function isBigWork(messages: readonly UIMessage[]) {
+  const from = messages.findLastIndex((m) => m.role === "user");
+  return messages
+    .slice(from + 1)
+    .some((m) => m.parts.some((p) => isToolUIPart(p) && BIG.has(getToolName(p))));
+}

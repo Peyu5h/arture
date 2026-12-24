@@ -1,6 +1,6 @@
 import type { UIMessage } from "ai";
 import { expect, test } from "vitest";
-import { freshPictures, steps } from "../src/pictures";
+import { freshPictures, isBigWork, steps } from "../src/turns";
 
 const look = (n: number) => ({
   type: "tool-look" as const,
@@ -31,4 +31,14 @@ test("only the newest pictures are sent again, in their places", () => {
 test("steps count from the last thing the user said", () => {
   expect(steps(chat)).toBe(1);
   expect(steps(chat.slice(0, 2))).toBe(2);
+});
+
+test("a request becomes design work when the agent plans, searches or looks", () => {
+  expect(isBigWork(chat)).toBe(true);
+  // what an earlier request needed says nothing about this one
+  expect(isBigWork(chat.slice(0, 3))).toBe(false);
+  const edit = { type: "tool-apply_ops", toolCallId: "e", state: "input-available", input: {} };
+  expect(isBigWork([...chat.slice(0, 3), { ...chat[3]!, parts: [edit] }] as UIMessage[])).toBe(
+    false,
+  );
 });

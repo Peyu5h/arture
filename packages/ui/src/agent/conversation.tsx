@@ -68,8 +68,18 @@ export function AssistantTurn({ children }: { children: ReactNode }) {
 // reply text; a caret blinks while it streams
 export function Response({ children, streaming }: { children: string; streaming?: boolean }) {
   return (
-    <motion.p {...enter} className="text-[13px] text-fg leading-5">
-      {children}
+    <motion.p {...enter} className="whitespace-pre-line text-[13px] text-fg leading-5">
+      {/* models reach for bold; every other piece of the split sat between two pairs of stars */}
+      {children.split(/\*\*(.+?)\*\*/g).map((t, i) =>
+        i % 2 ? (
+          // biome-ignore lint/suspicious/noArrayIndexKey: text only ever appends
+          <strong key={i} className="font-medium">
+            {t}
+          </strong>
+        ) : (
+          t
+        ),
+      )}
       {streaming && (
         <motion.span
           aria-hidden

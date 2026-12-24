@@ -4,12 +4,13 @@ import { DECLINED, liveBatch, needsApproval, runTool as run } from "@arture/ai-c
 import { Conversation, Mascot, type Mood, Pending, Shimmer } from "@arture/ui/agent";
 import { useAgentChat } from "@cloudflare/ai-chat/react";
 import { useAgent } from "agents/react";
-import { getToolName, isToolUIPart } from "ai";
+import { getToolName, isToolUIPart, type UIMessage } from "ai";
 import { TriangleAlert } from "lucide-react";
 import { Fragment, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import type { Ctx } from "../commands";
 import { AskEmpty } from "./ask-empty";
+import { wantsOptions } from "./brief";
 import { Composer } from "./composer";
 import { DockHeader, Guard, Loading, Notice } from "./dock-chrome";
 import { DraftPicker } from "./drafts";
@@ -20,6 +21,7 @@ import { type Approval, Instant, Message } from "./message";
 import { describeBatch, drawBatch } from "./preview";
 import { agentTicket } from "./ticket";
 import { keepPhotos, runSlow, runTool, host as tools } from "./tools";
+import { useTurn } from "./turn";
 import { Variants } from "./variants";
 import { WRITES } from "./work-log";
 
@@ -74,8 +76,6 @@ export function AskPanel(props: Props) {
   );
 }
 
-const OPTIONS = /\b(options|variants|versions|ideas|alternatives|choices|drafts)\b/i;
-
 type Local = { id: string; text: string; reply: string; ok: boolean; undo: boolean; at: number };
 type Live = ReturnType<typeof liveBatch>;
 
@@ -101,7 +101,7 @@ function Chat({ host, ctx, docId, onClose }: { host: string } & Props) {
     onOpen: () => setDown(false),
     onClose: () => setDown(true),
   });
-  const { messages, sendMessage, regenerate, status, stop, error, addToolOutput } = useAgentChat({
+  const chat = useAgentChat({
     agent,
     onToolCall: ({ toolCall, addToolOutput }) => {
       const { toolCallId, toolName, input } = toolCall;
@@ -125,7 +125,13 @@ function Chat({ host, ctx, docId, onClose }: { host: string } & Props) {
       addToolOutput({ toolCallId, output });
     },
   });
-  const busy = status === "submitted" || status === "streaming";
+  const { messages, sendMessage, regenerate, error, addToolOutput } = chat;
+  const asks = (p: UIMessage["parts"][number]) =>
+    isToolUIPart(p) &&
+    p.state === "input-available" &&
+    (getToolName(p) === "ask_user" || !!needsApproval(getToolName(p), p.input, mine.current));
+  const turn = useTurn(chat, asks);
+  const { busy } = turn;
   mine.current = useMemo(() => made(messages), [messages]);
   // restore points: the newest undo step when each message was sent, keyed by message id
   const marks = useRef(new Map<string, unknown>());
@@ -173,12 +179,7 @@ function Chat({ host, ctx, docId, onClose }: { host: string } & Props) {
   }, [focus, busy, hover]);
   useEffect(() => () => agentFocus.set([], false), []);
 
-  const waiting = last?.parts.some(
-    (p) =>
-      isToolUIPart(p) &&
-      p.state === "input-available" &&
-      (getToolName(p) === "ask_user" || !!needsApproval(getToolName(p), p.input, mine.current)),
-  );
+  const waiting = last?.parts.some(asks);
   const writing =
     busy &&
     last?.parts.some(
@@ -241,13 +242,14 @@ function Chat({ host, ctx, docId, onClose }: { host: string } & Props) {
     }
     if (busy || down) return false;
     // asking for options on an empty page drafts three of them instead of one
-    if (OPTIONS.test(t) && engine.store.childIds(c.current.pageId).length === 0) {
+    if (wantsOptions(t) && engine.store.childIds(c.current.pageId).length === 0) {
       setDraft(t);
       return true;
     }
     // the design rides along so the agent can act without asking for it first
     const doc = runTool(engine, c.current.pageId, "read_doc", {});
     pending.current = engine.history.mark();
+    turn.begin();
     void sendMessage({ role: "user", parts: [{ type: "text", text: t }] }, { body: { doc } });
     return true;
   };
@@ -343,7 +345,7 @@ function Chat({ host, ctx, docId, onClose }: { host: string } & Props) {
         busy={busy}
         offline={down}
         onSend={send}
-        onStop={() => stop()}
+        onStop={turn.halt}
         onTyping={setTyping}
         canInstant={(t) => !!instant(t)}
       />

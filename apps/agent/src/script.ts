@@ -73,7 +73,7 @@ const results = (prompt: LanguageModelV4Prompt) =>
     m.role === "tool" ? m.content.flatMap((p) => (p.type === "tool-result" ? [p] : [])) : [],
   );
 
-// read, plan, ask when the message is a question, add one heading, report
+// read, plan, ask when the message is a question, add one heading, look at it, report
 export function nextStep(prompt: LanguageModelV4Prompt): LanguageModelV4StreamPart[] {
   const done = results(prompt);
   const last = prompt.at(-1)?.role === "tool" ? done.at(-1) : undefined;
@@ -134,6 +134,7 @@ export function nextStep(prompt: LanguageModelV4Prompt): LanguageModelV4StreamPa
       ],
     });
   }
+  if (last.toolName === "apply_ops") return call("look", {});
   return text(
     "I added your request to the page as a heading. This is the offline model, so it can only do that; with a live model connected I make the real design.",
   );

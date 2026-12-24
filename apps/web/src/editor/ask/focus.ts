@@ -24,10 +24,11 @@ export const agentFocus = {
 const Ops = z.object({ ops: z.array(z.object({ id: z.string() })) });
 const Created = z.object({ ids: z.record(z.string(), z.string()) });
 
-// every layer the agent made in this chat; its own draft, so it may redo it without asking
+// layers the agent made for the current request: its own draft, so it may redo them without
+// asking. once the user answers, they are part of the user's design
 export function made(messages: readonly UIMessage[]) {
   const ids = new Set<string>();
-  for (const m of messages)
+  for (const m of messages.slice(messages.findLastIndex((x) => x.role === "user") + 1))
     for (const p of m.parts) {
       if (!("toolCallId" in p) || p.state !== "output-available") continue;
       const out = Created.safeParse(p.output);

@@ -1,3 +1,4 @@
+export { APPROACH_IDS, APPROACHES, type Approach } from "./approaches";
 export { BULK, DECLINED, needsApproval } from "./approval";
 export { FACES } from "./faces";
 export { issuesOf, liveBatch } from "./live";

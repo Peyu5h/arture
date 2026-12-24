@@ -55,6 +55,7 @@ test("ask arture edits the design through the agent, one undo step", async ({ pa
   const edit = dock.getByRole("button", { name: /Edited/ });
   await edit.click();
   await expect(dock.locator("pre").filter({ hasText: '"label": "Add note"' })).toBeVisible();
+  await expect(dock.getByText("Looked at the page")).toBeVisible();
 
   // hovering a step outlines the layers it touched on the canvas
   const outlines = page.getByTestId("agent-outlines").locator("div");
@@ -226,7 +227,9 @@ test("asking for options on an empty page drafts three and applies the pick", as
   await dock.getByLabel("Message Arture").press("Enter");
   const drafts = dock.getByRole("region", { name: "Three drafts" });
   const picks = drafts.getByRole("button", { name: /^Use the .* draft$/ });
-  await expect(picks).toHaveCount(3, { timeout: 20000 });
+  // three designers at once, each on a page of its own; yours stays empty until you pick
+  await expect(picks).toHaveCount(3);
+  await expect(drafts.getByText("Use this")).toHaveCount(3, { timeout: 20000 });
   await expect(page.getByText("Empty page.")).toBeVisible();
   await picks.first().click();
   await expect(drafts).toHaveCount(0);

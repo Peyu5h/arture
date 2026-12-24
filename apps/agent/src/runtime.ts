@@ -1,9 +1,9 @@
 import { ReadDocResult, SYSTEM, tools, withDesign } from "@arture/ai-client/tools";
 import { AIChatAgent, type OnChatMessageOptions } from "@cloudflare/ai-chat";
-import { convertToModelMessages, isStepCount, streamText } from "ai";
-import { DraftRequest, drafts } from "./drafts";
-import { type ModelEnv, resolveModel } from "./model";
-import { freshPictures, steps } from "./pictures";
+import { convertToModelMessages, isStepCount, streamText, type UIMessage } from "ai";
+import { DraftRequest, draftPrompt } from "./draft";
+import { type ModelEnv, type Role, resolveModel } from "./model";
+import { freshPictures, isBigWork, steps } from "./turns";
 
 export interface Env extends ModelEnv {
   ArtureAgent: DurableObjectNamespace<ArtureAgent>;
@@ -12,54 +12,43 @@ export interface Env extends ModelEnv {
   WS_TICKET_SECRET?: string;
 }
 
-// per document, so a stuck client or a script cannot run up the model bill
-const TURNS_PER_HOUR = 60;
+// per document and hour, so a stuck client or a script cannot run up the model bill. a draft's
+// history comes from the browser, so its steps are counted rather than its requests
+const HOURLY = { turns: 60, draftSteps: 600 };
+// tool steps per request: enough for a design with several looks
 const MAX_STEPS = 40;
 
 // the one place that knows the agent runtime; phase 2 swaps this for think
 export class ArtureAgent extends AIChatAgent<Env> {
-  // counts turns against the hourly limit; a refusal comes back as the response to send
-  private async spend(n: number) {
+  // counts one use against the hourly limit; a refusal comes back as the response to send
+  private async spend(what: keyof typeof HOURLY) {
     const now = Date.now();
-    const recent = ((await this.ctx.storage.get<number[]>("turns")) ?? []).filter(
+    const recent = ((await this.ctx.storage.get<number[]>(what)) ?? []).filter(
       (t) => now - t < 3_600_000,
     );
-    if (recent.length + n > TURNS_PER_HOUR)
+    if (recent.length >= HOURLY[what])
       return new Response("Hourly limit reached for this design. Try again later.", {
         status: 429,
       });
-    await this.ctx.storage.put("turns", [...recent, ...Array(n).fill(now)]);
+    await this.ctx.storage.put(what, [...recent, now]);
     return null;
   }
 
-  // POST .../drafts: three options for an empty page, built here and returned as ops
-  override async onRequest(request: Request) {
-    if (request.method !== "POST" || !new URL(request.url).pathname.endsWith("/drafts"))
-      return super.onRequest(request);
-    const body = DraftRequest.safeParse(await request.json().catch(() => null));
-    if (!body.success)
-      return Response.json({ ok: false, error: "bad draft request" }, { status: 400 });
-    const resolved = resolveModel("worker", this.env);
-    if (!resolved.ok) return Response.json({ ok: false, error: resolved.error }, { status: 503 });
-    const limited = await this.spend(3);
-    if (limited) return limited;
-    return Response.json({ ok: true, drafts: await drafts(resolved.model, body.data) });
-  }
-
-  override async onChatMessage(_done: unknown, options?: OnChatMessageOptions) {
-    const resolved = resolveModel("worker", this.env);
+  // one model step. the tools have no execute here, so the stream ends at a tool call and the
+  // browser runs it and comes back
+  private async step(role: Role, system: string, messages: UIMessage[], signal?: AbortSignal) {
+    const resolved = resolveModel(role, this.env);
     if (!resolved.ok) return new Response(resolved.error, { status: 503 });
-    // a request continues after every browser tool; only the request itself counts
-    if (!options?.continuation) {
-      const limited = await this.spend(1);
-      if (limited) return limited;
-    }
-    // the browser sends the design with each request, which saves a read_doc round trip;
-    // it goes after the fixed prompt so the cached prefix stays the same
-    const doc = ReadDocResult.safeParse(options?.body?.doc);
-    const system = doc.success ? withDesign(SYSTEM, doc.data) : SYSTEM;
     const result = streamText({
+      model: resolved.model,
+      system,
+      messages: await convertToModelMessages(freshPictures(messages), { tools }),
+      tools,
+      // past the limit the agent must wrap up in words
+      toolChoice: steps(messages) < MAX_STEPS ? "auto" : "none",
+      stopWhen: isStepCount(8),
       maxOutputTokens: 32_000,
+      ...(signal && { abortSignal: signal }),
       onStepFinish: ({ usage }) =>
         console.log(
           JSON.stringify({
@@ -69,14 +58,39 @@ export class ArtureAgent extends AIChatAgent<Env> {
             cached: usage.inputTokenDetails?.cacheReadTokens,
           }),
         ),
-      model: resolved.model,
-      system,
-      messages: await convertToModelMessages(freshPictures(this.messages), { tools }),
-      tools,
-      // enough for a design with several looks; past it the agent must wrap up in words
-      toolChoice: steps(this.messages) < MAX_STEPS ? "auto" : "none",
-      stopWhen: isStepCount(8),
     });
     return result.toUIMessageStreamResponse();
+  }
+
+  // POST .../draft: a step of one of the three designers behind "show me options"
+  override async onRequest(request: Request) {
+    if (request.method !== "POST" || !new URL(request.url).pathname.endsWith("/draft"))
+      return super.onRequest(request);
+    const body = DraftRequest.safeParse(await request.json().catch(() => null));
+    if (!body.success) return new Response("bad draft request", { status: 400 });
+    const limited = await this.spend("draftSteps");
+    if (limited) return limited;
+    const { messages } = body.data;
+    return this.step(this.designer(), draftPrompt(body.data), messages, request.signal);
+  }
+
+  override async onChatMessage(_done: unknown, options?: OnChatMessageOptions) {
+    // a request continues after every browser tool; only the request itself counts
+    if (!options?.continuation) {
+      const limited = await this.spend("turns");
+      if (limited) return limited;
+    }
+    // the browser sends the design with each request, which saves a read_doc round trip;
+    // it goes after the fixed prompt so the cached prefix stays the same
+    const doc = ReadDocResult.safeParse(options?.body?.doc);
+    const system = doc.success ? withDesign(SYSTEM, doc.data) : SYSTEM;
+    const blank = doc.success && doc.data.items.length === 0;
+    const role = blank || isBigWork(this.messages) ? this.designer() : "worker";
+    return this.step(role, system, this.messages, options?.abortSignal);
+  }
+
+  // quick edits stay on the fast model; designing gets the strong one when there is one
+  private designer(): Role {
+    return this.env.AI_ROLE_PRO ? "pro" : "worker";
   }
 }

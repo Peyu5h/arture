@@ -3,7 +3,7 @@ import { isTmpId, OpBatch } from "@arture/schema";
 export const BULK = 30;
 
 // writes the user signs off first: deleting layers of theirs, or changing over BULK of them.
-// layers the agent made in this chat (mine) are its own draft, so it may redo them freely
+// layers the agent made for this request (mine) are its own draft, so it may redo them freely
 export function needsApproval(name: string, input: unknown, mine?: ReadonlySet<string>) {
   if (name !== "apply_ops") return null;
   const b = OpBatch.safeParse(input);
