@@ -438,6 +438,65 @@ test("the export shows and sounds like the preview", async ({ page }) => {
   }
 });
 
+test("a headline keeps its typeface after a reload and in the export", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: "Text", exact: true }).click();
+  await page.getByRole("button", { name: "Add headline" }).click();
+  await page.keyboard.press("Escape");
+  await page.addScriptTag({ path: BUNDLE });
+  // how much of the picture the white words cover, as parts of its width and height
+  const words = `(source) => {
+    const ctx = new OffscreenCanvas(640, 360).getContext("2d");
+    ctx.drawImage(source, 0, 0, 640, 360);
+    const { data } = ctx.getImageData(0, 0, 640, 360);
+    let [l, r, t, b, ink] = [640, 0, 360, 0, 0];
+    for (let i = 0; i < data.length; i += 4)
+      if (data[i] > 128) {
+        const [x, y] = [(i / 4) % 640, Math.floor(i / 2560)];
+        [l, r, t, b, ink] = [Math.min(l, x), Math.max(r, x), Math.min(t, y), Math.max(b, y), ink + 1];
+      }
+    return { w: r - l, h: b - t, ink };
+  }`;
+  const shown = () =>
+    page.evaluate(`(${words})(document.querySelector("canvas[aria-label=Preview]"))`) as Promise<{
+      w: number;
+      h: number;
+      ink: number;
+    }>;
+  const anton = () =>
+    page.evaluate(() =>
+      [...document.fonts].some((f) => f.family.includes("Anton") && f.status === "loaded"),
+    );
+  await expect.poll(anton).toBe(true);
+  await expect.poll(async () => (await shown()).ink).toBeGreaterThan(1000);
+  const first = await shown();
+  // the condensed face; the fallback is far wider for its height
+  expect(first.w / first.h).toBeLessThan(4);
+
+  await expect(page.getByText("Saved on this device")).toBeVisible();
+  await page.reload();
+  await expect(clips(page)).toHaveCount(1);
+  await expect.poll(anton).toBe(true);
+  await expect.poll(shown).toEqual(first);
+
+  await page.getByRole("button", { name: "Export", exact: true }).click();
+  await page.getByRole("radio", { name: "720p" }).click();
+  const saved = page.waitForEvent("download", { timeout: 60_000 });
+  await page.getByRole("button", { name: "Export MP4" }).click();
+  const b64 = readFileSync(await (await saved).path()).toString("base64");
+  await page.addScriptTag({ path: BUNDLE });
+  const made = (await page.evaluate(`(async () => {
+    const m = Mediabunny;
+    const raw = Uint8Array.from(atob("${b64}"), (c) => c.charCodeAt(0));
+    const input = new m.Input({ formats: m.ALL_FORMATS, source: new m.BufferSource(raw) });
+    const sink = new m.CanvasSink(await input.getPrimaryVideoTrack());
+    return (${words})((await sink.getCanvas(1)).canvas);
+  })()`)) as typeof first;
+  expect(Math.abs(made.w - first.w)).toBeLessThanOrEqual(2);
+  expect(Math.abs(made.h - first.h)).toBeLessThanOrEqual(2);
+  expect(made.ink / first.ink).toBeCloseTo(1, 1);
+});
+
 for (const scheme of ["light", "dark"] as const)
   test(`no serious accessibility failures in ${scheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
