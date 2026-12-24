@@ -4,6 +4,7 @@ import { AssistantDemo, FlowDemo } from "./demos-agent";
 import { DocDemo } from "./demos-doc";
 import { PhotoDemo, VideoDemo } from "./demos-media";
 import { Caption, Word } from "./scene";
+import { showcase } from "./showcase";
 
 const CELLS: {
   n: string;
@@ -27,7 +28,7 @@ const CELLS: {
     line: "Crop, adjust and clean up images without leaving the canvas.",
     tag: "Planned",
     span: "md:col-span-5",
-    demo: <PhotoDemo />,
+    demo: <PhotoDemo photo={showcase("night-shift")} />,
   },
   {
     n: "05.3",
@@ -35,7 +36,9 @@ const CELLS: {
     line: "Trim short reels, caption them automatically, export for every feed.",
     tag: "Planned",
     span: "md:col-span-12",
-    demo: <VideoDemo />,
+    demo: (
+      <VideoDemo frames={(["night-shift", "talk-title", "form-follows"] as const).map(showcase)} />
+    ),
   },
   {
     n: "05.4",

@@ -6,6 +6,7 @@ import { Closing } from "@/marketing/closing";
 import { Faq } from "@/marketing/faq";
 import { Hero } from "@/marketing/hero";
 import { DesignScene, PromptScene } from "@/marketing/scenes-make";
+import { SHOWCASE, showcase } from "@/marketing/showcase";
 import { SuiteScene } from "@/marketing/suite";
 
 export default function Home() {
@@ -18,7 +19,7 @@ export default function Home() {
       <AgentsScene />
       <BentoScene />
       <SuiteScene />
-      <BeginScene />
+      <BeginScene cards={SHOWCASE.map(showcase)} />
       <Faq />
       <Closing />
     </>

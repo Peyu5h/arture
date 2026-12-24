@@ -1,6 +1,5 @@
 "use client";
 
-import { getTemplate, type Template } from "@arture/templates";
 import {
   Button,
   Dialog,
@@ -14,10 +13,10 @@ import {
 import { Menu, Plus, Search, Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { Card } from "@/components/cards";
 import { LogoMark } from "@/components/logo";
 import { docHref, localDocs, UNTITLED } from "@/lib/local-docs";
 import type { Format } from "@/lib/presets";
-import { isImageFile, storeFile } from "@/lib/store-file";
 import { handOver, isFootage } from "@/video/handoff";
 import { AccountMenu } from "./account-menu";
 import { ComingRow, StartRow } from "./create-grid";
@@ -26,11 +25,19 @@ import { NewMenu } from "./new-menu";
 import { Palette } from "./palette";
 import { Recent } from "./recent";
 import { Sidebar } from "./sidebar";
-import { TemplatesRow } from "./templates";
+import { type Filters, TemplatesRow } from "./templates";
 
 const icon = { size: 14, strokeWidth: 1.5, absoluteStrokeWidth: true };
 
-export function Dashboard() {
+export function Dashboard({
+  cards,
+  filters,
+  featured,
+}: {
+  cards: Card[];
+  filters: Filters;
+  featured: Card;
+}) {
   const router = useRouter();
   const docs = useSyncExternalStore(localDocs.subscribe, localDocs.list, localDocs.serverList);
   const [ready, setReady] = useState(false);
@@ -42,14 +49,15 @@ export function Dashboard() {
   const closeNav = useCallback(() => setNav(false), []);
   useEffect(() => setReady(true), []);
 
-  // landing links open a template straight away; the param is dropped first so it runs once
+  // links to a template open it straight away; the param is dropped first so it runs once.
+  // a link from outside does so before the page is drawn (open-template.ts)
   useEffect(() => {
     const slug = new URLSearchParams(location.search).get("template");
     if (slug === null) return;
     history.replaceState(null, "", location.pathname);
-    const t = getTemplate(slug);
+    const t = cards.find((c) => c.slug === slug);
     if (t) router.replace(`/app/d/${localDocs.create(t.w, t.h, t.title, t.slug).id}`);
-  }, [router]);
+  }, [router, cards]);
 
   useEffect(() => {
     const files = (e: DragEvent) => e.dataTransfer?.types.includes("Files");
@@ -93,12 +101,13 @@ export function Dashboard() {
   };
   const open = (w: number, h: number, title: string, template?: string) =>
     router.push(`/app/d/${localDocs.create(w, h, title, template).id}`);
-  const use = (t: Template) => open(t.w, t.h, t.title, t.slug);
+  const use = (t: Card) => open(t.w, t.h, t.title, t.slug);
   // images become a design with one page per image, and with footage they become a video;
   // other kinds are named honestly
   const importFiles = async (list: FileList | null) => {
     const files = [...(list ?? [])];
     if (!files.length) return;
+    const { isImageFile, storeFile } = await import("@/lib/store-file");
     if (files.some(isFootage)) {
       const doc = localDocs.createVideo({
         title: files.find(isFootage)!.name.replace(/\.\w+$/, "") || "Untitled video",
@@ -188,7 +197,7 @@ export function Dashboard() {
         </header>
 
         <main className="mx-auto w-full max-w-360 px-6 pt-8 pb-16 lg:px-8">
-          <Hero last={docs[0]} ready={ready} onCreate={create} onUse={use} />
+          <Hero last={docs[0]} ready={ready} featured={featured} onCreate={create} onUse={use} />
           {docs.length > 0 && (
             <Recent
               docs={docs}
@@ -199,7 +208,7 @@ export function Dashboard() {
             />
           )}
           <StartRow onCreate={create} />
-          <TemplatesRow onUse={use} />
+          <TemplatesRow cards={cards} filters={filters} onUse={use} />
           <ComingRow />
         </main>
       </div>

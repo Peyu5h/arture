@@ -1,11 +1,10 @@
 "use client";
 
-import { CATEGORIES, type Category, inCategory, TEMPLATES, type Template } from "@arture/templates";
+import type { Template } from "@arture/templates";
 import { cn } from "@arture/ui";
 import { useState } from "react";
+import type { Card } from "@/components/cards";
 import { TemplateThumb } from "@/components/template-thumb";
-
-const FILTERS = ["All", ...(Object.keys(CATEGORIES) as Category[])] as const;
 
 const LABEL: Record<Template["format"], string> = {
   square: "Post",
@@ -21,9 +20,21 @@ const LABEL: Record<Template["format"], string> = {
   cover: "Cover",
 };
 
-export function TemplatesRow({ onUse }: { onUse: (t: Template) => void }) {
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]>("All");
-  const shown = filter === "All" ? TEMPLATES : TEMPLATES.filter((t) => inCategory(t, filter));
+// the filters, and the tags each one shows
+export type Filters = Record<string, readonly string[]>;
+
+export function TemplatesRow({
+  cards,
+  filters,
+  onUse,
+}: {
+  cards: Card[];
+  filters: Filters;
+  onUse: (t: Card) => void;
+}) {
+  const [filter, setFilter] = useState("All");
+  const tags = filters[filter];
+  const shown = tags ? cards.filter((t) => tags.some((tag) => t.tags.includes(tag))) : cards;
   return (
     <section id="templates" aria-labelledby="templates-h" className="mt-12 scroll-mt-16">
       <h2 id="templates-h" className="flex items-baseline gap-2 font-semibold text-sm">
@@ -33,7 +44,7 @@ export function TemplatesRow({ onUse }: { onUse: (t: Template) => void }) {
         </span>
       </h2>
       <fieldset aria-label="Filter templates" className="mt-3 flex flex-wrap gap-1">
-        {FILTERS.map((f) => (
+        {["All", ...Object.keys(filters)].map((f) => (
           <button
             key={f}
             type="button"
@@ -60,7 +71,7 @@ export function TemplatesRow({ onUse }: { onUse: (t: Template) => void }) {
             >
               <span className="flex aspect-4/5 items-center justify-center overflow-hidden rounded-md border border-border bg-canvas p-4 transition-colors duration-(--duration-fast) group-hover:border-border-control group-active:bg-surface-active">
                 <TemplateThumb
-                  template={t}
+                  card={t}
                   className="ring-1 ring-a-5 transition-transform duration-(--duration-slow) ease-(--ease-out) group-hover:scale-103"
                 />
               </span>

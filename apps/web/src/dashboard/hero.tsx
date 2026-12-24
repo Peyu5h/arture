@@ -1,6 +1,5 @@
 "use client";
 
-import { getTemplate, type Template } from "@arture/templates";
 import {
   Button,
   cn,
@@ -14,6 +13,7 @@ import {
 import { ArrowRight, ArrowUp } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import type { Card } from "@/components/cards";
 import { TemplateThumb } from "@/components/template-thumb";
 import { docHref, type LocalDoc, localDocs } from "@/lib/local-docs";
 import { FORMATS, type Format, KINDS } from "@/lib/presets";
@@ -31,13 +31,15 @@ const IDEAS = [
 export function Hero({
   last,
   ready,
+  featured,
   onCreate,
   onUse,
 }: {
   last: LocalDoc | undefined;
   ready: boolean;
+  featured: Card;
   onCreate: (f: Format, title?: string) => void;
-  onUse: (t: Template) => void;
+  onUse: (t: Card) => void;
 }) {
   const [prompt, setPrompt] = useState("");
   const [size, setSize] = useState(SIZES[0]!);
@@ -155,7 +157,7 @@ export function Hero({
         <p className="flex h-5 items-center text-fg-muted text-sm">
           {last || !ready ? "Continue editing" : "Start from a template"}
         </p>
-        <ContinueCard last={last} ready={ready} onUse={onUse} />
+        <ContinueCard last={last} ready={ready} featured={featured} onUse={onUse} />
       </div>
     </section>
   );
@@ -164,17 +166,19 @@ export function Hero({
 function ContinueCard({
   last,
   ready,
+  featured,
   onUse,
 }: {
   last: LocalDoc | undefined;
   ready: boolean;
-  onUse: (t: Template) => void;
+  featured: Card;
+  onUse: (t: Card) => void;
 }) {
   const thumb = last ? localDocs.thumb(last.id) : null;
   const shell =
     "group relative mt-1 flex min-h-64 flex-1 flex-col overflow-hidden rounded-lg border border-border bg-surface";
   if (!ready) return <div aria-busy className={cn(shell, "animate-pulse bg-surface-hover")} />;
-  if (!last) return <Featured shell={shell} onUse={onUse} />;
+  if (!last) return <Featured card={featured} shell={shell} onUse={onUse} />;
   return (
     <Link
       href={docHref(last)}
@@ -222,14 +226,12 @@ function greeting() {
         : "Good evening";
 }
 
-const FEATURED = getTemplate("open-studio")!;
-
 // first visit: a real, editable design instead of an empty slot
-function Featured({ shell, onUse }: { shell: string; onUse: (t: Template) => void }) {
+function Featured({ card, shell, onUse }: { card: Card; shell: string; onUse: (t: Card) => void }) {
   return (
     <button
       type="button"
-      onClick={() => onUse(FEATURED)}
+      onClick={() => onUse(card)}
       className={cn(
         shell,
         "text-left transition-[border-color] duration-(--duration-fast) hover:border-border-control focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2",
@@ -239,14 +241,14 @@ function Featured({ shell, onUse }: { shell: string; onUse: (t: Template) => voi
         <div aria-hidden className="absolute inset-0 dot-grid" />
         <div className="absolute inset-5 flex items-center justify-center">
           <TemplateThumb
-            template={FEATURED}
+            card={card}
             className="ring-1 ring-a-5 transition-transform duration-(--duration-slow) ease-(--ease-out) group-hover:scale-102"
           />
         </div>
       </div>
       <div className="flex items-center gap-3 border-border border-t px-4 py-3">
         <div className="min-w-0 flex-1">
-          <p className="truncate font-medium text-sm">{FEATURED.title}</p>
+          <p className="truncate font-medium text-sm">{card.title}</p>
           <p className="text-fg-subtle text-xs">Your drafts save on this device and wait here</p>
         </div>
         <span className="inline-flex h-7 items-center gap-1 rounded-sm border border-border-control px-2.5 font-medium text-sm transition-colors duration-(--duration-fast) group-hover:bg-surface-hover">

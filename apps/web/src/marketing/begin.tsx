@@ -4,28 +4,24 @@ import { cn } from "@arture/ui";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
+import type { Card } from "@/components/cards";
 import { TemplateThumb } from "@/components/template-thumb";
 import { Reel } from "./reel";
 import { Caption, Word } from "./scene";
-import { SHOWCASE, shown } from "./showcase";
 
 const line = (w: string, c = "bg-fg/15") => (
   <span className={cn("block h-1.5 rounded-full", c)} style={{ width: w }} />
 );
 
 // one starting point per format; the art is drawn, so it moves on hover without loading anything
-const KINDS: { name: string; line: string; live: boolean; href: string; art: ReactNode }[] = [
+type Kind = { name: string; line: string; live: boolean; href: string; art: ReactNode };
+const kinds = (poster: Card): Kind[] => [
   {
     name: "Poster",
     line: "Print, events and sale boards",
     live: true,
     href: "/app?template=form-follows",
-    art: (
-      <TemplateThumb
-        template={shown("form-follows")}
-        className="kind-lift h-full max-w-none ring-1 ring-a-5"
-      />
-    ),
+    art: <TemplateThumb card={poster} className="kind-lift h-full max-w-none ring-1 ring-a-5" />,
   },
   {
     name: "Slide deck",
@@ -170,10 +166,8 @@ const KINDS: { name: string; line: string; live: boolean; href: string; art: Rea
   },
 ];
 
-const ALL = SHOWCASE.map(shown);
-const half = Math.ceil(ALL.length / 2);
-
-export function BeginScene() {
+export function BeginScene({ cards }: { cards: Card[] }) {
+  const half = Math.ceil(cards.length / 2);
   return (
     <section id="begin" aria-label="Begin" className="border-border border-t py-28">
       <div className="mx-auto flex max-w-360 flex-wrap items-end justify-between gap-8 px-6 md:px-10">
@@ -183,7 +177,7 @@ export function BeginScene() {
         </Caption>
       </div>
       <ul className="mx-auto mt-14 grid max-w-360 gap-px border-border border-y bg-border sm:grid-cols-2 md:border-x lg:grid-cols-3">
-        {KINDS.map((k) => (
+        {kinds(cards.find((c) => c.slug === "form-follows")!).map((k) => (
           <li key={k.name} className="bg-bg">
             <Link
               href={k.href}
@@ -210,8 +204,8 @@ export function BeginScene() {
         ))}
       </ul>
       <div className="mt-16 grid gap-4">
-        <Reel items={ALL.slice(0, half)} />
-        <Reel items={ALL.slice(half)} reverse />
+        <Reel items={cards.slice(0, half)} />
+        <Reel items={cards.slice(half)} reverse />
       </div>
     </section>
   );

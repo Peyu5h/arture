@@ -30,7 +30,7 @@ export type LocalDoc = z.infer<typeof Entry>;
 export const docHref = (d: Pick<LocalDoc, "id" | "kind">) =>
   `/app/${d.kind === "video" ? "v" : "d"}/${d.id}`;
 
-const KEY = "arture:docs";
+export const KEY = "arture:docs";
 const THUMB = "arture:thumb:";
 const listeners = new Set<() => void>();
 let cache: LocalDoc[] | null = null;

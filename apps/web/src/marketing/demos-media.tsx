@@ -3,10 +3,10 @@
 import { cn } from "@arture/ui";
 import { Captions, Crop, Music, Scissors, SlidersHorizontal } from "lucide-react";
 import type { AnimationSequence } from "motion/react";
+import type { Card } from "@/components/cards";
 import { TemplateThumb } from "@/components/template-thumb";
 import { hand, t0, useLoop } from "./loop";
 import { Pointer } from "./pointer";
-import { shown } from "./showcase";
 
 const you = (
   <span data-s="you" className="pointer-events-none absolute top-0 left-0 z-10">
@@ -19,10 +19,8 @@ const agent = (
   </span>
 );
 
-const PHOTO = shown("night-shift");
-
 // photo: drag the crop in, then lift the exposure
-export function PhotoDemo() {
+export function PhotoDemo({ photo }: { photo: Card }) {
   const scope = useLoop(({ q, point, go, press, w, h }) => {
     const val = q("expo-val");
     const setVal = (v: number) => {
@@ -60,10 +58,7 @@ export function PhotoDemo() {
     <div ref={scope} className="demo flex h-full flex-col">
       <div className="relative flex-1 bg-canvas p-4">
         <div className="relative size-full overflow-hidden">
-          <TemplateThumb
-            template={PHOTO}
-            className="size-full max-h-none max-w-none object-cover"
-          />
+          <TemplateThumb card={photo} className="size-full max-h-none max-w-none object-cover" />
           <span data-s="expo" className="pointer-events-none absolute inset-0 bg-white opacity-0" />
           <span
             data-s="crop"
@@ -102,13 +97,11 @@ export function PhotoDemo() {
 
 const CAPS = ["Five days, open doors", "12 open studios", "Free for students"];
 
-// video: trim a clip, the agent adds captions, the playhead runs
-// the reel is cut from our own templates, drawn by the engine
-const FRAMES = (["night-shift", "talk-title", "form-follows"] as const).map(shown);
-
 const STRIP = Array.from({ length: 10 }, (_, f) => `frame-${f}`);
 
-export function VideoDemo() {
+// video: trim a clip, the agent adds captions, the playhead runs
+// the reel is cut from our own templates, drawn by the engine
+export function VideoDemo({ frames }: { frames: Card[] }) {
   const scope = useLoop(({ q, point, go, press, w, h }) => {
     const tc = q("tc");
     const setTc = (v: number) => {
@@ -152,7 +145,7 @@ export function VideoDemo() {
     <div ref={scope} className="demo grid h-full md:grid-cols-5">
       <div className="relative flex flex-col border-border bg-canvas p-4 md:col-span-2 md:border-r">
         <div className="relative flex aspect-video items-center justify-center overflow-hidden bg-fg md:aspect-auto md:min-h-0 md:flex-1">
-          <TemplateThumb template={FRAMES[0]!} className="absolute inset-0 m-auto" />
+          <TemplateThumb card={frames[0]!} className="absolute inset-0 m-auto" />
           <span className="absolute bottom-2 left-2 bg-fg/80 px-1.5 py-0.5 text-bg">
             Five days, open doors
           </span>
@@ -189,7 +182,7 @@ export function VideoDemo() {
               >
                 <div className="flex h-full gap-px bg-fg">
                   {STRIP.map((f) => (
-                    <TemplateThumb key={f} template={FRAMES[i]!} className="h-full max-w-none" />
+                    <TemplateThumb key={f} card={frames[i]!} className="h-full max-w-none" />
                   ))}
                 </div>
               </div>

@@ -1,15 +1,15 @@
 "use client";
 
-import type { Template } from "@arture/templates";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import type { Card } from "@/components/cards";
 import { TemplateThumb } from "@/components/template-thumb";
 
 // px per second, so both rows drift at the same slow speed whatever their length
 const SPEED = 28;
 
 // endless strip of equal tiles; runs only on screen and stops under the pointer
-export function Reel({ items, reverse }: { items: Template[]; reverse?: boolean }) {
+export function Reel({ items, reverse }: { items: Card[]; reverse?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const [run, setRun] = useState(false);
@@ -41,7 +41,7 @@ export function Reel({ items, reverse }: { items: Template[]; reverse?: boolean 
               className="reel-tile group focus-visible:outline-2 focus-visible:outline-ring"
             >
               <TemplateThumb
-                template={t}
+                card={t}
                 className="max-h-full max-w-full transition-transform duration-(--duration-slow) ease-(--ease-out) group-hover:scale-104"
               />
             </Link>

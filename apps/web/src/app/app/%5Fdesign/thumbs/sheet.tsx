@@ -17,7 +17,7 @@ export function ThumbSheet() {
       if (!(await loadCanvasFonts())) return setError("Fonts did not load.");
       const out: Drawn[] = [];
       for (const t of TEMPLATES) {
-        const src = await renderThumb(t);
+        const src = await renderThumb(t.slug);
         if (!src) return setError(`Could not draw ${t.slug}.`);
         out.push({ slug: t.slug, hash: thumbHash(t), src });
         setDrawn([...out]);

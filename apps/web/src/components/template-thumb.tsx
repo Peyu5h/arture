@@ -1,13 +1,12 @@
 "use client";
 
-import type { Template } from "@arture/templates";
 import { cn } from "@arture/ui";
 import { useInView } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { staticThumb } from "./thumbs";
+import type { Card } from "./cards";
 
 const SIZE = 480;
-const sized = (t: Template) => {
+const sized = (t: { w: number; h: number }) => {
   const zoom = SIZE / Math.max(t.w, t.h);
   return { width: Math.round(t.w * zoom), height: Math.round(t.h * zoom) };
 };
@@ -23,8 +22,8 @@ const idle = () =>
 
 // drawn by the real engine so a thumbnail always matches what opens; loaded lazily, and only
 // for templates without a pre-rendered picture (scripts/thumbs.mjs makes those)
-export function renderThumb(t: Template) {
-  const hit = cache.get(t.slug);
+export function renderThumb(slug: string) {
+  const hit = cache.get(slug);
   if (hit) return hit;
   const job = queue
     .then(idle)
@@ -35,7 +34,8 @@ export function renderThumb(t: Template) {
         import("@/lib/font-catalogue"),
       ]),
     )
-    .then(async ([{ applyOps, Engine, renderPage }, { templateBatch }, fonts]) => {
+    .then(async ([{ applyOps, Engine, renderPage }, { getTemplate, templateBatch }, fonts]) => {
+      const t = getTemplate(slug)!;
       const engine = new Engine();
       const page = engine.addPage(t.w, t.h, t.background);
       applyOps(engine, templateBatch(t, page));
@@ -45,7 +45,7 @@ export function renderThumb(t: Template) {
         fonts.ensureScripts(runs.map((r) => r.text)),
       ]);
       // a thumbnail drawn with fallback fonts is shown but not kept
-      if (ok.includes(false)) cache.delete(t.slug);
+      if (ok.includes(false)) cache.delete(slug);
       const { width, height } = sized(t);
       const zoom = width / t.w;
       const canvas = document.createElement("canvas");
@@ -57,43 +57,42 @@ export function renderThumb(t: Template) {
       return canvas.toDataURL("image/webp", 0.85);
     })
     .catch(() => {
-      cache.delete(t.slug);
+      cache.delete(slug);
       return null;
     });
   queue = job;
-  cache.set(t.slug, job);
+  cache.set(slug, job);
   return job;
 }
 
-export function TemplateThumb({ template, className }: { template: Template; className?: string }) {
-  const url = staticThumb(template);
-  return url ? (
+export function TemplateThumb({ card, className }: { card: Card; className?: string }) {
+  return card.src ? (
     // biome-ignore lint/performance/noImgElement: fixed-size picture made at build time
     <img
-      src={url}
+      src={card.src}
       alt=""
-      {...sized(template)}
+      {...sized(card)}
       loading="lazy"
       decoding="async"
       className={cn("h-auto max-h-full w-auto max-w-full bg-surface-hover", className)}
     />
   ) : (
-    <LiveThumb template={template} className={className} />
+    <LiveThumb card={card} className={className} />
   );
 }
 
-function LiveThumb({ template, className }: { template: Template; className?: string }) {
+function LiveThumb({ card, className }: { card: Card; className?: string }) {
   const [src, setSrc] = useState<string | null>(null);
   const ref = useRef<HTMLSpanElement>(null);
   const near = useInView(ref, { once: true, margin: "800px" });
   useEffect(() => {
     if (!near) return;
     let live = true;
-    void renderThumb(template).then((url) => live && setSrc(url));
+    void renderThumb(card.slug).then((url) => live && setSrc(url));
     return () => {
       live = false;
     };
-  }, [template, near]);
+  }, [card.slug, near]);
   return src ? (
     // biome-ignore lint/performance/noImgElement: engine-rendered data url
     <img
@@ -109,7 +108,7 @@ function LiveThumb({ template, className }: { template: Template; className?: st
       ref={ref}
       aria-hidden
       className={cn("block max-h-full max-w-full bg-surface-hover", className)}
-      style={{ aspectRatio: `${template.w} / ${template.h}`, height: "100%" }}
+      style={{ aspectRatio: `${card.w} / ${card.h}`, height: "100%" }}
     />
   );
 }
