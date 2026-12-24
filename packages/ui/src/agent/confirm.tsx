@@ -1,12 +1,11 @@
 "use client";
 
-import { ArrowRight, ShieldAlert } from "lucide-react";
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
 import { Button } from "../button";
 import { enter } from "./conversation";
 
-// a write that waits for the user: what it does, before and after, approve or keep
+// a change that waits for a yes: what happens, before and after. it takes the message box's place
 export function ConfirmCard({
   title,
   summary,
@@ -26,35 +25,35 @@ export function ConfirmCard({
     <motion.section
       {...enter}
       aria-label={title}
-      className="rounded-[10px] border border-border-strong bg-surface text-xs"
+      className="mx-3 mb-3 flex shrink-0 flex-col gap-3 rounded-[12px] border border-border-strong bg-surface-raised p-3 shadow-md"
     >
-      <header className="flex items-start gap-2 px-2.5 pt-2.5">
-        <ShieldAlert size={14} strokeWidth={1.5} className="mt-px shrink-0 text-warning-text" />
-        <div className="min-w-0">
-          <h3 className="font-medium leading-snug">{title}</h3>
-          <p className="mt-0.5 text-fg-muted">{summary}</p>
-        </div>
-      </header>
-      <div className="flex items-center gap-1.5 px-2.5 pt-2.5">
-        <figure className="min-w-0 flex-1">
-          <div className="grid aspect-[4/3] place-items-center overflow-hidden rounded-md border border-border bg-canvas p-1">
-            {before}
-          </div>
-          <figcaption className="mt-1 text-2xs text-fg-subtle">Before</figcaption>
-        </figure>
-        <ArrowRight size={13} strokeWidth={1.5} className="-mt-4 shrink-0 text-fg-subtle" />
-        <figure className="min-w-0 flex-1">
-          <div className="grid aspect-[4/3] place-items-center overflow-hidden rounded-md border border-border bg-canvas p-1">
-            {after}
-          </div>
-          <figcaption className="mt-1 text-2xs text-fg-subtle">After</figcaption>
-        </figure>
+      <div>
+        <h3 className="font-medium text-sm">{title}</h3>
+        <p className="line-clamp-3 text-fg-muted text-xs">{summary}</p>
       </div>
-      <div className="flex justify-end gap-1 p-2.5 pt-2">
-        <Button size="sm" variant="ghost" onClick={onReject}>
+      <div className="grid grid-cols-2 gap-2">
+        {(
+          [
+            ["Now", before],
+            ["After", after],
+          ] as const
+        ).map(([name, view]) => (
+          <figure key={name} className="flex flex-col gap-1.5">
+            <div className="grid aspect-4/3 place-items-center overflow-hidden rounded-[8px] bg-canvas p-1.5">
+              {view}
+            </div>
+            <figcaption className="text-center text-2xs text-fg-subtle">{name}</figcaption>
+          </figure>
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant="secondary" className="h-9 rounded-[8px]" onClick={onReject}>
           Keep as is
         </Button>
-        <Button size="sm" className="bg-fg text-bg hover:bg-fg/85" onClick={onApprove}>
+        <Button
+          className="h-9 rounded-[8px] border-transparent bg-fg text-bg shadow-none hover:bg-fg/85"
+          onClick={onApprove}
+        >
           Approve
         </Button>
       </div>

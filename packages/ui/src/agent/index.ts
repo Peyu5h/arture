@@ -1,9 +1,18 @@
 export { ConfirmCard } from "./confirm";
-export { AssistantTurn, Conversation, enter, Pending, Response, UserBubble } from "./conversation";
+export {
+  AssistantTurn,
+  Conversation,
+  enter,
+  FollowUps,
+  Response,
+  Thinking,
+  UserBubble,
+} from "./conversation";
+export { DrawnCheck, Spinner } from "./marks";
 export { Mascot, type Mood } from "./mascot";
-export { PlanCard } from "./plan";
 export { ContextChip, PromptInput } from "./prompt-input";
-export { type Ask, type AskAnswer, type AskKind, QuestionCard, shownAnswer } from "./question";
+export { Answered, type Ask, type AskAnswer, type AskKind, QuestionCard } from "./question";
+export { QueueTray } from "./queue";
+export { CardAction, ChangeRow, Elapsed, RunCard, type RunPhase, Stepper, took } from "./run";
 export { Shimmer } from "./shimmer";
 export { type Starter, Starters } from "./starters";
-export { DrawnCheck, Spinner, type StepItem, type StepStatus, Steps } from "./steps";

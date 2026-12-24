@@ -104,6 +104,12 @@
 
   /* status sweep for agent labels; css, so a running label costs no script per frame */
   --animate-shimmer: shimmer 1.7s linear infinite;
+  --animate-word: word 0.35s ease-out both;
+  @keyframes word {
+    from {
+      opacity: 0;
+    }
+  }
   @keyframes shimmer {
     from {
       background-position: 100% 0;

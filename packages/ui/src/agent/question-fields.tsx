@@ -21,90 +21,89 @@ function quickDates() {
   ] as const;
 }
 
-// options are full-width rows with a number key, like a command list
-function Option({
-  n,
-  label,
-  picked,
-  multi,
-  hint,
-  onClick,
-}: {
-  n: number;
-  label: string;
-  picked: boolean;
-  multi?: boolean;
-  hint?: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={picked}
-      onClick={onClick}
-      className={cn(
-        "group flex h-7 w-full items-center gap-2 rounded-md border px-1.5 text-left transition-colors duration-(--duration-fast)",
-        ring,
-        picked
-          ? "border-fg bg-surface-active"
-          : "border-border hover:border-border-strong hover:bg-surface-hover active:bg-surface-active",
-      )}
-    >
-      <span
-        className={cn(
-          "grid size-4 shrink-0 place-items-center border font-mono text-[10px] tabular-nums",
-          "rounded-[4px]",
-          picked
-            ? "border-fg bg-fg text-bg"
-            : "border-border-strong text-fg-subtle group-hover:text-fg-muted",
-        )}
-      >
-        {picked && multi ? <Check size={10} strokeWidth={2.5} /> : n}
-      </span>
-      <span className="min-w-0 flex-1 truncate">{label}</span>
-      {hint && <span className="text-2xs text-fg-subtle">Suggested</span>}
-    </button>
-  );
-}
+const row =
+  "flex min-h-9 w-full items-center gap-2.5 rounded-[8px] px-2.5 text-left text-sm transition-colors duration-(--duration-fast)";
 
 export function Fields({
   q,
   value,
   onChange,
+  onEnter,
 }: {
   q: Ask;
   value: AskAnswer;
   onChange: (a: AskAnswer) => void;
+  onEnter: () => void;
 }) {
   const kind = q.kind ?? "one";
   const opts = q.options ?? [];
   const text = typeof value === "string" ? value : "";
+  const own = (label: string, plain?: boolean) => (
+    <input
+      type="text"
+      aria-label={plain ? q.q : label}
+      value={opts.includes(text) ? "" : text}
+      onChange={(e) => onChange(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key !== "Enter" || !text.trim()) return;
+        e.preventDefault();
+        onEnter();
+      }}
+      placeholder={label}
+      className={cn(
+        row,
+        "border border-border bg-transparent outline-none placeholder:text-fg-subtle hover:border-border-strong focus:border-border-control",
+      )}
+    />
+  );
   if ((kind === "one" || kind === "many") && opts.length) {
     const list = [value].flat();
     return (
-      <div className="space-y-0.5">
+      <div className="flex flex-col gap-1">
         {opts.map((o, i) => {
           const picked = list.includes(o);
           return (
-            <Option
+            <button
               key={o}
-              n={i + 1}
-              label={o}
-              picked={picked}
-              multi={kind === "many"}
-              hint={i === q.recommended}
+              type="button"
+              aria-pressed={picked}
               onClick={() =>
                 onChange(kind === "one" ? o : picked ? list.filter((x) => x !== o) : [...list, o])
               }
-            />
+              className={cn(
+                row,
+                ring,
+                "group bg-surface-hover hover:bg-surface-selected active:bg-surface-selected",
+                picked && "bg-surface-selected",
+              )}
+            >
+              {kind === "many" && (
+                <span
+                  className={cn(
+                    "grid size-4 shrink-0 place-items-center rounded-[4px] border",
+                    picked ? "border-fg bg-fg text-bg" : "border-border-control",
+                  )}
+                >
+                  {picked && <Check size={11} strokeWidth={2.5} />}
+                </span>
+              )}
+              <span className="min-w-0 flex-1 truncate">{o}</span>
+              {i === q.recommended && <span className="text-fg-subtle text-xs">Suggested</span>}
+              {kind === "one" && (
+                <kbd className="grid size-5 shrink-0 place-items-center rounded-[4px] border border-border-strong font-sans text-2xs text-fg-muted tabular-nums pointer-coarse:hidden">
+                  {i + 1}
+                </kbd>
+              )}
+            </button>
           );
         })}
+        {kind === "one" && own("Something else")}
       </div>
     );
   }
   if (kind === "date")
     return (
-      <div className="flex flex-wrap items-center gap-1">
+      <div className="flex flex-wrap items-center gap-1.5">
         {quickDates().map(([label, d]) => (
           <button
             key={label}
@@ -112,7 +111,7 @@ export function Fields({
             aria-pressed={value === d}
             onClick={() => onChange(d)}
             className={cn(
-              "h-7 rounded-md border px-2 transition-colors",
+              "h-8 rounded-[8px] border px-2.5 text-sm transition-colors",
               ring,
               value === d
                 ? "border-fg bg-surface-active"
@@ -128,7 +127,7 @@ export function Fields({
           value={text}
           onChange={(e) => onChange(e.target.value)}
           className={cn(
-            "h-7 w-36 rounded-md border border-border bg-bg px-1.5 text-fg [color-scheme:light] dark:[color-scheme:dark]",
+            "h-8 w-36 rounded-[8px] border border-border-strong bg-transparent px-2 text-fg text-sm [color-scheme:light] dark:[color-scheme:dark]",
             ring,
           )}
         />
@@ -137,7 +136,7 @@ export function Fields({
   if (kind === "color") {
     const sw = opts.filter((o) => /^#[0-9a-f]{6}$/i.test(o));
     return (
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-2">
         {(sw.length ? sw : SWATCHES).map((c) => (
           <button
             key={c}
@@ -147,8 +146,8 @@ export function Fields({
             onClick={() => onChange(c)}
             style={{ background: c }}
             className={cn(
-              "size-6 rounded-md border border-border-strong transition-transform hover:scale-110 active:scale-95 focus-visible:outline-2 focus-visible:outline-ring",
-              value === c && "ring-2 ring-fg ring-offset-1 ring-offset-surface",
+              "size-8 rounded-full border border-border-strong transition-transform hover:scale-110 active:scale-95 focus-visible:outline-2 focus-visible:outline-ring",
+              value === c && "ring-2 ring-fg ring-offset-2 ring-offset-surface-raised",
             )}
           />
         ))}
@@ -157,22 +156,10 @@ export function Fields({
           aria-label={`${q.q}, any colour`}
           value={text.startsWith("#") ? text : "#c2410c"}
           onChange={(e) => onChange(e.target.value)}
-          className="h-6 w-8 cursor-pointer rounded-md border border-border bg-bg"
+          className="h-8 w-10 cursor-pointer rounded-[8px] border border-border bg-transparent"
         />
       </div>
     );
   }
-  return (
-    <input
-      type="text"
-      aria-label={q.q}
-      value={text}
-      onChange={(e) => onChange(e.target.value)}
-      placeholder="Type an answer"
-      className={cn(
-        "h-8 w-full rounded-md border border-border bg-bg px-2 placeholder:text-fg-subtle",
-        ring,
-      )}
-    />
-  );
+  return own("Type your answer", true);
 }
