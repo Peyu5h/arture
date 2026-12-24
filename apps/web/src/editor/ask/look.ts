@@ -13,7 +13,7 @@ import { drawThumbnail } from "../thumbnail";
 import { barePrice, wantsCutout } from "./brief";
 
 export type Work = {
-  // layers the agent made for this request
+  // layers the agent made for this request; all of them when left out
   mine?: ReadonlySet<string>;
   // what the user asked for, to hold the result against
   request?: string;
@@ -52,10 +52,10 @@ export async function look(engine: Engine, open: string, input: unknown = {}, wo
   const on = named && engine.store.absolute(named).page?.id;
   if (named && named !== on) return closeLook(engine, on ?? open, named);
 
-  const { mine = new Set<string>() } = work;
+  const { mine } = work;
   const pages = pagesOf(
     engine,
-    [...mine].filter((x) => engine.store.has(x)),
+    [...(mine ?? [])].filter((x) => engine.store.has(x)),
     on ?? open,
   );
   if (on && !pages.includes(on)) pages.push(on);
@@ -102,10 +102,10 @@ function pageIssues(
   page: string,
   canvas: HTMLCanvasElement,
   pages: number,
-  mine: ReadonlySet<string>,
+  mine?: ReadonlySet<string>,
 ): Issue[] {
   const layers = engine.store.descendants(page);
-  if (!layers.length && mine.has(page))
+  if (!layers.length && mine?.has(page))
     return [{ id: page, severity: "error", message: "this page is empty; design it or delete it" }];
   const measure = measureContext();
   const found = issuesOf(engine, page, measure);
@@ -118,7 +118,7 @@ function pageIssues(
     ...whiteBoxes(engine, page, canvas),
     ...sunkCutouts(engine, page, canvas),
     // how big a photo is on someone's own page, or on one of several, is up to them
-    ...(pages === 1 && layers.every((id) => mine.has(id)) ? smallHero(engine, page) : []),
+    ...(pages === 1 && layers.every((id) => mine?.has(id) ?? true) ? smallHero(engine, page) : []),
     ...collisions(letters).filter((i) => !crossed.has(i.id)),
     ...jammed(engine, page, letters),
     ...hardToRead(engine, page, measure!).filter((i) => !pale.has(i.id)),
