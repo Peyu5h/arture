@@ -1,6 +1,6 @@
 import type { TextRun } from "@arture/schema";
 import { expect, it } from "vitest";
-import { docToRuns, runsToDoc } from "@/editor/text/doc";
+import { append, docToRuns, runsToDoc } from "@/editor/text/doc";
 
 const r = (text: string, extra: Partial<TextRun> = {}): TextRun => ({
   text,
@@ -45,4 +45,10 @@ it("gives unmarked text the style before it and keeps one run when empty", () =>
   };
   expect(docToRuns(doc, r(""))).toEqual([r("a\npasted", { size: 40 })]);
   expect(docToRuns({ type: "doc", content: [{ type: "paragraph" }] }, r("old"))).toEqual([r("")]);
+});
+
+it("words typed before the rich editor is here keep the style at the end", () => {
+  const runs = [r("Big "), r("sale", { weight: 700 })];
+  expect(append(runs, " now")).toEqual([r("Big "), r("sale now", { weight: 700 })]);
+  expect(append(runs, "")).toEqual(runs);
 });

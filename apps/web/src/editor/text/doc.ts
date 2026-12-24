@@ -63,4 +63,10 @@ export function docToRuns(doc: JSONContent, fallback: TextRun): TextRun[] {
   return normalizeRuns(out.length ? out : [last]);
 }
 
+// words typed at the end take the style there
+export function append(runs: readonly TextRun[], typed: string): TextRun[] {
+  const last = runs.at(-1)!;
+  return normalizeRuns([...runs.slice(0, -1), { ...last, text: last.text + typed }]);
+}
+
 export const plain = (runs: readonly TextRun[]) => runs.map((r) => r.text).join("");

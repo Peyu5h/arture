@@ -18,7 +18,7 @@ import { Pages } from "./pages";
 import { type Panel, Rail } from "./rail";
 import { SettingsPanel } from "./settings-panel";
 import { bindCommands } from "./shortcuts";
-import { TextEditor } from "./text/text-editor";
+import { loadRich, TextEditor } from "./text/text-editor";
 import { watchThumbnail } from "./thumbnail";
 import { Tools, Zoom } from "./toolbar";
 import { addFiles, sync } from "./upload";
@@ -157,7 +157,13 @@ export function Editor({ docId }: { docId: string }) {
     if (!vp || !engine) return;
     // files added while offline or before sign-in get their cloud copy now
     void sync(engine);
-    return bindClipboard(vp, engine, () => ctxRef.current?.pageId ?? "");
+    // so the first double click on a text finds the editor already here
+    const idle = window.requestIdleCallback?.(() => void loadRich(), { timeout: 5000 });
+    const off = bindClipboard(vp, engine, () => ctxRef.current?.pageId ?? "");
+    return () => {
+      off();
+      if (idle) cancelIdleCallback(idle);
+    };
   }, [vp, engine]);
 
   return (
