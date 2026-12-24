@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { api } from "@/server/api";
 
 const origin = "http://localhost:3000";
@@ -58,4 +58,20 @@ test("rejects anonymous callers, bad bodies and cross-site form posts", async ()
     body: "w=1",
   });
   expect(csrf.status).toBe(403);
+});
+
+test("only someone signed in gets a ticket for the agent", async () => {
+  vi.stubEnv("WS_TICKET_SECRET", "test-secret");
+  expect(await (await call("/api/agent/ticket")).json()).toEqual({ ok: true, ticket: null });
+  const signIn = await call("/api/auth/sign-in/anonymous", {
+    method: "POST",
+    headers: json,
+    body: "{}",
+  });
+  const cookie = signIn.headers
+    .getSetCookie()
+    .map((c) => c.split(";")[0])
+    .join("; ");
+  const got = await (await call("/api/agent/ticket", { headers: { cookie } })).json();
+  expect(got).toEqual({ ok: true, ticket: expect.any(String) });
 });

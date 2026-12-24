@@ -1,12 +1,18 @@
+import { z } from "zod";
 import { authClient } from "@/lib/auth-client";
 
-async function once(): Promise<string | null> {
-  // ask for the session first: a 401 from the ticket route would land in the console
-  const { data } = await authClient.getSession();
-  if (!data) await authClient.signIn.anonymous();
+const Reply = z.object({ ok: z.literal(true), ticket: z.string().nullable() });
+
+async function ask() {
   const r = await fetch("/api/agent/ticket", { credentials: "same-origin" });
-  const body = (await r.json().catch(() => null)) as { ok?: boolean; ticket?: string } | null;
-  return body?.ok && body.ticket ? body.ticket : null;
+  return Reply.parse(await r.json()).ticket;
+}
+
+async function once() {
+  const ticket = await ask();
+  if (ticket) return ticket;
+  await authClient.signIn.anonymous();
+  return ask();
 }
 
 // a signed ticket for the agent worker; guests get an anonymous session the first time

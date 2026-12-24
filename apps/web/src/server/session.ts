@@ -8,9 +8,11 @@ export type Session = NonNullable<
 >;
 export type SessionEnv = { Variables: { session: Session } };
 
+export const sessionOf = async (r: Request): Promise<Session | null> =>
+  (await server()).auth.api.getSession({ headers: r.headers });
+
 export const requireSession = createMiddleware<SessionEnv>(async (c, next) => {
-  const { auth } = await server();
-  const session = await auth.api.getSession({ headers: c.req.raw.headers });
+  const session = await sessionOf(c.req.raw);
   if (!session) return c.json({ ok: false as const, error: "sign in required" }, 401);
   c.set("session", session);
   await next();

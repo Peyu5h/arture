@@ -265,7 +265,6 @@ export function Chat({
               </Notice>
             )
           )}
-          {link.loading && <Loading />}
           {locals(0)}
           {messages.map((m, i) => {
             const later = i < messages.length - 1 || local.some((l) => l.at > i);
@@ -294,9 +293,10 @@ export function Chat({
               </Fragment>
             );
           })}
+          {link.loading && <Loading />}
           {link.waiting && <UserBubble>{link.waiting}</UserBubble>}
           {s.busy && !last && <Thinking />}
-          {more && (
+          {more && !link.loading && (
             <FollowUps
               items={
                 show.left.length

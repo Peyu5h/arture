@@ -10,7 +10,7 @@ import { server } from "./context";
 import { images } from "./images";
 import { library } from "./library";
 import { photos } from "./photos";
-import { personalWorkspace, requireSession, type SessionEnv } from "./session";
+import { personalWorkspace, requireSession, type SessionEnv, sessionOf } from "./session";
 import { uploads } from "./uploads";
 
 const NewDocument = z.object({
@@ -64,10 +64,12 @@ export const api = new Hono()
   .get("/health", (c) => c.json({ ok: true as const }))
   .get("/config", (c) => c.json({ ok: true as const, agentHost: agentHost() }))
   // the agent worker spends model credit, so it only serves holders of a fresh signed ticket
-  .get("/agent/ticket", requireSession, async (c) => {
+  .get("/agent/ticket", async (c) => {
     const secret = process.env.WS_TICKET_SECRET;
     if (!secret) return c.json({ ok: false as const, error: "WS_TICKET_SECRET is not set" }, 503);
-    return c.json({ ok: true as const, ticket: await issueTicket(secret, c.var.session.user.id) });
+    // a guest who is not signed in yet is no error, and a 401 would land in the console
+    const user = (await sessionOf(c.req.raw))?.user.id;
+    return c.json({ ok: true as const, ticket: user ? await issueTicket(secret, user) : null });
   })
   .on(["GET", "POST"], "/auth/*", async (c) => (await server()).auth.handler(c.req.raw))
   .route("/documents", documents)
