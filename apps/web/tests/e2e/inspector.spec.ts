@@ -128,12 +128,11 @@ test("a page takes a gradient, and a line of text bends and straightens", async 
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await page.keyboard.type("Harbour lights");
   await page.keyboard.press("Escape");
-  const [curve, width, height] = ["Curve", "W", "H"].map((name) =>
-    inspector.getByLabel(name, { exact: true }),
-  );
-  await expect(curve!).toHaveValue("0");
+  const curve = inspector.getByRole("slider", { name: "Curve" });
+  const [width, height] = ["W", "H"].map((name) => inspector.getByLabel(name, { exact: true }));
+  await expect(curve).toHaveValue("0");
   const flat = Number(await height!.inputValue());
-  await curve!.fill("180");
+  await curve.fill("180");
   // the box follows the letters
   await expect.poll(async () => Number(await height!.inputValue())).toBeGreaterThan(flat * 1.5);
   const bent = Number(await width!.inputValue());
@@ -144,11 +143,11 @@ test("a page takes a gradient, and a line of text bends and straightens", async 
   await page.getByRole("button", { name: "Larger text" }).click();
   await expect.poll(async () => Number(await width!.inputValue())).toBeGreaterThan(bent * 1.1);
 
-  await curve!.fill("0");
+  await curve.fill("0");
   await expect.poll(async () => Number(await height!.inputValue())).toBeLessThan(flat * 1.4);
 
   // two lines have no curve to offer
   await words.fill("Harbour\nlights");
   await words.blur();
-  await expect(curve!).toHaveCount(0);
+  await expect(curve).toHaveCount(0);
 });
