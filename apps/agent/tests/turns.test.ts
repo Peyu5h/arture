@@ -1,6 +1,6 @@
 import type { UIMessage } from "ai";
 import { expect, test } from "vitest";
-import { freshPictures, isBigWork, steps } from "../src/turns";
+import { freshPictures, isBigWork, steps, unfinished } from "../src/turns";
 
 const look = (n: number) => ({
   type: "tool-look" as const,
@@ -41,4 +41,24 @@ test("a request becomes design work when the agent plans, searches or looks", ()
   expect(isBigWork([...chat.slice(0, 3), { ...chat[3]!, parts: [edit] }] as UIMessage[])).toBe(
     false,
   );
+});
+
+test("a design cannot end before a clean look at its last change", () => {
+  const did = (tool: string, output: object = {}) => ({
+    type: `tool-${tool}`,
+    toolCallId: tool,
+    state: "output-available",
+    input: {},
+    output,
+  });
+  const after = (...parts: object[]) =>
+    unfinished([chat[0]!, { id: "a", role: "assistant", parts }] as UIMessage[]);
+  const broken = did("look", { issues: [{ severity: "error" }] });
+  expect(after(did("load_skill"))).toBe(false);
+  expect(after(did("apply_ops"))).toBe(true);
+  expect(after(did("apply_ops"), broken)).toBe(true);
+  expect(after(did("apply_ops"), did("look", { issues: [{ severity: "warn" }] }))).toBe(false);
+  expect(after(did("look", { issues: [] }), did("apply_ops"))).toBe(true);
+  // it tried, and the user is waiting
+  expect(after(did("apply_ops"), ...Array(5).fill(broken))).toBe(false);
 });

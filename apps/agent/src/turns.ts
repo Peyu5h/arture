@@ -31,6 +31,24 @@ export function steps(messages: readonly UIMessage[]) {
   return messages.slice(from + 1).reduce((n, m) => n + m.parts.filter(isToolUIPart).length, 0);
 }
 
+const DRAWS = new Set(["apply_ops", "add_element", "apply_palette", "apply_fonts"]);
+const LOOKS = 5;
+
+// a design is finished only once a look at its last change finds nothing broken. after a few
+// looks the agent may stop anyway
+export function unfinished(messages: readonly UIMessage[]) {
+  const from = messages.findLastIndex((m) => m.role === "user");
+  const calls = messages.slice(from + 1).flatMap((m) => m.parts.filter(isToolUIPart));
+  if (calls.at(-1)?.state !== "output-available") return false;
+  const drew = calls.findLastIndex((p) => DRAWS.has(getToolName(p)));
+  const looks = calls.filter((p) => getToolName(p) === "look");
+  const last = looks.at(-1);
+  if (drew < 0 || looks.length >= LOOKS) return false;
+  if (!last || calls.indexOf(last) < drew) return true;
+  const { issues = [] } = last.output as { issues?: { severity: string }[] };
+  return issues.some((i) => i.severity === "error");
+}
+
 // tools an agent reaches for when a request is more than a small edit
 const BIG = new Set(["load_skill", "show_plan", "design_kit", "find_photos", "look"]);
 

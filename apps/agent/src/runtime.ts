@@ -4,7 +4,7 @@ import { convertToModelMessages, isStepCount, streamText, type UIMessage } from 
 import type { Allowance } from "./allowance";
 import { DraftRequest, draftPrompt } from "./draft";
 import { type ModelEnv, type Role, resolveModel } from "./model";
-import { freshPictures, isBigWork, steps } from "./turns";
+import { freshPictures, isBigWork, steps, unfinished } from "./turns";
 
 export interface Env extends ModelEnv {
   ArtureAgent: DurableObjectNamespace<ArtureAgent>;
@@ -40,7 +40,12 @@ export class ArtureAgent extends AIChatAgent<Env> {
 
   // one model step. the tools have no execute here, so the stream ends at a tool call and the
   // browser runs it and comes back
-  private async step(role: Role, system: string, messages: UIMessage[], signal?: AbortSignal) {
+  private async step(
+    role: Role,
+    system: string,
+    messages: UIMessage[],
+    { design, signal }: { design: boolean; signal?: AbortSignal | undefined },
+  ) {
     const resolved = resolveModel(role, this.env);
     if (!resolved.ok) return new Response(resolved.error, { status: 503 });
     const result = streamText({
@@ -49,7 +54,12 @@ export class ArtureAgent extends AIChatAgent<Env> {
       messages: await convertToModelMessages(freshPictures(messages), { tools }),
       tools,
       // past the limit the agent must wrap up in words
-      toolChoice: steps(messages) < MAX_STEPS ? "auto" : "none",
+      toolChoice:
+        steps(messages) >= MAX_STEPS
+          ? "none"
+          : design && unfinished(messages)
+            ? "required"
+            : "auto",
       stopWhen: isStepCount(8),
       maxOutputTokens: 32_000,
       ...(signal && { abortSignal: signal }),
@@ -75,7 +85,9 @@ export class ArtureAgent extends AIChatAgent<Env> {
     const limited = await this.spend("draftSteps");
     if (limited) return limited;
     const { messages } = body.data;
-    return this.step(await this.designer(), draftPrompt(body.data), messages, request.signal);
+    const { signal } = request;
+    const role = await this.designer();
+    return this.step(role, draftPrompt(body.data), messages, { design: true, signal });
   }
 
   override async onChatMessage(_done: unknown, options?: OnChatMessageOptions) {
@@ -89,8 +101,9 @@ export class ArtureAgent extends AIChatAgent<Env> {
     const doc = ReadDocResult.safeParse(options?.body?.doc);
     const system = doc.success ? withDesign(SYSTEM, doc.data) : SYSTEM;
     const blank = doc.success && doc.data.items.length === 0;
-    const role = blank || isBigWork(this.messages) ? await this.designer() : "worker";
-    return this.step(role, system, this.messages, options?.abortSignal);
+    const design = isBigWork(this.messages);
+    const role = blank || design ? await this.designer() : "worker";
+    return this.step(role, system, this.messages, { design, signal: options?.abortSignal });
   }
 
   // quick edits stay on the fast model; designing gets the strong one while there is some left
