@@ -1,5 +1,6 @@
 import { checkTicket } from "@arture/ai-client/ticket";
 import { routeAgentRequest } from "agents";
+import { relatedTo } from "./related";
 import type { Env } from "./runtime";
 
 export { Allowance } from "./allowance";
@@ -21,7 +22,10 @@ async function guard(req: Request, env: Env) {
 
 export default {
   async fetch(request, env) {
-    if (new URL(request.url).pathname === "/health") return Response.json({ ok: true });
+    const { pathname, searchParams } = new URL(request.url);
+    if (pathname === "/health") return Response.json({ ok: true });
+    if (pathname === "/related")
+      return (await guard(request, env)) ?? relatedTo(searchParams.get("q"), env);
     const origin = request.headers.get("origin");
     if (origin && !allowed(env, origin)) return new Response("origin not allowed", { status: 403 });
     const cors = origin

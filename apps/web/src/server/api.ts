@@ -4,6 +4,7 @@ import { and, desc, eq, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { csrf } from "hono/csrf";
 import { z } from "zod";
+import { agentHost } from "./agent";
 import { server } from "./context";
 import { library } from "./library";
 import { photos } from "./photos";
@@ -51,15 +52,7 @@ export const api = new Hono()
   .basePath("/api")
   .use(csrf())
   .get("/health", (c) => c.json({ ok: true as const }))
-  // read at runtime so one build can point at a local, preview or production agent
-  .get("/config", (c) =>
-    c.json({
-      ok: true as const,
-      agentHost:
-        process.env.AGENT_HOST ??
-        (process.env.NODE_ENV === "development" ? "localhost:8788" : null),
-    }),
-  )
+  .get("/config", (c) => c.json({ ok: true as const, agentHost: agentHost() }))
   // the agent worker spends model credit, so it only serves holders of a fresh signed ticket
   .get("/agent/ticket", requireSession, async (c) => {
     const secret = process.env.WS_TICKET_SECRET;
