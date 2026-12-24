@@ -1,4 +1,4 @@
-import { drawText, type Engine, LINT } from "@arture/engine";
+import { drawText, type Engine, isBent, LINT } from "@arture/engine";
 import type { NodeOf } from "@arture/schema";
 
 const SIZE = 800;
@@ -16,7 +16,8 @@ export type Inked = { n: NodeOf<"text">; ink: Set<number>; x: number[]; y: numbe
 // two facts side by side, such as "8 to 1" and "Mill Square". a sign beside its number or a
 // headline in two colours is one thing on purpose
 function oneLine(a: Inked, b: Inked) {
-  const phrases = [a, b].every(({ n }) => n.rotation === 0 && /\S\s+\S/.test(words(n)));
+  const flat = (n: NodeOf<"text">) => n.rotation === 0 && !isBent(n);
+  const phrases = [a, b].every(({ n }) => flat(n) && /\S\s+\S/.test(words(n)));
   const paint = ({ n }: Inked) => n.runs[0]?.color;
   if (!phrases || paint(a) !== paint(b)) return false;
   const gap = Math.max(a.x[0]!, b.x[0]!) - Math.min(a.x[1]!, b.x[1]!);

@@ -3,8 +3,10 @@ import {
   type Engine,
   fitRect,
   gradientLine,
+  isBent,
   layoutText,
   sourceSize,
+  topOf,
 } from "@arture/engine";
 import { mirrored, type Node, type NodeOf, type Paint } from "@arture/schema";
 import { blobs, LOCAL_PREFIX } from "@/lib/blobs";
@@ -110,12 +112,14 @@ export async function svgPage(engine: Engine, pageId: string, name: string): Pro
   };
 
   const text = (n: NodeOf<"text">) => {
-    const { lines, height } = layoutText(measure, n);
-    const top =
-      n.valign === "middle" ? (n.h - height) / 2 : n.valign === "bottom" ? n.h - height : 0;
+    const layout = layoutText(measure, n);
+    const top = topOf(n, layout);
+    // only a whole text element can turn, so a bent line is one for every letter
+    const tag = isBent(n) ? "text" : "tspan";
     const spans: string[] = [];
     const marks: string[] = [];
-    for (const line of lines)
+    for (const line of layout.lines) {
+      const outlines: string[] = [];
       for (const p of line.pieces) {
         const r = p.run;
         const files = [
@@ -127,24 +131,32 @@ export async function svgPage(engine: Engine, pageId: string, name: string): Pro
             `${f.family}|${f.url}`,
             `font-weight:${f.weight};font-style:${f.italic ? "italic" : "normal"}${f.range ? `;unicode-range:${f.range}` : ""}`,
           );
-        const y = top + line.baseline;
+        const y = top + line.baseline + (p.y ?? 0);
+        const turn = p.turn
+          ? ` transform="rotate(${num((p.turn * 180) / Math.PI)} ${num(p.x)} ${num(y)})"`
+          : "";
         if (r.underline)
           marks.push(
-            `<rect x="${num(p.x)}" y="${num(y + r.size * 0.1)}" width="${num(p.w)}" height="${num(Math.max(1, r.size / 16))}" ${colour("fill", r.color)}/>`,
+            `<rect x="${num(p.x)}" y="${num(y + r.size * 0.1)}" width="${num(p.w)}" height="${num(Math.max(1, r.size / 16))}" ${colour("fill", r.color)}${turn}/>`,
           );
         if (/^\s+$/.test(p.text)) continue;
         const family = [r.font, ...FALLBACK_FAMILIES].map((f) => `'${f}'`).join(", ");
         const style = `font-family="${esc(family)}, sans-serif" font-size="${num(r.size)}" font-weight="${r.weight}"${r.italic ? ' font-style="italic"' : ""}${r.spacing ? ` letter-spacing="${num(r.spacing)}"` : ""}`;
-        spans.push(
-          `<tspan x="${num(p.x)}" y="${num(y)}" ${style} ${colour("fill", r.color)}>${esc(p.text)}</tspan>`,
-        );
+        const span = (look: string) =>
+          `<${tag} x="${num(p.x)}" y="${num(y)}" ${style} ${look}${turn}>${esc(p.text)}</${tag}>`;
+        spans.push(span(colour("fill", r.color)));
         for (const s of n.strokes ?? [])
           if (s.paint.t === "solid" && s.width > 0)
-            spans.push(
-              `<tspan x="${num(p.x)}" y="${num(y)}" ${style} fill="none" ${colour("stroke", s.paint.color)} stroke-width="${num(s.width)}" stroke-linejoin="round">${esc(p.text)}</tspan>`,
+            outlines.push(
+              span(
+                `fill="none" ${colour("stroke", s.paint.color)} stroke-width="${num(s.width)}" stroke-linejoin="round"`,
+              ),
             );
       }
-    return `<text xml:space="preserve">${spans.join("")}</text>${marks.join("")}`;
+      spans.push(...outlines);
+    }
+    const all = spans.join("");
+    return `${tag === "text" ? all : `<text xml:space="preserve">${all}</text>`}${marks.join("")}`;
   };
 
   const own = async (n: Node): Promise<string> => {

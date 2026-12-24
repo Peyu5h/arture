@@ -1,4 +1,4 @@
-import { type Engine, LINT, layoutText, pageBox } from "@arture/engine";
+import { type Engine, LINT, layoutText, pageBox, topOf } from "@arture/engine";
 import { mirrored, type Node, type NodeOf } from "@arture/schema";
 import { drawThumbnail } from "./thumbnail";
 
@@ -75,14 +75,22 @@ export function hardToRead(engine: Engine, pageId: string, ctx: CanvasRenderingC
     const pixel = toPage(engine, n, zoom);
     // an outline or a shadow is there to lift letters off a busy photo
     const lifted = !!n.strokes?.length || !!n.effects?.length;
-    const standsOut = (left: number, top: number, w: number, h: number, least: number) => {
+    // a letter by its left end, its baseline, its width and its turn
+    const standsOut = (
+      x: number,
+      y: number,
+      w: number,
+      turn: number,
+      tall: number,
+      least: number,
+    ) => {
+      const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
       let [best, ink, out] = [1, 0, 0];
       const behind: number[] = [];
       for (let i = 0; i < ACROSS * DOWN; i++) {
-        const at = pixel(
-          left + (w * ((i % ACROSS) + 0.5)) / ACROSS,
-          top + (h * (Math.floor(i / ACROSS) + 0.5)) / DOWN,
-        );
+        const u = (w * ((i % ACROSS) + 0.5)) / ACROSS;
+        const v = tall * (0.8 * ((Math.floor(i / ACROSS) + 0.5) / DOWN) - 0.75);
+        const at = pixel(x + u * cos - v * sin, y + u * sin + v * cos);
         const [a, b] = [drawn(...at), bare(...at)];
         if (a === null || b === null) {
           out++;
@@ -99,11 +107,10 @@ export function hardToRead(engine: Engine, pageId: string, ctx: CanvasRenderingC
       return best >= least && (lifted || around >= AROUND);
     };
     const layout = layoutText(ctx, n);
-    const free = n.h - layout.height;
-    const down = n.valign === "middle" ? free / 2 : n.valign === "bottom" ? free : 0;
+    const down = topOf(n, layout);
     let [letters, lost, big, cut] = [0, 0, 0, 0];
     for (const line of layout.lines)
-      for (const { text, run, x: left, w } of line.pieces) {
+      for (const { text, run, x: left, y = 0, w, turn = 0 } of line.pieces) {
         if (!text.trim()) continue;
         const signs = [...text];
         const count = signs.length;
@@ -111,9 +118,9 @@ export function hardToRead(engine: Engine, pageId: string, ctx: CanvasRenderingC
         for (const [i, sign] of signs.entries()) {
           // a full stop or an accent is too little ink to judge
           if (!/[\p{L}\p{N}]/u.test(sign)) continue;
-          const top = down + line.baseline - run.size * 0.75;
+          const base = down + line.baseline + y;
           const least = large ? 2.2 : 3;
-          const reads = standsOut(left + (w * i) / count, top, w / count, run.size * 0.8, least);
+          const reads = standsOut(left + (w * i) / count, base, w / count, turn, run.size, least);
           letters++;
           if (large) big++;
           if (reads === null) cut++;

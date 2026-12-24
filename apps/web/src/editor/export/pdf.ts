@@ -1,4 +1,4 @@
-import { drawLocal, type Engine, layoutText } from "@arture/engine";
+import { drawLocal, type Engine, isBent, layoutText, topOf } from "@arture/engine";
 import { mirrored, type Node, type NodeOf, type Paint } from "@arture/schema";
 import {
   clip,
@@ -136,21 +136,34 @@ export async function pdfPages(engine: Engine, pageIds: string[], name: string):
     };
 
     const text = async (n: NodeOf<"text">, a: number): Promise<Ops> => {
-      const { lines, height } = layoutText(measure, n);
-      const top =
-        n.valign === "middle" ? (n.h - height) / 2 : n.valign === "bottom" ? n.h - height : 0;
+      const layout = layoutText(measure, n);
+      const top = topOf(n, layout);
       const ops: Ops = [];
-      for (const line of lines)
+      for (const line of layout.lines) {
+        const outlines: Ops = [];
         for (const p of line.pieces) {
           const r = p.run;
           const c = hex(r.color);
-          const y = top + line.baseline;
+          const y = top + line.baseline + (p.y ?? 0);
+          // a letter of a bent line turns about the start of its baseline
+          const [cos, sin] = [Math.cos(p.turn ?? 0), Math.sin(p.turn ?? 0)];
+          const turned = (letter: Ops): Ops =>
+            p.turn
+              ? [
+                  pushGraphicsState(),
+                  cm(cos, sin, -sin, cos, p.x - p.x * cos + y * sin, y - p.x * sin - y * cos),
+                  ...letter,
+                  popGraphicsState(),
+                ]
+              : letter;
           ops.push(alpha(a * c.a), setFillingRgbColor(c.r, c.g, c.b));
           if (r.underline)
             ops.push(
-              ...paths(
-                `M${p.x} ${y + r.size * 0.1}h${p.w}v${Math.max(1, r.size / 16)}h${-p.w}Z`,
-                "fill",
+              ...turned(
+                paths(
+                  `M${p.x} ${y + r.size * 0.1}h${p.w}v${Math.max(1, r.size / 16)}h${-p.w}Z`,
+                  "fill",
+                ),
               ),
             );
           if (/^\s+$/.test(p.text)) continue;
@@ -164,21 +177,28 @@ export async function pdfPages(engine: Engine, pageIds: string[], name: string):
             spacing: r.spacing ?? 0,
             italic: slant,
           });
-          if (d) ops.push(...paths(d, "fill"));
+          if (d) ops.push(...turned(paths(d, "fill")));
           for (const s of n.strokes ?? []) {
             if (!d || s.paint.t !== "solid" || s.width <= 0) continue;
             const o = hex(s.paint.color);
-            ops.push(
+            outlines.push(
               alpha(a * o.a),
               setStrokingRgbColor(o.r, o.g, o.b),
               setLineWidth(s.width),
               setLineJoin(LineJoinStyle.Round),
-              ...paths(d, "stroke"),
-              alpha(a * c.a),
+              ...turned(paths(d, "stroke")),
             );
           }
-          ops.push(...hiddenText.ops(fontKey, p.text, p.x, y, r.size, p.w));
+          if (!isBent(n)) ops.push(...hiddenText.ops(fontKey, p.text, p.x, y, r.size, p.w));
         }
+        ops.push(...outlines);
+      }
+      // found and read as one phrase, not letter by letter
+      if (isBent(n)) {
+        const said = n.runs.map((r) => r.text).join("");
+        const { left, width, height } = layout;
+        ops.push(...hiddenText.ops(fontKey, said, left, top + height, n.runs[0]!.size, width));
+      }
       return ops;
     };
 

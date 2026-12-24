@@ -11,7 +11,8 @@ import { ImageProps } from "./image-props";
 import { Pairings } from "./pairings";
 import { Palettes } from "./palettes";
 import { Border, Shape } from "./shape-props";
-import { fitText } from "./text/fit";
+import { Slider } from "./slider";
+import { curved, fitText, oneLine } from "./text/fit";
 import type { UiState, Viewport } from "./viewport";
 
 type Props = { engine: Engine; pageId: string; vp: Viewport; ui: UiState };
@@ -98,6 +99,16 @@ function Selected({ engine, pageId, vp, ui }: Props) {
               ])
             }
           />
+          {oneLine(n) && (
+            <Slider
+              label="Curve"
+              min={-360}
+              max={360}
+              step={5}
+              value={n.curve ?? 0}
+              onChange={(v) => vp.apply("Curve", [{ op: "update", id: n.id, props: curved(n, v) }])}
+            />
+          )}
         </Section>
       )}
       {n.type === "image" && (

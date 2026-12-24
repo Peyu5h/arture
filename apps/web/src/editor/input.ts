@@ -1,3 +1,4 @@
+import { isBent, lengths } from "@arture/engine";
 import { cursorFor } from "./cursor";
 import { drawOps } from "./draw";
 import { type Box, nodeBox, normalize, resizeBox } from "./geometry";
@@ -98,7 +99,11 @@ export function move(vp: Viewport, e: PointerEvent) {
     const { fx, fy } = s;
     for (const [id, b] of d.start) vp.preview.set(id, { x: b.x + fx, y: b.y + fy });
   } else {
-    vp.preview.set(d.id, resizeBox(d.start, d.handle, dx, dy, e.shiftKey));
+    const n = vp.engine.store.get(d.id);
+    // there is no line to wrap in a bent text, so its box makes the letters bigger or smaller
+    const bent = n?.type === "text" && isBent(n);
+    const box = resizeBox(d.start, d.handle, dx, dy, e.shiftKey || bent);
+    vp.preview.set(d.id, bent ? { ...lengths(n, box.w / d.start.w), ...box } : box);
   }
   vp.invalidate();
 }

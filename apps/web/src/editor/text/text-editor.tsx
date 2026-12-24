@@ -1,6 +1,6 @@
 "use client";
 
-import type { Engine } from "@arture/engine";
+import { type Engine, isBent } from "@arture/engine";
 import type { NodeOf } from "@arture/schema";
 import { Editor } from "@tiptap/core";
 import Document from "@tiptap/extension-document";
@@ -81,9 +81,15 @@ export function TextEditor({ vp, engine, id }: { vp: Viewport; engine: Engine; i
       const inner = el.firstElementChild as HTMLElement;
       inner.style.transform = n.rotation ? `rotate(${n.rotation}deg)` : "";
       inner.style.transformOrigin = `${n.w / 2}px ${n.h / 2}px`;
+      // a bent line is written straight, over the middle of its box
+      const bent = isBent(n);
+      Object.assign(mount.current!.style, {
+        width: bent ? "max-content" : "",
+        alignSelf: bent ? "center" : "",
+      });
       inner.style.minHeight = `${n.h}px`;
       inner.style.height = n.autoSize === "fixed" ? `${n.h}px` : "";
-      inner.style.justifyContent = VALIGN[n.valign];
+      inner.style.justifyContent = VALIGN[bent ? "middle" : n.valign];
       inner.style.textAlign = n.align;
       inner.style.lineHeight = String(n.lineHeight);
       inner.style.opacity = String(n.opacity);
