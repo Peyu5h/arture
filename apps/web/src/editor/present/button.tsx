@@ -35,7 +35,17 @@ export function PresentButton({
   const slides = slidesOf(vp.engine);
   const first = slides[0]?.id ?? page;
   return (
-    <div className="ml-1 flex" onPointerEnter={() => void import("./stage")}>
+    <div
+      className="ml-1 flex"
+      onPointerEnter={() => void import("./stage")}
+      // the menu button would take the shortcut for a plain enter
+      onKeyDownCapture={(e) => {
+        if (e.key !== "Enter" || !(e.metaKey || e.ctrlKey)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        showing.start(e.shiftKey ? first : page);
+      }}
+    >
       <Tooltip label="Present from this slide" keys={keyLabel("Mod Enter")}>
         <Button
           aria-label="Present"

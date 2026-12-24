@@ -189,6 +189,7 @@ test("a deck keeps its transition, and people who ask for less motion get a cut"
   await slide(page, 1).click();
   await page.getByRole("button", { name: "Presenting options" }).click();
   await page.getByRole("menuitemradio", { name: "Push" }).click();
+  await expect(page.getByRole("menu")).toHaveCount(0);
   const moving = () =>
     page.evaluate(() => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight" }));
