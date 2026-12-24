@@ -78,3 +78,38 @@ export function withFallback(
     },
   });
 }
+
+type Stream = Awaited<ReturnType<V4Model["doStream"]>>["stream"];
+type Part = Stream extends ReadableStream<infer P> ? P : never;
+const TALK = { remarks: 4, thoughts: 40 };
+
+// a model that must use a tool but thinks it is done can go on saying so until its tokens run
+// out. a step that has only talked for this long ends there
+export function endsTalk(model: V4Model) {
+  return wrapLanguageModel({
+    model,
+    middleware: {
+      specificationVersion: "v4",
+      wrapStream: async ({ doStream }) => {
+        const { stream, ...rest } = await doStream();
+        const left = { ...TALK };
+        const talk = new TransformStream<Part, Part>({
+          transform(part, out) {
+            out.enqueue(part);
+            if (part.type === "text-end") left.remarks--;
+            if (part.type === "reasoning-end") left.thoughts--;
+            if (left.remarks > 0 && left.thoughts > 0) return;
+            const [inputTokens, outputTokens] = [
+              { total: undefined, noCache: undefined, cacheRead: undefined, cacheWrite: undefined },
+              { total: undefined, text: undefined, reasoning: undefined },
+            ];
+            const finishReason = { unified: "stop", raw: "talk" } as const;
+            out.enqueue({ type: "finish", finishReason, usage: { inputTokens, outputTokens } });
+            out.terminate();
+          },
+        });
+        return { ...rest, stream: stream.pipeThrough(talk) };
+      },
+    },
+  });
+}

@@ -1,4 +1,5 @@
 import {
+  endsTalk,
   liveModel,
   type ModelEnv,
   type Role,
@@ -22,10 +23,12 @@ export function resolveModel(role: Role, env: ModelEnv): Resolved {
   // a second model takes over when the main one errors before answering
   const alt = roleSpec("fallback", env);
   const backup = alt !== "mock" && alt !== spec ? liveModel(alt, env) : null;
-  if (!backup?.ok || !v4(live.model) || !v4(backup.model)) return live;
+  if (!v4(live.model)) return live;
+  if (!backup?.ok || !v4(backup.model)) return { ...live, model: endsTalk(live.model) };
   const warn = (e: unknown) =>
     console.warn(JSON.stringify({ fallback: alt, error: String(e).slice(0, 200) }));
-  return { ok: true, model: withFallback(live.model, backup.model, warn), id: `${spec}>${alt}` };
+  const model = endsTalk(withFallback(live.model, backup.model, warn));
+  return { ok: true, model, id: `${spec}>${alt}` };
 }
 
 const v4 = (m: LanguageModel): m is V4Model =>

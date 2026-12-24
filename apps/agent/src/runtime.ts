@@ -70,7 +70,8 @@ export class ArtureAgent extends AIChatAgent<Env> {
       stopWhen: isStepCount(8),
       // a layout is thought through first; quick edits answer at once
       ...(work.designing && { reasoning: "low" as const }),
-      maxOutputTokens: 32_000,
+      // eight times the longest design step seen
+      maxOutputTokens: 8_000,
       ...(work.signal && { abortSignal: work.signal }),
       onStepFinish: ({ usage }) =>
         console.log(
