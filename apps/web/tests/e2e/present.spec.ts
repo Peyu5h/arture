@@ -161,6 +161,8 @@ test("notes are one undo step, stay out of exports and show in the presenter win
   await desk.keyboard.press("Space");
   await on(page, 2);
   await expect(desk.getByRole("button", { name: "Start the timer" })).toBeVisible();
+  await page.mouse.move(300, 300);
+  await page.mouse.move(400, 300);
   await stage(page).getByRole("button", { name: "Previous slide" }).click();
   await page.keyboard.press("Space");
   await on(page, 2);
