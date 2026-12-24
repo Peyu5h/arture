@@ -2,9 +2,16 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { cloudinary, signUpload } from "./cloudinary";
 import { server } from "./context";
+import { clean, merge } from "./photo-rank";
 import { Photo } from "./photos-schema";
 
-type Provider = (q: string, page: number) => Promise<Photo[]>;
+const SHAPES = {
+  wide: ["landscape", "landscape", "horizontal"],
+  tall: ["portrait", "portrait", "vertical"],
+  square: ["squarish", "square", "all"],
+} as const;
+type Shape = keyof typeof SHAPES | undefined;
+type Provider = (q: string, page: number, shape: Shape) => Promise<Photo[]>;
 
 const get = async (url: string, headers: Record<string, string> = {}) => {
   const r = await fetch(url, { headers, signal: AbortSignal.timeout(6000) });
@@ -25,20 +32,12 @@ const U = z.object({
 // the access key is the same value under either name
 const unsplashKey = () =>
   process.env.UNSPLASH_ACCESS_KEY || process.env.NEXT_PUBLIC_UNSPLASH_CLIENT_ID;
-const unsplash: Provider = async (q, page) => {
+const unsplash: Provider = async (q, page, shape) => {
   const key = unsplashKey();
   if (!key) return [];
   const auth = { Authorization: `Client-ID ${key}` };
-  const json = q
-    ? z
-        .object({ results: z.array(U) })
-        .parse(
-          await get(
-            `https://api.unsplash.com/search/photos?query=${encodeURIComponent(q)}&per_page=24&page=${page}&content_filter=high`,
-            auth,
-          ),
-        ).results
-    : z.array(U).parse(await get(`https://api.unsplash.com/photos?per_page=24&page=${page}`, auth));
+  const url = `https://api.unsplash.com/search/photos?query=${encodeURIComponent(q)}&per_page=24&page=${page}&content_filter=high${shape ? `&orientation=${SHAPES[shape][0]}` : ""}`;
+  const json = z.object({ results: z.array(U) }).parse(await get(url, auth)).results;
   return json.map((p) => ({
     id: p.id,
     provider: "unsplash",
@@ -64,12 +63,10 @@ const P = z.object({
   photographer_url: z.string(),
   src: z.object({ medium: z.string(), large2x: z.string() }),
 });
-const pexels: Provider = async (q, page) => {
+const pexels: Provider = async (q, page, shape) => {
   const key = process.env.PEXELS_API_KEY;
   if (!key) return [];
-  const url = q
-    ? `https://api.pexels.com/v1/search?query=${encodeURIComponent(q)}&per_page=24&page=${page}`
-    : `https://api.pexels.com/v1/curated?per_page=24&page=${page}`;
+  const url = `https://api.pexels.com/v1/search?query=${encodeURIComponent(q)}&per_page=24&page=${page}${shape ? `&orientation=${SHAPES[shape][1]}` : ""}`;
   const { photos } = z.object({ photos: z.array(P) }).parse(await get(url, { Authorization: key }));
   return photos.map((p) => ({
     id: String(p.id),
@@ -95,12 +92,13 @@ const X = z.object({
   webformatURL: z.string(),
   largeImageURL: z.string(),
 });
-const pixabay: Provider = async (q, page) => {
+const pixabay: Provider = async (q, page, shape) => {
   const key = process.env.PIXABAY_API_KEY;
   if (!key) return [];
-  const url = `https://pixabay.com/api/?key=${key}&q=${encodeURIComponent(q)}&image_type=photo&safesearch=true&per_page=24&page=${page}${q ? "" : "&editors_choice=true"}`;
+  const url = `https://pixabay.com/api/?key=${key}&q=${encodeURIComponent(q)}&image_type=photo&safesearch=true&min_width=1200&per_page=24&page=${page}&orientation=${shape ? SHAPES[shape][2] : "all"}`;
   const { hits } = z.object({ hits: z.array(X) }).parse(await get(url));
-  return hits.map((p) => ({
+  const square = (p: z.infer<typeof X>) => Math.abs(p.imageWidth / p.imageHeight - 1) < 0.15;
+  return (shape === "square" ? hits.filter(square) : hits).map((p) => ({
     id: String(p.id),
     provider: "pixabay",
     w: p.imageWidth,
@@ -120,9 +118,24 @@ const KEY_NAMES = {
   pexels: ["PEXELS_API_KEY"],
   pixabay: ["PIXABAY_API_KEY"],
 } as const;
+// an empty search shows photos worth designing with: each source takes a theme, new ones each day
+const THEMES = [
+  "soft gradient background",
+  "modern architecture",
+  "fresh food flat lay",
+  "golden hour landscape",
+  "minimal still life",
+  "people laughing",
+  "ocean aerial",
+  "botanical shadow",
+  "city at night",
+  "paper texture",
+];
+const theme = (i: number) => THEMES[(Math.floor(Date.now() / 86_400_000) + i * 3) % THEMES.length]!;
 const Query = z.object({
   q: z.string().trim().max(80).default(""),
   page: z.coerce.number().int().min(1).max(50).default(1),
+  shape: z.enum(["wide", "tall", "square"]).optional(),
 });
 // only images we searched for may be copied into our cloudinary
 const SOURCES =
@@ -141,14 +154,15 @@ export const photos = new Hono()
   .get("/", async (c) => {
     const query = Query.safeParse(c.req.query());
     if (!query.success) return c.json({ ok: false as const, error: query.error.message }, 400);
-    const { q, page } = query.data;
-    const settled = await Promise.allSettled(Object.values(PROVIDERS).map((p) => p(q, page)));
+    const { page, shape } = query.data;
+    const q = clean(query.data.q);
+    const settled = await Promise.allSettled(
+      Object.values(PROVIDERS).map((p, i) => p(q || theme(i), page, shape)),
+    );
     const lists = settled.map((s) => (s.status === "fulfilled" ? s.value : []));
     const names = Object.keys(PROVIDERS);
     const errors = settled.flatMap((s, i) => (s.status === "rejected" ? [names[i]!] : []));
-    // interleave so one provider never fills the first screen
-    const out: Photo[] = [];
-    for (let i = 0; i < 24; i++) for (const l of lists) if (l[i]) out.push(l[i]!);
+    const out = merge(q, lists);
     if (out.length)
       c.header("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
     const missing = Object.entries(KEY_NAMES).flatMap(([name, keys]) =>

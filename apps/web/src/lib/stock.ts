@@ -14,8 +14,16 @@ const Placed = z.object({
   error: z.string().optional(),
 });
 
-export async function searchPhotos(q: string, page = 1, signal?: AbortSignal) {
-  const r = await fetch(`/api/photos?q=${encodeURIComponent(q)}&page=${page}`, {
+export type PhotoShape = "wide" | "tall" | "square";
+
+export async function searchPhotos(
+  q: string,
+  page = 1,
+  signal?: AbortSignal,
+  shape?: PhotoShape | undefined,
+) {
+  const query = new URLSearchParams({ q, page: String(page), ...(shape && { shape }) });
+  const r = await fetch(`/api/photos?${query}`, {
     ...(signal && { signal }),
   });
   return Result.parse(await r.json());

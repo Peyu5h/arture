@@ -59,6 +59,28 @@ test("search merges providers, interleaves them and survives one failing", async
   expect(body.errors).toEqual(["unsplash"]);
 });
 
+test("an empty search asks for a theme, and a shape is asked in each source's words", async () => {
+  vi.stubEnv("PEXELS_API_KEY", "k");
+  vi.stubEnv("PIXABAY_API_KEY", "k");
+  vi.stubEnv("UNSPLASH_ACCESS_KEY", "k");
+  const fetch = vi.fn(async (url: string) =>
+    Response.json(
+      url.includes("unsplash") ? { results: [] } : url.includes("pexels") ? pexels : pixabay,
+    ),
+  );
+  vi.stubGlobal("fetch", fetch);
+  await photos.request("/?shape=tall");
+  const urls = fetch.mock.calls.map(([url]) => new URL(url));
+  expect(urls.map((u) => u.searchParams.get("orientation"))).toEqual([
+    "portrait",
+    "portrait",
+    "vertical",
+  ]);
+  const themes = urls.map((u) => u.searchParams.get("query") ?? u.searchParams.get("q"));
+  expect(new Set(themes).size).toBe(3);
+  expect(themes.every((t) => t && t.length > 5)).toBe(true);
+});
+
 test("with no keys it names the missing ones and is not cached", async () => {
   for (const k of [
     "PEXELS_API_KEY",

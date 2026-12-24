@@ -1,14 +1,21 @@
 "use client";
 
 import type { Engine } from "@arture/engine";
-import { cn, Input, toast } from "@arture/ui";
+import { Input, toast } from "@arture/ui";
 import { Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { keepPhoto, searchPhotos } from "@/lib/stock";
+import { keepPhoto, type PhotoShape, searchPhotos } from "@/lib/stock";
 import type { Photo } from "@/server/photos-schema";
 import type { Viewport } from "../viewport";
+import { Filter, Heading } from "./heading";
+import { keyOf, PhotoGrid } from "./photo-grid";
 
-const NAME = { unsplash: "Unsplash", pexels: "Pexels", pixabay: "Pixabay" } as const;
+const SHAPES = [
+  ["", "Any shape"],
+  ["wide", "Wide"],
+  ["tall", "Tall"],
+  ["square", "Square"],
+] as const;
 
 export function PhotosTab({
   vp,
@@ -21,6 +28,7 @@ export function PhotosTab({
 }) {
   const [query, setQuery] = useState("");
   const [q, setQ] = useState("");
+  const [shape, setShape] = useState<PhotoShape | undefined>();
   const [page, setPage] = useState(1);
   const [items, setItems] = useState<Photo[]>([]);
   const [state, setState] = useState<"loading" | "idle" | "error" | "empty" | "end">("loading");
@@ -29,23 +37,30 @@ export function PhotosTab({
   const sentinel = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const t = setTimeout(() => setQ(query.trim()), 350);
+    const t = setTimeout(() => {
+      setQ(query.trim());
+      setPage(1);
+    }, 350);
     return () => clearTimeout(t);
   }, [query]);
 
   useEffect(() => {
     const abort = new AbortController();
     setState("loading");
-    searchPhotos(q, page, abort.signal)
+    if (page === 1) setItems([]);
+    searchPhotos(q, page, abort.signal, shape)
       .then((r) => {
-        setItems((prev) => (page === 1 ? r.photos : [...prev, ...r.photos]));
+        setItems((prev) => {
+          const have = new Set(prev.map(keyOf));
+          return [...prev, ...r.photos.filter((p) => !have.has(keyOf(p)))];
+        });
         // every provider unset means the deploy has no keys, not a failed search
         setMissing(r.missing.length === 3 ? r.missing.flatMap((m) => m.keys.slice(0, 1)) : []);
         setState(r.photos.length ? "idle" : page > 1 ? "end" : r.errors.length ? "error" : "empty");
       })
       .catch(() => !abort.signal.aborted && setState("error"));
     return () => abort.abort();
-  }, [q, page]);
+  }, [q, page, shape]);
 
   useEffect(() => {
     const el = sentinel.current;
@@ -60,8 +75,13 @@ export function PhotosTab({
     return () => io.disconnect();
   }, [state]);
 
+  const pickShape = (v: string | undefined) => {
+    setPage(1);
+    setShape(SHAPES.map(([id]) => id).find((id): id is PhotoShape => id !== "" && id === v));
+  };
+
   const place = async (p: Photo) => {
-    setBusy(`${p.provider}:${p.id}`);
+    setBusy(keyOf(p));
     const { url, error } = await keepPhoto(p);
     if (error)
       toast("Photo added from its source", {
@@ -109,10 +129,7 @@ export function PhotosTab({
           <Input
             type="search"
             value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setPage(1);
-            }}
+            onChange={(e) => setQuery(e.target.value)}
             placeholder="Search photos"
             aria-label="Search photos"
             className="pl-7"
@@ -139,61 +156,38 @@ export function PhotosTab({
             Photos could not load right now. Try another word or check again in a minute.
           </p>
         ) : state === "empty" ? (
-          <p className="px-2 py-6 text-center text-fg-muted text-xs">
-            No photos for “{q}”. Try a broader word.
-          </p>
-        ) : (
-          <div className="columns-2 gap-2">
-            {items.map((p) => {
-              const key = `${p.provider}:${p.id}`;
-              return (
-                <figure key={key} className="group relative mb-2 break-inside-avoid">
-                  <button
-                    type="button"
-                    aria-label={`Add photo by ${p.author}`}
-                    disabled={busy !== null}
-                    onClick={() => void place(p)}
-                    className={cn(
-                      "block w-full overflow-hidden rounded-sm focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2",
-                      busy === key && "animate-pulse",
-                    )}
-                    style={{
-                      aspectRatio: `${p.w} / ${p.h}`,
-                      background: p.color ?? "var(--surface-hover)",
-                    }}
-                  >
-                    {/* biome-ignore lint/performance/noImgElement: provider cdn thumbnails, already sized */}
-                    <img
-                      src={p.thumb}
-                      alt={p.alt}
-                      loading="lazy"
-                      decoding="async"
-                      draggable={false}
-                      className="size-full object-cover"
-                    />
-                  </button>
-                  <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-black/55 px-1.5 py-1 text-[10px] text-white opacity-0 transition-opacity group-hover:opacity-100">
-                    <a
-                      className="pointer-events-auto underline-offset-2 hover:underline"
-                      href={p.authorUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      {p.author}
-                    </a>{" "}
-                    on {NAME[p.provider]}
-                  </figcaption>
-                </figure>
-              );
-            })}
-            {state === "loading" &&
-              [...Array(6).keys()].map((i) => (
-                <span
-                  key={i}
-                  className="mb-2 block aspect-4/5 animate-pulse rounded-sm bg-surface-hover"
-                />
-              ))}
+          <div className="px-4 py-10 text-center text-xs">
+            <p className="font-medium text-fg">No photos for “{q}”</p>
+            <p className="pt-1 text-fg-muted">
+              {shape ? "Other shapes may have some." : "Name the subject in one or two words."}
+            </p>
+            {shape && (
+              <button
+                type="button"
+                onClick={() => pickShape(undefined)}
+                className="mt-3 h-7 rounded-sm border border-border px-2.5 text-fg transition-colors duration-(--duration-fast) hover:border-border-strong hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-ring active:bg-surface-active"
+              >
+                Show any shape
+              </button>
+            )}
           </div>
+        ) : (
+          <>
+            <Heading
+              side={
+                <Filter label="Photo shape" value={shape} onChange={pickShape} options={SHAPES} />
+              }
+            >
+              {q ? "Best matches" : "Picked for today"}
+            </Heading>
+            <PhotoGrid
+              items={items}
+              busy={busy}
+              loading={state === "loading"}
+              onPick={place}
+              onBroken={(p) => setItems((all) => all.filter((x) => x !== p))}
+            />
+          </>
         )}
         <div ref={sentinel} className="h-px" />
       </div>
