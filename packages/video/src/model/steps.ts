@@ -1,3 +1,4 @@
+import { stretchWords } from "../captions/words";
 import { stretchKeys } from "./keys";
 import type { TimelineOp } from "./ops";
 import { isFree, trimmed } from "./place";
@@ -7,17 +8,18 @@ import type { Timeline } from "./timeline";
 import { type Pairs, pairs } from "./transition";
 
 export type Step = { ok: true } | { ok: false; error: string };
-export const fail = (error: string): Step => ({ ok: false, error });
+export const fail = (error: string) => ({ ok: false as const, error });
 export const OK: Step = { ok: true };
 
 export const used = (tl: Timeline) =>
   tl.store.tracks().flatMap((t) => (tl.store.clips(t.id).length ? [t.id] : []));
 
-// a track this batch emptied goes away, unless it is the last of its kind
+// a track this batch emptied goes away, unless it is the last of its kind to put things on
 export function prune(tl: Timeline, filled: Set<string>) {
   for (const id of filled) {
     const t = tl.store.track(id);
-    if (t && !tl.store.clips(id).length && tl.store.tracks(t.kind).length > 1) tl.remove(id);
+    if (!t || tl.store.clips(id).length) continue;
+    if (t.kind === "caption" || tl.store.tracks(t.kind).length > 1) tl.remove(id);
   }
 }
 
@@ -103,18 +105,21 @@ export function respeed(
   speed: number,
   ripple = false,
 ): Step {
-  if (clip.type !== "video")
-    return fail(`only video clips have a speed, and ${clip.id} is not one`);
-  const asset = tl.store.asset(clip.asset);
+  if (!("speed" in clip))
+    return fail(`only video clips and captions have a speed, and ${clip.id} is neither`);
+  const asset = "asset" in clip ? tl.store.asset(clip.asset) : undefined;
   const source = asset ? sourceFrames(asset, tl.store.project.fps) : Number.POSITIVE_INFINITY;
   const next = siblings.find((c) => c.start >= endOf(clip));
   const room = ripple || !next ? Number.POSITIVE_INFINITY : next.start - clip.start;
   const by = clip.speed / speed;
-  const most = framesFrom(source, { in: clip.in, speed });
+  const at = "in" in clip ? clip.in : 0;
+  const most = framesFrom(source, { in: at, speed });
   const dur = Math.max(1, Math.min(Math.round(clip.dur * by), most, room));
   // the last few frames of a source can be fewer than one frame at a high speed uses
-  const from = Math.max(0, Math.min(clip.in, source - dur * speed));
-  tl.patch(clip.id, { speed, dur, in: from, keys: stretchKeys(clip.keys, by) });
+  const from = Math.max(0, Math.min(at, source - dur * speed));
+  if (clip.type === "caption")
+    tl.patch(clip.id, { speed, dur, words: stretchWords(clip.words, by) });
+  else tl.patch(clip.id, { speed, dur, in: from, keys: stretchKeys(clip.keys, by) });
   if (ripple) shift(tl, siblings, endOf(clip), dur - clip.dur, clip.id);
   return OK;
 }

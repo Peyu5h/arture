@@ -1,5 +1,7 @@
 import type { ApplyResult, OpError, Origin } from "@arture/engine";
 import { isTmpId } from "@arture/schema";
+import { captionStep, isCaptionOp } from "../captions/steps";
+import { shiftWords } from "../captions/words";
 import { type Keys, keysWithin, type Prop } from "./keys";
 import { TimelineBatch, type TimelineOp } from "./ops";
 import { nextFree } from "./place";
@@ -54,11 +56,12 @@ export function applyOps(
 function applyOne(tl: Timeline, op: TimelineOp, ids: Ids, joined: Pairs): Step {
   const { store } = tl;
   const real = (id: string) => (isTmpId(id) ? (ids[id] ?? id) : id);
-  const claim = (as: string | undefined) => {
+  const claim = (as?: string) => {
     const id = tl.newId();
     if (as) ids[as] = id;
     return id;
   };
+  if (isCaptionOp(op)) return captionStep(tl, op, { real, claim });
 
   switch (op.op) {
     case "add": {
@@ -133,7 +136,7 @@ function applyOne(tl: Timeline, op: TimelineOp, ids: Ids, joined: Pairs): Step {
         if (!index) return fail("move_track: the track to sit beside does not exist");
         tl.patch(track.id, { index });
       } else {
-        if (store.tracks(track.kind).length < 2)
+        if (track.kind !== "caption" && store.tracks(track.kind).length < 2)
           return fail(`the last ${track.kind} track cannot be deleted`);
         for (const c of store.clips(track.id)) tl.remove(c.id);
         tl.remove(track.id);
@@ -211,6 +214,7 @@ function applyOne(tl: Timeline, op: TimelineOp, ids: Ids, joined: Pairs): Step {
         id,
         start: op.at,
         dur: clip.dur - left,
+        ...(clip.type === "caption" && { words: shiftWords(clip.words, -left) }),
         ...("in" in clip && { in: sourceAt(clip, op.at) }),
       } as Clip);
       // what followed the whole clip now follows its second half

@@ -1,5 +1,6 @@
 import { Color } from "@arture/schema";
 import { z } from "zod";
+import { CaptionPlace, CaptionStyle, Words } from "../captions/style";
 
 // every time in the document is a whole number of project frames, so cuts never drift
 export const Frame = z.number().int().min(0);
@@ -16,9 +17,9 @@ export const Project = z.object({
   background: Color.default("#000000"),
 });
 
-export const TrackKind = z.enum(["visual", "audio"]);
+export const TrackKind = z.enum(["visual", "audio", "caption"]);
 
-// visual tracks stack like layers: the last one is in front
+// visual tracks stack like layers: the last one is in front, and captions are in front of them all
 export const Track = z.object({
   id: z.string(),
   type: z.literal("track"),
@@ -26,6 +27,7 @@ export const Track = z.object({
   index: z.string(),
   muted: z.boolean().default(false),
   hidden: z.boolean().default(false),
+  style: CaptionStyle.optional().describe("how every caption on a caption track looks"),
 });
 
 export const Speed = z.number().min(0.25).max(4);
@@ -157,7 +159,23 @@ export const TextClip = z.object({
   exit: TextMotion.optional().describe("how they leave before its end"),
 });
 
-export const Clip = z.discriminatedUnion("type", [VideoClip, AudioClip, ImageClip, TextClip]);
+export const CaptionClip = z.object({
+  ...placed,
+  type: z.literal("caption"),
+  words: Words,
+  speed: Speed.default(1).describe("how fast the words go by against how they were timed"),
+  x: CaptionPlace.shape.x.optional().describe("only when this line sits apart from the others"),
+  y: CaptionPlace.shape.y.optional(),
+  keys: keys({}),
+});
+
+export const Clip = z.discriminatedUnion("type", [
+  VideoClip,
+  AudioClip,
+  ImageClip,
+  TextClip,
+  CaptionClip,
+]);
 export const Item = z.discriminatedUnion("type", [
   Project,
   Track,
@@ -166,6 +184,7 @@ export const Item = z.discriminatedUnion("type", [
   AudioClip,
   ImageClip,
   TextClip,
+  CaptionClip,
 ]);
 
 export type Project = z.infer<typeof Project>;
@@ -180,13 +199,15 @@ export type TextMotionType = z.infer<typeof TextMotionType>;
 export type Clip = z.infer<typeof Clip>;
 export type ClipType = Clip["type"];
 export type ClipOf<T extends ClipType> = Extract<Clip, { type: T }>;
-export type VisualClip = Exclude<Clip, { type: "audio" }>;
+export type VisualClip = Exclude<Clip, { type: "audio" | "caption" }>;
+export type CaptionClip = ClipOf<"caption">;
 export type Item = z.infer<typeof Item>;
 
 export const isClip = (i: Item | undefined): i is Clip =>
   !!i && i.type !== "project" && i.type !== "track" && i.type !== "asset";
-export const isVisual = (c: Clip): c is VisualClip => c.type !== "audio";
-export const kindOf = (type: ClipType): TrackKind => (type === "audio" ? "audio" : "visual");
+export const isVisual = (c: Clip): c is VisualClip => c.type !== "audio" && c.type !== "caption";
+export const kindOf = (type: ClipType): TrackKind =>
+  type === "audio" || type === "caption" ? type : "visual";
 export const endOf = (c: { start: number; dur: number }) => c.start + c.dur;
 
 // a whole edit as plain data: what the player draws and the export worker is sent
@@ -197,5 +218,12 @@ export const Cut = z.object({
 });
 export type Cut = z.infer<typeof Cut>;
 
-// first frame after the last clip
-export const lengthOf = (cut: Cut) => Math.max(0, ...cut.tracks.flatMap((t) => t.clips.map(endOf)));
+// first frame after the last clip. captions left over past the footage do not make a film longer
+export function endOfAll(clips: Iterable<Clip>) {
+  let [end, said] = [0, 0];
+  for (const c of clips)
+    if (c.type === "caption") said = Math.max(said, endOf(c));
+    else end = Math.max(end, endOf(c));
+  return end || said;
+}
+export const lengthOf = (cut: Cut) => endOfAll(cut.tracks.flatMap((t) => t.clips));

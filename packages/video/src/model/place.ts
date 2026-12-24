@@ -1,3 +1,5 @@
+import type { Word } from "../captions/style";
+import { shiftWords } from "../captions/words";
 import { shiftKeys } from "./keys";
 import { type Clip, type Cut, endOf, type TrackKind } from "./schema";
 import { framesFrom, sourceAt, timelineAt } from "./source";
@@ -69,7 +71,7 @@ export function trimmed(
   // frames in the source; Infinity for words and pictures
   source: number,
   ripple = false,
-): { start: number; dur: number; in?: number; keys?: Clip["keys"] } {
+): { start: number; dur: number; in?: number; keys?: Clip["keys"]; words?: Word[] } {
   const take = "in" in clip ? clip : null;
   const end = endOf(clip);
   if (edge === "end") {
@@ -94,6 +96,7 @@ export function trimmed(
     ...(take && { in: Math.max(0, sourceAt(take, at)) }),
     // keys stay with the picture they were set on
     ...(clip.keys && { keys: shiftKeys(clip.keys, -by) }),
+    ...(clip.type === "caption" && by && { words: shiftWords(clip.words, -by) }),
   };
 }
 

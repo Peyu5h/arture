@@ -1,4 +1,12 @@
-import { type Asset, type Clip, endOf, type TimelineOpInput } from "@arture/video";
+import {
+  type Asset,
+  type CaptionClip,
+  type Clip,
+  captionsOf,
+  endOf,
+  nextFree,
+  type TimelineOpInput,
+} from "@arture/video";
 import { reveal } from "./add-media";
 import type { Ctx } from "./commands";
 import { cutOf, setTransition } from "./transitions";
@@ -37,7 +45,8 @@ export function trimTo(c: Ctx, edge: "start" | "end") {
   const clips = under(c);
   session.apply(
     "Trim",
-    clips.map((x) => ({ op: "trim", id: x.id, edge, to: at, ripple: true })),
+    // captions stay with what is being said
+    clips.map((x) => ({ op: "trim", id: x.id, edge, to: at, ripple: x.type !== "caption" })),
   );
   if (edge === "start" && clips[0]) session.player.seek(clips[0].start);
 }
@@ -70,7 +79,9 @@ export function paste({ session }: Ctx) {
   const from = Math.min(...copied.clips.map((c) => c.start));
   const at = session.player.frame;
   const ops: TimelineOpInput[] = copied.assets.map((asset) => ({ op: "add_asset", asset }));
-  copied.clips.forEach(({ id: _, type, trackId, start, dur, ...rest }, i) => {
+  copied.clips.forEach((c, i) => {
+    if (c.type === "caption") return;
+    const { id: _, type, trackId, start, dur, ...rest } = c;
     // a transition comes along only with the clip it starts from
     const { transition, ...plain } =
       "transition" in rest ? rest : { ...rest, transition: undefined };
@@ -90,13 +101,28 @@ export function paste({ session }: Ctx) {
       ...(free && { trackId }),
     });
   });
+  const said = copied.clips.filter((c) => c.type === "caption");
+  if (said.length)
+    ops.push({ op: "add_captions", lines: linesAt(captionsOf(session.tl), said, at - from) });
   reveal(session, Object.values(session.apply("Paste", ops).ids));
 }
 
-// the cuts on either side, for stepping through an edit
+// copied captions moved along, each to the first place there is room for it
+function linesAt(taken: CaptionClip[], said: CaptionClip[], by: number) {
+  const all = [...taken];
+  return said.map((c) => {
+    const start = nextFree(all, c.start + by, c.dur);
+    all.push({ ...c, start });
+    all.sort((a, b) => a.start - b.start);
+    return { start, dur: c.dur, words: c.words };
+  });
+}
+
+// the cuts on either side, for stepping through an edit; captions change too often to stop at
 export function jump({ session }: Ctx, dir: 1 | -1) {
   const f = session.player.frame;
-  const edges = [0, ...[...session.tl.store.allClips()].flatMap((c) => [c.start, endOf(c)])];
+  const clips = [...session.tl.store.allClips()].filter((c) => c.type !== "caption");
+  const edges = [0, ...clips.flatMap((c) => [c.start, endOf(c)])];
   const next = dir > 0 ? edges.filter((e) => e > f) : edges.filter((e) => e < f);
   if (next.length) session.player.seek(dir > 0 ? Math.min(...next) : Math.max(...next));
 }

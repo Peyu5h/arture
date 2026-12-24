@@ -5,6 +5,7 @@ import {
   kindOf,
   NEW_TRACK,
   nearestCut,
+  nearestFree,
   snap,
   sourceFrames,
   type TimelineOpInput,
@@ -71,6 +72,12 @@ export function landing(
   const hit = snapped(session, view, [o.start, o.start + o.dur], o.skip, o.free);
   const start = Math.max(0, Math.round(o.start + (hit?.by ?? 0)));
   const guide = hit && start === Math.round(o.start + hit.by) ? { guide: hit.at } : {};
+  // captions have one track, and pushing later ones along would part them from what is said
+  if (o.kind === "caption") {
+    const trackId = rows[0]!.dataset.track!;
+    const at = nearestFree(session.tl.store.clips(trackId), start, o.dur, new Set(o.skip));
+    return { trackId, start: at, insert: false, ...(at === start && guide) };
+  }
   if (!inRow) {
     // pictures stack upwards and sound downwards, so past that end is a new track
     const box = (o.kind === "visual" ? rows[0] : rows.at(-1))?.getBoundingClientRect();
@@ -143,7 +150,7 @@ export function dragClip(
 function moveOps(clip: Clip, to: Landing): TimelineOpInput[] {
   if (to.trackId === NEW_TRACK)
     return [
-      { op: "add_track", as: "tmp_track", kind: kindOf(clip.type) },
+      { op: "add_track", as: "tmp_track", kind: clip.type === "audio" ? "audio" : "visual" },
       { op: "move", id: clip.id, trackId: "tmp_track", start: to.start },
     ];
   return [

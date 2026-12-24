@@ -10,7 +10,7 @@ export interface Drop {
   trackId?: string;
   insert?: boolean;
   // makes a track for it
-  newTrack?: TrackKind;
+  newTrack?: Exclude<TrackKind, "caption">;
 }
 
 const PHOTO_SECONDS = 5;

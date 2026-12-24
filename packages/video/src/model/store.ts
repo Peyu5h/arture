@@ -5,7 +5,7 @@ import {
   type Asset,
   type Clip,
   type Cut,
-  endOf,
+  endOfAll,
   Item,
   isClip,
   PROJECT_ID,
@@ -95,11 +95,8 @@ export class TimelineStore {
     for (const t of this.tracks()) yield* this.clips(t.id);
   }
 
-  // first frame after the last clip
   get end() {
-    let end = 0;
-    for (const c of this.allClips()) end = Math.max(end, endOf(c));
-    return end;
+    return endOfAll(this.allClips());
   }
 
   cut(): Cut {
@@ -131,7 +128,8 @@ export class TimelineStore {
         else clips.set(i.trackId, [i]);
       }
     }
-    tracks.sort(compareOrder);
+    const front = (t: Track) => Number(t.kind === "caption");
+    tracks.sort((a, b) => front(a) - front(b) || compareOrder(a, b));
     for (const list of clips.values())
       list.sort((a, b) => a.start - b.start || (a.id < b.id ? -1 : 1));
     this.lists = { tracks, clips, cut: null };

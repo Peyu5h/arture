@@ -1,5 +1,6 @@
 import { Position } from "@arture/schema";
 import { z } from "zod";
+import { CAPTION_OPS } from "../captions/ops";
 import { Asset, Frame, Speed, TrackKind } from "./schema";
 
 const Id = z
@@ -55,7 +56,9 @@ export const SplitOp = z.object({
 export const SpeedOp = z.object({
   op: z.literal("speed"),
   id: Id,
-  speed: Speed.describe("of a video; the clip gets shorter or longer to show the same part"),
+  speed: Speed.describe(
+    "of a video or a caption; the clip gets shorter or longer to show the same part",
+  ),
   ripple: z.boolean().optional().describe("later clips on the track follow its end"),
 });
 export const DeleteOp = z.object({
@@ -72,7 +75,7 @@ export const CloseGapOp = z.object({ op: z.literal("close_gap"), trackId: Id, at
 export const AddTrackOp = z.object({
   op: z.literal("add_track"),
   as: Tmp.optional(),
-  kind: TrackKind,
+  kind: TrackKind.exclude(["caption"]),
   at: Position.optional(),
 });
 export const TrackOp = z.object({
@@ -103,6 +106,7 @@ export const TimelineOp = z.discriminatedUnion("op", [
   ProjectOp,
   AddAssetOp,
   DeleteAssetOp,
+  ...CAPTION_OPS,
 ]);
 export const TimelineBatch = z.object({
   label: z.string().min(1).max(80),

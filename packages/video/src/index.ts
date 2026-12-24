@@ -1,3 +1,8 @@
+export * from "./captions/lines";
+export * from "./captions/ops";
+export { captionsOf } from "./captions/steps";
+export * from "./captions/style";
+export * from "./captions/words";
 export * from "./model/apply-ops";
 export * from "./model/keys";
 export * from "./model/motion";

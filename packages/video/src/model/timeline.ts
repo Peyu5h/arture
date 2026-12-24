@@ -58,9 +58,9 @@ export class Timeline {
     };
   }
 
-  // tracks share one order, so a position is resolved against all of them
+  // tracks share one order, so a position is resolved against all but the captions, always in front
   indexFor(at: Position = "last", moving?: string) {
-    const tracks = this.store.tracks().filter((t) => t.id !== moving);
+    const tracks = this.store.tracks().filter((t) => t.id !== moving && t.kind !== "caption");
     const idx = (i: number) => tracks[i]?.index ?? null;
     if (at === "first") return indexBetween(null, idx(0));
     if (at === "last") return indexBetween(idx(tracks.length - 1), null);

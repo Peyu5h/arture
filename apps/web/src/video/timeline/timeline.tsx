@@ -192,7 +192,7 @@ function useDrop(session: Session, view: TimelineView) {
       clear();
       if (!l) return;
       if (asset) {
-        const kind: TrackKind = asset.kind === "audio" ? "audio" : "visual";
+        const kind = asset.kind === "audio" ? ("audio" as const) : ("visual" as const);
         const where = l.trackId === NEW_TRACK ? { newTrack: kind } : { trackId: l.trackId };
         place(session, [asset], { ...where, start: l.start, insert: l.insert });
       } else if (files.length) void addFiles(session, files, { start: l.start });
