@@ -16,7 +16,8 @@ export const requireSession = createMiddleware<SessionEnv>(async (c, next) => {
   await next();
 });
 
-// every user gets a personal workspace on first use; real workspaces come with the org ui
+// every user gets a personal workspace on first use; real workspaces come with the org ui.
+// its ids come from the user, so first requests that arrive together make the same one
 export async function personalWorkspace(session: Session) {
   const { db } = await server();
   const [member] = await db
@@ -25,21 +26,16 @@ export async function personalWorkspace(session: Session) {
     .where(eq(schema.member.userId, session.user.id))
     .limit(1);
   if (member) return member.id;
-  const id = crypto.randomUUID();
-  await db.transaction(async (tx) => {
-    await tx.insert(schema.organization).values({
-      id,
-      name: "Personal",
-      slug: `personal-${id.slice(0, 8)}`,
-      createdAt: new Date(),
-    });
-    await tx.insert(schema.member).values({
-      id: crypto.randomUUID(),
-      organizationId: id,
-      userId: session.user.id,
-      role: "owner",
-      createdAt: new Date(),
-    });
-  });
+  const userId = session.user.id;
+  const id = `personal-${userId}`;
+  const createdAt = new Date();
+  await db
+    .insert(schema.organization)
+    .values({ id, name: "Personal", slug: id, createdAt })
+    .onConflictDoNothing();
+  await db
+    .insert(schema.member)
+    .values({ id, organizationId: id, userId, role: "owner", createdAt })
+    .onConflictDoNothing();
   return id;
 }

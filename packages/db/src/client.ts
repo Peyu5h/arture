@@ -6,9 +6,10 @@ import { drizzle as pgliteDrizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import * as schema from "./schema";
 
+// neon over http has no transactions, so neither has the type
 export type Db =
-  | ReturnType<typeof pgliteDrizzle<typeof schema>>
-  | ReturnType<typeof neonDrizzle<typeof schema>>;
+  | Omit<ReturnType<typeof pgliteDrizzle<typeof schema>>, "transaction">
+  | Omit<ReturnType<typeof neonDrizzle<typeof schema>>, "transaction">;
 
 // postgres url: neon over http (vercel). otherwise pglite: a dir path, or memory when unset
 export async function createDb({
