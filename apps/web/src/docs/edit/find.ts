@@ -1,0 +1,74 @@
+import { type Editor, Extension } from "@tiptap/core";
+import type { Node } from "@tiptap/pm/model";
+import { type EditorState, Plugin, PluginKey } from "@tiptap/pm/state";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
+
+type Hit = { from: number; to: number };
+export type Found = { query: string; hits: Hit[]; at: number };
+
+const KEY = new PluginKey<Found>("find");
+const NONE: Found = { query: "", hits: [], at: 0 };
+export const foundIn = (s: EditorState) => KEY.getState(s) ?? NONE;
+
+export function hitsIn(doc: Node, query: string): Hit[] {
+  const q = query.toLowerCase();
+  if (!q) return [];
+  const out: Hit[] = [];
+  doc.descendants((node, pos) => {
+    if (!node.isTextblock) return true;
+    // one character for each inline node keeps places in the text and in the document the same
+    const text = node.textBetween(0, node.content.size, "\n", "\n").toLowerCase();
+    for (let i = text.indexOf(q); i > -1; i = text.indexOf(q, i + q.length))
+      out.push({ from: pos + 1 + i, to: pos + 1 + i + q.length });
+    return false;
+  });
+  return out;
+}
+
+export const FindInPage = Extension.create({
+  name: "findInPage",
+  addProseMirrorPlugins: () => [
+    new Plugin<Found>({
+      key: KEY,
+      state: {
+        init: () => NONE,
+        apply(tr, old) {
+          const meta = tr.getMeta(KEY) as Partial<Found> | undefined;
+          if (!meta && (!tr.docChanged || !old.query)) return old;
+          const query = meta?.query ?? old.query;
+          const hits = hitsIn(tr.doc, query);
+          const at = Math.min(meta?.at ?? old.at, Math.max(0, hits.length - 1));
+          return { query, hits, at };
+        },
+      },
+      props: {
+        decorations(s) {
+          const { hits, at } = foundIn(s);
+          return DecorationSet.create(
+            s.doc,
+            hits.map((h, i) =>
+              Decoration.inline(h.from, h.to, {
+                class: i === at ? "doc-hit doc-hit-on" : "doc-hit",
+              }),
+            ),
+          );
+        },
+      },
+    }),
+  ],
+});
+
+const send = (e: Editor, meta: Partial<Found>) =>
+  e.view.dispatch(e.state.tr.setMeta(KEY, meta).setMeta("addToHistory", false));
+
+// starts at the first match below the caret
+export function find(e: Editor, query: string) {
+  const { from } = e.state.selection;
+  const first = hitsIn(e.state.doc, query).findIndex((h) => h.from >= from);
+  send(e, { query, at: Math.max(0, first) });
+}
+
+export function step(e: Editor, by: 1 | -1) {
+  const { hits, at } = foundIn(e.state);
+  if (hits.length) send(e, { at: (at + by + hits.length) % hits.length });
+}
