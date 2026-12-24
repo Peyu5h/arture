@@ -8,18 +8,6 @@ import { keepPhoto, searchPhotos } from "@/lib/stock";
 import type { Photo } from "@/server/photos-schema";
 import type { Viewport } from "../viewport";
 
-const IDEAS = [
-  "minimal",
-  "texture",
-  "nature",
-  "city",
-  "food",
-  "office",
-  "people",
-  "abstract",
-  "flowers",
-  "ocean",
-];
 const NAME = { unsplash: "Unsplash", pexels: "Pexels", pixabay: "Pixabay" } as const;
 
 export function PhotosTab({
@@ -72,12 +60,6 @@ export function PhotosTab({
     return () => io.disconnect();
   }, [state]);
 
-  const search = (v: string) => {
-    setQuery(v);
-    setQ(v.trim());
-    setPage(1);
-  };
-
   const place = async (p: Photo) => {
     setBusy(`${p.provider}:${p.id}`);
     const { url, error } = await keepPhoto(p);
@@ -116,7 +98,7 @@ export function PhotosTab({
 
   return (
     <>
-      <div className="shrink-0 space-y-2 border-border border-b p-3">
+      <div className="shrink-0 border-border border-b p-3">
         <div className="relative">
           <Search
             size={14}
@@ -135,18 +117,6 @@ export function PhotosTab({
             aria-label="Search photos"
             className="pl-7"
           />
-        </div>
-        <div className="flex flex-wrap gap-1">
-          {IDEAS.map((w) => (
-            <button
-              key={w}
-              type="button"
-              onClick={() => search(w)}
-              className="h-6 rounded-sm border border-border px-2 text-fg-muted text-xs hover:border-border-strong hover:text-fg focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              {w}
-            </button>
-          ))}
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-2">
