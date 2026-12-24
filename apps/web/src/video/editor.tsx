@@ -8,13 +8,13 @@ import {
   TooltipProvider,
   useDefaultLayout,
 } from "@arture/ui";
-import { Download, X } from "lucide-react";
+import { X } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { iconBtn } from "@/editor/toolbar";
 import { localDocs } from "@/lib/local-docs";
 import { ACCEPT, addFiles } from "./add-media";
 import type { Ctx } from "./commands";
-import { ExportMenu } from "./export/menu";
+import { ExportButton, ExportMenu } from "./export/menu";
 import { takeOver } from "./handoff";
 import { Header } from "./header";
 import { Inspector, TEXT_ID } from "./inspector";
@@ -100,9 +100,7 @@ export function VideoEditor({ id }: { id: string }) {
       >
         <Header id={id} session={session}>
           {session ? (
-            <ExportMenu session={session} open={exporting} onOpenChange={setExporting}>
-              <ExportButton />
-            </ExportMenu>
+            <ExportMenu session={session} open={exporting} onOpenChange={setExporting} />
           ) : (
             <ExportButton disabled />
           )}
@@ -187,15 +185,6 @@ export function VideoEditor({ id }: { id: string }) {
         </div>
       </div>
     </TooltipProvider>
-  );
-}
-
-function ExportButton(props: React.ComponentProps<typeof Button>) {
-  return (
-    <Button variant="primary" data-anim="export" className="anim ml-1" {...props}>
-      <Download strokeWidth={1.25} absoluteStrokeWidth aria-hidden />
-      Export
-    </Button>
   );
 }
 

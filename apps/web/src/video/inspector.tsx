@@ -3,7 +3,6 @@ import {
   type Clip,
   type ClipOf,
   clock,
-  endOf,
   isVisual,
   type Project,
   type VisualClip,
@@ -144,26 +143,30 @@ function Timing({ session, clip, fps }: { session: Session; clip: Clip; fps: num
   const frames = (s: number) => Math.max(0, Math.round(s * fps));
   return (
     <div className="grid grid-cols-2 gap-1">
-      <NumberField
-        label="Starts at, in seconds"
-        glyph={<MoveHorizontal {...ic} size={12} />}
-        value={clip.start / fps}
-        step={0.1}
-        min={0}
-        onCommit={(s) => session.apply("Move", [{ op: "move", id: clip.id, start: frames(s) }])}
-      />
-      <NumberField
-        label="Length, in seconds"
-        glyph={<Clock {...ic} size={12} />}
-        value={clip.dur / fps}
-        step={0.1}
-        min={1 / fps}
-        onCommit={(s) =>
-          session.apply("Trim", [
-            { op: "trim", id: clip.id, edge: "end", to: endOf(clip) - clip.dur + frames(s) },
-          ])
-        }
-      />
+      <div title="Starts at, in seconds">
+        <NumberField
+          label="Starts at, in seconds"
+          glyph={<MoveHorizontal {...ic} size={12} />}
+          value={clip.start / fps}
+          step={0.1}
+          min={0}
+          onCommit={(s) => session.apply("Move", [{ op: "move", id: clip.id, start: frames(s) }])}
+        />
+      </div>
+      <div title="Length, in seconds">
+        <NumberField
+          label="Length, in seconds"
+          glyph={<Clock {...ic} size={12} />}
+          value={clip.dur / fps}
+          step={0.1}
+          min={1 / fps}
+          onCommit={(s) =>
+            session.apply("Trim", [
+              { op: "trim", id: clip.id, edge: "end", to: clip.start + frames(s) },
+            ])
+          }
+        />
+      </div>
     </div>
   );
 }
@@ -187,14 +190,16 @@ function Placement({
       <div className="grid grid-cols-2 gap-1">
         <NumberField label="X" value={clip.x} onCommit={(x) => set("Move", { x })} />
         <NumberField label="Y" value={clip.y} onCommit={(y) => set("Move", { y })} />
-        <NumberField
-          label="Size, in percent"
-          glyph={<Scaling {...ic} size={12} />}
-          value={clip.scale * 100}
-          min={2}
-          max={2000}
-          onCommit={(s) => set("Resize", { scale: s / 100 })}
-        />
+        <div title="Size, in percent">
+          <NumberField
+            label="Size, in percent"
+            glyph={<Scaling {...ic} size={12} />}
+            value={clip.scale * 100}
+            min={2}
+            max={2000}
+            onCommit={(s) => set("Resize", { scale: s / 100 })}
+          />
+        </div>
       </div>
       {source && (
         <div className="grid grid-cols-2 gap-1">

@@ -1,4 +1,4 @@
-import { type Asset, type Clip, endOf, isVisual, type TimelineOpInput } from "@arture/video";
+import { type Asset, type Clip, endOf, type TimelineOpInput } from "@arture/video";
 import {
   ArrowLeftToLine,
   ArrowRightToLine,
@@ -77,8 +77,9 @@ function trimTo(c: Ctx, edge: "start" | "end") {
 }
 
 // removing footage closes up the main track, so cutting out a mistake does not leave black
+const mainTrack = (c: Ctx) => c.session.tl.store.tracks("visual")[0]?.id;
 function remove(c: Ctx, keepGap = false) {
-  const main = c.session.tl.store.tracks("visual")[0]?.id;
+  const main = mainTrack(c);
   c.session.apply(
     "Delete",
     chosen(c).map((x) => ({
@@ -289,7 +290,7 @@ export const COMMANDS: Command[] = [
     group: "Edit",
     keys: "Shift Del",
     danger: true,
-    when: (c) => chosen(c).some((x) => isVisual(x)),
+    when: (c) => chosen(c).some((x) => x.trackId === mainTrack(c)),
     run: (c) => remove(c, true),
   },
   {

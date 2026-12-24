@@ -9,7 +9,7 @@ import {
 import { clock } from "@arture/video";
 import { type Codecs, exportSize, pickCodecs, videoBitrate } from "@arture/video/export";
 import { Download } from "lucide-react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ComponentProps, useEffect, useRef, useState } from "react";
 import { download, safeName } from "@/editor/export/files";
 import { localDocs } from "@/lib/local-docs";
 import type { Session } from "../session";
@@ -38,12 +38,10 @@ export function ExportMenu({
   session,
   open,
   onOpenChange,
-  children,
 }: {
   session: Session;
   open: boolean;
   onOpenChange: (o: boolean) => void;
-  children: ReactNode;
 }) {
   const [short, setShort] = useState(() => localStorage.getItem(KEY) ?? "1080");
   const [state, setState] = useState<State>({ at: "idle" });
@@ -65,6 +63,13 @@ export function ExportMenu({
     };
   }, [open, w, h, project.fps]);
   useEffect(() => () => cancel.current?.(), []);
+  const busy = state.at === "busy";
+  useEffect(() => {
+    if (!busy) return;
+    const ask = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", ask);
+    return () => window.removeEventListener("beforeunload", ask);
+  }, [busy]);
 
   const go = async () => {
     session.player.pause();
@@ -88,7 +93,11 @@ export function ExportMenu({
 
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
-      <PopoverTrigger asChild>{children}</PopoverTrigger>
+      <PopoverTrigger asChild>
+        <ExportButton>
+          {state.at === "busy" ? `${Math.round(state.part * 100)}%` : "Export"}
+        </ExportButton>
+      </PopoverTrigger>
       <PopoverContent align="end" className="w-72 space-y-3 p-3" aria-label="Export">
         {state.at === "busy" ? (
           <Progress state={state} onCancel={() => cancel.current?.()} />
@@ -139,6 +148,15 @@ export function ExportMenu({
         )}
       </PopoverContent>
     </Popover>
+  );
+}
+
+export function ExportButton({ children = "Export", ...props }: ComponentProps<typeof Button>) {
+  return (
+    <Button variant="primary" data-anim="export" className="anim ml-1 tabular-nums" {...props}>
+      <Download strokeWidth={1.25} absoluteStrokeWidth aria-hidden />
+      {children}
+    </Button>
   );
 }
 

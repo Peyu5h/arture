@@ -7,7 +7,13 @@ import { dragClip, dragEdge } from "./gestures";
 import { Strip } from "./strip";
 import type { TimelineView } from "./view";
 
-const ic = { size: 12, strokeWidth: 1.5, absoluteStrokeWidth: true, "aria-hidden": true } as const;
+const ic = {
+  size: 12,
+  strokeWidth: 1.5,
+  absoluteStrokeWidth: true,
+  "aria-hidden": true,
+  className: "shrink-0",
+} as const;
 
 export const nameOf = (c: Clip, asset: Asset | undefined) =>
   c.type === "text" ? c.text.split("\n")[0] || "Text" : (asset?.name ?? "Media");
@@ -94,7 +100,7 @@ export const ClipBox = memo(function ClipBox({
           theme={theme}
         />
       )}
-      {width > 40 && (
+      {width > 48 && (
         <span
           className={cn(
             "pointer-events-none absolute left-2.5 flex max-w-[calc(100%-20px)] items-center gap-1 rounded-[3px] px-1 text-[11px] leading-4",
