@@ -25,3 +25,10 @@ export function signUpload(params: Record<string, string>, secret: string) {
     .update(s + secret)
     .digest("hex");
 }
+
+// delivery signature: what comes after it in the url, unescaped, then the secret
+export const signDelivery = (path: string, secret: string) =>
+  createHash("sha1")
+    .update(path + secret)
+    .digest("base64url")
+    .slice(0, 8);
