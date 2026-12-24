@@ -65,7 +65,7 @@ function drawClip(ctx: Ctx, { w, h }: Project, c: VisualClip, frame: number, pic
   ctx.translate(w / 2 + now("x"), h / 2 + now("y"));
   ctx.rotate((now("rotation") * Math.PI) / 180);
   ctx.scale(now("scale"), now("scale"));
-  if (c.type === "text") drawWords(ctx, c);
+  if (c.type === "text") drawWords(ctx, c, at + 0.5);
   else {
     const p = picture(c);
     if (p) {

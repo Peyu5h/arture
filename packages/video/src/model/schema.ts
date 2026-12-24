@@ -137,6 +137,9 @@ export const ImageClip = z.object({
   asset: z.string(),
   keys: keys(lookKeys),
 });
+export const TextMotionType = z.enum(["fade", "rise", "type-on", "words", "pop"]);
+export const TextMotion = z.object({ type: TextMotionType, dur: Length });
+
 export const TextClip = z.object({
   ...placed,
   ...visual,
@@ -150,6 +153,8 @@ export const TextClip = z.object({
   align: z.enum(["left", "center", "right"]).default("center"),
   w: z.number().min(16).max(7680).default(1200).describe("width lines wrap at, in px"),
   background: Color.optional().describe("a box behind the words"),
+  enter: TextMotion.optional().describe("how the words arrive at the clip's start"),
+  exit: TextMotion.optional().describe("how they leave before its end"),
 });
 
 export const Clip = z.discriminatedUnion("type", [VideoClip, AudioClip, ImageClip, TextClip]);
@@ -171,6 +176,7 @@ export type Ease = z.infer<typeof Ease>;
 export type Key = z.infer<typeof Key>;
 export type TransitionType = z.infer<typeof TransitionType>;
 export type Transition = z.infer<typeof Transition>;
+export type TextMotionType = z.infer<typeof TextMotionType>;
 export type Clip = z.infer<typeof Clip>;
 export type ClipType = Clip["type"];
 export type ClipOf<T extends ClipType> = Extract<Clip, { type: T }>;
