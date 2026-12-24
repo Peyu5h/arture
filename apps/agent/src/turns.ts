@@ -76,10 +76,12 @@ export function nextTool(messages: readonly UIMessage[]) {
   const { issues = [] } = (seen?.output ?? {}) as { issues?: { fix?: string }[] };
   if (issues.some((i) => i.fix === "edit_photo"))
     return { type: "tool" as const, toolName: "edit_photo" as const };
-  const calls = messages
-    .flatMap((m) => m.parts.filter(isToolUIPart))
-    .filter((p) => !close(p))
-    .map((p) => getToolName(p));
+  const all = messages.flatMap((m) => m.parts.filter(isToolUIPart));
+  const pair = all.slice(-2);
+  // looking closer once is worth it; twice, or after reading, would go on for ever
+  if (pair.some(close) && pair.every((p) => close(p) || IDLE.has(getToolName(p))))
+    return { type: "tool" as const, toolName: "apply_ops" as const };
+  const calls = all.filter((p) => !close(p)).map((p) => getToolName(p));
   if (!IDLE.has(calls.at(-1)!)) return "required";
   const drew = calls.findLastIndex((name) => DRAWS.has(name));
   const toolName = drew > calls.lastIndexOf("look") ? ("look" as const) : ("apply_ops" as const);
