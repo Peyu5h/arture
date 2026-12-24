@@ -39,7 +39,7 @@ export function prepare(raw: unknown, photo?: PhotoOf) {
     delete props[alias];
   }
   const { asset, mask, font } = props;
-  if (typeof asset === "string" && !/^(https?:|local:|data:)/.test(asset)) {
+  if (typeof asset === "string" && !/^(https?:|local:|data:|\/showcase\/)/.test(asset)) {
     const url = photo?.(asset.replace(/^(photo|asset):/, ""));
     if (!url) return { error: `no photo "${asset}"; use an id from find_photos` };
     props.asset = url;
