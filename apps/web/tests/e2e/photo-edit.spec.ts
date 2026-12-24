@@ -313,6 +313,11 @@ test("photos that sit badly are sent back: a white box, a cut-out lost in the pa
           { ...small, x: 400 },
           { ...small, x: 700 },
         ]),
+        empty: await found(
+          "#121212",
+          [{ asset: alone, fit: "crop", crop: { x: 0, y: 0, zoom: 6 } }],
+          "in view",
+        ),
         clear: await found("#121212", [{ asset: alone }], "sinks"),
         masked_instead: await found(
           "#ffffff",
@@ -327,5 +332,5 @@ test("photos that sit badly are sent back: a white box, a cut-out lost in the pa
     { studio: KEPT, alone: MADE, scene: `${CLOUD}/v1/arture/u/w/b.png` },
   );
   const boxed = { dark: 1, masked: 1, paper: 0, scene: 0, half: 0, multiplied: 0, shop: 0 };
-  expect(r).toEqual({ ...boxed, clear: 0, masked_instead: 1, done: 0, sunk: 1 });
+  expect(r).toEqual({ ...boxed, empty: 1, clear: 0, masked_instead: 1, done: 0, sunk: 1 });
 });

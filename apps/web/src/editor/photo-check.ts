@@ -128,12 +128,14 @@ export function sunkCutouts(engine: Engine, pageId: string, drawn: HTMLCanvasEle
       seen++;
       if ([p, p + 1, p + 2].every((c) => Math.abs(on.data[c]! - off.data[c]!) < ALIKE)) lost++;
     }
-    if (!seen || lost / seen < LOST) return [];
+    if (seen && lost / seen < LOST) return [];
     return [
       {
         id: n.id,
         severity: "error" as const,
-        message: `${called(n)} sinks into what is behind it; give the page a colour it stands out from, or brighten it with adjust`,
+        message: seen
+          ? `${called(n)} sinks into what is behind it; give the page a colour it stands out from, or brighten it with adjust`
+          : `nothing of ${called(n)} is in view; look at it by id and give crop its subject`,
       },
     ];
   });
