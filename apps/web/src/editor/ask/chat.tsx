@@ -298,14 +298,23 @@ export function Chat({
           {s.busy && !last && <Thinking />}
           {more && (
             <FollowUps
-              items={[
-                ...show.left.map((t) => ({ label: t.label, onPick: () => send(t.prompt) })),
-                { label: "Try other styles", onPick: () => setStyles(true) },
-                photo
-                  ? { label: "Different photo", onPick: () => send("Use a different photo") }
-                  : { label: "Add a photo", onPick: () => send("Add a fitting photo to this") },
-                { label: "Bolder", onPick: () => send("Bolder: larger type, stronger contrast") },
-              ].slice(0, Math.max(3, show.left.length + 1))}
+              items={
+                show.left.length
+                  ? show.left.map((t) => ({ label: t.label, onPick: () => send(t.prompt) }))
+                  : [
+                      { label: "Try other styles", onPick: () => setStyles(true) },
+                      photo
+                        ? { label: "Different photo", onPick: () => send("Use a different photo") }
+                        : {
+                            label: "Add a photo",
+                            onPick: () => send("Add a fitting photo to this"),
+                          },
+                      {
+                        label: "Bolder",
+                        onPick: () => send("Bolder: larger type, stronger contrast"),
+                      },
+                    ]
+              }
             />
           )}
           {draft && (
