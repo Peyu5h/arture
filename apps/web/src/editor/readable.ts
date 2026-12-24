@@ -4,6 +4,7 @@ import { drawThumbnail } from "./thumbnail";
 
 const SIZE = 1100;
 const TOO_MUCH = 0.3;
+const HEADLINE = 0.1;
 // points looked at across and down one letter
 const [ACROSS, DOWN] = [9, 12];
 
@@ -81,7 +82,7 @@ export function hardToRead(engine: Engine, pageId: string, ctx: CanvasRenderingC
     const layout = layoutText(ctx, n);
     const free = n.h - layout.height;
     const down = n.valign === "middle" ? free / 2 : n.valign === "bottom" ? free : 0;
-    let [letters, lost] = [0, 0];
+    let [letters, lost, big] = [0, 0, 0];
     for (const line of layout.lines)
       for (const { text, run, x: left, w } of line.pieces) {
         if (!text.trim()) continue;
@@ -93,9 +94,11 @@ export function hardToRead(engine: Engine, pageId: string, ctx: CanvasRenderingC
           if (k === null) continue;
           letters++;
           if (k < (large ? 2.2 : 3)) lost++;
+          if (large) big++;
         }
       }
-    if (!letters || lost / letters < TOO_MUCH) return [];
+    // two letters gone from a headline are two too many
+    if (!letters || lost / letters < (big === letters ? HEADLINE : TOO_MUCH)) return [];
     const words = n.runs
       .map((r) => r.text)
       .join("")
