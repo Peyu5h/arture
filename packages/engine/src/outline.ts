@@ -13,6 +13,7 @@ export interface OutlineItem {
   size?: number;
   locked?: true;
   cutout?: true;
+  flip?: string;
 }
 
 export function outline(store: DocStore, rootId: string | null = null, depth = 4): OutlineItem[] {
@@ -31,6 +32,7 @@ export function outline(store: DocStore, rootId: string | null = null, depth = 4
       if (n.role) item.role = n.role;
       if (n.locked) item.locked = true;
       if (isCutout(n)) item.cutout = true;
+      if ("flip" in n && n.flip) item.flip = n.flip;
       if (n.type === "text") {
         item.text = n.runs
           .map((r) => r.text)

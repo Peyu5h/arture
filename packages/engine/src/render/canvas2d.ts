@@ -1,4 +1,4 @@
-import { isCutout, type Node, type NodeOf, type Paint } from "@arture/schema";
+import { isCutout, mirrored, type Node, type NodeOf, type Paint } from "@arture/schema";
 import type { DocStore } from "../doc-store";
 import { adjustFilter, drawWithEffects, fitRect, paintStyle, sourceSize } from "./paint";
 import { drawText } from "./text";
@@ -81,6 +81,11 @@ export function drawLocal(
   preview: Preview = new Map(),
   image?: ImageSource,
 ) {
+  const [fx, fy] = mirrored(n);
+  if (fx < 0 || fy < 0) {
+    ctx.translate((n.w * (1 - fx)) / 2, (n.h * (1 - fy)) / 2);
+    ctx.scale(fx, fy);
+  }
   if (n.effects?.length)
     drawWithEffects(
       ctx,

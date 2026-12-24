@@ -85,6 +85,15 @@ function whole(now: Node, { crop: c, ...props }: Props): Props {
   return { ...props, w: nw, h: nh, x: middle(x, w, nw), y: middle(y, h, nh) };
 }
 
+const FLIPS: Record<string, string | undefined> = {
+  horizontal: "x",
+  vertical: "y",
+  both: "xy",
+  true: "x",
+  false: undefined,
+  none: undefined,
+};
+
 // a page has one colour, however it is wrapped; a gradient gives its first, so that a new size
 // sent along with it still counts
 const flat = (v: unknown): unknown =>
@@ -98,6 +107,7 @@ export function tidy(type: Node["type"], props: Props, now?: Node): Props {
   else if (box !== undefined) out.box = box;
   if (c !== undefined) out.crop = crop(c);
   if (out.blend === "normal") out.blend = undefined;
+  if (String(out.flip) in FLIPS) out.flip = FLIPS[String(out.flip)];
   if (a !== undefined) out.adjust = adjust(a);
   for (const k of type === "page" ? ["background", "fill", "bg", "color"] : []) {
     const tint = flat(out[k]);

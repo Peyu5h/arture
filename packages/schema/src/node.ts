@@ -82,6 +82,9 @@ export const Layout = z.object({
   cols: z.number().int().positive().optional(),
 });
 
+// mirrored left to right, top to bottom, or both
+export const Flip = z.enum(["x", "y", "xy"]);
+
 export const Sizing = z.enum(["fixed", "hug", "fill"]);
 
 const base = {
@@ -140,6 +143,7 @@ export const PathNode = z.object({
   // coordinate box of d, scaled to w by h when drawn; absent means d is in node pixels
   viewBox: z.tuple([z.number().positive(), z.number().positive()]).optional(),
   fillRule: z.enum(["nonzero", "evenodd"]).default("nonzero"),
+  flip: Flip.optional(),
 });
 export const TextNode = z.object({
   ...base,
@@ -169,6 +173,7 @@ export const ImageNode = z.object({
   // svg path in a 100 by 100 box, stretched over the photo; only what is inside shows
   mask: z.string().optional(),
   adjust: Adjust.optional(),
+  flip: Flip.optional(),
 });
 export const GroupNode = z.object({ ...base, type: z.literal("group") });
 
@@ -194,3 +199,9 @@ export type NodeType = Node["type"];
 export type NodeOf<T extends NodeType> = Extract<Node, { type: T }>;
 
 export const NODE_TYPES = Node.options.map((o) => o.shape.type.value) as NodeType[];
+
+// -1 along an axis the layer is mirrored on, else 1
+export function mirrored(n: Node): [number, number] {
+  const flip = "flip" in n ? (n.flip ?? "") : "";
+  return [flip.includes("x") ? -1 : 1, flip.includes("y") ? -1 : 1];
+}

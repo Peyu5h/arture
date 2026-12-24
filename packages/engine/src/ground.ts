@@ -1,4 +1,4 @@
-import { isCutout, type Node } from "@arture/schema";
+import { isCutout, mirrored, type Node } from "@arture/schema";
 import type { DocStore } from "./doc-store";
 
 export type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
@@ -54,7 +54,8 @@ export const opaque = (n: Node) =>
 function touches(n: Node, b: Box, px: number, py: number, ctx?: Ctx) {
   const { x, y } = local(b, n.rotation, px, py);
   if (!inside(b, x, y)) return false;
-  const [u, v] = [(x - b.x) / b.w, (y - b.y) / b.h];
+  const [fx, fy] = mirrored(n);
+  const [u, v] = [0.5 + ((x - b.x) / b.w - 0.5) * fx, 0.5 + ((y - b.y) / b.h - 0.5) * fy];
   if (n.type === "ellipse") return (2 * u - 1) ** 2 + (2 * v - 1) ** 2 <= 1;
   if (n.type !== "path") return true;
   if (ctx && typeof Path2D !== "undefined") {
