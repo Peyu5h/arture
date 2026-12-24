@@ -48,3 +48,25 @@ export const ApplyPalette = z.object({
     .optional()
     .describe("Or the user's own brand colours, main one first"),
 });
+
+// edits a photo service makes: cut out the subject, erase a thing by name, grow past the edges
+// to a shape, or clean up light and noise
+export const PHOTO_EDITS = ["cutout", "erase", "expand", "enhance"] as const;
+export const PHOTO_RATIOS = ["1:1", "4:5", "9:16", "16:9", "3:4", "4:3"] as const;
+// other words for the same edits, the background first since "remove background" is a cut-out
+const EDIT_WORDS: [RegExp, (typeof PHOTO_EDITS)[number]][] = [
+  [/cut|background|bg/i, "cutout"],
+  [/eras|remov|delet/i, "erase"],
+  [/expan|exten|paint|uncrop/i, "expand"],
+  [/enhanc|improv|sharp|quality|restor/i, "enhance"],
+];
+const editNamed = (v: unknown) =>
+  EDIT_WORDS.find(([word]) => typeof v === "string" && word.test(v))?.[1] ?? v;
+const ratioNamed = (v: unknown) => (typeof v === "string" ? v.replace(/\s*[x/]\s*/, ":") : v);
+export const PhotoEdit = z.object({
+  edit: z.preprocess(editNamed, z.enum(PHOTO_EDITS)),
+  what: z.string().max(60).optional(),
+  ratio: z.preprocess(ratioNamed, z.enum(PHOTO_RATIOS)).optional(),
+});
+export type PhotoEdit = z.infer<typeof PhotoEdit>;
+export const EditPhoto = z.object({ id: z.string(), ...PhotoEdit.shape });
