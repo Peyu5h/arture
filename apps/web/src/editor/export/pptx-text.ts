@@ -1,7 +1,7 @@
 import type { Line, TextLayout } from "@arture/engine";
 import type { NodeOf, TextRun } from "@arture/schema";
 import { INDIC, SCRIPT_FALLBACK, scriptsIn } from "@/lib/indic-fonts";
-import { type Box, fill, line, shadow } from "./pptx-shape";
+import { type Box, fill, line } from "./pptx-shape";
 
 type Text = NodeOf<"text">;
 type Bit = { text: string; run: TextRun };
@@ -176,7 +176,7 @@ export async function textBox(
     const far = script && !own ? SCRIPT_FALLBACK[script].family : typeface;
     const clear = run.color.length === 9 && run.color.endsWith("00");
     const flags = `${bold ? ' b="1"' : ""}${run.italic ? ' i="1"' : ""}${run.underline ? ' u="sng"' : ""}${run.spacing ? ` spc="${pt(run.spacing)}"` : ""}`;
-    return `lang="en-US" sz="${Math.max(100, pt(run.size))}"${flags} kern="1200" dirty="0">${edge ? line(edge, a, k, inside, true) : ""}${clear ? "<a:noFill/>" : fill(run.color, a, 0, 0)}${shadow(n.effects, a, k)}<a:latin typeface="${esc(typeface)}"/><a:ea typeface="${esc(typeface)}"/><a:cs typeface="${esc(far)}"/>`;
+    return `lang="en-US" sz="${Math.max(100, pt(run.size))}"${flags} kern="1200" dirty="0">${edge ? line(edge, a, k, inside, true) : ""}${clear ? "<a:noFill/>" : fill(run.color, a, 0, 0)}<a:latin typeface="${esc(typeface)}"/><a:ea typeface="${esc(typeface)}"/><a:cs typeface="${esc(far)}"/>`;
   };
   const paras: string[] = [];
   for (const b of out) {

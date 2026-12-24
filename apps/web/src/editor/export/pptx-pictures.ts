@@ -10,7 +10,7 @@ import {
 import type { Node, NodeOf, TextRun } from "@arture/schema";
 import { fontFiles } from "@/lib/font-catalogue";
 import { images } from "@/lib/images";
-import { seeThrough, subjectBox } from "@/lib/pixels";
+import { seeThrough } from "@/lib/pixels";
 import { pathSegs, pieces, type Seg } from "./path";
 import { fonts } from "./pdf-text";
 import type { Box } from "./pptx-shape";
@@ -54,17 +54,23 @@ async function save({ canvas: c }: CanvasRenderingContext2D, clear: boolean): Pr
 const pixels = (ctx: CanvasRenderingContext2D) =>
   ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height);
 
-// only the part of a canvas that has something on it
+// only the part of a canvas that has something on it, down to the faintest edge of a shadow
 async function trimmed(ctx: CanvasRenderingContext2D) {
-  const all = pixels(ctx);
-  const drawn = subjectBox(all);
-  if (!drawn) return null;
-  const { width, height } = all;
-  const [x, y] = [Math.floor(drawn.x * width), Math.floor(drawn.y * height)];
-  const part = canvas(Math.ceil(drawn.w * width), Math.ceil(drawn.h * height));
-  part.drawImage(ctx.canvas, -x, -y);
+  const { data, width, height } = pixels(ctx);
+  let [left, top, right, bottom] = [width, height, -1, -1];
+  for (let i = 3; i < data.length; i += 4) {
+    if (!data[i]) continue;
+    const x = (i >> 2) % width;
+    if (x < left) left = x;
+    if (x > right) right = x;
+    bottom = Math.floor(i / 4 / width);
+    top = Math.min(top, bottom);
+  }
+  if (right < 0) return null;
+  const part = canvas(right - left + 1, bottom - top + 1);
+  part.drawImage(ctx.canvas, -left, -top);
   const picture = await save(part, seeThrough(pixels(part)));
-  return { picture, x, y, w: part.canvas.width, h: part.canvas.height };
+  return { picture, x: left, y: top, w: part.canvas.width, h: part.canvas.height };
 }
 
 // how far a layer can draw outside its box

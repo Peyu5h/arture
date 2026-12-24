@@ -128,16 +128,20 @@ export async function slideXml(
       case "line":
         return shape(n, place, a, preset("line"));
       case "path": {
-        const how = n.fills.length ? tools.fills(n) : "whole";
+        const [vw, vh] = n.viewBox ?? [n.w, n.h];
+        // stretched one way more than the other, its lines are thicker one way too
+        const stretch = (n.w * vh) / (n.h * vw || 1);
+        const uneven = n.strokes.length > 0 && Math.abs(Math.log(stretch || 1)) > 0.2;
+        const how = uneven ? null : n.fills.length ? tools.fills(n) : "whole";
         if (!how) return drawn(n, await tools.layer(n), l, a);
-        const geometry = freeform(n.d, n.viewBox ?? [n.w, n.h], n, k, how === "apart");
+        const geometry = freeform(n.d, [vw, vh], n, k, how === "apart");
         return shape(n, place, a, geometry);
       }
       case "image":
         return image(n, place, l, a);
       case "text": {
         const { box, xml } = await textBox(n, layoutText(tools.measure, n), tools, a, k);
-        return `<p:sp><p:nvSpPr>${about(n)}<p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr>${xfrm(moved(turned(n, box), l), k)}${RECT}<a:noFill/></p:spPr>${xml}</p:sp>`;
+        return `<p:sp><p:nvSpPr>${about(n)}<p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr>${xfrm(moved(turned(n, box), l), k)}${RECT}<a:noFill/>${shadow(n.effects, a, k)}</p:spPr>${xml}</p:sp>`;
       }
       default:
         return "";
