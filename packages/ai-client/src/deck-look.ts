@@ -13,6 +13,17 @@ export function inkOn(look: DeckLook, ground: SlideBrief["ground"]) {
   return contrast(own, on) >= 4.5 ? own : best(on, ["#0b0b0b", "#ffffff"]);
 }
 
+// marks that can be told from the ground they stand on, and from each other
+export function chartStyle(look: DeckLook, ground: SlideBrief["ground"]) {
+  const { accent, support, second, ground: paper } = look.colours;
+  const on = look.colours[ground];
+  const ink = inkOn(look, ground);
+  const seen = [accent, second, paper, ink].filter((c) => contrast(c, on) >= 1.9);
+  const hot = seen[0] ?? ink;
+  const quiet = [support, ...seen.slice(1), ink].find((c) => c !== hot && contrast(c, on) >= 1.3);
+  return { ink, accent: hot, color: quiet ?? ink };
+}
+
 export function mendLook(look: DeckLook): DeckLook {
   return {
     ...look,
