@@ -35,6 +35,13 @@ export const SHOWCASES: Entry[] = [
     load: () => import("./festival.json"),
   },
   {
+    id: "coffee",
+    title: "Coffee at home",
+    note: "Carousel",
+    prompt: "An Instagram carousel, four pages, on four steps to a better cup of coffee at home.",
+    load: () => import("./coffee.json"),
+  },
+  {
     id: "wedding",
     title: "Wedding invitation",
     note: "Front and back",
