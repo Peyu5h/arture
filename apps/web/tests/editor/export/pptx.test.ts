@@ -23,6 +23,17 @@ describe("the file", () => {
     expect(zip).not.toHaveProperty(["ppt/notesSlides/notesSlide2.xml"]);
   });
 
+  it("keeps hidden slides hidden and how a slide comes on", async () => {
+    const { file } = await open(
+      page("p1"),
+      page("p2", 1080, 1080, { skipped: true, transition: "push" }),
+    );
+    expect(file("ppt/slides/slide1.xml")).not.toMatch(/show=|p:transition/);
+    expect(file("ppt/slides/slide2.xml")).toMatch(
+      /<p:sld [^>]*show="0">.*<\/p:clrMapOvr><p:transition><p:push dir="l"\/><\/p:transition><\/p:sld>/,
+    );
+  });
+
   it("fits a page of another shape into the first one's slide", async () => {
     const { file } = await open(
       page("p1"),

@@ -1,8 +1,12 @@
+import type { NodeOf } from "@arture/schema";
 import { strToU8, type Zippable, zipSync } from "fflate";
 import type { Picture } from "./pptx-pictures";
 import { esc } from "./pptx-text";
 
-export type Slide = { xml: string; pictures: Picture[]; notes?: string | undefined };
+export type Slide = Pick<NodeOf<"page">, "notes" | "skipped" | "transition"> & {
+  xml: string;
+  pictures: Picture[];
+};
 type Rel = [type: string, target: string];
 
 const HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
@@ -11,6 +15,10 @@ const NS = `xmlns:a="${OFFICE}/drawingml/2006/main" xmlns:r="${OFFICE}/officeDoc
 const MAP =
   '<p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>';
 const KEEP = "<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>";
+const COMES_ON = {
+  fade: "<p:transition><p:fade/></p:transition>",
+  push: '<p:transition><p:push dir="l"/></p:transition>',
+};
 const EMPTY =
   '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>';
 const WHITE =
@@ -75,7 +83,7 @@ export function pack(
   const media = new Map<Picture, string>();
   const list: string[] = [];
 
-  slides.forEach(({ xml, pictures, notes }, i) => {
+  slides.forEach(({ xml, pictures, notes, skipped, transition }, i) => {
     const n = i + 1;
     const links: Rel[] = [["slideLayout", "../slideLayouts/slideLayout1.xml"]];
     for (const p of pictures) {
@@ -99,7 +107,7 @@ export function pack(
     part(
       `ppt/slides/slide${n}.xml`,
       `${SHOW}slide`,
-      `${HEAD}<p:sld ${NS}>${xml}${KEEP}</p:sld>`,
+      `${HEAD}<p:sld ${NS}${skipped ? ' show="0"' : ""}>${xml}${KEEP}${transition ? COMES_ON[transition] : ""}</p:sld>`,
       links,
     );
     list.push(`<p:sldId id="${256 + i}" r:id="rId${n + 2}"/>`);
