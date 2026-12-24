@@ -73,7 +73,7 @@ const IDLE = new Set(["read_doc", "show_plan", "load_skill", "ask_user"]);
 export function nextTool(messages: readonly UIMessage[]) {
   if (!unfinished(messages)) return "auto";
   const seen = messages.at(-1)?.parts.filter(isToolUIPart).at(-1);
-  const { issues = [] } = (seen?.output ?? {}) as { issues?: { fix?: string }[] };
+  const { ok, issues = [] } = (seen?.output ?? {}) as { ok?: boolean; issues?: { fix?: string }[] };
   if (issues.some((i) => i.fix === "edit_photo"))
     return { type: "tool" as const, toolName: "edit_photo" as const };
   const all = messages.flatMap((m) => m.parts.filter(isToolUIPart));
@@ -82,6 +82,9 @@ export function nextTool(messages: readonly UIMessage[]) {
   if (pair.some(close) && pair.every((p) => close(p) || IDLE.has(getToolName(p))))
     return { type: "tool" as const, toolName: "apply_ops" as const };
   const calls = all.filter((p) => !close(p)).map((p) => getToolName(p));
+  // a fix is looked at next: asked for just any tool, a model that thinks it is done finds none
+  if (ok && calls.at(-1) === "apply_ops" && called(messages, "look"))
+    return { type: "tool" as const, toolName: "look" as const };
   if (!IDLE.has(calls.at(-1)!)) return "required";
   const drew = calls.findLastIndex((name) => DRAWS.has(name));
   const toolName = drew > calls.lastIndexOf("look") ? ("look" as const) : ("apply_ops" as const);

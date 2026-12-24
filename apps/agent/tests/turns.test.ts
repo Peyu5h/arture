@@ -93,6 +93,11 @@ test("a design cannot end before a clean look at its last change", () => {
   expect(next(did("apply_ops"), did("find_photos"))).toBe("required");
   expect(next(did("apply_ops"), did("read_doc"))).toMatchObject({ toolName: "look" });
   expect(next(did("apply_ops"), broken, did("read_doc"))).toMatchObject({ toolName: "apply_ops" });
+  // a fix is looked at next, unless part of it failed
+  const fixed = did("apply_ops", { ok: true });
+  expect(next(did("apply_ops"), broken, fixed)).toMatchObject({ toolName: "look" });
+  expect(next(did("apply_ops"), broken, did("apply_ops", { ok: false }))).toBe("required");
+  expect(next(fixed, fixed)).toBe("required");
   expect(next(did("apply_ops"), did("look", { issues: [] }))).toBe("auto");
   // nor is looking closer at the same photo
   const closer = did("look", { layer: "mug", issues: [] });
