@@ -196,3 +196,6 @@ export const Cut = z.object({
   assets: z.record(z.string(), Asset),
 });
 export type Cut = z.infer<typeof Cut>;
+
+// first frame after the last clip
+export const lengthOf = (cut: Cut) => Math.max(0, ...cut.tracks.flatMap((t) => t.clips.map(endOf)));

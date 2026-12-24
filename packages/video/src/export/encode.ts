@@ -14,7 +14,7 @@ import {
 import { mix, type Segment, segments } from "../media/mix";
 import { PcmReader, RATE, type Stereo } from "../media/pcm";
 import { type BlobOf, MediaPool } from "../media/pool";
-import { type Cut, endOf } from "../model/schema";
+import { type Cut, lengthOf } from "../model/schema";
 import { Scene } from "../render/scene";
 
 export interface ExportSize {
@@ -75,7 +75,7 @@ export type ExportResult = ({ ok: true; frames: number } & Codecs) | { ok: false
 export async function exportCut(job: ExportJob): Promise<ExportResult> {
   const { cut, size, signal } = job;
   const { fps } = cut.project;
-  const total = Math.max(0, ...cut.tracks.flatMap((t) => t.clips.map(endOf)));
+  const total = lengthOf(cut);
   if (!total) return { ok: false, error: "The timeline is empty." };
   const codecs = await pickCodecs(size, fps);
   if (!codecs.video)
