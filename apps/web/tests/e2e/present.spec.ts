@@ -92,7 +92,7 @@ test("presents from the open slide, passes over hidden ones and comes back to wh
   await page.keyboard.press("Escape");
   await expect(stage(page)).toHaveCount(0);
   await expect(slide(page, 4)).toHaveAttribute("aria-current", "page");
-  expect(await page.evaluate(() => !!document.fullscreenElement)).toBe(false);
+  await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(false);
   await expect(strip(page).locator("[data-slide]")).toHaveCount(5);
   await expect(slide(page, 3)).toHaveAccessibleName("Slide 3, hidden");
   expect(errors).toEqual([]);
