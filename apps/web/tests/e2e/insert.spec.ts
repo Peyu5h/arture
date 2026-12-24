@@ -1,11 +1,12 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./settings-open";
 
 // the model and the photo sources never run here: their answers are canned
 const open = async (page: Page, tab: string) => {
   await page.goto(`/app/d/e2e-search-${tab}-${Date.now()}`);
   await expect(page.getByText("Saved on this device")).toBeVisible();
   // the editor opens on elements, and a second click would close it
-  if (tab !== "Elements") await page.getByRole("button", { name: tab, exact: true }).click();
+  await page.getByRole("button", { name: tab, exact: true }).click();
 };
 
 test("an idea adds related elements below the matches without moving them", async ({ page }) => {

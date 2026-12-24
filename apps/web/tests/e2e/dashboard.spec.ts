@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./settings-open";
 
 test("create from a preset, rename, and see it in recent", async ({ page }) => {
   const errors: string[] = [];

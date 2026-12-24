@@ -29,12 +29,13 @@ test("ask arture edits the design through the agent, one undo step", async ({ pa
   };
   await page.goto(`/app/d/e2e-ask-${Date.now()}`);
   await expect(page.getByText("Saved on this device")).toBeVisible();
-  await page.getByRole("button", { name: "Ask Arture" }).click();
   const dock = page.getByRole("region", { name: "Ask Arture" });
 
   if (!agentHost) {
     // servers without an agent say so instead of failing silently
-    await expect(dock.getByText("Ask Arture is not connected on this server")).toBeVisible();
+    await dock.getByLabel("Message Arture").fill("Spring open day");
+    await dock.getByLabel("Message Arture").press("Enter");
+    await expect(dock.getByText("Arture is not connected on this server")).toBeVisible();
     expect(errors).toEqual([]);
     return;
   }
@@ -74,7 +75,6 @@ test("the agent asks with options and carries the pick into the design", async (
   test.skip(!agentHost, "no agent configured");
   await page.goto(`/app/d/e2e-ask-q-${Date.now()}`);
   await expect(page.getByText("Saved on this device")).toBeVisible();
-  await page.getByRole("button", { name: "Ask Arture" }).click();
   const dock = page.getByRole("region", { name: "Ask Arture" });
   await dock.getByLabel("Message Arture").fill("Garden party?");
   await dock.getByLabel("Message Arture").press("Enter");
@@ -108,8 +108,9 @@ test("an unreachable agent leaves the editor working", async ({ page, request })
   await page.route(`**://${agentHost}/**`, (r) => r.abort());
   await page.goto(`/app/d/e2e-ask-down-${Date.now()}`);
   await expect(page.getByText("Saved on this device")).toBeVisible();
-  await page.getByRole("button", { name: "Ask Arture" }).click();
-  await expect(page.getByText("Cannot reach the agent")).toBeVisible({ timeout: 15000 });
+  await page.getByLabel("Message Arture").fill("Spring open day");
+  await page.getByLabel("Message Arture").press("Enter");
+  await expect(page.getByText("Cannot reach Arture")).toBeVisible({ timeout: 15000 });
   await expect(page.getByText("Empty page.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Export", exact: true })).toBeEnabled();
   expect(errors).toEqual([]);
@@ -122,7 +123,6 @@ test("plain commands run in the chat without the agent", async ({ page, request 
   test.skip(!agentHost, "no agent configured");
   await page.goto(`/app/d/e2e-ask-l0-${Date.now()}`);
   await expect(page.getByText("Saved on this device")).toBeVisible();
-  await page.getByRole("button", { name: "Ask Arture" }).click();
   const dock = page.getByRole("region", { name: "Ask Arture" });
   const box = dock.getByLabel("Message Arture");
   await box.fill("delete it");
@@ -149,7 +149,6 @@ test("deletes wait for approval with before and after previews", async ({ page, 
   test.skip(!agentHost, "no agent configured");
   await page.goto(`/app/d/e2e-ask-approve-${Date.now()}`);
   await expect(page.getByText("Saved on this device")).toBeVisible();
-  await page.getByRole("button", { name: "Ask Arture" }).click();
   const dock = page.getByRole("region", { name: "Ask Arture" });
   const box = dock.getByLabel("Message Arture");
   await box.fill("Winter sale");
@@ -186,7 +185,6 @@ test("requests queue while the agent works, and an older one rewinds the rest", 
   test.skip(!agentHost, "no agent configured");
   await page.goto(`/app/d/e2e-ask-queue-${Date.now()}`);
   await expect(page.getByText("Saved on this device")).toBeVisible();
-  await page.getByRole("button", { name: "Ask Arture" }).click();
   const dock = page.getByRole("region", { name: "Ask Arture" });
   const box = dock.getByLabel("Message Arture");
   const next = dock.getByRole("region", { name: "Up next" });
@@ -215,7 +213,6 @@ test("stopping the agent pauses the queue until you send it on", async ({ page, 
   test.skip(!agentHost, "no agent configured");
   await page.goto(`/app/d/e2e-ask-stop-${Date.now()}`);
   await expect(page.getByText("Saved on this device")).toBeVisible();
-  await page.getByRole("button", { name: "Ask Arture" }).click();
   const dock = page.getByRole("region", { name: "Ask Arture" });
   const box = dock.getByLabel("Message Arture");
   for (const t of ["Spring open day", "Doors at ten"]) {
@@ -235,8 +232,7 @@ test("try other styles previews four looks and applies one as a single undo step
   await page.goto("/app?template=night-shift");
   await page.waitForURL(/\/app\/d\//);
   await expect(page.getByText("Saved on this device")).toBeVisible();
-  await page.getByRole("button", { name: "Ask Arture" }).click();
-  await page.getByRole("button", { name: "Try other styles" }).click();
+  await page.getByRole("button", { name: "Try other styles" }).first().click();
   const styles = page.getByRole("region", { name: "Try other styles" });
   const options = styles.getByRole("button", { name: /^Use / });
   await expect(options).toHaveCount(4);
@@ -253,7 +249,6 @@ test("try other styles previews four looks and applies one as a single undo step
 test("asking for options on an empty page drafts three and applies the pick", async ({ page }) => {
   await page.goto(`/app/d/e2e-drafts-${Date.now()}`);
   await expect(page.getByText("Saved on this device")).toBeVisible();
-  await page.getByRole("button", { name: "Ask Arture" }).click();
   const dock = page.getByRole("region", { name: "Ask Arture" });
   await dock.getByLabel("Message Arture").fill("Three options for a jazz night poster");
   await dock.getByLabel("Message Arture").press("Enter");
@@ -270,10 +265,45 @@ test("asking for options on an empty page drafts three and applies the pick", as
   await expect(page.getByText("Empty page.")).toBeVisible();
 });
 
+test("arture waits in the open and calls nobody until asked", async ({ page }) => {
+  const calls: string[] = [];
+  page.on("request", (r) => {
+    if (/api\/(config|agent|auth\/sign-in)|agents\//.test(r.url())) calls.push(r.url());
+  });
+  await page.goto(`/app/d/e2e-quiet-${Date.now()}`);
+  const dock = page.getByRole("region", { name: "Ask Arture" });
+  await expect(dock.getByText("What are we making?")).toBeVisible();
+  await expect(dock.getByLabel("Message Arture")).toBeEnabled();
+  await page.waitForTimeout(1500);
+  expect(calls).toEqual([]);
+});
+
+test("a run goes on behind another panel and is still there after a reload", async ({
+  page,
+  request,
+}) => {
+  const { agentHost } = (await (await request.get("/api/config")).json()) as {
+    agentHost: string | null;
+  };
+  test.skip(!agentHost, "no agent configured");
+  await page.goto(`/app/d/e2e-behind-${Date.now()}`);
+  await expect(page.getByText("Saved on this device")).toBeVisible();
+  const dock = page.getByRole("region", { name: "Ask Arture" });
+  await dock.getByLabel("Message Arture").fill("Spring open day");
+  await dock.getByLabel("Message Arture").press("Enter");
+  await page.getByRole("button", { name: "Photos", exact: true }).click();
+  await expect(dock).toBeHidden();
+  await expect(page.getByText("Empty page.")).toHaveCount(0, { timeout: 15000 });
+  await page.getByRole("button", { name: "Ask Arture" }).first().click();
+  await expect(dock.getByText(/I added your request/)).toBeVisible({ timeout: 15000 });
+  // the conversation is there again after a reload
+  await page.reload();
+  await expect(dock.getByText(/I added your request/)).toBeVisible({ timeout: 15000 });
+});
+
 // an open dock waiting for a prompt should not spend every frame on its mascot
 test("an idle dock settles instead of animating forever", async ({ page }) => {
   await page.goto(`/app/d/e2e-idle-${Date.now()}`);
-  await page.getByRole("button", { name: "Ask Arture" }).click();
   const dock = page.getByRole("region", { name: "Ask Arture" });
   await expect(dock).toBeVisible();
   await page.waitForTimeout(11_000);

@@ -8,6 +8,7 @@ import { useState, useSyncExternalStore } from "react";
 // the message box; the chip says what the next request applies to and follows the selection live
 export function Composer({
   engine,
+  focus,
   busy,
   offline,
   onSend,
@@ -16,6 +17,7 @@ export function Composer({
   canInstant,
 }: {
   engine: Engine;
+  focus: number;
   busy: boolean;
   offline: boolean;
   onSend: (text: string) => boolean;
@@ -43,6 +45,7 @@ export function Composer({
   const typing = (d: string, f: boolean) => onTyping(f && d.trim() !== "");
   return (
     <PromptInput
+      focus={focus}
       value={draft}
       onChange={(v) => {
         setDraft(v);

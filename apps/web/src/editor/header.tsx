@@ -6,7 +6,7 @@ import {
   ChevronLeft,
   Command as CommandIcon,
   Download,
-  MessageCircle,
+  PanelRight,
   Redo2,
   Undo2,
 } from "lucide-react";
@@ -29,8 +29,8 @@ export function EditorHeader({
   engine,
   pageId,
   canExport,
-  ask,
-  onAsk,
+  settings,
+  onSettings,
   onPalette,
   exporting,
   onExporting,
@@ -42,8 +42,8 @@ export function EditorHeader({
   engine: Engine | undefined;
   pageId: string;
   canExport: boolean;
-  ask: boolean;
-  onAsk: () => void;
+  settings: boolean;
+  onSettings: () => void;
   onPalette: () => void;
   exporting: boolean;
   onExporting: (open: boolean) => void;
@@ -84,17 +84,6 @@ export function EditorHeader({
           </div>
         )}
         <span className="mx-1 h-5 w-px bg-border max-lg:hidden" />
-        <Tooltip label="Ask Arture" keys="Mod J">
-          <button
-            type="button"
-            aria-label="Ask Arture"
-            aria-pressed={ask}
-            onClick={onAsk}
-            className={cn(iconBtn, ask && "bg-surface-active text-fg")}
-          >
-            <MessageCircle {...icon} />
-          </button>
-        </Tooltip>
         <Tooltip label="Actions" keys="Mod K">
           <button
             type="button"
@@ -127,6 +116,17 @@ export function EditorHeader({
             className={cn(iconBtn, "anim max-sm:hidden")}
           >
             <Redo2 {...icon} />
+          </button>
+        </Tooltip>
+        <Tooltip label="Settings and layers" keys="Mod .">
+          <button
+            type="button"
+            aria-label="Settings and layers"
+            aria-pressed={settings}
+            onClick={onSettings}
+            className={cn(iconBtn, settings && "bg-surface-active text-fg")}
+          >
+            <PanelRight {...icon} />
           </button>
         </Tooltip>
         <div className="mx-1 max-xl:hidden">

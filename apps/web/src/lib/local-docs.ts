@@ -11,6 +11,8 @@ const Entry = z.object({
   template: z.string().optional(),
   // absent for a design
   kind: z.literal("video").optional(),
+  // the agent has worked on it, so there is a conversation to load
+  chat: z.literal(true).optional(),
   // imported images waiting to become the first pages on first open
   images: z.array(z.object({ sha: z.string(), w: z.number(), h: z.number() })).optional(),
 });

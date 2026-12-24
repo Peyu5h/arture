@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { showLayers, showSettings, test } from "./settings-open";
 
 test("draw a rectangle, edit it, undo, and keep it after reload", async ({ page }) => {
   const errors: string[] = [];
@@ -81,7 +82,8 @@ test("slide decks keep the pages strip: add, duplicate, switch, delete", async (
   await pages.getByRole("button", { name: "Page 1 actions" }).click();
   await page.getByRole("menuitem", { name: "Duplicate page" }).click();
   await expect(pages.getByRole("button", { name: /^Page \d$/ })).toHaveCount(3);
-  await expect(page.getByLabel("Layers").getByText("rect")).toBeVisible();
+  await showLayers(page);
+  await expect(page.getByRole("region", { name: "Layers" }).getByText("rect")).toBeVisible();
   await pages.getByRole("button", { name: "Page 2", exact: true }).hover();
   await pages.getByRole("button", { name: "Page 2 actions" }).click();
   await page.getByRole("menuitem", { name: "Delete page" }).click();
@@ -133,7 +135,7 @@ test("text edits in place with mixed styles and undoes in one step", async ({ pa
   const editor = page.getByLabel("Edit text");
   await expect(editor).toBeFocused();
   await page.keyboard.type("Hello world");
-  const bold = page.getByRole("button", { name: "Bold" });
+  const bold = page.getByRole("button", { name: "Bold", exact: true });
   const before = await bold.getAttribute("aria-pressed");
   const flipped = before === "true" ? "false" : "true";
   for (let i = 0; i < 5; i++) await page.keyboard.press("Shift+ArrowLeft");
@@ -167,7 +169,9 @@ test("design check flags a layer moved off the page", async ({ page }) => {
   await page.goto("/app?template=wedding-invite");
   const check = page.getByRole("region", { name: "Design check" });
   await expect(check.getByText("No issues found.")).toBeVisible();
-  await page.getByLabel("Layers").getByText("Couple", { exact: true }).click();
+  await showLayers(page);
+  await page.getByRole("region", { name: "Layers" }).getByText("Couple", { exact: true }).click();
+  await showSettings(page);
   const x = page.getByLabel("Inspector").getByLabel("X", { exact: true });
   await x.fill("2000");
   await x.press("Enter");
@@ -285,20 +289,6 @@ test("designs stack their pages with a page bar and an add page tile", async ({ 
   await bar.getByRole("button", { name: "Delete page" }).click();
   await expect(bar).toHaveAttribute("aria-label", /^Page [12]$/);
   await expect(page.getByText("Page 3")).toHaveCount(0);
-});
-
-test("a new visitor opens Ask Arture without a failed request", async ({ page }) => {
-  const denied: string[] = [];
-  page.on("response", (r) => {
-    if (r.status() === 401) denied.push(r.url());
-  });
-  await page.goto(`/app/d/e2e-guest-${Date.now()}`);
-  await expect(page.getByText("Saved on this device")).toBeVisible();
-  await page.getByRole("button", { name: "Ask Arture" }).click();
-  const dock = page.getByRole("region", { name: "Ask Arture" });
-  await expect(dock.getByLabel("Message Arture")).toBeEnabled();
-  await page.waitForTimeout(1500);
-  expect(denied).toEqual([]);
 });
 
 test("page actions never sit on the toolbar or the selection bar on a phone", async ({ page }) => {

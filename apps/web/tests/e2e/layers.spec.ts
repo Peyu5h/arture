@@ -1,9 +1,11 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { showLayers, test } from "./settings-open";
 
 test("layers collapse a group and expand it again", async ({ page }) => {
   await page.goto("/app?template=quote-card");
   await page.waitForURL(/\/app\/d\//);
   await expect(page.getByText("Saved on this device")).toBeVisible();
+  await showLayers(page);
   const layers = page.getByRole("region", { name: "Layers" });
   const rows = layers.getByRole("listitem");
   const before = await rows.count();

@@ -16,6 +16,7 @@ const round =
 // the message box: auto-growing text, then one row with what it applies to and send or stop
 export function PromptInput({
   value,
+  focus = 0,
   onChange,
   onSubmit,
   onStop,
@@ -25,6 +26,8 @@ export function PromptInput({
   placeholder,
   children,
 }: {
+  // a new number puts the caret in the box
+  focus?: number;
   value: string;
   onChange: (v: string) => void;
   onSubmit: () => void;
@@ -42,10 +45,10 @@ export function PromptInput({
     el.style.height = "auto";
     el.style.height = `${Math.min(el.scrollHeight, 180)}px`;
   }, [value]);
-  // ready to type as soon as it appears, except on touch where that opens the keyboard
+  // except on touch, where that opens the keyboard over half the design
   useEffect(() => {
-    if (matchMedia("(pointer: fine)").matches) ref.current?.focus({ preventScroll: true });
-  }, []);
+    if (focus && matchMedia("(pointer: fine)").matches) ref.current?.focus({ preventScroll: true });
+  }, [focus]);
   const idle = running && !value.trim();
   return (
     <form

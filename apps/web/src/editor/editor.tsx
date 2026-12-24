@@ -10,14 +10,13 @@ import type { Ctx } from "./commands";
 import { ContextBar } from "./context-bar";
 import { type OpenDoc, openDoc } from "./doc";
 import { EditorHeader } from "./header";
-import { InsertPanel, type Tab } from "./insert/panel";
+import { InsertPanel } from "./insert/panel";
 import { DRAG_TYPE, placeById } from "./insert/place";
-import { Inspector } from "./inspector";
-import { Layers } from "./layers";
 import { CanvasMenu, Palette } from "./menus";
 import { AddPage, PageBar } from "./page-bar";
 import { Pages } from "./pages";
-import { Rail } from "./rail";
+import { type Panel, Rail } from "./rail";
+import { SettingsPanel } from "./settings-panel";
 import { bindCommands } from "./shortcuts";
 import { TextEditor } from "./text/text-editor";
 import { watchThumbnail } from "./thumbnail";
@@ -25,8 +24,10 @@ import { Tools, Zoom } from "./toolbar";
 import { addFiles, sync } from "./upload";
 import { type UiState, Viewport } from "./viewport";
 
-// the agent client only loads once someone opens the dock
-const AskPanel = dynamic(() => import("./ask/ask-panel").then((m) => m.AskPanel), { ssr: false });
+const AskPanel = dynamic(() => import("./ask/ask-panel").then((m) => m.AskPanel), {
+  ssr: false,
+  loading: () => <PanelSkeleton />,
+});
 
 const EMPTY: UiState = {
   tool: "select",
@@ -36,22 +37,50 @@ const EMPTY: UiState = {
   page: "",
   editing: null,
 };
+// beside the canvas, or under it on phones, where the page moves up to stay in view
+const side =
+  "z-20 min-h-0 shrink-0 flex-col border-border bg-surface max-md:order-1 max-md:border-t";
 const noop = () => () => {};
+// people who like the settings open keep them open
+const SETTINGS = "arture:settings";
+const wide = () => matchMedia("(min-width: 768px)").matches;
+// the canvas keeps a useful width with a panel on both sides
+const roomy = () => window.matchMedia("(min-width: 1024px)").matches;
 
 export function Editor({ docId }: { docId: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [doc, setDoc] = useState<OpenDoc | null>(null);
   const [vp, setVp] = useState<Viewport | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [panel, setPanel] = useState<Tab | null>(null);
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const [settings, setSettings] = useState(false);
+  // how often the message box was asked for; each time it takes the caret
+  const [asked, setAsked] = useState(0);
   const [exporting, setExporting] = useState(false);
   const [palette, setPalette] = useState(false);
-  const [ask, setAsk] = useState(false);
 
-  // the panel starts open where there is room for it
+  // the agent is there from the start; on a phone only while there is no design to cover
   useEffect(() => {
-    if (matchMedia("(min-width: 768px)").matches) setPanel("elements");
+    if (wide()) setPanel("ask");
+    setSettings(roomy() && localStorage.getItem(SETTINGS) === "open");
   }, []);
+  const showPanel = (p: Panel | null) => {
+    setPanel(p);
+    if (p && !roomy()) setSettings(false);
+    if (p === "ask") setAsked((n) => n + 1);
+  };
+  const showSettings = (open: boolean) => {
+    setSettings(open);
+    // a phone or a tablet has room for one of them
+    if (open && !roomy()) setPanel(null);
+    if (roomy()) localStorage.setItem(SETTINGS, open ? "open" : "closed");
+  };
+  const keys = useRef<Record<string, () => void>>({});
+  keys.current = {
+    KeyK: () => setPalette((o) => !o),
+    KeyJ: () => showPanel(panel === "ask" ? null : "ask"),
+    Period: () => showSettings(!settings),
+  };
 
   useEffect(() => {
     let open: OpenDoc | null = null;
@@ -73,6 +102,7 @@ export function Editor({ docId }: { docId: string }) {
         viewport = new Viewport(canvasRef.current!, d.engine, d.pageId);
         setDoc(d);
         setVp(viewport);
+        if (!d.engine.store.childIds(d.pageId).length) setPanel((p) => p ?? "ask");
       })
       .catch((e: unknown) => {
         if (!abort.signal.aborted) setError(e instanceof Error ? e.message : String(e));
@@ -111,14 +141,10 @@ export function Editor({ docId }: { docId: string }) {
   useEffect(() => {
     const offCommands = bindCommands(() => ctxRef.current);
     const onK = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.code === "KeyK") {
-        e.preventDefault();
-        setPalette((o) => !o);
-      }
-      if ((e.metaKey || e.ctrlKey) && e.code === "KeyJ") {
-        e.preventDefault();
-        setAsk((o) => !o);
-      }
+      const run = (e.metaKey || e.ctrlKey) && keys.current[e.code];
+      if (!run) return;
+      e.preventDefault();
+      run();
     };
     window.addEventListener("keydown", onK);
     return () => {
@@ -145,19 +171,30 @@ export function Editor({ docId }: { docId: string }) {
           engine={engine}
           pageId={pageId}
           canExport={!!ctx}
-          ask={ask}
-          onAsk={() => setAsk((o) => !o)}
+          settings={settings}
+          onSettings={() => showSettings(!settings)}
           onPalette={() => setPalette(true)}
           exporting={exporting}
           onExporting={setExporting}
         />
 
         <div className="relative flex min-h-0 flex-1 max-md:flex-col">
-          <Rail panel={panel} onPanel={setPanel} />
+          <Rail panel={panel} onPanel={showPanel} />
 
-          {panel && (
-            <aside className="z-20 flex min-h-0 flex-col bg-surface max-md:absolute max-md:inset-x-0 max-md:bottom-[57px] max-md:h-[46%] max-md:border-border max-md:border-t md:w-[300px] md:shrink-0 md:border-border md:border-r">
-              {doc && vp ? (
+          <aside
+            aria-label="Tools"
+            hidden={!panel}
+            className={cn(side, "flex max-md:h-[50%] md:w-[340px] md:border-r [&[hidden]]:hidden")}
+          >
+            {/* stays mounted behind the other panels, so a run goes on while you look for a photo */}
+            {ctx && (
+              <div className={cn("min-h-0 flex-1", panel !== "ask" && "hidden")}>
+                <AskPanel ctx={ctx} docId={docId} focus={asked} onClose={() => setPanel(null)} />
+              </div>
+            )}
+            {panel &&
+              panel !== "ask" &&
+              (doc && vp ? (
                 <InsertPanel
                   tab={panel}
                   engine={doc.engine}
@@ -167,9 +204,8 @@ export function Editor({ docId }: { docId: string }) {
                 />
               ) : (
                 <PanelSkeleton />
-              )}
-            </aside>
-          )}
+              ))}
+          </aside>
 
           <main
             className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-canvas"
@@ -220,51 +256,50 @@ export function Editor({ docId }: { docId: string }) {
               {empty && (
                 <p
                   className={cn(
-                    "pointer-events-none absolute inset-x-0 px-6 text-center text-fg-subtle text-xs",
+                    "pointer-events-none absolute inset-x-0 px-6 text-center text-fg-subtle text-xs max-md:hidden",
                     // stacked pages put the add page tile at the bottom
-                    vp?.stacked ? "top-2 max-md:top-12" : "bottom-3",
+                    vp?.stacked ? "top-2" : "bottom-3",
                   )}
                 >
-                  Empty page.{" "}
-                  <span className="max-md:hidden">
-                    Add from the panel, or press R for a rectangle and T for text.
-                  </span>
-                  <span className="md:hidden">Tap a tab below to add something.</span>
+                  Empty page. Press R for a rectangle, T for text.
                 </p>
               )}
               {ctx && ui.editing && (
                 <TextEditor key={ui.editing} vp={ctx.vp} engine={ctx.engine} id={ui.editing} />
               )}
               {ctx && <AgentLayer vp={ctx.vp} engine={ctx.engine} />}
-              {ctx && <ContextBar ctx={ctx} ui={ui} />}
+              {ctx && (
+                <ContextBar
+                  ctx={ctx}
+                  ui={ui}
+                  onAsk={() => showPanel("ask")}
+                  onSettings={() => showSettings(true)}
+                />
+              )}
               {vp && engine && vp.stacked && <PageBar engine={engine} vp={vp} ui={ui} />}
               {vp?.stacked && <AddPage vp={vp} />}
             </div>
             {vp && engine && !vp.stacked && <Pages engine={engine} vp={vp} ui={ui} />}
           </main>
 
-          <aside
-            aria-label={ask ? "Assistant" : "Inspector"}
-            className={cn(
-              "flex shrink-0 flex-col border-border border-l bg-surface",
-              ask
-                ? "w-[380px] max-lg:fixed max-lg:inset-0 max-lg:top-12 max-lg:z-30 max-lg:w-auto"
-                : "w-[264px] max-lg:hidden",
-            )}
-          >
-            {ask && ctx ? (
-              <AskPanel ctx={ctx} docId={docId} onClose={() => setAsk(false)} />
-            ) : doc && vp ? (
-              <>
-                <div className="max-h-[62%] shrink-0 overflow-y-auto overscroll-contain border-border border-b">
-                  <Inspector engine={doc.engine} pageId={pageId} vp={vp} ui={ui} />
-                </div>
-                <Layers engine={doc.engine} pageId={pageId} vp={vp} ui={ui} />
-              </>
-            ) : (
-              <PanelSkeleton />
-            )}
-          </aside>
+          {settings && (
+            <aside
+              aria-label="Inspector"
+              className={cn(side, "flex max-md:h-[50%] md:w-[264px] md:border-l")}
+            >
+              {doc && vp ? (
+                <SettingsPanel
+                  engine={doc.engine}
+                  pageId={pageId}
+                  vp={vp}
+                  ui={ui}
+                  onClose={() => showSettings(false)}
+                />
+              ) : (
+                <PanelSkeleton />
+              )}
+            </aside>
+          )}
         </div>
       </div>
       <Palette ctx={ctx} open={palette} onOpenChange={setPalette} />

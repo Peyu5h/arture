@@ -1,16 +1,22 @@
+import type { Mood } from "@arture/ui/agent";
 import { getToolName, type ToolUIPart, type UIMessage } from "ai";
 import { z } from "zod";
 
-type Focus = { ids: readonly string[]; working: boolean };
-let state: Focus = { ids: [], working: false };
+type Focus = { ids: readonly string[]; working: boolean; mood: Mood };
+let state: Focus = { ids: [], working: false, mood: "idle" };
 const subs = new Set<() => void>();
 
-// what the agent is touching, shared by the chat dock and the canvas layer
+// what the agent is up to, shared by its panel, the rail and the canvas
 export const agentFocus = {
   get: () => state,
-  set(ids: readonly string[], working: boolean) {
-    if (state.working === working && state.ids.join() === ids.join()) return;
-    state = { ids, working };
+  set(next: Focus) {
+    if (
+      state.working === next.working &&
+      state.mood === next.mood &&
+      state.ids.join() === next.ids.join()
+    )
+      return;
+    state = next;
     for (const s of subs) s();
   },
   subscribe(s: () => void) {

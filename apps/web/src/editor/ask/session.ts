@@ -11,10 +11,12 @@ import { inOrder, perform, runTool, host as tools } from "./tools";
 import { useTurn } from "./turn";
 
 type Live = ReturnType<typeof liveBatch>;
+export type Session = ReturnType<typeof useSession>;
 
 // the conversation with the agent: its tools run here, on the open design
 export function useSession(host: string, ctx: Ctx, docId: string) {
   const [down, setDown] = useState(false);
+  const [up, setUp] = useState(false);
   const c = useRef(ctx);
   c.current = ctx;
   const { engine } = ctx;
@@ -28,8 +30,14 @@ export function useSession(host: string, ctx: Ctx, docId: string) {
     query: agentTicket,
     // tickets live ten minutes; fetch a new one well before
     cacheTtl: 5 * 60_000,
-    onOpen: () => setDown(false),
-    onClose: () => setDown(true),
+    onOpen: () => {
+      setUp(true);
+      setDown(false);
+    },
+    onClose: () => {
+      setUp(false);
+      setDown(true);
+    },
   });
   const chat = useAgentChat({
     agent,
@@ -76,6 +84,7 @@ export function useSession(host: string, ctx: Ctx, docId: string) {
     if (ask) addToolOutput({ toolCallId: ask.toolCallId, output });
   };
   return {
+    up,
     down,
     error,
     messages,

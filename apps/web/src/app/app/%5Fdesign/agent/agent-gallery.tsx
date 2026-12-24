@@ -18,12 +18,12 @@ import {
   Response,
   RunCard,
   type RunPhase,
-  Starters,
   Thinking,
   UserBubble,
 } from "@arture/ui/agent";
 import { Layers } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { AskEmpty } from "@/editor/ask/ask-empty";
 import { DockHeader } from "@/editor/ask/dock-chrome";
 
 const MOODS: Mood[] = ["idle", "typing", "thinking", "working", "asking", "happy", "sad"];
@@ -38,19 +38,17 @@ const plan = (at: number, doing?: string): RunPhase[] =>
   }));
 
 function Dock({
-  mood,
   status,
   children,
   foot,
 }: {
-  mood: Mood;
   status: string;
   children: ReactNode;
   foot?: ReactNode;
 }) {
   return (
-    <section className="flex h-[640px] w-[380px] flex-col border border-border bg-surface">
-      <DockHeader mood={mood} status={status} onClose={none} onStyles={none} />
+    <section className="flex h-[640px] w-[340px] flex-col border border-border bg-surface">
+      <DockHeader status={status} onClose={none} onStyles={none} />
       <Conversation>{children}</Conversation>
       {foot ?? <Box />}
     </section>
@@ -82,20 +80,10 @@ const ASK = <UserBubble>Poster for a boxing gym's free trial week, 5 to 11 Janua
 export function AgentGallery() {
   return (
     <main className="flex min-h-dvh flex-wrap items-start gap-4 bg-canvas p-6 text-fg">
-      <Dock mood="idle" status="Ready">
-        <Starters
-          greeting="What are we making?"
-          sub="Describe it and watch it take shape on the canvas."
-          onPick={none}
-          starters={[
-            { title: "A poster for a late-night jazz session", prompt: "" },
-            { title: "An Instagram post for a weekend bakery sale", prompt: "" },
-            { title: "Three options for a summer festival", prompt: "" },
-          ]}
-        />
+      <Dock status="Ready">
+        <AskEmpty blank onPick={none} onStyles={none} />
       </Dock>
       <Dock
-        mood="working"
         status="Editing the canvas"
         foot={
           <>
@@ -120,7 +108,7 @@ export function AgentGallery() {
           />
         </AssistantTurn>
       </Dock>
-      <Dock mood="happy" status="Done">
+      <Dock status="Done">
         {ASK}
         <AssistantTurn>
           <RunCard
@@ -153,7 +141,6 @@ export function AgentGallery() {
         </AssistantTurn>
       </Dock>
       <Dock
-        mood="asking"
         status="Waiting for you"
         foot={
           <QuestionCard
@@ -179,7 +166,6 @@ export function AgentGallery() {
         <Thinking />
       </Dock>
       <Dock
-        mood="asking"
         status="Waiting for you"
         foot={
           <ConfirmCard
@@ -195,7 +181,7 @@ export function AgentGallery() {
       >
         <UserBubble>clear the page</UserBubble>
       </Dock>
-      <section className="grid w-[380px] grid-cols-4 gap-4 border border-border bg-surface p-4">
+      <section className="grid w-[340px] grid-cols-4 gap-4 border border-border bg-surface p-4">
         {MOODS.map((m) => (
           <figure key={m} className="flex flex-col items-center gap-1">
             <Mascot mood={m} size={44} />

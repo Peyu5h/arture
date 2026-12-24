@@ -46,8 +46,6 @@ export function runTool(
     // nothing to restyle yet is fine: the layers made next can still use the choice
     if (!ops.length) return { ok: true, applied: 0, ids: {}, errors: [], issues: issues() };
     const r = applyOps(engine, { label, ops }, { origin: "ai" });
-    const created = Object.values(r.ids);
-    if (created.length) engine.select(created);
     return {
       ok: r.errors.length === 0,
       applied: r.applied,

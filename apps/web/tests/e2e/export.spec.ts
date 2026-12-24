@@ -1,6 +1,7 @@
 import { inflateSync } from "node:zlib";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { PDFDict, PDFDocument, PDFName, PDFRawStream } from "pdf-lib";
+import { test } from "./settings-open";
 
 async function exportAs(page: Page, format: string, opts: { size?: string; pages?: string } = {}) {
   await page.getByRole("button", { name: "Export", exact: true }).click();

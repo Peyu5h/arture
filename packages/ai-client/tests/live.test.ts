@@ -35,16 +35,6 @@ test("deleting several layers stops the stream and takes back what was drawn", (
   expect(engine.store.childIds(page)).toHaveLength(0);
 });
 
-test("a small addition ends up selected, one more piece of a whole design does not", () => {
-  const engine = new Engine();
-  const page = engine.addPage(500, 500);
-  const batch = { label: "Card", ops: [{ ...frame, parentId: page }] };
-  const r = liveBatch(engine, page).finish(batch) as { ids: Record<string, string> };
-  expect(engine.selected).toEqual([r.ids.tmp_f]);
-  liveBatch(engine, page, { mine: new Set(["a", "b", "c"]) }).finish(batch);
-  expect(engine.selected).toEqual([]);
-});
-
 // letters are as wide as the face that is loaded says
 const face = { wide: 0.5 };
 const measure = {

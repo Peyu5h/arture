@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect, test as plain } from "@playwright/test";
+import { test } from "./settings-open";
 
 test("rotation, corner radius, border and shadow edit a shape", async ({ page }) => {
   await page.goto(`/app/d/e2e-inspector-${Date.now()}`);
@@ -38,4 +39,50 @@ test("rotation, corner radius, border and shadow edit a shape", async ({ page })
     "aria-checked",
     "false",
   );
+});
+
+plain("settings stay away until asked for, then stay for good", async ({ page }) => {
+  await page.goto("/app?template=night-shift");
+  await page.waitForURL(/\/app\/d\//);
+  await expect(page.getByText("Saved on this device")).toBeVisible();
+  const inspector = page.getByLabel("Inspector");
+  await expect(inspector).toHaveCount(0);
+  await page.getByLabel("Design canvas").focus();
+  await page.keyboard.press("ControlOrMeta+a");
+  const bar = page.getByRole("toolbar", { name: "Selection" });
+  await bar.getByRole("button", { name: "All settings" }).click();
+  await expect(inspector.getByRole("heading", { name: /layers$/ })).toBeVisible();
+  await page.reload();
+  await expect(inspector).toBeVisible();
+  await inspector.getByRole("button", { name: "Close settings" }).click();
+  await expect(inspector).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByText("Saved on this device")).toBeVisible();
+  await expect(inspector).toHaveCount(0);
+});
+
+plain("a tablet shows one panel at a time and keeps the whole page in view", async ({ page }) => {
+  await page.setViewportSize({ width: 834, height: 1000 });
+  await page.goto("/app?template=open-studio");
+  await page.waitForURL(/\/app\/d\//);
+  await expect(page.getByText("Saved on this device")).toBeAttached();
+  const dock = page.getByRole("region", { name: "Ask Arture" });
+  await expect(dock).toBeVisible();
+  await page.getByRole("button", { name: "Settings and layers" }).click();
+  await expect(page.getByLabel("Inspector")).toBeVisible();
+  await expect(dock).toBeHidden();
+  await page.getByRole("button", { name: "Ask Arture" }).first().click();
+  await expect(dock).toBeVisible();
+  await expect(page.getByLabel("Inspector")).toHaveCount(0);
+});
+
+plain("on a phone the page stays in view above the open panel", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/app/d/e2e-phone-${Date.now()}`);
+  const dock = page.getByRole("region", { name: "Ask Arture" });
+  await expect(dock.getByText("What are we making?")).toBeInViewport();
+  const canvas = (await page.getByLabel("Design canvas").boundingBox())!;
+  const panel = (await dock.boundingBox())!;
+  expect(canvas.height).toBeGreaterThan(250);
+  expect(canvas.y + canvas.height).toBeLessThanOrEqual(panel.y + 1);
 });

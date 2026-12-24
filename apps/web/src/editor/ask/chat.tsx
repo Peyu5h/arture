@@ -16,29 +16,40 @@ import type { Ctx } from "../commands";
 import { AskEmpty } from "./ask-empty";
 import { wantsOptions } from "./brief";
 import { Composer } from "./composer";
-import { DockHeader, Notice } from "./dock-chrome";
+import { DockHeader, Loading, Notice } from "./dock-chrome";
 import { DraftPicker } from "./drafts";
 import { explain } from "./explain";
-import { agentFocus } from "./focus";
+import { agentFocus, made } from "./focus";
 import { instant } from "./intents";
+import { useLink } from "./link";
 import { Message } from "./message";
 import { describeBatch, drawBatch } from "./preview";
 import { useQueue } from "./queue";
 import { useRewind } from "./rewind";
 import { readRun } from "./run";
-import { useSession } from "./session";
 import { keepPhotos } from "./tools";
 import { Variants } from "./variants";
 import { YourTurn } from "./your-turn";
 
-export type ChatProps = { ctx: Ctx; docId: string; onClose: () => void };
 // something done from the chat without the agent: a typed command, a draft that was picked.
 // at is how many messages came before it, mark the design as it was
 type Local = { id: string; at: number; text: string; reply: string; ok: boolean; mark?: unknown };
 
-export function Chat({ host, ctx, docId, onClose }: { host: string } & ChatProps) {
+export function Chat({
+  ctx,
+  docId,
+  focus: asked,
+  onClose,
+}: {
+  ctx: Ctx;
+  docId: string;
+  // goes up each time someone asks for the message box
+  focus: number;
+  onClose: () => void;
+}) {
   const { engine, pageId } = ctx;
-  const s = useSession(host, ctx, docId);
+  const link = useLink(ctx, docId);
+  const { host, session: s } = link;
   const { messages, last, busy, ask, down, error } = s;
   const rewind = useRewind(engine, messages);
   const { undone } = rewind;
@@ -48,12 +59,7 @@ export function Chat({ host, ctx, docId, onClose }: { host: string } & ChatProps
   const [typing, setTyping] = useState(false);
   const [styles, setStyles] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
-
-  const focus = (hover ?? s.layers).join();
-  useEffect(() => {
-    agentFocus.set(focus ? focus.split(",") : [], busy && !hover);
-  }, [focus, busy, hover]);
-  useEffect(() => () => agentFocus.set([], false), []);
+  const [sent, setSent] = useState(0);
 
   const took = useRef(new Map<string, number>());
   const was = useRef(busy);
@@ -69,6 +75,13 @@ export function Chat({ host, ctx, docId, onClose }: { host: string } & ChatProps
     return () => clearTimeout(t);
   }, [busy, error, engine, last, ask, since]);
 
+  // a small addition is ready to nudge; a whole design is easier to judge without handles
+  const added = busy ? [...made(messages)].filter((id) => id !== pageId).join() : "";
+  useEffect(() => {
+    const ids = added.split(",").filter((id) => engine.store.get(id));
+    if (ids.length) engine.select(ids.length > 3 ? [] : ids);
+  }, [added, engine]);
+
   const [mood, label]: [Mood, string] =
     down || error
       ? ["sad", down ? "Offline, reconnecting" : "Something went wrong"]
@@ -81,6 +94,12 @@ export function Chat({ host, ctx, docId, onClose }: { host: string } & ChatProps
             : cheer
               ? ["happy", "Done"]
               : [typing ? "typing" : "idle", "Ready"];
+
+  const focus = (hover ?? s.layers).join();
+  useEffect(() => {
+    agentFocus.set({ ids: focus ? focus.split(",") : [], working: busy && !hover, mood });
+  }, [focus, busy, hover, mood]);
+  useEffect(() => () => agentFocus.set({ ids: [], working: false, mood: "idle" }), []);
 
   const note = (l: Omit<Local, "id" | "at">) =>
     setLocal((all) => [...all, { ...l, id: `local_${all.length}`, at: messages.length }]);
@@ -95,7 +114,10 @@ export function Chat({ host, ctx, docId, onClose }: { host: string } & ChatProps
       return note({ text, reply, ok, ...(ok && cmd.group !== "View" && { mark }) });
     }
     // asking for options on an empty page puts three designers on it instead of one
-    if (blank && wantsOptions(text)) return setDraft(text);
+    if (blank && wantsOptions(text)) {
+      link.wake();
+      return setDraft(text);
+    }
     rewind.mark();
     s.send(text);
   };
@@ -109,6 +131,7 @@ export function Chat({ host, ctx, docId, onClose }: { host: string } & ChatProps
     if (!wait && down && !instant(t)) return false;
     if (wait) queue.add(t);
     else start(t);
+    setSent((n) => n + 1);
     return true;
   };
 
@@ -151,89 +174,119 @@ export function Chat({ host, ctx, docId, onClose }: { host: string } & ChatProps
   const more = story?.changed && !story.small && !undone.has(last!.id) && !queue.items.length;
   const photo = [...engine.store.all()].some((n) => n.type === "image");
   const failed = error ? explain(error) : null;
+  const fresh =
+    !messages.length &&
+    !local.length &&
+    !(link.waiting || link.loading || draft || styles || down || host === null);
   return (
     <>
       <DockHeader
-        mood={mood}
         status={label}
         onClose={onClose}
         {...(!busy && !ask && !blank && { onStyles: () => setStyles((v) => !v) })}
       />
-      <Conversation>
-        {down && (
-          <Notice title="Cannot reach the agent">
-            Tried <code className="font-mono text-fg">{host}</code>. It may still be starting; this
-            reconnects on its own.
-          </Notice>
-        )}
-        {messages.length + local.length === 0 && !down && !draft && !styles && (
-          <AskEmpty blank={blank} onPick={send} />
-        )}
-        {locals(0)}
-        {messages.map((m, i) => {
-          const later = i < messages.length - 1 || local.some((l) => l.at > i);
-          const from = local.findIndex((l) => l.at > i);
-          const asked = messages[i - 1]?.id ?? "";
-          return (
-            <Fragment key={m.id}>
-              <Message
-                m={m}
-                onHover={setHover}
-                running={m === last && (busy || !!ask)}
-                waiting={m === last && !!ask}
-                since={since}
-                took={took.current.get(m.id)}
-                back={
-                  m.role === "assistant" &&
-                  back(rewind.before(asked), after(i, from < 0 ? local.length : from), later, m.id)
-                }
-              />
-              {locals(i + 1)}
-            </Fragment>
-          );
-        })}
-        {busy && !last && <Thinking />}
-        {more && (
-          <FollowUps
-            items={[
-              { label: "Try other styles", onPick: () => setStyles(true) },
-              photo
-                ? { label: "Different photo", onPick: () => send("Use a different photo") }
-                : { label: "Add a photo", onPick: () => send("Add a fitting photo to this") },
-              { label: "Bolder", onPick: () => send("Bolder: larger type, stronger contrast") },
-            ]}
-          />
-        )}
-        {draft && (
-          <>
-            <UserBubble>{draft}</UserBubble>
-            <DraftPicker
-              engine={engine}
-              pageId={pageId}
-              host={host}
-              docId={docId}
-              brief={draft}
-              onUse={(name, mark) => {
-                note({ text: draft, reply: `Used the ${name} draft`, ok: true, mark });
-                setDraft(null);
-              }}
-              onClose={() => setDraft(null)}
+      {fresh ? (
+        <div className="min-h-0 flex-1 overflow-y-auto px-3 pt-4 pb-5">
+          <AskEmpty blank={blank} onPick={send} onStyles={() => setStyles(true)} />
+        </div>
+      ) : (
+        <Conversation>
+          {host === null ? (
+            <Notice title="Arture is not connected on this server">
+              The agent runs as its own service. Locally, start it with{" "}
+              <code className="font-mono text-fg">pnpm --filter @arture/agent dev</code> and set{" "}
+              <code className="font-mono text-fg">AGENT_HOST</code>.
+            </Notice>
+          ) : (
+            down && (
+              <Notice title="Cannot reach Arture">
+                Your design is safe. This reconnects on its own, or{" "}
+                <button
+                  type="button"
+                  onClick={link.retry}
+                  className="underline underline-offset-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  try now
+                </button>
+                .
+              </Notice>
+            )
+          )}
+          {link.loading && <Loading />}
+          {locals(0)}
+          {messages.map((m, i) => {
+            const later = i < messages.length - 1 || local.some((l) => l.at > i);
+            const from = local.findIndex((l) => l.at > i);
+            const asked = messages[i - 1]?.id ?? "";
+            return (
+              <Fragment key={m.id}>
+                <Message
+                  m={m}
+                  onHover={setHover}
+                  running={m === last && (busy || !!ask)}
+                  waiting={m === last && !!ask}
+                  since={since}
+                  took={took.current.get(m.id)}
+                  back={
+                    m.role === "assistant" &&
+                    back(
+                      rewind.before(asked),
+                      after(i, from < 0 ? local.length : from),
+                      later,
+                      m.id,
+                    )
+                  }
+                />
+                {locals(i + 1)}
+              </Fragment>
+            );
+          })}
+          {link.waiting && <UserBubble>{link.waiting}</UserBubble>}
+          {busy && !last && <Thinking />}
+          {more && (
+            <FollowUps
+              items={[
+                { label: "Try other styles", onPick: () => setStyles(true) },
+                photo
+                  ? { label: "Different photo", onPick: () => send("Use a different photo") }
+                  : { label: "Add a photo", onPick: () => send("Add a fitting photo to this") },
+                { label: "Bolder", onPick: () => send("Bolder: larger type, stronger contrast") },
+              ]}
             />
-          </>
-        )}
-        {styles && <Variants engine={engine} pageId={pageId} onClose={() => setStyles(false)} />}
-        {failed && (
-          <div
-            role="alert"
-            title={error?.message}
-            className="flex min-h-9 items-center gap-2.5 rounded-[12px] border border-danger-border py-1 pr-1.5 pl-3 text-sm"
-          >
-            <TriangleAlert size={14} strokeWidth={1.5} className="shrink-0 text-danger-text" />
-            <span className="flex-1">{failed.text}</span>
-            {failed.retry && <CardAction onClick={s.retry}>Try again</CardAction>}
-          </div>
-        )}
-      </Conversation>
+          )}
+          {draft && (
+            <>
+              <UserBubble>{draft}</UserBubble>
+              {host && (
+                <DraftPicker
+                  engine={engine}
+                  pageId={pageId}
+                  host={host}
+                  docId={docId}
+                  brief={draft}
+                  onUse={(name, mark) => {
+                    note({ text: draft, reply: `Used the ${name} draft`, ok: true, mark });
+                    setDraft(null);
+                  }}
+                  onClose={() => setDraft(null)}
+                />
+              )}
+            </>
+          )}
+          {styles && <Variants engine={engine} pageId={pageId} onClose={() => setStyles(false)} />}
+          {failed && (
+            <div
+              role="alert"
+              title={error?.message}
+              className="flex min-h-9 items-center gap-2.5 rounded-[12px] border border-danger-border py-1 pr-1.5 pl-3 text-sm"
+            >
+              <TriangleAlert size={14} strokeWidth={1.5} className="shrink-0 text-danger-text" />
+              <span className="flex-1">{failed.text}</span>
+              {failed.retry && <CardAction onClick={s.retry}>Try again</CardAction>}
+            </div>
+          )}
+        </Conversation>
+      )}
       <QueueTray items={queue.items} onRemove={queue.remove} onSend={queue.resume} />
       {ask ? (
         <YourTurn
@@ -248,8 +301,9 @@ export function Chat({ host, ctx, docId, onClose }: { host: string } & ChatProps
       ) : (
         <Composer
           engine={engine}
+          focus={asked + sent}
           busy={busy}
-          offline={down}
+          offline={down || host === null}
           onSend={send}
           onStop={() => {
             queue.hold();
@@ -259,6 +313,7 @@ export function Chat({ host, ctx, docId, onClose }: { host: string } & ChatProps
           canInstant={(t) => !!instant(t)}
         />
       )}
+      {link.line}
     </>
   );
 }
