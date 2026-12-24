@@ -40,13 +40,24 @@ const hex = (c: string) => ({
   b: parseInt(c.slice(5, 7), 16) / 255,
   a: c.length === 9 ? parseInt(c.slice(7), 16) / 255 : 1,
 });
+const BM: Record<NonNullable<Node["blend"]>, string> = {
+  multiply: "Multiply",
+  screen: "Screen",
+  overlay: "Overlay",
+  darken: "Darken",
+  lighten: "Lighten",
+  "soft-light": "SoftLight",
+  difference: "Difference",
+  color: "Color",
+  luminosity: "Luminosity",
+};
 const solid = (ps: Paint[]) => ps.every((p) => p.t === "solid");
 
 // what the vector writer cannot express is drawn by the canvas renderer and placed as an image
 async function rasterised(n: Node) {
   if (n.effects?.length || n.type === "image") return true;
   if ("fills" in n && !solid(n.fills)) return true;
-  if ("strokes" in n && !solid(n.strokes.map((s) => s.paint))) return true;
+  if ("strokes" in n && !solid(n.strokes?.map((s) => s.paint) ?? [])) return true;
   if (n.type === "text") return !n.runs.every((r) => outlined(r.font));
   return false;
 }
@@ -71,13 +82,15 @@ export async function pdfPages(engine: Engine, pageIds: string[], name: string):
   for (const pageId of pageIds) {
     const page = engine.store.get(pageId) as NodeOf<"page">;
     const pdf = doc.addPage([page.w, page.h]);
-    const states = new Map<number, PDFName>();
+    const states = new Map<string, PDFName>();
+    let mode = "Normal";
     const alpha = (a: number) => {
       const v = Math.round(a * 1000) / 1000;
-      let s = states.get(v);
+      const key = `${v} ${mode}`;
+      let s = states.get(key);
       if (!s) {
-        s = pdf.node.newExtGState("GS", doc.context.obj({ ca: v, CA: v }));
-        states.set(v, s);
+        s = pdf.node.newExtGState("GS", doc.context.obj({ ca: v, CA: v, BM: mode }));
+        states.set(key, s);
       }
       return setGraphicsState(s);
     };
@@ -150,6 +163,18 @@ export async function pdfPages(engine: Engine, pageIds: string[], name: string):
             italic: slant,
           });
           if (d) ops.push(...paths(d, "fill"));
+          for (const s of n.strokes ?? []) {
+            if (!d || s.paint.t !== "solid" || s.width <= 0) continue;
+            const o = hex(s.paint.color);
+            ops.push(
+              alpha(a * o.a),
+              setStrokingRgbColor(o.r, o.g, o.b),
+              setLineWidth(s.width),
+              setLineJoin(LineJoinStyle.Round),
+              ...paths(d, "stroke"),
+              alpha(a * c.a),
+            );
+          }
           ops.push(...hiddenText.ops(fontKey, p.text, p.x, y, r.size, p.w));
         }
       return ops;
@@ -167,7 +192,8 @@ export async function pdfPages(engine: Engine, pageIds: string[], name: string):
       ctx.setTransform(k, 0, 0, k, m * k, m * k);
       drawLocal(ctx, engine.store, { ...n, opacity: 1 } as Node, new Map(), images.get);
       // photos that cover their box go in as jpeg, anything that can be see-through as png
-      const opaque = n.type === "image" && !n.radius && n.fit !== "fit" && !n.effects?.length;
+      const opaque =
+        n.type === "image" && !n.radius && !n.mask && n.fit !== "fit" && !n.effects?.length;
       const blob = await new Promise<Blob | null>((r) =>
         canvas.toBlob(r, opaque ? "image/jpeg" : "image/png", 0.9),
       );
@@ -215,6 +241,14 @@ export async function pdfPages(engine: Engine, pageIds: string[], name: string):
 
     const node = async (n: Node, parentAlpha: number): Promise<Ops> => {
       if (!n.visible) return [];
+      const outer = mode;
+      if (n.blend) mode = BM[n.blend];
+      const ops = await placed(n, parentAlpha);
+      mode = outer;
+      return ops;
+    };
+
+    const placed = async (n: Node, parentAlpha: number): Promise<Ops> => {
       const a = parentAlpha * n.opacity;
       const r = (n.rotation * Math.PI) / 180;
       const ops: Ops = [pushGraphicsState(), cm(1, 0, 0, 1, n.x + n.w / 2, n.y + n.h / 2)];

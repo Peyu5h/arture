@@ -166,6 +166,13 @@ export function drawText(ctx: Ctx, n: Text) {
       ctx.fillStyle = p.run.color;
       const base = offset + line.baseline;
       ctx.fillText(p.text, p.x, base);
+      for (const s of n.strokes ?? []) {
+        if (s.paint.t !== "solid" || s.width <= 0) continue;
+        ctx.strokeStyle = s.paint.color;
+        ctx.lineWidth = s.width;
+        ctx.lineJoin = "round";
+        ctx.strokeText(p.text, p.x, base);
+      }
       if (p.run.underline) {
         const t = Math.max(1, p.run.size / 16);
         ctx.fillRect(p.x, base + p.run.size * 0.1, p.w, t);

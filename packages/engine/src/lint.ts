@@ -54,7 +54,10 @@ function mix(fg: string, bg: string, a: number) {
     .join("")}`;
 }
 
-// the solid colour drawn under a point: the topmost filled shape before the text, else the page
+const average = (cs: string[]) => cs.reduce((a, c, i) => mix(c, a, 1 / (i + 1)));
+
+// the colour drawn under a point: the topmost filled shape before the text, else the page.
+// null when a photo is there, since only looking can tell
 function behind(
   store: DocStore,
   order: string[],
@@ -62,14 +65,27 @@ function behind(
   x: number,
   y: number,
   page: string,
-) {
+): string | null {
   for (let i = upTo - 1; i >= 0; i--) {
     const n = store.get(order[i]!)!;
-    if (!n.visible || n.rotation || n.opacity < 0.9) continue;
+    if (!n.visible || n.rotation) continue;
+    if (n.type === "image") {
+      const p = store.absolute(n.id);
+      if (n.opacity > 0.2 && inside({ x: p.x, y: p.y, w: n.w, h: n.h }, x, y)) return null;
+      continue;
+    }
+    if (n.opacity < 0.9 || n.blend) continue;
     if (n.type !== "rect" && n.type !== "frame" && n.type !== "ellipse" && n.type !== "path")
       continue;
     const fill = n.fills[0];
-    if (fill?.t !== "solid" || fill.color.length > 7) continue;
+    const colours =
+      fill?.t === "solid"
+        ? [fill.color]
+        : fill?.t === "linear" || fill?.t === "radial"
+          ? fill.stops.map((s) => s.c)
+          : [];
+    // see-through paint lets whatever is under it decide
+    if (!colours.length || colours.some((c) => c.length > 7)) continue;
     const a = store.absolute(n.id);
     const b = { x: a.x, y: a.y, w: n.w, h: n.h };
     // paths only count near their middle, where any shape is likely filled
@@ -83,7 +99,7 @@ function behind(
       const dy = (y - b.y - b.h / 2) / (b.h / 2);
       if (dx * dx + dy * dy > 1) continue;
     }
-    return hex(fill.color);
+    return average(colours.map(hex));
   }
   return hex(page);
 }
@@ -184,6 +200,8 @@ export function lint(store: DocStore, pageId: string, ctx?: Ctx): LintIssue[] {
       page.background,
     );
     for (const r of n.runs) {
+      // outlined or see-through letters are not judged by their fill
+      if (!bg || r.color.length > 7 || n.blend) break;
       const large =
         r.size >= short * LINT.largeText || (r.weight >= 700 && r.size >= short * 0.026);
       const need = large ? 3 : 4.5;

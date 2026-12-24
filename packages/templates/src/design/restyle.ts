@@ -1,9 +1,8 @@
 import { backdrop, contrast, type DocStore } from "@arture/engine";
-import type { Op } from "@arture/schema";
+import type { Op, Paint } from "@arture/schema";
 import type { Palette } from "./palettes";
 
 type Role = "bg" | "surface" | "ink" | "muted" | "accent" | "pop";
-type Paint = { t: string; color?: string };
 
 export const hex = (c: string) => c.slice(0, 7).toLowerCase();
 const rgb = (c: string) => [1, 3, 5].map((i) => Number.parseInt(c.slice(i, i + 2), 16));
@@ -69,16 +68,23 @@ export function restyle(store: DocStore, pageId: string, p: Palette): Op[] {
   const text = new Map<string, Role>();
   for (const [i, [c]] of [...chars].sort((x, y) => y[1] - x[1]).entries())
     text.set(c, textRole(c, oldBg, i === 0));
+  // transparency is part of the design, so it survives the new colour
   const shapeColour = (c: string) =>
-    p[shape.get(hex(c)) ?? (contrast(c, oldBg) > 4.5 ? "ink" : "muted")];
-  const recolour = (paints: readonly Paint[]) =>
-    paints.map((f) => (f.t === "solid" && f.color ? { ...f, color: shapeColour(f.color) } : f));
+    p[shape.get(hex(c)) ?? (contrast(hex(c), oldBg) > 4.5 ? "ink" : "muted")] + c.slice(7);
+  const recolour = (paints: readonly Paint[]): Paint[] =>
+    paints.map((f) => {
+      if (f.t === "solid") return { ...f, color: shapeColour(f.color) };
+      if (f.t === "image") return f;
+      return { ...f, stops: f.stops.map((s) => ({ ...s, c: shapeColour(s.c) })) };
+    });
 
   const ops: Op[] = [{ op: "update", id: pageId, props: { background: p.bg } }];
   for (const id of ids) {
     const n = store.get(id)!;
     if (n.type === "text") {
       const under = backdrop(store, pageId, id);
+      // text over a photo was coloured for the photo
+      if (!under) continue;
       const behind = under === oldBg ? p.bg : shapeColour(under);
       const runs = n.runs.map((r) => {
         const need = r.size >= short * 0.035 ? 3 : 4.5;
@@ -100,7 +106,7 @@ export function restyle(store: DocStore, pageId: string, p: Palette): Op[] {
         const color =
           options.find((c) => seen(c) >= need) ??
           options.reduce((a, b) => (seen(b) > seen(a) ? b : a));
-        return { ...r, color };
+        return { ...r, color: color + r.color.slice(7) };
       });
       ops.push({ op: "update", id, props: { runs } });
     } else if ("fills" in n) {

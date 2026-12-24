@@ -1,6 +1,6 @@
 import type { Node, NodeOf, Paint } from "@arture/schema";
 import type { DocStore } from "../doc-store";
-import { drawWithEffects, fitRect, paintStyle, sourceSize } from "./paint";
+import { adjustFilter, drawWithEffects, fitRect, paintStyle, sourceSize } from "./paint";
 import { drawText } from "./text";
 
 export interface View {
@@ -64,6 +64,7 @@ function drawChildren(
     if (!n.visible) continue;
     ctx.save();
     ctx.globalAlpha *= n.opacity;
+    if (n.blend) ctx.globalCompositeOperation = n.blend;
     ctx.translate(n.x + n.w / 2, n.y + n.h / 2);
     if (n.rotation) ctx.rotate((n.rotation * Math.PI) / 180);
     ctx.translate(-n.w / 2, -n.h / 2);
@@ -140,11 +141,10 @@ function drawNode(ctx: Ctx, n: Node, image?: ImageSource) {
       if (src) {
         const size = sourceSize(src);
         const r = fitRect(size.w, size.h, n.w, n.h, n.fit, n.crop);
-        if (n.radius) {
-          ctx.beginPath();
-          ctx.roundRect(0, 0, n.w, n.h, n.radius);
-          ctx.clip();
-        }
+        clipImage(ctx, n);
+        const tones = adjustFilter(n.adjust);
+        // a blur set by the layer's effects stays in front
+        if (tones) ctx.filter = [ctx.filter, tones].filter((f) => f && f !== "none").join(" ");
         ctx.drawImage(src, r.sx, r.sy, r.sw, r.sh, r.dx, r.dy, r.dw, r.dh);
       } else {
         ctx.fillStyle = "#e5e5e5";
@@ -158,13 +158,30 @@ function drawNode(ctx: Ctx, n: Node, image?: ImageSource) {
   }
 }
 
+function maskPath(n: NodeOf<"image">) {
+  const p = new Path2D();
+  p.addPath(new Path2D(n.mask), new DOMMatrix([n.w / 100, 0, 0, n.h / 100, 0, 0]));
+  return p;
+}
+
+function clipImage(ctx: Ctx, n: NodeOf<"image">) {
+  if (n.mask) return ctx.clip(maskPath(n));
+  if (!n.radius) return;
+  ctx.beginPath();
+  ctx.roundRect(0, 0, n.w, n.h, n.radius);
+  ctx.clip();
+}
+
 // one paint is enough to cast a shadow; images use their box so a rounded clip cannot cut it
 function silhouette(ctx: Ctx, n: Node, image?: ImageSource) {
   if (n.type === "image") {
     ctx.fillStyle = "#000";
-    ctx.beginPath();
-    ctx.roundRect(0, 0, n.w, n.h, n.radius ?? 0);
-    ctx.fill();
+    if (n.mask) ctx.fill(maskPath(n));
+    else {
+      ctx.beginPath();
+      ctx.roundRect(0, 0, n.w, n.h, n.radius ?? 0);
+      ctx.fill();
+    }
   } else if ("fills" in n && n.fills.length)
     drawNode(ctx, { ...n, fills: n.fills.slice(0, 1), strokes: [] } as Node, image);
   else drawNode(ctx, n, image);

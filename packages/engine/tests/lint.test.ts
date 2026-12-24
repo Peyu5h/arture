@@ -50,6 +50,56 @@ describe("lint", () => {
     expect(kinds(p, fakeCtx())).toEqual([]);
   });
 
+  it("does not guess the contrast of text over a photo, even under a scrim", () => {
+    const photo = { x: 0, y: 0, w: 1080, h: 1080, asset: "https://x.test/a.jpg" };
+    const title = { x: 100, y: 880, w: 880, h: 60, runs: [run("Late set", 60, "#ffffff")] };
+    expect(
+      kinds(
+        page([
+          ["image", photo],
+          ["text", title],
+        ]),
+      ),
+    ).not.toContain("low_contrast");
+    const scrim = { x: 0, y: 700, w: 1080, h: 380, fill: "#000000", opacity: 0.5 };
+    const p = page([
+      ["image", photo],
+      ["rect", scrim],
+      ["text", title],
+    ]);
+    expect(kinds(p)).not.toContain("low_contrast");
+  });
+
+  it("judges text on a gradient by the gradient, not by the page", () => {
+    const g = (a: string, b: string) => ({
+      x: 0,
+      y: 0,
+      w: 1080,
+      h: 1080,
+      fills: [
+        {
+          t: "linear",
+          angle: 180,
+          stops: [
+            { o: 0, c: a },
+            { o: 1, c: b },
+          ],
+        },
+      ],
+    });
+    const title = { x: 100, y: 500, w: 880, h: 60, runs: [run("Late set", 60, "#ffffff")] };
+    const dark = page([
+      ["rect", g("#101020", "#302060")],
+      ["text", title],
+    ]);
+    expect(kinds(dark)).not.toContain("low_contrast");
+    const light = page([
+      ["rect", g("#ffe9d0", "#ffd0e0")],
+      ["text", title],
+    ]);
+    expect(kinds(light)).toContain("low_contrast");
+  });
+
   it("judges contrast against the shape behind the text", () => {
     const p = page([
       ["rect", { x: 0, y: 800, w: 1080, h: 280, fills: [{ t: "solid", color: "#111111" }] }],

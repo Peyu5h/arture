@@ -1,4 +1,4 @@
-import type { Effect, Paint } from "@arture/schema";
+import type { Effect, NodeOf, Paint } from "@arture/schema";
 
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
@@ -50,6 +50,20 @@ export function drawWithEffects(
   }
   draw();
   ctx.filter = "none";
+}
+
+// photo tones as a filter list, which canvas and svg both read
+export function adjustFilter(a: NodeOf<"image">["adjust"]) {
+  if (!a) return "";
+  const { gray = 0, brightness = 1, contrast = 1, saturate = 1 } = a;
+  return [
+    gray && `grayscale(${gray})`,
+    brightness !== 1 && `brightness(${brightness})`,
+    contrast !== 1 && `contrast(${contrast})`,
+    saturate !== 1 && `saturate(${saturate})`,
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 // source rect for drawImage: fill stretches, fit letterboxes, crop covers around a focus point

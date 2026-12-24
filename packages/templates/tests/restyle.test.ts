@@ -23,4 +23,35 @@ describe("restyle", () => {
       expect(failures).toEqual([]);
     },
   );
+
+  it("keeps a scrim see-through and leaves text over a photo alone", () => {
+    const engine = new Engine();
+    const page = engine.addPage(1000, 1000, "#ffffff");
+    const box = { x: 0, y: 0, w: 1000, h: 1000 };
+    const { ids } = applyOps(engine, {
+      label: "t",
+      ops: [
+        { op: "create", id: "tmp_p", type: "image", parentId: page, props: { ...box, asset: "a" } },
+        {
+          op: "create",
+          id: "tmp_s",
+          type: "rect",
+          parentId: page,
+          props: { ...box, fill: "#00000080" },
+        },
+        {
+          op: "create",
+          id: "tmp_t",
+          type: "text",
+          parentId: page,
+          text: "Late set",
+          props: { x: 100, y: 450, w: 800, h: 100, size: 80, color: "#fafafa" },
+        },
+      ],
+    });
+    applyOps(engine, { label: "r", ops: restyle(engine.store, page, PALETTES[0]!) });
+    const at = (id: string) => engine.store.get(ids[id]!);
+    expect(at("tmp_s")).toMatchObject({ fills: [{ color: expect.stringMatching(/80$/) }] });
+    expect(at("tmp_t")).toMatchObject({ runs: [{ color: "#fafafa" }] });
+  });
 });

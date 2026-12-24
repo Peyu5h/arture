@@ -35,6 +35,28 @@ export const Effect = z.discriminatedUnion("t", [
   z.object({ t: z.literal("blur"), r: z.number().min(0) }),
 ]);
 
+// how a layer mixes with what is under it; the names canvas, css and pdf share
+export const BLENDS = [
+  "multiply",
+  "screen",
+  "overlay",
+  "darken",
+  "lighten",
+  "soft-light",
+  "difference",
+  "color",
+  "luminosity",
+] as const;
+export const Blend = z.enum(BLENDS);
+
+// photo tones: gray 0 to 1, the rest 1 is unchanged
+export const Adjust = z.object({
+  gray: z.number().min(0).max(1).optional(),
+  brightness: z.number().min(0).max(3).optional(),
+  contrast: z.number().min(0).max(3).optional(),
+  saturate: z.number().min(0).max(3).optional(),
+});
+
 export const TextRun = z.object({
   text: z.string(),
   font: z.string(),
@@ -78,6 +100,7 @@ const base = {
   sizingW: Sizing.default("fixed"),
   sizingH: Sizing.default("fixed"),
   effects: z.array(Effect).optional(),
+  blend: Blend.optional(),
   role: z.string().optional(),
   bind: z.string().optional(),
 };
@@ -122,6 +145,8 @@ export const TextNode = z.object({
   ...base,
   type: z.literal("text"),
   runs: z.array(TextRun).min(1),
+  // outlines around the letters; see-through run colours leave only the outline
+  strokes: z.array(Stroke).optional(),
   align: z.enum(["left", "center", "right", "justify"]).default("left"),
   valign: z.enum(["top", "middle", "bottom"]).default("top"),
   lineHeight: z.number().positive().default(1.2),
@@ -141,6 +166,9 @@ export const ImageNode = z.object({
     })
     .optional(),
   radius: Radius.default(0),
+  // svg path in a 100 by 100 box, stretched over the photo; only what is inside shows
+  mask: z.string().optional(),
+  adjust: Adjust.optional(),
 });
 export const GroupNode = z.object({ ...base, type: z.literal("group") });
 

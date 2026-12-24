@@ -122,3 +122,86 @@ describe("names a model uses for text", () => {
     expect(engine.store.get(text)).toMatchObject({ runs: [{ color: "#00aa00", size: 30 }] });
   });
 });
+
+describe("the design vocabulary the agent is taught", () => {
+  const make = (type: string, props: Record<string, unknown>) => {
+    const engine = new Engine();
+    const page = engine.addPage(1080, 1080);
+    const r = applyOps(engine, {
+      label: "c",
+      ops: [
+        { op: "create", id: "tmp_n", type, parentId: page, props: { w: 600, h: 120, ...props } },
+      ],
+    });
+    expect(r.errors).toEqual([]);
+    return { engine, id: r.ids.tmp_n!, node: engine.store.get(r.ids.tmp_n!)! };
+  };
+
+  it("fill takes a gradient by its colours", () => {
+    expect(
+      make("rect", { fill: { colors: ["#112233", "#445566"], angle: 45 } }).node,
+    ).toMatchObject({
+      fills: [
+        {
+          t: "linear",
+          angle: 45,
+          stops: [
+            { o: 0, c: "#112233" },
+            { o: 1, c: "#445566" },
+          ],
+        },
+      ],
+    });
+    expect(
+      make("ellipse", { fill: { colors: ["#112233", "#445566", "#77889900"], radial: true } }).node,
+    ).toMatchObject({ fills: [{ t: "radial", stops: [{ o: 0 }, { o: 0.5 }, { o: 1 }] }] });
+  });
+
+  it("stroke, shadow and blur are plain objects and numbers", () => {
+    const { node } = make("path", {
+      d: "M0 0L10 10",
+      stroke: { color: "#ff0000", width: 6 },
+      shadow: { x: 0, y: 8, blur: 20, color: "#00000040" },
+      blur: 4,
+    });
+    expect(node).toMatchObject({
+      strokes: [{ paint: { t: "solid", color: "#ff0000" }, width: 6 }],
+      effects: [
+        { t: "shadow", blur: 20 },
+        { t: "blur", r: 4 },
+      ],
+    });
+  });
+
+  it("text takes weight, italic, letter spacing and an outline", () => {
+    const { engine, id, node } = make("text", {
+      text: "LOUD",
+      font: "Anton",
+      size: 200,
+      weight: 800,
+      spacing: -4,
+      italic: true,
+      color: "#00000000",
+      stroke: { color: "#ffffff", width: 3 },
+    });
+    expect(node).toMatchObject({
+      runs: [{ text: "LOUD", weight: 800, spacing: -4, italic: true, color: "#00000000" }],
+      strokes: [{ width: 3 }],
+    });
+    applyOps(engine, {
+      label: "u",
+      ops: [{ op: "update", id, props: { letterSpacing: 2, weight: 400 } }],
+    });
+    expect(engine.store.get(id)).toMatchObject({ runs: [{ spacing: 2, weight: 400 }] });
+  });
+
+  it("blend, mask and photo tones are kept", () => {
+    const { node } = make("image", {
+      asset: "https://x.test/a.jpg",
+      mask: "M0 0H100V100H0Z",
+      blend: "multiply",
+      adjust: { gray: 1, contrast: 1.2 },
+    });
+    expect(node).toMatchObject({ blend: "multiply", adjust: { gray: 1, contrast: 1.2 } });
+  });
+});

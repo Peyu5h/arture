@@ -1,4 +1,4 @@
-import { type Engine, fitRect, layoutText, sourceSize } from "@arture/engine";
+import { adjustFilter, type Engine, fitRect, layoutText, sourceSize } from "@arture/engine";
 import type { Node, NodeOf, Paint } from "@arture/schema";
 import { blobs, LOCAL_PREFIX } from "@/lib/blobs";
 import { fallbackFiles, fontFiles } from "@/lib/font-catalogue";
@@ -130,6 +130,11 @@ export async function svgPage(engine: Engine, pageId: string, name: string): Pro
         spans.push(
           `<tspan x="${num(p.x)}" y="${num(y)}" ${style} ${colour("fill", r.color)}>${esc(p.text)}</tspan>`,
         );
+        for (const s of n.strokes ?? [])
+          if (s.paint.t === "solid" && s.width > 0)
+            spans.push(
+              `<tspan x="${num(p.x)}" y="${num(y)}" ${style} fill="none" ${colour("stroke", s.paint.color)} stroke-width="${num(s.width)}" stroke-linejoin="round">${esc(p.text)}</tspan>`,
+            );
       }
     return `<text xml:space="preserve">${spans.join("")}</text>${marks.join("")}`;
   };
@@ -162,7 +167,9 @@ export async function svgPage(engine: Engine, pageId: string, name: string): Pro
         const fit =
           n.fit === "fill" ? "none" : n.fit === "fit" ? "xMidYMid meet" : "xMidYMid slice";
         const c = id("c");
-        defs.push(`<clipPath id="${c}"><path d="${boxPath(n)}"/></clipPath>`);
+        defs.push(
+          `<clipPath id="${c}">${n.mask ? `<path d="${n.mask}" transform="scale(${num(n.w / 100)} ${num(n.h / 100)})"/>` : `<path d="${boxPath(n)}"/>`}</clipPath>`,
+        );
         const src = n.fit === "crop" && n.crop ? images.get(n.asset) : undefined;
         const size = src ? sourceSize(src) : { w: 0, h: 0 };
         if (n.crop && size.w) {
@@ -184,8 +191,12 @@ export async function svgPage(engine: Engine, pageId: string, name: string): Pro
     if (!n.visible) return "";
     const t = `translate(${num(n.x + n.w / 2)} ${num(n.y + n.h / 2)})${n.rotation ? ` rotate(${num(n.rotation)})` : ""} translate(${num(-n.w / 2)} ${num(-n.h / 2)})`;
     const op = n.opacity < 1 ? ` opacity="${num(n.opacity)}"` : "";
+    const mix = n.blend ? ` style="mix-blend-mode:${n.blend}"` : "";
     const fx = effects(n);
-    let body = fx ? `<g${fx}>${await own(n)}</g>` : await own(n);
+    let body = await own(n);
+    const tones = n.type === "image" ? adjustFilter(n.adjust) : "";
+    if (tones) body = `<g style="filter:${tones}">${body}</g>`;
+    if (fx) body = `<g${fx}>${body}</g>`;
     if (n.type === "frame" || n.type === "group") {
       let kids = (
         await Promise.all(engine.store.childIds(n.id).map((c) => node(engine.store.get(c)!)))
@@ -199,7 +210,7 @@ export async function svgPage(engine: Engine, pageId: string, name: string): Pro
       }
       body += kids;
     }
-    return `<g transform="${t}"${op}>${body}</g>`;
+    return `<g transform="${t}"${op}${mix}>${body}</g>`;
   };
 
   const clip = id("c");
