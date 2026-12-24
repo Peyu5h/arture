@@ -235,4 +235,20 @@ describe("lint", () => {
     expect(stack(150)).toBe("warn");
     expect(stack(90)).toBe("error");
   });
+
+  it("finds a pale panel that holds nothing", () => {
+    const box = (y: number, color: string): Parameters<typeof page>[0][number] => [
+      "rect",
+      { x: 100, y, w: 800, h: 160, fills: [{ t: "solid", color }] },
+    ];
+    const p = page([
+      box(100, "#f0f0f0"),
+      box(400, "#f0f0f0"),
+      ["text", { x: 140, y: 440, w: 600, h: 80, runs: [run("In here", 60)] }],
+      // a strong bar is a shape in its own right
+      box(700, "#d02020"),
+    ]);
+    const found = lint(p.engine.store, p.id).filter((i) => i.kind === "empty_box");
+    expect(found.map((i) => i.id)).toEqual([p.engine.store.childIds(p.id)[0]]);
+  });
 });

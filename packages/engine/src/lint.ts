@@ -1,6 +1,17 @@
 import type { Node, NodeOf } from "@arture/schema";
 import type { DocStore } from "./doc-store";
-import { type Box, behind, type Ctx, covers, hex, local, mix, opaque, overlap } from "./ground";
+import {
+  type Box,
+  behind,
+  type Ctx,
+  covers,
+  emptyBoxes,
+  hex,
+  local,
+  mix,
+  opaque,
+  overlap,
+} from "./ground";
 import { inkOf, layoutText } from "./render/text";
 import { contrast } from "./resolve";
 
@@ -15,6 +26,7 @@ export type LintKind =
   | "tight_margin"
   | "text_overlap"
   | "covered"
+  | "empty_box"
   | "repeated"
   | "too_many_fonts"
   | "weak_hierarchy"
@@ -231,6 +243,13 @@ export function lint(store: DocStore, pageId: string, ctx?: Ctx): LintIssue[] {
     if (again && !third && said.includes(" "))
       add(again.id, "repeated", "error", `"${said.slice(0, 40)}" is on the page twice; keep one`);
   }
+  for (const box of emptyBoxes(store, page, order, ctx))
+    add(
+      box.id,
+      "empty_box",
+      "error",
+      `${label(box)} is an empty box; put something in it or delete it`,
+    );
   for (const t of texts)
     for (const s of shapes) {
       const { x, y, w, h } = t.box;
