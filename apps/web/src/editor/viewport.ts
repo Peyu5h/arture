@@ -131,7 +131,7 @@ export class Viewport {
   }
 
   apply(label: string, ops: unknown[]) {
-    const r = applyOps(this.engine, { label, ops }, { origin: LOCAL });
+    const r = applyOps(this.engine, { label, ops }, { origin: LOCAL, measure: this.ctx });
     if (r.errors.length) console.warn("ops rejected", r.errors);
     return r;
   }

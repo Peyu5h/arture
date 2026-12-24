@@ -1,64 +1,29 @@
 import type { Engine } from "@arture/engine";
-import type { Node } from "@arture/schema";
-import type { Box } from "./geometry";
 import { union } from "./snap";
 import type { Viewport } from "./viewport";
 
 export type Align = "left" | "center" | "right" | "top" | "middle" | "bottom";
-type Item = Box & { n: Node };
 
-// selected, unlocked nodes with their page-space boxes
-function items(engine: Engine): Item[] {
-  return engine.selected.flatMap((id) => {
-    const n = engine.store.get(id);
-    if (!n || n.locked) return [];
-    const a = engine.store.absolute(id);
-    return [{ n, x: a.x, y: a.y, w: n.w, h: n.h }];
-  });
-}
-
-// moves a node so its page-space box starts at x, y
-const to = (b: Item, x: number, y: number) => ({
-  op: "update",
-  id: b.n.id,
-  props: { x: Math.round(b.n.x + x - b.x), y: Math.round(b.n.y + y - b.y) },
-});
+const free = (engine: Engine) =>
+  engine.selected.filter((id) => engine.store.has(id) && !engine.store.get(id)!.locked);
 
 // one layer aligns to the page, several to their joint bounds
 export function align(vp: Viewport, engine: Engine, pageId: string, how: Align) {
-  const list = items(engine);
-  const page = engine.store.get(pageId);
-  if (!list.length || !page) return;
-  const t = list.length === 1 ? { x: 0, y: 0, w: page.w, h: page.h } : union(list)!;
-  vp.apply(
-    `Align ${how}`,
-    list.map((b) => {
-      const x = { left: t.x, center: t.x + (t.w - b.w) / 2, right: t.x + t.w - b.w }[how as "left"];
-      const y = { top: t.y, middle: t.y + (t.h - b.h) / 2, bottom: t.y + t.h - b.h }[how as "top"];
-      return to(b, x ?? b.x, y ?? b.y);
-    }),
-  );
+  const ids = free(engine);
+  if (!ids.length) return;
+  const side = how === "top" || how === "middle" || how === "bottom" ? { y: how } : { x: how };
+  vp.apply(`Align ${how}`, [
+    { op: "align", ids, to: ids.length === 1 ? pageId : "selection", ...side },
+  ]);
 }
 
 // equal gaps between three or more layers, keeping the outer two in place
 export function distribute(vp: Viewport, engine: Engine, axis: "x" | "y") {
-  const list = items(engine);
-  if (list.length < 3) return;
-  const size = axis === "x" ? "w" : "h";
-  list.sort((a, b) => a[axis] - b[axis]);
-  const first = list[0]!;
-  const last = list[list.length - 1]!;
-  const used = list.reduce((s, b) => s + b[size], 0);
-  const gap = (last[axis] + last[size] - first[axis] - used) / (list.length - 1);
-  let at = first[axis];
-  vp.apply(
-    axis === "x" ? "Distribute horizontally" : "Distribute vertically",
-    list.map((b) => {
-      const op = axis === "x" ? to(b, at, b.y) : to(b, b.x, at);
-      at += b[size] + gap;
-      return op;
-    }),
-  );
+  const ids = free(engine);
+  if (ids.length < 3) return;
+  vp.apply(axis === "x" ? "Distribute horizontally" : "Distribute vertically", [
+    { op: "distribute", ids, axis },
+  ]);
 }
 
 export function canGroup(engine: Engine) {
