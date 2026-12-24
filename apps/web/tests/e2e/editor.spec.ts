@@ -38,7 +38,7 @@ test("draw a rectangle, edit it, undo, and keep it after reload", async ({ page 
 
 test("insert panel searches and adds an icon", async ({ page }) => {
   await page.goto(`/app/d/e2e-insert-${Date.now()}`);
-  await page.getByRole("button", { name: "Icons" }).click();
+  await page.getByRole("button", { name: "Icons", exact: true }).click();
   await page.getByLabel("Search icons").fill("coffee");
   await page
     .getByRole("button", { name: /^Add coffee/ })
@@ -49,7 +49,7 @@ test("insert panel searches and adds an icon", async ({ page }) => {
       .getByRole("complementary", { name: "Inspector" })
       .getByRole("heading", { name: /^Coffee/ }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Stickers" }).click();
+  await page.getByRole("button", { name: "Stickers", exact: true }).click();
   await page.getByLabel("Search stickers").fill("party");
   await expect(page.getByRole("button", { name: "Add balloon", exact: true })).toBeVisible();
 });
