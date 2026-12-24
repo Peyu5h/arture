@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto";
+import { sql } from "drizzle-orm";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { take } from "@/server/allowance";
 import { api } from "@/server/api";
+import { server } from "@/server/context";
 
 const origin = "http://localhost:3000";
 const post = (path: string, body: unknown, cookie = "") =>
@@ -126,4 +128,16 @@ test("a server without cloudinary says so", async () => {
     status: 503,
     ok: false,
   });
+});
+
+test("a fault of ours is said as one, in a form the editor can read", async () => {
+  const cookie = await guest();
+  const { db } = await server();
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  await db.execute(sql`alter table used_allowance rename to away`);
+  const r = await ask(cookie, { url: photo, edit: "cutout" });
+  await db.execute(sql`alter table away rename to used_allowance`);
+  expect(r).toMatchObject({ status: 500, ok: false, error: expect.stringMatching(/our side/) });
+  expect(log).toHaveBeenCalledOnce();
+  log.mockRestore();
 });

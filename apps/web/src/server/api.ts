@@ -3,6 +3,7 @@ import { schema } from "@arture/db";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { csrf } from "hono/csrf";
+import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 import { agentHost } from "./agent";
 import { server } from "./context";
@@ -51,6 +52,14 @@ const documents = new Hono<SessionEnv>()
 
 export const api = new Hono()
   .basePath("/api")
+  .onError((e, c) => {
+    if (e instanceof HTTPException) return e.getResponse();
+    console.error(e);
+    return c.json(
+      { ok: false as const, error: "Something broke on our side. Try again soon." },
+      500,
+    );
+  })
   .use(csrf())
   .get("/health", (c) => c.json({ ok: true as const }))
   .get("/config", (c) => c.json({ ok: true as const, agentHost: agentHost() }))
