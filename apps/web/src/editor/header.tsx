@@ -17,6 +17,7 @@ import { ModeSwitch } from "@/components/theme-switch";
 import { localDocs, UNTITLED } from "@/lib/local-docs";
 import { ExportMenu } from "./export/panel";
 import { FileMenu, TITLE_ID } from "./file-menu";
+import { PresentButton } from "./present/button";
 import { titleScript } from "./start";
 import { iconBtn, Tools, Zoom } from "./toolbar";
 import type { UiState, Viewport } from "./viewport";
@@ -134,6 +135,7 @@ export function EditorHeader({
         <div className="mx-1 max-xl:hidden">
           <ModeSwitch />
         </div>
+        <PresentButton vp={vp} page={pageId} docId={docId} />
         <ExportMenu
           engine={engine}
           pageId={pageId}

@@ -178,7 +178,7 @@ export function Workspace({
           </>
         )}
       </div>
-      {ctx && !ctx.vp.stacked && <SlideDock vp={ctx.vp} page={ctx.pageId} />}
+      {ctx && !ctx.vp.stacked && <SlideDock vp={ctx.vp} page={ctx.pageId} docId={docId} />}
     </main>
   );
 }

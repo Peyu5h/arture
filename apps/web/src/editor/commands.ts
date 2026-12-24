@@ -23,6 +23,7 @@ import {
   Lock,
   type LucideIcon,
   Maximize,
+  Play,
   Redo2,
   Scissors,
   SendToBack,
@@ -36,6 +37,7 @@ import {
 import { canFlip, duplicate, flip, remove, reorder } from "./actions";
 import { type Align, align, canGroup, canUngroup, distribute, group, ungroup } from "./arrange";
 import { canPaste, copy, paste, roots } from "./clipboard";
+import { showing } from "./present/request";
 import type { Viewport } from "./viewport";
 
 export interface Ctx {
@@ -323,6 +325,24 @@ export const COMMANDS: Command[] = [
     },
   },
   {
+    id: "present",
+    label: "Present",
+    group: "Page",
+    keys: "Mod Enter",
+    icon: Play,
+    when: (c) => !c.vp.stacked,
+    run: (c) => showing.start(c.pageId),
+  },
+  {
+    id: "present-start",
+    label: "Present from the beginning",
+    group: "Page",
+    keys: "Mod Shift Enter",
+    icon: Play,
+    when: (c) => !c.vp.stacked,
+    run: (c) => showing.start(c.engine.store.pages()[0]!.id),
+  },
+  {
     id: "export",
     label: "Export…",
     group: "Page",
@@ -339,6 +359,7 @@ const CODE: Record<string, string> = {
   "]": "BracketRight",
   "=": "Equal",
   "-": "Minus",
+  Enter: "Enter",
 };
 
 // matches by physical key so alt and shift combinations work on every layout
