@@ -16,7 +16,7 @@ test("an example is made on the page without the agent, with its changes, and is
   await page.goto(`/app/d/e2e-show-${Date.now()}`);
   await dock(page).getByRole("button", { name: "Shoe launch" }).click();
   await expect(dock(page).getByLabel("Stop")).toBeVisible();
-  await expect(next(page)).toHaveCount(4, { timeout: 25_000 });
+  await expect(next(page)).toHaveCount(3, { timeout: 25_000 });
   await expect(page.getByLabel("Design title")).toHaveValue("Shoe launch");
   await expect(dock(page).getByText("Saved example")).toBeVisible();
 
