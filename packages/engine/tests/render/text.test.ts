@@ -88,3 +88,24 @@ describe("font fallbacks", () => {
     expect(fontOf(run)).toBe('500 20px "Inter", sans-serif');
   });
 });
+
+it("a line is as tall as its type says, whatever was drawn on the canvas before", () => {
+  // a tall face on a canvas left with another baseline, as real ones measure it
+  const ctx = {
+    font: "",
+    letterSpacing: "0px",
+    textBaseline: "bottom",
+    measureText: (t: string) => {
+      const down = ctx.textBaseline === "bottom" ? 2.2 : 0;
+      return {
+        width: t.length * 10,
+        fontBoundingBoxAscent: 11.8 + down,
+        fontBoundingBoxDescent: 3.3 - down,
+      };
+    },
+  };
+  const n = { ...text("STRIDE", 200), lineHeight: 0.8 };
+  const { height, lines } = layoutText(ctx as unknown as CanvasRenderingContext2D, n);
+  expect(height).toBeCloseTo(8);
+  expect(lines[0]!.baseline).toBeCloseTo(8.25);
+});

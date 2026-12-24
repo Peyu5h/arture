@@ -32,6 +32,12 @@ export function setFontFallbacks(families: readonly string[]) {
 export const fontOf = (r: TextRun) =>
   `${r.italic ? "italic " : ""}${r.weight} ${r.size}px "${r.font}", ${fallback}sans-serif`;
 
+// heights are measured from the baseline, and the canvas may have been left with another one
+export function setFont(ctx: Ctx, r: TextRun) {
+  ctx.font = fontOf(r);
+  ctx.textBaseline = "alphabetic";
+}
+
 const RTL = /[֐-ࣿיִ-﷿ﹰ-ﻼ]/;
 const LTR = /[A-Za-zÀ-ɏͰ-ϿЀ-ӿऀ-෿]/;
 const segmenter =
@@ -53,7 +59,7 @@ function rtl(text: string) {
 // css-like line boxes: each run brings half-leading around its own ascent and descent, and
 // the line is as tall as the tallest of them, so the dom overlay and the canvas agree
 function metrics(ctx: Ctx, run: TextRun, lineHeight: number) {
-  ctx.font = fontOf(run);
+  setFont(ctx, run);
   const m = ctx.measureText("Hg");
   const a = m.fontBoundingBoxAscent ?? run.size * 0.8;
   const d = m.fontBoundingBoxDescent ?? run.size * 0.2;
@@ -85,7 +91,7 @@ export function inkOf(ctx: Ctx, n: Text) {
     pieces
       .filter((p) => p.text.trim())
       .map(({ text, run, x, w }) => {
-        ctx.font = fontOf(run);
+        setFont(ctx, run);
         const m = ctx.measureText(text);
         const up = m.actualBoundingBoxAscent ?? run.size * 0.72;
         const down = m.actualBoundingBoxDescent ?? 0;
@@ -121,8 +127,9 @@ export function layoutText(ctx: Ctx, n: Text): TextLayout {
     let broke = false;
     const flush = () => {
       while (row.length > 1 && row[row.length - 1]!.space) rowW -= row.pop()!.w;
-      let above = 0;
-      let below = 0;
+      // tight lines may end above their own baseline
+      let above = Number.NEGATIVE_INFINITY;
+      let below = Number.NEGATIVE_INFINITY;
       for (const r of row.length ? row.map((t) => t.run) : [start]) {
         const m = metrics(ctx, r, n.lineHeight);
         above = Math.max(above, m.above);

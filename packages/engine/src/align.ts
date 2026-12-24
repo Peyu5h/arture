@@ -1,7 +1,7 @@
 import type { AlignOp, DistributeOp, Node } from "@arture/schema";
 import type { DocStore } from "./doc-store";
 import { type Box, type Ctx, local, overlap } from "./ground";
-import { fontOf, layoutText } from "./render/text";
+import { layoutText, setFont } from "./render/text";
 
 type Patches = Map<string, Record<string, unknown>>;
 type Result = { ok: true; patches: Patches } | { ok: false; error: string };
@@ -28,7 +28,7 @@ function shown(n: Node, ctx?: Ctx): Box {
     const [first, last] = [said[0], said.at(-1)];
     if (!first || !last) return [];
     const tops = said.map(({ run }) => {
-      ctx.font = fontOf(run);
+      setFont(ctx, run);
       return ctx.measureText("H").actualBoundingBoxAscent ?? run.size * 0.72;
     });
     const h = Math.max(...tops);
