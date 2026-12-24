@@ -17,10 +17,15 @@ function arcs(cx: number, cy: number, rx: number, ry: number) {
   return `M${cx - rx} ${cy}a${rx} ${ry} 0 1 0 ${rx * 2} 0a${rx} ${ry} 0 1 0 ${-rx * 2} 0Z`;
 }
 
+// a path may open with a relative move, which means absolute only while it stands alone
+const OPENS = /^\s*m\s*(-?(?:\d*\.)?\d+)[\s,]*(-?(?:\d*\.)?\d+)[\s,]*(?=([-.\d])?)/;
+const standalone = (d: string) =>
+  d.replace(OPENS, (_, x, y, more) => `M${x} ${y}${more ? "l" : ""}`);
+
 function toD(tag: string, a: Record<string, string>) {
   switch (tag) {
     case "path":
-      return a.d ?? "";
+      return standalone(a.d ?? "");
     case "circle":
       return arcs(n(a.cx), n(a.cy), n(a.r), n(a.r));
     case "ellipse":

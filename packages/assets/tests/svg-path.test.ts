@@ -33,4 +33,10 @@ describe("toMono", () => {
       ),
     ).toBeNull();
   });
+
+  it("keeps a path that opens with a relative move where it was drawn", () => {
+    const icon =
+      '<path fill="currentColor" d="M10 10h2v2z"/><path fill="currentColor" d="m3 4 5 6z"/><path fill="currentColor" d="m-.5.5h2v2z"/>';
+    expect(toMono(icon)?.d).toBe("M10 10h2v2zM3 4l5 6zM-.5 .5h2v2z");
+  });
 });
