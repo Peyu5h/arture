@@ -33,8 +33,8 @@ export function ContextBar({ ctx, ui }: { ctx: Ctx; ui: UiState }) {
         const host = el.parentElement!.getBoundingClientRect();
         const w = el.offsetWidth;
         const x = Math.min(Math.max(8, r.x + r.w / 2 - w / 2), host.width - w - 8);
-        const pageTop = vp.stacked ? vp.screenBox(vp.pageId)?.y : undefined;
-        const y = barTop(r, el.offsetHeight, { w: host.width, h: host.height }, pageTop);
+        const page = (vp.stacked && vp.screenBox(vp.pageId)) || undefined;
+        const y = barTop(r, el.offsetHeight, { w: host.width, h: host.height }, page);
         el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
         el.dataset.hidden = "false";
       }),

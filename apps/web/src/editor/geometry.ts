@@ -50,10 +50,14 @@ export function barTop(
   sel: Pick<Box, "y" | "h">,
   bar: number,
   host: { w: number; h: number },
-  pageTop?: number,
+  page?: Pick<Box, "y" | "h">,
 ) {
+  const top = (host.w < 768 ? TOOLBAR : 0) + 8;
   const above = sel.y - bar - 12;
-  const clear = above > (host.w < 768 ? TOOLBAR : 0) + 8;
-  const onHeader = pageTop !== undefined && above < pageTop && above + bar > pageTop - HEADER;
-  return clear && !onHeader ? above : Math.min(sel.y + sel.h + 12, host.h - bar - 64);
+  const onHeader = page && above < page.y && above + bar > page.y - HEADER;
+  if (above > top && !onHeader) return above;
+  const below = Math.min(sel.y + sel.h + 12, host.h - bar - 64);
+  // past the page's end is the add page button, so go over the header instead when it fits
+  const over = page ? page.y - HEADER - bar : 0;
+  return page && below + bar > page.y + page.h && over > top ? over : below;
 }
