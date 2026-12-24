@@ -93,7 +93,7 @@ function applyOne(
     const r = withProps(base.data, props);
     if (!r.ok) return { ok: false, error: `invalid ${op.type}: ${r.error}` };
     engine.writeNode(r.node);
-    if (isTmpId(op.id)) ids[op.id] = id;
+    ids[op.id] = id;
     return { ok: true };
   }
 

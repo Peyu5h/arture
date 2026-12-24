@@ -125,4 +125,17 @@ describe("applyOps", () => {
         .sort(),
     ).toEqual(["low_contrast", "off_page", "tight_margin", "tiny_text"]);
   });
+
+  it("names every layer it made, whatever id the model chose", () => {
+    const { engine, page } = setup();
+    const props = { x: 0, y: 0, w: 10, h: 10 };
+    const r = applyOps(engine, {
+      label: "two",
+      ops: [
+        { op: "create", id: "tmp_a", type: "rect", parentId: page, props },
+        { op: "create", id: "date_line", type: "rect", parentId: page, props },
+      ],
+    });
+    expect(Object.values(r.ids).sort()).toEqual([...engine.store.childIds(page)].sort());
+  });
 });
