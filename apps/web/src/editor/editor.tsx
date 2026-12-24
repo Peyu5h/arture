@@ -132,13 +132,13 @@ export function Editor({ docId }: { docId: string }) {
     return warm([
       // files added while offline or before sign-in get their cloud copy now
       () => import("./upload").then((m) => m.sync(session.engine)),
-      live,
+      () => import("./ask-live"),
       () => import("./text/rich"),
       () => import("./context-bar"),
       () => import("./insert/panel"),
       () => import("./settings-panel"),
     ]);
-  }, [session, live]);
+  }, [session]);
   const vp = session?.vp ?? null;
   const engine = session?.engine;
   const ui = useSyncExternalStore(

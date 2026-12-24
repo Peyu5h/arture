@@ -23,6 +23,7 @@ export function PromptInput({
   onFocusChange,
   running,
   disabled,
+  readOnly,
   placeholder,
   children,
 }: {
@@ -35,6 +36,7 @@ export function PromptInput({
   onFocusChange?: (focused: boolean) => void;
   running?: boolean;
   disabled?: boolean;
+  readOnly?: boolean;
   placeholder: string;
   children?: ReactNode;
 }) {
@@ -71,6 +73,7 @@ export function PromptInput({
               onSubmit();
             }
           }}
+          readOnly={readOnly}
           rows={2}
           placeholder={placeholder}
           aria-label="Message Arture"

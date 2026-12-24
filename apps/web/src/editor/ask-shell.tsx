@@ -89,7 +89,9 @@ export function AskShell({
         }}
         onFocusChange={(caret) => note({ caret })}
         onSubmit={() => text.trim() && note({ send: true })}
-        disabled={!text.trim()}
+        // one request at a time: the next one is for the panel that takes this one over
+        readOnly={asked}
+        disabled={asked || !text.trim()}
         placeholder="Describe a design or a change"
       >
         <ContextChip

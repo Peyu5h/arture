@@ -6,7 +6,7 @@ export type Start = "new" | "made" | "chat";
 
 export function startOf(docId: string): Start {
   const d = localDocs.get(docId);
-  if (d?.chat) return "chat";
+  if (d?.chat || d?.showcase) return "chat";
   return d && !d.blank ? "made" : "new";
 }
 
