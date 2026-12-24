@@ -1,5 +1,14 @@
 import { sql } from "drizzle-orm";
-import { index, integer, jsonb, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import {
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
 import { organization, user } from "./auth-schema";
 
 export const folders = pgTable("folders", {
@@ -58,4 +67,15 @@ export const assets = pgTable(
     uniqueIndex("assets_workspace_sha").on(t.workspaceId, t.sha256),
     index("assets_workspace_created").on(t.workspaceId, t.createdAt),
   ],
+);
+
+// what has been used of a shared free allowance: one count per day or month and user (or "site")
+export const usedAllowance = pgTable(
+  "used_allowance",
+  {
+    period: text("period").notNull(),
+    who: text("who").notNull(),
+    n: integer("n").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.period, t.who] })],
 );
