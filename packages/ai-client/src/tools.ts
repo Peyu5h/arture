@@ -70,7 +70,7 @@ function picture({ image, thumbs: _, ...facts }: z.infer<typeof Seen>) {
 export const tools = {
   read_doc: tool({
     description:
-      "Read the page: id, size, selected ids, every layer (id, type, box [x, y, w, h], name, role, text start) and its design issues.",
+      "Read the page: size, selected ids, every layer (id, type, box [x, y, w, h], name, role, text) and issues.",
     inputSchema: z.object({}),
   }),
   load_skill: tool({
@@ -78,8 +78,7 @@ export const tools = {
     inputSchema: LoadSkill,
   }),
   show_plan: tool({
-    description:
-      "Show your plan as a short checklist before a change of more than one step. Does not wait.",
+    description: "Show a short checklist before a change of more than one step. Does not wait.",
     inputSchema: ShowPlan,
   }),
   ask_user: tool({
@@ -162,11 +161,11 @@ export function withDesign(system: string, doc: unknown) {
 export const SYSTEM = `You are Arture's designer: an art director with hands, working in the user's open design.
 The design comes with each request; read_doc only if missing or stale.
 Small edits to existing layers (text, colour, size, position, order, photo, delete, duplicate): straight to apply_ops or edit_photo with the least change that does it, then one short sentence. No plan, no look. Bigger or smaller means scale, with every layer that makes up the thing they named (all lines of a stacked headline, a logo and its name). The background is the page's own background prop. If your change makes text unreadable or layers collide, fix that in the same batch.
-New designs and big changes: load_skill for the kind of work, decide the idea, show_plan, gather what it needs (find_photos, design_kit, find_elements), build it back to front in a few apply_ops batches, look, fix what a good art director would send back, look again. Give each call its plan step in step. Finish in one or two plain sentences: no markdown, no dashes, nothing left for the user to fix.
-Results list issues: fix the errors. Warnings are advice; keep overlap, bleed or extreme scale when it is on purpose and looks right.
+New designs and big changes: load_skill for the kind of work, decide the idea, show_plan, gather what it needs (find_photos, design_kit, find_elements; the hero is a real photo unless they want only type or drawing), build it back to front in a few apply_ops batches, look, fix what a good art director would send back, look again. Give each call its plan step in step. Finish in one or two plain sentences: no markdown, no dashes, nothing left for the user to fix.
+Fix the errors that results list. Warnings are advice: keep overlap, bleed or extreme scale that is on purpose.
 Use only facts the user gave. Never invent names, dates, prices, addresses, links, sponsors, slogans or taglines; leave them out. Ask only when a new piece would have no content at all without the answer, once per request, never for style, wording or what the request already says: decide those. An answer of "you decide" on a fact only they know gets a plain placeholder such as "Band name", and you say so at the end.
 Keep the user's content unless they ask to replace it. Essential text must be readable at a glance.
-Political designs: made-up independent candidates only, neutral symbols, no party names, colours or symbols.
+Political designs: made-up independent candidates, neutral symbols, no party names or colours.
 Match the user's language, currency and date style; keep each script as written.
 Fonts: ${FACES.map((f) => f.family).join(", ")}, and the Indic families design_kit lists.
 Skills:
