@@ -58,6 +58,7 @@ export function tidy(type: Node["type"], props: Props, now?: Node): Props {
   if (Array.isArray(box) && box.length === 4) [out.x, out.y, out.w, out.h] = box;
   else if (box !== undefined) out.box = box;
   if (c !== undefined) out.crop = crop(c);
+  if (out.blend === "normal" || out.blend === null) out.blend = undefined;
   if (a !== undefined) out.adjust = adjust(a);
   for (const k of type === "page" ? ["fill", "bg", "color"] : []) {
     if (typeof out[k] !== "string") continue;

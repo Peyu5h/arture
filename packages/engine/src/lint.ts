@@ -69,7 +69,7 @@ export function lint(store: DocStore, pageId: string, ctx?: Ctx): LintIssue[] {
   const margin = short * LINT.margin;
   const order = store.descendants(pageId);
   const texts: { id: string; box: Box; size: number; said: string }[] = [];
-  const shapes: { id: string; box: Box; rule: boolean; z: number }[] = [];
+  const shapes: { id: string; box: Box; rule: boolean; straight: boolean; z: number }[] = [];
   const fonts = new Set<string>();
   const colours = new Set<string>();
 
@@ -88,8 +88,9 @@ export function lint(store: DocStore, pageId: string, ctx?: Ctx): LintIssue[] {
       // near an edge without touching it reads as a mistake; touching it reads as a bleed
       const gaps = [at.x, at.y, page.w - at.x - at.w, page.h - at.y - at.h];
       const rule = n.type === "line" ? Math.abs(n.h) < 2 : n.h <= short * 0.008;
+      const straight = n.type === "rect" || (n.type === "image" && !n.mask);
       if (!n.blend && n.opacity > 0.9 && (opaque(n) || (rule && !n.rotation)))
-        shapes.push({ id, box: at, rule, z: i });
+        shapes.push({ id, box: at, rule, straight, z: i });
       const spans = at.w >= page.w * 0.9 || at.h >= page.h * 0.9;
       if (!decor && !spans && gaps.some((g) => g > 1 && g < margin / 2))
         add(
@@ -233,8 +234,9 @@ export function lint(store: DocStore, pageId: string, ctx?: Ctx): LintIssue[] {
       add(
         t.id,
         "covered",
-        // a shape in front of part of a huge headline can be the idea; over small type it never is
-        over > 0.6 || (over > 0.15 && t.size < short * 0.06) ? "error" : "warn",
+        // a drawn shape in front of part of a huge headline can be the idea; over small type, or
+        // with the straight edge of a panel or a photo, it never is
+        over > 0.6 || (over > 0.15 && (s.straight || t.size < short * 0.06)) ? "error" : "warn",
         through
           ? `${what} runs through ${label(store.get(t.id)!)}`
           : `${what} covers ${Math.round(over * 100)}% of ${label(store.get(t.id)!)}`,

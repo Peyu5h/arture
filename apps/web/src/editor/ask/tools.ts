@@ -10,6 +10,7 @@ import { findShapes } from "@/lib/library-search";
 import { keepPhoto, searchPhotos } from "@/lib/stock";
 import type { Photo } from "@/server/photos-schema";
 import { measureContext } from "../design-check";
+import { hardToRead } from "../readable";
 import { drawThumbnail } from "../thumbnail";
 import { swapAsset } from "../upload";
 
@@ -91,6 +92,9 @@ export async function look(engine: Engine, pageId: string) {
   if (!drawThumbnail(engine, pageId, canvas, LOOK))
     return { ok: false as const, error: "no page is open" };
   const issues = issuesOf(engine, pageId, host().measure);
+  const known = new Set(issues.flatMap((i) => (i.message.includes("contrast") ? [i.id] : [])));
+  const lost = hardToRead(engine, pageId, measureContext()!).filter((i) => !known.has(i.id));
+  issues.unshift(...lost);
   if ([...engine.store.all()].some((n) => n.type === "image")) searched.delete(engine);
   else if (searched.has(engine))
     issues.unshift({

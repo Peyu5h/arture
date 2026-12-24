@@ -117,3 +117,28 @@ test("the checker follows the outline of a drawn hill, not its box", async ({ pa
   });
   expect(said).toEqual([expect.stringMatching(/^hill covers \d+% of right$/)]);
 });
+
+test("a look measures type against the photo really behind it", async ({ page }) => {
+  const said = await page.evaluate(async (photo) => {
+    const lab = window.lab!;
+    const p = lab.start(1000, 1000, "#ffffff");
+    const line = (id: string, x: number) => ({
+      op: "create",
+      id: `tmp_${id}`,
+      type: "text",
+      parentId: p,
+      text: id,
+      props: { x, y: 480, w: 300, h: 60, size: 48, color: "#0a0a50" },
+    });
+    const back = { x: 0, y: 0, w: 1000, h: 1000, asset: photo };
+    const ops = [
+      { op: "create", id: "tmp_photo", type: "image", parentId: p, props: back },
+      line("on red", 60),
+      line("on blue", 620),
+    ];
+    await lab.tool("apply_ops", { label: "t", ops });
+    const { issues } = (await lab.look()) as { issues: { severity: string; message: string }[] };
+    return issues.filter((i) => i.severity === "error").map((i) => i.message);
+  }, PHOTO);
+  expect(said).toEqual([expect.stringMatching(/^"on blue" is hard to read: \d+%/)]);
+});
