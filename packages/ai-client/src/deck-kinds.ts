@@ -141,11 +141,11 @@ export const KINDS = {
   process: {
     when: "how something works, in 3 to 5 steps",
     recipe:
-      "Show the thing itself doing it, not boxes with arrows. Steps are numbered in the display face, each a verb and at most twelve words.",
+      "Show the thing itself doing it, not boxes with arrows. Each step has its number in the display face at 72px or more right beside its words, a verb first, at most twelve words at 34px or more.",
     layouts: {
       drawing: {
         shape: "full",
-        how: "One drawing across the slide of how it works, cut open or seen from the side, made of paths and gradients; the numbers sit on its parts and the words stand in a narrow column in a free area.",
+        how: "One drawing across the slide of how it works, cut open or seen from the side, made of paths and gradients; every number stands with its words at the part it belongs to, over or under the drawing.",
       },
       stages: {
         shape: "top",
