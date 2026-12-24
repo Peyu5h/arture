@@ -126,6 +126,7 @@ test("a page takes a gradient, and a line of text bends and straightens", async 
   await page.keyboard.press("t");
   const box = (await canvas.boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(page.getByLabel("Edit text")).toBeFocused();
   await page.keyboard.type("Harbour lights");
   await page.keyboard.press("Escape");
   const curve = inspector.getByRole("slider", { name: "Curve" });
