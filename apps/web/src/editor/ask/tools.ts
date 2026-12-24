@@ -19,11 +19,12 @@ import { keepPhoto, searchPhotos } from "@/lib/stock";
 import type { Photo } from "@/server/photos-schema";
 import { collisions } from "../collide";
 import { measureContext } from "../design-check";
-import { sunkCutouts, whiteBoxes } from "../photo-check";
+import { missingCutout, sunkCutouts, whiteBoxes } from "../photo-check";
 import { agentEdit, closeLook } from "../photo-tools";
 import { hardToRead } from "../readable";
 import { drawThumbnail } from "../thumbnail";
 import { swapAsset } from "../upload";
+import { wantsCutout } from "./brief";
 
 // photos the agent has been shown, under the short ids it places them by
 const shown = new Map<string, Photo>();
@@ -42,7 +43,12 @@ export function runTool(engine: Engine, pageId: string, name: string, input: unk
 }
 
 type Call = { name: string; input: unknown };
-type Work = { live?: ReturnType<typeof liveBatch> | undefined; mine?: ReadonlySet<string> };
+type Work = {
+  live?: ReturnType<typeof liveBatch> | undefined;
+  mine?: ReadonlySet<string>;
+  // what the user asked for, to hold the result against
+  request?: string;
+};
 
 // one call of the agent, start to finish: waits for pictures, the network, and the typefaces it
 // is about to measure
@@ -50,9 +56,9 @@ export async function perform(
   engine: Engine,
   pageId: string,
   { name, input }: Call,
-  { live, mine }: Work = {},
+  { live, mine, request }: Work = {},
 ) {
-  if (name === "look") return lookAt(engine, pageId, input);
+  if (name === "look") return lookAt(engine, pageId, input, request);
   if (name === "edit_photo") return agentEdit(engine, pageId, input);
   if (name === "find_elements") return findElements(input);
   if (name === "find_photos") {
@@ -103,16 +109,16 @@ function drawable(engine: Engine) {
 }
 
 // one layer up close when it is named, else the page
-async function lookAt(engine: Engine, pageId: string, input: unknown) {
+async function lookAt(engine: Engine, pageId: string, input: unknown, request?: string) {
   const { id } = Look.safeParse(input).data ?? {};
-  if (!id || engine.store.get(id)?.type === "page") return look(engine, pageId);
+  if (!id || engine.store.get(id)?.type === "page") return look(engine, pageId, request);
   const layer = layerOf(engine, id);
   if (!layer) return { ok: false as const, error: `no layer "${id}"; read_doc lists them` };
   await drawable(engine);
   return closeLook(engine, pageId, layer);
 }
 
-export async function look(engine: Engine, pageId: string) {
+export async function look(engine: Engine, pageId: string, request = "") {
   await drawable(engine);
   const canvas = document.createElement("canvas");
   if (!drawThumbnail(engine, pageId, canvas, LOOK))
@@ -120,9 +126,10 @@ export async function look(engine: Engine, pageId: string) {
   const issues = issuesOf(engine, pageId, host().measure);
   const known = (about: string) =>
     new Set(issues.flatMap((i) => (i.message.includes(about) ? [i.id] : [])));
+  const asked = wantsCutout(request) ? missingCutout(engine, pageId) : [];
   const [pale, crossed] = [known("contrast"), known("run into")];
   issues.unshift(
-    ...whiteBoxes(engine, pageId, canvas),
+    ...(asked.length ? asked : whiteBoxes(engine, pageId, canvas)),
     ...sunkCutouts(engine, pageId, canvas),
     ...collisions(engine, pageId).filter((i) => !crossed.has(i.id)),
     ...hardToRead(engine, pageId, measureContext()!).filter((i) => !pale.has(i.id)),

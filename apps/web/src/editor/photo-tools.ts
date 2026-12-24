@@ -6,6 +6,7 @@ import { images } from "@/lib/images";
 import { sample, subjectBox } from "@/lib/pixels";
 import { measureContext } from "./design-check";
 import { editImage, isPhoto } from "./edit-image";
+import { uncut } from "./photo-check";
 
 const SIDE = 1100;
 const no = (error: string) => ({ ok: false as const, error });
@@ -77,7 +78,10 @@ export async function agentEdit(engine: Engine, pageId: string, input: unknown) 
   if (!id || !photos.some((n) => n.id === id))
     return no(`"${named}" is not a photo; the photos are ${photos.map((n) => n.id).join(", ")}`);
   const done = await editImage(engine, id, edit, "ai");
-  if (!done.ok) return done;
+  if (!done.ok) {
+    if (edit.edit === "cutout") uncut.add(engine);
+    return done;
+  }
   const n = engine.store.get(id)!;
   const issues = issuesOf(engine, pageId, measureContext());
   return {

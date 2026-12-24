@@ -282,7 +282,12 @@ test("photos that sit badly are sent back: a white box, a cut-out lost in the pa
   const r = await page.evaluate(
     async ({ studio, scene, alone }) => {
       const lab = window.lab!;
-      const found = async (background: string, photos: object[], about = "white studio") => {
+      const found = async (
+        background: string,
+        photos: object[],
+        about = "white studio",
+        request = "",
+      ) => {
         const pageId = lab.start(1000, 1000, background);
         const ops = photos.map((p, i) => ({
           op: "create",
@@ -292,7 +297,7 @@ test("photos that sit badly are sent back: a white box, a cut-out lost in the pa
           props: { x: 200, y: 200, w: 600, h: 400, asset: studio, name: "Cup", ...p },
         }));
         await lab.tool("apply_ops", { label: "t", ops });
-        const { issues } = (await lab.look()) as { issues: { message: string }[] };
+        const { issues } = (await lab.look(request)) as { issues: { message: string }[] };
         return issues.filter((i) => i.message.includes(about)).length;
       };
       const small = { w: 200, h: 200 };
@@ -309,11 +314,18 @@ test("photos that sit badly are sent back: a white box, a cut-out lost in the pa
           { ...small, x: 700 },
         ]),
         clear: await found("#121212", [{ asset: alone }], "sinks"),
+        masked_instead: await found(
+          "#ffffff",
+          [{ asset: scene, mask: "blob" }],
+          "still has it",
+          "Cut the cup out of its photo",
+        ),
+        done: await found("#ffffff", [{ asset: alone }], "still has it", "A mug, cut out"),
         sunk: await found("#e81010", [{ asset: alone, rotation: 10 }], "sinks"),
       };
     },
     { studio: KEPT, alone: MADE, scene: `${CLOUD}/v1/arture/u/w/b.png` },
   );
   const boxed = { dark: 1, masked: 1, paper: 0, scene: 0, half: 0, multiplied: 0, shop: 0 };
-  expect(r).toEqual({ ...boxed, clear: 0, sunk: 1 });
+  expect(r).toEqual({ ...boxed, clear: 0, masked_instead: 1, done: 0, sunk: 1 });
 });

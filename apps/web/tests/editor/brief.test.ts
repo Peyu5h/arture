@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { nameFor, subject, wantsOptions } from "../../src/editor/ask/brief";
+import { nameFor, subject, wantsCutout, wantsOptions } from "../../src/editor/ask/brief";
 
 it("a request for options is recognised and reaches each designer as one piece", () => {
   for (const [ask, brief] of [
@@ -29,4 +29,17 @@ it("names a new design after what was asked for", () => {
     ],
   ] as const)
     expect(nameFor(ask)).toBe(name);
+});
+
+it("hears when a photo should lose its background", () => {
+  for (const ask of [
+    "Cut the shoe out of its photo and set it over huge type",
+    "a post with a plant cut-out",
+    "one plant with its background removed",
+    "remove the white background from the mug",
+    "Our chair, without its background, on yellow",
+  ])
+    expect(wantsCutout(ask)).toBe(true);
+  for (const ask of ["Make the background blue", "A poster about cutting costs", "a flyer"])
+    expect(wantsCutout(ask)).toBe(false);
 });

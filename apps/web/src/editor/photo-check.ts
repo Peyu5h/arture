@@ -10,6 +10,32 @@ const WHITE = 236;
 // a grid of white product shots is a layout of its own
 const FEW = 2;
 
+// designs whose photo would not be cut out: asking for it again gets nowhere
+export const uncut = new WeakSet<Engine>();
+
+const photosOf = (engine: Engine, pageId: string) =>
+  engine.store.descendants(pageId).flatMap((id) => {
+    const n = engine.store.get(id)!;
+    return n.type === "image" && n.visible && isPhoto(n) ? [n] : [];
+  });
+const called = (n: NodeOf<"image">) => (n.name ? `"${n.name}"` : "a photo");
+
+// a cut-out was asked for and every photo still has its background
+export function missingCutout(engine: Engine, pageId: string) {
+  const photos = photosOf(engine, pageId);
+  if (uncut.has(engine) || photos.some(isCutout)) return [];
+  const main = photos.sort((a, b) => b.w * b.h - a.w * a.h)[0];
+  return main
+    ? [
+        {
+          id: main.id,
+          severity: "error" as const,
+          message: `the user asked for the photo without its background and ${called(main)} still has it; a mask only crops, edit_photo cutout removes it`,
+        },
+      ]
+    : [];
+}
+
 // how much of a part of a picture is white, null where there is nothing to see
 function white({ data, width, height }: ImageData, x: number, y: number, w: number, h: number) {
   const [left, top] = [Math.max(0, Math.round(x)), Math.max(0, Math.round(y))];
@@ -51,9 +77,8 @@ export function whiteBoxes(engine: Engine, pageId: string, drawn: HTMLCanvasElem
   const zoom = drawn.width / page.w;
   const paper = sample(drawn, Math.max(drawn.width, drawn.height));
   if (!paper) return [];
-  const found = engine.store.descendants(pageId).flatMap((id) => {
-    const n = engine.store.get(id)!;
-    if (n.type !== "image" || !n.visible || n.blend || !isPhoto(n) || !onStudioWhite(n)) return [];
+  const found = photosOf(engine, pageId).flatMap((n) => {
+    if (n.blend || !onStudioWhite(n)) return [];
     const b = pageBox(engine.store, n);
     const box: Box = [b.x * zoom, b.y * zoom, b.w * zoom, b.h * zoom];
     const around = sides(box, 6, true).filter((s) => (white(paper, ...s) ?? 1) < 0.5);
@@ -64,7 +89,7 @@ export function whiteBoxes(engine: Engine, pageId: string, drawn: HTMLCanvasElem
   return found.map((n) => ({
     id: n.id,
     severity: "error" as const,
-    message: `the white studio background of ${n.name ? `"${n.name}"` : "a photo"} shows as a box here, a mask does not hide it; edit_photo cutout removes it`,
+    message: `the white studio background of ${called(n)} shows as a box here, a mask does not hide it; ${uncut.has(engine) ? "put it on white or choose another photo" : "edit_photo cutout removes it"}`,
   }));
 }
 
@@ -77,13 +102,12 @@ const LOST = 0.45;
 export function sunkCutouts(engine: Engine, pageId: string, drawn: HTMLCanvasElement) {
   const zoom = drawn.width / engine.store.get(pageId)!.w;
   const side = Math.max(drawn.width, drawn.height);
-  return engine.store.descendants(pageId).flatMap((id) => {
-    const n = engine.store.get(id)!;
-    if (n.type !== "image" || !n.visible || n.blend || n.opacity < 0.5 || !isCutout(n)) return [];
+  return photosOf(engine, pageId).flatMap((n) => {
+    if (n.blend || n.opacity < 0.5 || !isCutout(n)) return [];
     const src = images.get(n.asset);
     const own = src && sample(src, 200);
     const canvas = document.createElement("canvas");
-    drawThumbnail(engine, pageId, canvas, side, new Map([[id, { visible: false }]]));
+    drawThumbnail(engine, pageId, canvas, side, new Map([[n.id, { visible: false }]]));
     const [on, off] = [sample(drawn, side), sample(canvas, side)];
     if (!own || !on || !off) return [];
     const { w, h } = sourceSize(src);
@@ -107,9 +131,9 @@ export function sunkCutouts(engine: Engine, pageId: string, drawn: HTMLCanvasEle
     if (!seen || lost / seen < LOST) return [];
     return [
       {
-        id,
+        id: n.id,
         severity: "error" as const,
-        message: `${n.name ? `"${n.name}"` : "a cut-out"} sinks into what is behind it; give the page a colour it stands out from, or brighten it with adjust`,
+        message: `${called(n)} sinks into what is behind it; give the page a colour it stands out from, or brighten it with adjust`,
       },
     ];
   });

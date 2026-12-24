@@ -31,6 +31,7 @@ export function useSession(host: string, ctx: Ctx, docId: string) {
   const lives = useRef(new Map<string, Live>());
   const mine = useRef<ReadonlySet<string>>(new Set());
   const clear = useRef(false);
+  const request = useRef("");
   const agent = useAgent({
     agent: "ArtureAgent",
     name: docId,
@@ -59,7 +60,7 @@ export function useSession(host: string, ctx: Ctx, docId: string) {
         return;
       }
       if (needsApproval(toolName, input, mine.current)) return live?.cancel();
-      const work = { live, mine: mine.current };
+      const work = { live, mine: mine.current, request: request.current };
       void line(() => perform(engine, c.current.pageId, { name: toolName, input }, work)).then(
         (output) => addToolOutput({ toolCallId, output }),
       );
@@ -119,6 +120,7 @@ export function useSession(host: string, ctx: Ctx, docId: string) {
       : [],
     send(text: string) {
       turn.begin();
+      request.current = text;
       clear.current = !engine.store.childIds(c.current.pageId).length && saysEnough(text);
       void sendMessage({ role: "user", parts: [{ type: "text", text }] }, body());
     },

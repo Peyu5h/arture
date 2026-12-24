@@ -48,8 +48,8 @@ export function designer(
     sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithToolCalls,
     onToolCall: ({ toolCall: { toolName: tool, toolCallId, input } }) => {
       // not awaited: the chat waits for this callback before it takes the result
-      void line(() => perform(engine, page, { name: tool, input })).then((output) =>
-        chat.addToolOutput({ tool, toolCallId, output }),
+      void line(() => perform(engine, page, { name: tool, input }, { request: brief })).then(
+        (output) => chat.addToolOutput({ tool, toolCallId, output }),
       );
     },
   });

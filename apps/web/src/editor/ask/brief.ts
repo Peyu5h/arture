@@ -12,6 +12,14 @@ export const subject = (text: string) => text.replace(ASK, "").trim() || text;
 // a first version is a better answer to a real brief than a question about it
 export const saysEnough = (text: string) => text.trim().length >= 40;
 
+const CUT = [
+  "\\bcut(?:ting)?[\\s-]*(?:\\w+\\s+){0,3}?out\\b",
+  "\\bbackground\\s+(?:is\\s+)?(?:remov|eras|delet|gone)",
+  "\\b(?:remov|eras|delet|strip|without|drop)\\w*\\s+(?:\\w+\\s+){0,3}?background\\b",
+  "\\btransparent background\\b",
+].join("|");
+export const wantsCutout = (text: string) => new RegExp(CUT, "i").test(text);
+
 // a new design is called what was asked for: "Poster for a book fair, Saturday 11 to 5" is a
 // "Poster for a book fair"
 export function nameFor(text: string) {
