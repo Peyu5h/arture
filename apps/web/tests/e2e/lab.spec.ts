@@ -118,6 +118,35 @@ test("the checker follows the outline of a drawn hill, not its box", async ({ pa
   expect(said).toEqual([expect.stringMatching(/^hill covers \d+% of right$/)]);
 });
 
+// stripes darker and lighter than the red type on them, like the spines of a shelf of books
+const SHELF = `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200">${Array.from({ length: 40 }, (_, i) => `<rect x="${i * 5}" width="5" height="200" fill="${i % 2 ? "#f2ead8" : "#1a1410"}"/>`).join("")}</svg>`)}`;
+
+test("a headline over a busy photo is hard to read, unless it is outlined", async ({ page }) => {
+  const said = await page.evaluate(async (photo) => {
+    const lab = window.lab!;
+    const p = lab.start(1000, 1000, "#f2ead8");
+    const line = (id: string, y: number, props = {}) => ({
+      op: "create",
+      id: `tmp_${id}`,
+      type: "text",
+      parentId: p,
+      text: id,
+      props: { x: 60, y, w: 800, h: 140, size: 120, color: "#c8381c", ...props },
+    });
+    const shelf = { x: 0, y: 0, w: 1000, h: 640, asset: photo };
+    const ops = [
+      { op: "create", id: "tmp_photo", type: "image", parentId: p, props: shelf },
+      line("on books", 60),
+      line("outlined", 360, { stroke: { color: "#ffffff", width: 14 } }),
+      line("on paper", 760),
+    ];
+    await lab.tool("apply_ops", { label: "t", ops });
+    const { issues } = (await lab.look()) as { issues: { severity: string; message: string }[] };
+    return issues.flatMap((i) => (i.message.includes("hard to read") ? [i.message] : []));
+  }, SHELF);
+  expect(said).toEqual([expect.stringMatching(/^"on books" is hard to read/)]);
+});
+
 test("a look measures type against the photo really behind it", async ({ page }) => {
   const said = await page.evaluate(async (photo) => {
     const lab = window.lab!;

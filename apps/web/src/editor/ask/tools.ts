@@ -125,10 +125,11 @@ export async function look(engine: Engine, pageId: string, { mine, request = "" 
   if (!drawThumbnail(engine, pageId, canvas, LOOK))
     return { ok: false as const, error: "no page is open" };
   const issues = issuesOf(engine, pageId, host().measure);
-  const known = (about: string) =>
-    new Set(issues.flatMap((i) => (i.message.includes(about) ? [i.id] : [])));
+  // what is already said about a layer is not said again in other words
+  const known = (about: RegExp) =>
+    new Set(issues.flatMap((i) => (i.severity === "error" && about.test(i.message) ? [i.id] : [])));
   const asked = wantsCutout(request) ? missingCutout(engine, pageId) : [];
-  const [pale, crossed] = [known("contrast"), known("run into")];
+  const [pale, crossed] = [known(/contrast| covers /), known(/run into/)];
   issues.unshift(
     ...(asked.length ? asked : whiteBoxes(engine, pageId, canvas)),
     ...sunkCutouts(engine, pageId, canvas),

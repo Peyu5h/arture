@@ -7,6 +7,9 @@ const TOO_MUCH = 0.3;
 const HEADLINE = 0.1;
 // a letter with more of it than this past the edge of the page is not a letter any more
 const CUT = 0.2;
+// how much of what lies around a letter has to be lighter than it, or all of that darker. a busy
+// photo is both, so its letters stand out in places and still cannot be read
+const AROUND = 0.65;
 // points looked at across and down one letter
 const [ACROSS, DOWN] = [9, 12];
 
@@ -15,6 +18,8 @@ const tone = (v: number) => {
   return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 };
 const LIGHT = Array.from({ length: 256 }, (_, v) => tone(v));
+
+const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 
 // how light every pixel of the page is
 function lightness(engine: Engine, pageId: string, hidden?: Iterable<string>) {
@@ -67,8 +72,11 @@ export function hardToRead(engine: Engine, pageId: string, ctx: CanvasRenderingC
   );
   return texts.flatMap((n) => {
     const pixel = toPage(engine, n, zoom);
-    const standsOut = (left: number, top: number, w: number, h: number) => {
-      let [best, out] = [1, 0];
+    // an outline or a shadow is there to lift letters off a busy photo
+    const lifted = !!n.strokes?.length || !!n.effects?.length;
+    const standsOut = (left: number, top: number, w: number, h: number, least: number) => {
+      let [best, ink, out] = [1, 0, 0];
+      const behind: number[] = [];
       for (let i = 0; i < ACROSS * DOWN; i++) {
         const at = pixel(
           left + (w * ((i % ACROSS) + 0.5)) / ACROSS,
@@ -79,9 +87,15 @@ export function hardToRead(engine: Engine, pageId: string, ctx: CanvasRenderingC
           out++;
           continue;
         }
-        best = Math.max(best, (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05));
+        behind.push(b);
+        const k = contrast(a, b);
+        if (k > best) [best, ink] = [k, a];
       }
-      return out / (ACROSS * DOWN) > CUT ? null : best;
+      if (out / (ACROSS * DOWN) > CUT) return null;
+      const clear = behind.filter((b) => contrast(b, ink) >= least);
+      const lighter = clear.filter((b) => b > ink).length;
+      const around = Math.max(lighter, clear.length - lighter) / behind.length;
+      return best >= least && (lifted || around >= AROUND);
     };
     const layout = layoutText(ctx, n);
     const free = n.h - layout.height;
@@ -90,15 +104,19 @@ export function hardToRead(engine: Engine, pageId: string, ctx: CanvasRenderingC
     for (const line of layout.lines)
       for (const { text, run, x: left, w } of line.pieces) {
         if (!text.trim()) continue;
-        const count = [...text].length;
+        const signs = [...text];
+        const count = signs.length;
         const large = run.size >= Math.min(page.w, page.h) * LINT.largeText;
-        for (let i = 0; i < count; i++) {
+        for (const [i, sign] of signs.entries()) {
+          // a full stop or an accent is too little ink to judge
+          if (!/[\p{L}\p{N}]/u.test(sign)) continue;
           const top = down + line.baseline - run.size * 0.75;
-          const k = standsOut(left + (w * i) / count, top, w / count, run.size * 0.8);
+          const least = large ? 2.2 : 3;
+          const reads = standsOut(left + (w * i) / count, top, w / count, run.size * 0.8, least);
           letters++;
           if (large) big++;
-          if (k === null) cut++;
-          else if (k < (large ? 2.2 : 3)) lost++;
+          if (reads === null) cut++;
+          else if (!reads) lost++;
         }
       }
     const words = n.runs
