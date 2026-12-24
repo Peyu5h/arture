@@ -1,0 +1,91 @@
+import { SHAPES } from "@arture/assets";
+import { type Engine, layoutText, type lint } from "@arture/engine";
+import type { Node } from "@arture/schema";
+import { z } from "zod";
+import { FACES } from "./faces";
+
+export type Measure = Parameters<typeof lint>[2];
+// turns the short id of a photo the agent was shown into its address
+export type PhotoOf = (id: string) => string | undefined;
+// what the place running the tools can offer: a canvas to measure on, the photos shown so far,
+// and the layers the agent made itself
+export type Host = {
+  measure?: Measure | undefined;
+  photo?: PhotoOf | undefined;
+  mine?: ReadonlySet<string> | undefined;
+};
+type Props = Record<string, unknown>;
+
+const Loose = z.looseObject({
+  op: z.string(),
+  id: z.string(),
+  type: z.string().optional(),
+  props: z.record(z.string(), z.unknown()).optional(),
+});
+const FAMILIES = new Map(FACES.map((f) => [f.family.toLowerCase(), f.family]));
+const known = (font: string) => FAMILIES.get(font.trim().toLowerCase());
+
+// what only the tools know, settled before the engine sees the op: photo ids, mask names and
+// font names. fit is taken off here and done after the text exists
+export function prepare(raw: unknown, photo?: PhotoOf) {
+  const op = Loose.safeParse(raw);
+  if (!op.success || !op.data.props) return { op: raw, fit: false };
+  const { fit, ...rest } = op.data.props;
+  const props: Props = typeof fit === "string" ? { ...rest, fit } : rest;
+  const { asset, mask, font } = props;
+  if (typeof asset === "string" && !/^(https?:|local:|data:)/.test(asset)) {
+    const url = photo?.(asset.replace(/^photo:/, ""));
+    if (!url) return { error: `no photo "${asset}"; use an id from find_photos` };
+    props.asset = url;
+    props.fit ??= "crop";
+  }
+  if (typeof mask === "string" && !/^\s*[Mm][\s\d.-]/.test(mask)) {
+    const shape = SHAPES.find((s) => s.name === mask.toLowerCase() && !s.stroke);
+    if (!shape) return { error: `no shape "${mask}" to mask with; use find_elements` };
+    props.mask = shape.d;
+  }
+  // some models escape a line break twice
+  if (typeof props.text === "string") props.text = props.text.replaceAll("\\n", "\n");
+  // a family nobody can draw would silently fall back to another one
+  if (typeof font === "string" && FAMILIES.size) props.font = known(font) ?? font;
+  const text = typeof op.data.text === "string" && op.data.text.replaceAll("\\n", "\n");
+  return { op: { ...op.data, ...(text && { text }), props }, fit: fit === true };
+}
+
+const isText = (n?: Node): n is Extract<Node, { type: "text" }> => n?.type === "text";
+
+// the largest size at which the words fill their box without wrapping
+export function fitText(engine: Engine, id: string, ctx: NonNullable<Measure>) {
+  let n = engine.store.get(id);
+  for (let i = 0; i < 3 && isText(n); i++) {
+    const free = layoutText(ctx, { ...n, autoSize: "width" });
+    const wide = Math.max(...free.lines.map((l) => l.width));
+    const k = Math.min(n.w / wide, n.h / free.height);
+    if (!Number.isFinite(k) || Math.abs(k - 1) < 0.004) return;
+    const runs = n.runs.map((r) => ({
+      ...r,
+      size: Math.max(1, Math.floor(r.size * k * 10) / 10),
+      ...(r.spacing && { spacing: r.spacing * k }),
+    }));
+    engine.transact(() => engine.patchNode(id, { runs }), "ai");
+    n = engine.store.get(id);
+  }
+}
+
+// how big each text really came out, so the next move is measured rather than guessed
+export function measured(engine: Engine, ids: Iterable<string>, ctx?: Measure) {
+  if (!ctx) return undefined;
+  const out: Record<string, { size: number; w: number; h: number; lines: number }> = {};
+  for (const id of new Set(ids)) {
+    const n = engine.store.get(id);
+    if (!isText(n)) continue;
+    const l = layoutText(ctx, n);
+    out[id] = {
+      size: Math.max(...n.runs.map((r) => r.size)),
+      w: Math.round(l.width),
+      h: Math.round(l.height),
+      lines: l.lines.length,
+    };
+  }
+  return Object.keys(out).length ? out : undefined;
+}

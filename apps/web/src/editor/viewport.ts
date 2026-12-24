@@ -4,12 +4,11 @@ import { onFontLoad } from "@/lib/font-catalogue";
 import { images } from "@/lib/images";
 import { cropMode } from "./crop";
 import { cursorFor } from "./cursor";
-import { type Box, corners, nodeBox, normalize, resizeBox } from "./geometry";
+import { type Box, corners } from "./geometry";
 import { down, key, move, up, wheel } from "./input";
-import { on, typing } from "./on";
+import { on } from "./on";
 import { drawOverlay } from "./overlay";
-import { shortcut } from "./shortcuts";
-import { snapMove, union } from "./snap";
+import { union } from "./snap";
 import {
   drawStack,
   isDeck,

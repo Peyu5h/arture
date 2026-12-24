@@ -11,7 +11,7 @@ test("the static prompt prefix stays under its ceiling", () => {
     input: z.toJSONSchema(t.inputSchema as z.ZodType),
   }));
   const chars = SYSTEM.length + JSON.stringify(schemas).length;
-  expect(chars).toBeLessThan(10_000);
+  expect(chars).toBeLessThan(14_000);
 });
 
 test("every skill in the index loads and the tool names stay stable", () => {
@@ -21,6 +21,8 @@ test("every skill in the index loads and the tool names stay stable", () => {
     "show_plan",
     "ask_user",
     "apply_ops",
+    "look",
+    "find_photos",
     "design_kit",
     "apply_palette",
     "apply_fonts",

@@ -150,11 +150,11 @@ export async function sync(engine: Engine) {
       f.url = url;
       await blobs.put(f);
     }
-    if (f.url) swap(engine, localRef(f.sha), f.url);
+    if (f.url) swapAsset(engine, localRef(f.sha), f.url);
   }
 }
 
-function swap(engine: Engine, from: string, to: string) {
+export function swapAsset(engine: Engine, from: string, to: string) {
   const ops = [...engine.store.all()]
     .filter((n) => n.type === "image" && n.asset === from)
     .map((n) => ({ op: "update", id: n.id, props: { asset: to } }));

@@ -8,6 +8,7 @@ import {
 } from "@arture/schema";
 import { tool } from "ai";
 import { z } from "zod";
+import { FACES } from "./faces";
 import { SKILL_IDS, SKILL_INDEX } from "./skills";
 
 export const LoadSkill = z.object({ id: z.enum(SKILL_IDS) });
@@ -26,6 +27,31 @@ export const AskUser = z.object({ questions: z.array(Question).min(1).max(3) });
 export const Answers = z.object({
   answers: z.array(z.object({ q: z.string(), a: z.union([z.string(), z.array(z.string())]) })),
 });
+
+export const FindPhotos = z.object({
+  query: z.string().min(2).max(80),
+  shape: z.enum(["tall", "wide", "square"]).optional().describe("the shape of the space to fill"),
+});
+// a tool result with a jpeg data url beside its facts; the model gets it as a real picture
+export const Seen = z.looseObject({ ok: z.boolean(), image: z.string().optional() });
+function picture({ image, ...facts }: z.infer<typeof Seen>) {
+  const data = image?.split(",")[1];
+  return {
+    type: "content" as const,
+    value: [
+      { type: "text" as const, text: JSON.stringify(facts) },
+      ...(data
+        ? [
+            {
+              type: "file" as const,
+              mediaType: "image/jpeg",
+              data: { type: "data" as const, data },
+            },
+          ]
+        : []),
+    ],
+  };
+}
 
 // all run in the browser, where the document lives; the agent only sees their results
 export const tools = {
@@ -49,13 +75,32 @@ export const tools = {
     inputSchema: AskUser,
   }),
   apply_ops: tool({
-    description:
-      "Apply one batch of edits to the document as one undo step. Ids from read_doc, or tmp_<name> for layers created in the same batch. Update takes box, fill; text: color, size, font, text. Returns the ids created, any errors, and the page's design issues to fix next.",
+    description: `Draw and edit: one batch, one undo step, up to 60 ops. Ids are existing ones or tmp_<name> for layers made in this batch; parentId is the page, a frame or a group. Later layers sit on top. update takes the same props as create.
+Every layer: x, y, w, h, rotation, opacity, name, blend (multiply, screen, overlay, darken, lighten, soft-light, difference, color, luminosity), shadow {x, y, blur, color}, blur.
+Colours are #rrggbb, or #rrggbbaa to see through. fill is a colour or {colors: [...], angle, radial, at: [0..1]}; angle 90 runs left to right, 180 top to bottom. stroke {color, width, dash}.
+text: text (\n breaks lines), font, size, weight, italic, color, spacing (letter spacing in px, negative tightens), align, valign, lineHeight (0.85 for big stacked type), stroke; color #00000000 leaves only the outline. fit: true sizes the words to fill their box exactly: use it for every big line.
+rect, ellipse: fill, stroke, radius. frame: the same and clips its children, whose x and y are relative to it. line: from 0,0 to w,h with stroke. path: d with viewBox [w, h]; draw any shape you can describe.
+image: asset "photo:<id>" from find_photos, crop {x, y, zoom} (x, y 0..1 is the point kept in view), radius, mask (a shape name such as arch, blob, circle, or your own path in a 100 by 100 box), adjust {gray 0..1, brightness, contrast, saturate}.
+Returns new ids, errors, how big each text came out, and issues to weigh.`,
     inputSchema: OpBatch,
+  }),
+  look: tool({
+    description:
+      "See the page as it is now. Always look before you call a new design or a big change finished, and again after fixing it.",
+    inputSchema: z.object({}),
+    outputSchema: Seen,
+    toModelOutput: ({ output }) => picture(output),
+  }),
+  find_photos: tool({
+    description:
+      "Search real stock photos. Returns a numbered contact sheet you can see, with ids to use as asset. Search for the concrete scene and mood (saxophone player dark stage), not the topic (jazz); search again if none is right.",
+    inputSchema: FindPhotos,
+    outputSchema: Seen,
+    toModelOutput: ({ output }) => picture(output),
   }),
   design_kit: tool({
     description:
-      "Palettes (roles bg, surface, ink, muted, accent, pop), font pairings and type scale for a mood or occasion. Call before a new design.",
+      "Palettes and font pairings that suit a mood or occasion. Starting points to bend, not a menu to obey.",
     inputSchema: DesignKitInput,
   }),
   apply_palette: tool({
@@ -91,12 +136,15 @@ export function withDesign(system: string, doc: unknown) {
   return `${system}\n\nDesign when the user asked (same as read_doc; your edits since are in the tool results): ${JSON.stringify(doc)}`;
 }
 
-export const SYSTEM = `You are Arture's design assistant, working inside the user's open design.
-The design comes with each request; read_doc only if missing or stale. Small edits to existing layers (text, colour, size, position, order, delete, duplicate): straight to apply_ops. Bigger work: load_skill, show_plan if several steps, apply_ops in few batches. Fix every issue a result lists, then reply in one or two short sentences.
-Ask only for facts you cannot infer that change the result (date, place, price, names, which layer), at most one ask_user per request; never ask about style, choose it.
-design_kit gives palettes, font pairings and sizes; find_elements and add_element place badges, frames, dividers and motifs; apply_palette and apply_fonts restyle the whole page.
-Always: text contrast at least 4.5, every text fits its box, no overlapping texts, at most two font families, flat decoration. Keep the user's content unless they ask to replace it.
+export const SYSTEM = `You are Arture's designer: an art director with hands, working in the user's open design.
+The design comes with each request; read_doc only if missing or stale.
+Small edits to existing layers (text, colour, size, position, order, delete, duplicate): straight to apply_ops with the least change that does it, then one short sentence. No plan, no look.
+New designs and big changes, work like a designer: load_skill for the kind of work, decide the idea, show_plan, gather what it needs (find_photos, design_kit, find_elements), build it back to front in a few apply_ops batches, look, fix what a good art director would send back, look again. Finish in one or two sentences.
+Results list issues: fix the errors. Warnings are advice; keep overlap, bleed or extreme scale when it is on purpose and looks right.
+Use only facts the user gave. Never invent names, dates, prices, addresses, links or sponsors; leave them out, or ask when the piece cannot work without them. At most one ask_user per request, never about style: choose it.
+Keep the user's content unless they ask to replace it. Essential text must be readable at a glance.
 Political designs: made-up independent candidates only, neutral symbols, no party names, colours or symbols.
 Match the user's language, currency and date style; keep each script as written.
+Fonts: ${FACES.map((f) => f.family).join(", ")}, and the Indic families design_kit lists.
 Skills:
 ${SKILL_INDEX}`;

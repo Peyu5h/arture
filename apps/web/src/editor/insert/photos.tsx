@@ -4,22 +4,10 @@ import type { Engine } from "@arture/engine";
 import { cn, Input, toast } from "@arture/ui";
 import { Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { z } from "zod";
-import { authClient } from "@/lib/auth-client";
-import { Photo } from "@/server/photos-schema";
+import { keepPhoto, searchPhotos } from "@/lib/stock";
+import type { Photo } from "@/server/photos-schema";
 import type { Viewport } from "../viewport";
 
-const Result = z.object({
-  ok: z.literal(true),
-  photos: z.array(Photo),
-  errors: z.array(z.string()),
-  missing: z.array(z.object({ provider: z.string(), keys: z.array(z.string()) })),
-});
-const Placed = z.object({
-  ok: z.literal(true),
-  url: z.string().url(),
-  error: z.string().optional(),
-});
 const IDEAS = [
   "minimal",
   "texture",
@@ -60,10 +48,8 @@ export function PhotosTab({
   useEffect(() => {
     const abort = new AbortController();
     setState("loading");
-    fetch(`/api/photos?q=${encodeURIComponent(q)}&page=${page}`, { signal: abort.signal })
-      .then((r) => r.json())
-      .then((json) => {
-        const r = Result.parse(json);
+    searchPhotos(q, page, abort.signal)
+      .then((r) => {
         setItems((prev) => (page === 1 ? r.photos : [...prev, ...r.photos]));
         // every provider unset means the deploy has no keys, not a failed search
         setMissing(r.missing.length === 3 ? r.missing.flatMap((m) => m.keys.slice(0, 1)) : []);
@@ -94,24 +80,14 @@ export function PhotosTab({
 
   const place = async (p: Photo) => {
     setBusy(`${p.provider}:${p.id}`);
-    const send = () =>
-      fetch("/api/photos/place", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ provider: p.provider, id: p.id, url: p.full, track: p.track }),
-      });
-    let res = await send().catch(() => null);
-    // guests get an anonymous session the first time they place a photo
-    if (res?.status === 401) res = await authClient.signIn.anonymous().then(send, () => null);
-    const placed = Placed.safeParse(await res?.json().catch(() => null));
-    if (!placed.success || placed.data.error)
+    const { url, error } = await keepPhoto(p);
+    if (error)
       toast("Photo added from its source", {
         description:
-          placed.success && placed.data.error === "cloudinary not configured"
+          error === "cloudinary not configured"
             ? "Copying to your library is not set up on this server yet (CLOUDINARY keys), so it links to the original."
             : "It could not be copied to your library, so it links to the original.",
       });
-    const url = placed.success ? placed.data.url : p.full;
     setBusy(null);
     const pg = engine.store.get(pageId)!;
     const scale = Math.min((pg.w * 0.6) / p.w, (pg.h * 0.6) / p.h);

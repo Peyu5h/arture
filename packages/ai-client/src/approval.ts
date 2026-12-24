@@ -1,14 +1,16 @@
-import { OpBatch } from "@arture/schema";
+import { isTmpId, OpBatch } from "@arture/schema";
 
 export const BULK = 30;
 
-// writes the user signs off first: any delete, or a batch over BULK ops (PLAN AI-4)
-export function needsApproval(name: string, input: unknown) {
+// writes the user signs off first: deleting layers of theirs, or changing over BULK of them.
+// layers the agent made in this chat (mine) are its own draft, so it may redo them freely
+export function needsApproval(name: string, input: unknown, mine?: ReadonlySet<string>) {
   if (name !== "apply_ops") return null;
   const b = OpBatch.safeParse(input);
   if (!b.success) return null;
-  const deletes = b.data.ops.filter((o) => o.op === "delete").length;
-  if (!deletes && b.data.ops.length <= BULK) return null;
+  const theirs = b.data.ops.filter((o) => o.op !== "create" && !isTmpId(o.id) && !mine?.has(o.id));
+  const deletes = theirs.filter((o) => o.op === "delete").length;
+  if (!deletes && theirs.length <= BULK) return null;
   return { deletes, total: b.data.ops.length };
 }
 

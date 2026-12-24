@@ -7,7 +7,9 @@ import {
   BookOpen,
   Brain,
   Check,
+  Eye,
   FileSearch,
+  ImageIcon,
   type LucideIcon,
   Palette,
   PenLine,
@@ -28,6 +30,7 @@ const Out = z
     declined: z.boolean().optional(),
     applied: z.number().optional(),
     items: z.array(z.unknown()).optional(),
+    photos: z.array(z.unknown()).optional(),
   })
   .passthrough();
 const In = z
@@ -61,7 +64,8 @@ function describe(p: Part): Row {
   const out = p.state === "output-available" ? Out.safeParse(p.output) : null;
   const o = out?.success ? out.data : null;
   const state: Row["state"] =
-    p.state === "output-error" || o?.ok === false
+    // a batch with one bad op still landed the rest
+    p.state === "output-error" || (o?.ok === false && !o.applied)
       ? o?.declined
         ? "skip"
         : "fail"
@@ -91,6 +95,15 @@ function describe(p: Part): Row {
         icon: Palette,
         title: run ? "Picking colours and type" : "Picked colours and type",
         detail: i.query,
+        state,
+      };
+    case "look":
+      return { icon: Eye, title: run ? "Looking at the page" : "Looked at the page", state };
+    case "find_photos":
+      return {
+        icon: ImageIcon,
+        title: run ? "Looking for photos" : "Looked for photos",
+        detail: [i.query, o?.photos && `${o.photos.length} found`].filter(Boolean).join(" · "),
         state,
       };
     case "find_elements":
@@ -184,7 +197,8 @@ export function WorkLog({
                   input: tool.input,
                   ...(tool.state === "output-available" && { output: tool.output }),
                 },
-                null,
+                // pictures are for the agent's eyes, not for reading
+                (k, v) => (k === "image" ? undefined : v),
                 1,
               )
             : undefined,

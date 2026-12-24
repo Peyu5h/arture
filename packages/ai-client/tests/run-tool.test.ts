@@ -105,7 +105,7 @@ test("apply fonts sets a pairing and rejects unknown ids", () => {
 test("skills load by id, plans show, and questions take the recommended answer headless", () => {
   const { run } = setup();
   expect(run("load_skill", { id: "poster" })).toMatchObject({ ok: true });
-  expect((run("load_skill", { id: "poster" }) as { guide: string }).guide).toContain("design_kit");
+  expect((run("load_skill", { id: "poster" }) as { guide: string }).guide).toContain("HERO");
   expect(run("load_skill", { id: "nope" })).toMatchObject({ ok: false });
   expect(run("show_plan", { title: "Poster", steps: ["Layout", "Colours"] })).toEqual({
     ok: true,

@@ -3,6 +3,7 @@ import { AIChatAgent, type OnChatMessageOptions } from "@cloudflare/ai-chat";
 import { convertToModelMessages, isStepCount, streamText } from "ai";
 import { DraftRequest, drafts } from "./drafts";
 import { type ModelEnv, resolveModel } from "./model";
+import { freshPictures, steps } from "./pictures";
 
 export interface Env extends ModelEnv {
   ArtureAgent: DurableObjectNamespace<ArtureAgent>;
@@ -12,7 +13,8 @@ export interface Env extends ModelEnv {
 }
 
 // per document, so a stuck client or a script cannot run up the model bill
-const TURNS_PER_HOUR = 30;
+const TURNS_PER_HOUR = 60;
+const MAX_STEPS = 40;
 
 // the one place that knows the agent runtime; phase 2 swaps this for think
 export class ArtureAgent extends AIChatAgent<Env> {
@@ -47,14 +49,17 @@ export class ArtureAgent extends AIChatAgent<Env> {
   override async onChatMessage(_done: unknown, options?: OnChatMessageOptions) {
     const resolved = resolveModel("worker", this.env);
     if (!resolved.ok) return new Response(resolved.error, { status: 503 });
-    const limited = await this.spend(1);
-    if (limited) return limited;
+    // a request continues after every browser tool; only the request itself counts
+    if (!options?.continuation) {
+      const limited = await this.spend(1);
+      if (limited) return limited;
+    }
     // the browser sends the design with each request, which saves a read_doc round trip;
     // it goes after the fixed prompt so the cached prefix stays the same
     const doc = ReadDocResult.safeParse(options?.body?.doc);
     const system = doc.success ? withDesign(SYSTEM, doc.data) : SYSTEM;
     const result = streamText({
-      maxOutputTokens: 4096,
+      maxOutputTokens: 32_000,
       onStepFinish: ({ usage }) =>
         console.log(
           JSON.stringify({
@@ -66,8 +71,10 @@ export class ArtureAgent extends AIChatAgent<Env> {
         ),
       model: resolved.model,
       system,
-      messages: await convertToModelMessages(this.messages),
+      messages: await convertToModelMessages(freshPictures(this.messages), { tools }),
       tools,
+      // enough for a design with several looks; past it the agent must wrap up in words
+      toolChoice: steps(this.messages) < MAX_STEPS ? "auto" : "none",
       stopWhen: isStepCount(8),
     });
     return result.toUIMessageStreamResponse();

@@ -24,6 +24,18 @@ export const agentFocus = {
 const Ops = z.object({ ops: z.array(z.object({ id: z.string() })) });
 const Created = z.object({ ids: z.record(z.string(), z.string()) });
 
+// every layer the agent made in this chat; its own draft, so it may redo it without asking
+export function made(messages: readonly UIMessage[]) {
+  const ids = new Set<string>();
+  for (const m of messages)
+    for (const p of m.parts) {
+      if (!("toolCallId" in p) || p.state !== "output-available") continue;
+      const out = Created.safeParse(p.output);
+      if (out.success) for (const id of Object.values(out.data.ids)) ids.add(id);
+    }
+  return ids;
+}
+
 // layers a write step changed: the ops' targets with temp ids swapped for the created ones
 export function touched(p: ToolUIPart | UIMessage["parts"][number]): string[] {
   if (!("toolCallId" in p) || getToolName(p as ToolUIPart) === "read_doc") return [];

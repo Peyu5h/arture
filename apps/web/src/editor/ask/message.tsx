@@ -1,4 +1,3 @@
-import { needsApproval } from "@arture/ai-client";
 import { AssistantTurn, Response, UserBubble } from "@arture/ui/agent";
 import { getToolName, isToolUIPart, type UIMessage } from "ai";
 import { RotateCcw, TriangleAlert, Zap } from "lucide-react";
@@ -10,6 +9,7 @@ import { type Part, WorkLog, WRITES } from "./work-log";
 const icon = { size: 13, strokeWidth: 1.5, absoluteStrokeWidth: true };
 
 export type Approval = {
+  needs: (tool: string, input: unknown) => boolean;
   describe: (input: unknown) => string;
   draw: (canvas: HTMLCanvasElement, input: unknown, after: boolean) => void;
   approve: (toolCallId: string, input: unknown) => void;
@@ -17,17 +17,14 @@ export type Approval = {
 };
 type Answer = { q: string; a: string | string[] };
 
-const waitsForApproval = (p: Part) =>
-  isToolUIPart(p) && p.state === "input-available" && !!needsApproval(getToolName(p), p.input);
-
 // consecutive steps fold into one work log; plans, questions, approvals and replies stand alone
-function segments(parts: Part[]) {
+function segments(parts: Part[], needs?: Approval["needs"]) {
   const out: ({ log: Part[] } | { part: Part })[] = [];
   for (const p of parts) {
     const card =
       p.type === "text" ||
       (isToolUIPart(p) && ["show_plan", "ask_user"].includes(getToolName(p))) ||
-      waitsForApproval(p);
+      (isToolUIPart(p) && p.state === "input-available" && needs?.(getToolName(p), p.input));
     const loggable = p.type === "reasoning" || isToolUIPart(p);
     const last = out.at(-1);
     if (card) {
@@ -81,7 +78,7 @@ export function Message({
         )}
       </div>
     );
-  const segs = segments(m.parts);
+  const segs = segments(m.parts, approval?.needs);
   return (
     <AssistantTurn>
       {segs.map((s, i) => {

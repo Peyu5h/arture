@@ -1,14 +1,42 @@
+import { FACES } from "./faces";
+
 // loaded on demand by load_skill, so only the index line is paid on every call
 export const SKILLS = {
   poster: {
-    when: "a new poster, flyer, social post, menu, invite or banner",
-    body: `1. design_kit with the occasion and script; take the first palette and pairing unless the brief says otherwise.
-2. Pick one layout: stacked (headline top, detail middle, CTA bottom), split (photo half, text half) or framed (border element, centred text).
-3. Margins 4.5% of the short side. Align every text to one left edge or one centre line.
-4. Sizes as fractions of the short side: display 0.12, title 0.075, heading 0.05, body 0.032, caption 0.024 at least.
-5. One headline of at most 6 words, one supporting line, one call to action (date, price in the user's currency, address or phone).
-6. At most two decorative elements from find_elements, placed in empty corners or behind the headline at low opacity.
-7. Make it in one apply_ops batch, then fix the issues it returns.`,
+    when: "a new poster, flyer, social post, story, menu, invite, cover or banner",
+    body: `IDEA FIRST. Before any layer, answer: what is this about, who stops for it, and what single picture, word, number or shape could only belong to this piece? That is the hero. Everything else serves it. If your idea would fit any other event by swapping the text, find a better one.
+
+HERO. It owns at least half the page and is far bigger than feels safe. The biggest thing should be 8 to 15 times the smallest. Crop it, bleed it off an edge, let type and image cross. Quiet space beats filler.
+
+COMPOSITION. Choose what the idea asks for, push it to an extreme, and mix freely. Some directions, not a menu:
+- Type is the image: words set edge to edge, one per line, each fit to the full width so sizes differ; or one giant letter or numeral cropped by the page.
+- Full bleed photo with the type locked into its quiet area, or huge type running across the subject.
+- Swiss grid: 4 to 6 columns, everything hung from two or three lines, small flush-left text against one massive element.
+- Shape as subject: draw it with paths and ellipses (a record, a sun, a bottle, waves, a face reduced to six shapes) and build the whole scene from it.
+- Collage: photos in masks, paper blocks, tape-like bars, rotated pieces, overlaps with multiply.
+- Repetition: one mark in a grid, a fan or concentric rings, with one that breaks the pattern.
+- Split fields of colour with the type straddling the seam; diagonal axes; type turned 90 degrees up the side.
+- Almost nothing: one small precise thing in a vast field.
+If the design already has other pages, do not repeat their structure.
+
+COLOUR. One colour owns the page (often not white, often deep or saturated), one supports, one shocks in a small dose. Take them from the photo when there is one. Flat is fine when bold; give depth with a gradient between near neighbours, a tinted scrim or blend.
+
+TYPE. One characterful face for the hero, one plain face for the facts; at most one more. Big type: tight lineHeight (0.8 to 0.95) and negative spacing. Small caps labels: spacing 2 to 6. Body is never justified and rarely centred. Small text at least 2.2% of the short side.
+Faces: ${FACES.map((f) => `${f.family} (${f.feel})`).join("; ")}.
+
+FACTS. Group date, place, price and contact as one designed block: columns on a baseline, a hairline above, labels small and values larger, aligned with an edge of the hero. A print poster has no buttons.
+
+PHOTOS. Use one when a real thing or person sells it, and make it yours:
+- Duotone: photo with adjust {gray: 1, contrast: 1.2}, a rect of the deep colour with blend lighten or screen, a rect of the light colour with blend multiply.
+- Scrim: rect with fill {colors: ["#10141800", "#101418e6"], angle: 180} so type reads; tint it with the photo's own dark.
+- Cut: mask into an arch, a circle, a blob or your own path, and let type or shapes overlap its edge.
+Point crop at the subject and keep faces clear of type.
+
+MARGINS. Pick one (4 to 7% of the short side) and hang everything on it, or bleed fully off. Nothing floats near an edge by accident.
+
+Things that make it look machine-made: a centred headline, line and button on a flat colour; random circles or badges in corners; everything the same size; evenly stacked rows; rounded cards; decoration that means nothing; a grey box around the text.
+
+BUILD background, hero, supporting shapes, then type. Name layers. Use fit for every big line. After look, be harsh: is the hero obvious at thumbnail size, does anything collide, touch or look accidental, is there a dead area or a clutter, are edges truly aligned, would you sign it? Change what fails, boldly, and look again.`,
   },
   thumbnail: {
     when: "a video thumbnail or a cover that is seen small",
@@ -33,16 +61,16 @@ export const SKILLS = {
   },
   image: {
     when: "placing, cropping or putting text over a photo",
-    body: `1. Photos fill their frame (fit crop) unless the user wants the whole photo. crop {x, y} (0..1 of the photo) is the point kept in view, zoom 1 to 8 tightens; uploads already focus on their subject, so keep crop unless asked.
-2. Text over a photo needs a solid band or a dark rectangle at 0.4 to 0.6 opacity behind it, never bare text on a busy area.
-3. Leave the subject's face and hands clear of text.
-4. Rounded corners at most 0.04 of the short side; no shadows.`,
+    body: `1. find_photos with the concrete scene, light and mood; choose with your eyes from the sheet: clear subject, room for type, colours that suit the page.
+2. Photos fill their frame (fit crop); crop {x, y} is the point kept in view, zoom 1 to 8 tightens. Uploads already focus on their subject.
+3. Type sits in the quiet part of the photo. If there is none, add a gradient scrim tinted with the photo's dark colour, darken it with adjust, or move the type off the photo.
+4. Keep faces and hands clear of type. look before you finish.`,
   },
   critique: {
     when: "the user asks to review, improve or fix a design",
-    body: `1. read_doc and list the issues it returns first, worst first.
-2. Then check hierarchy (one clear headline), alignment (shared edges), spacing (equal gaps), contrast and crowding.
-3. show_plan with the fixes, then apply them in one batch and fix what is left.`,
+    body: `1. look at it. Say to yourself what it is trying to be and the one thing holding it back most.
+2. Judge hierarchy (one hero at thumbnail size), alignment (shared edges), spacing (deliberate, not equal everywhere), contrast, colour (one owner) and what could be removed.
+3. show_plan with the few changes that matter, apply them keeping the user's words and pictures, then look again and finish the job.`,
   },
 } as const;
 

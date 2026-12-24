@@ -1,5 +1,5 @@
 import { entries, SHAPES, search } from "@arture/assets";
-import { applyOps, type Engine, type lint, outline } from "@arture/engine";
+import { applyOps, type Engine, outline } from "@arture/engine";
 import {
   AddElement,
   ApplyFonts,
@@ -19,12 +19,11 @@ import {
 } from "@arture/templates";
 import type { z } from "zod";
 import { issuesOf, liveBatch } from "./live";
+import type { Host } from "./prepare";
 import { SKILLS } from "./skills";
 import { AskUser, LoadSkill, ShowPlan } from "./tools";
 
 const SHAPE_ENTRIES = entries({ v: 1, sets: [], items: [] });
-
-type Measure = Parameters<typeof lint>[2];
 
 // the agent's tools run where the document lives (the browser, or node in evals); results go
 // back to the model, so errors are readable text. measure lets lint use real text widths
@@ -33,8 +32,9 @@ export function runTool(
   pageId: string,
   name: string,
   input: unknown,
-  measure?: Measure,
+  host: Host = {},
 ) {
+  const { measure } = host;
   const issues = () => issuesOf(engine, pageId, measure);
   const parse = <T extends z.ZodType>(schema: T) => {
     const r = schema.safeParse(input);
@@ -88,7 +88,7 @@ export function runTool(
     });
     return { ok: true as const, answers };
   }
-  if (name === "apply_ops") return liveBatch(engine, pageId, measure).finish(input);
+  if (name === "apply_ops") return liveBatch(engine, pageId, host).finish(input);
   if (name === "design_kit") {
     const q = parse(DesignKitInput);
     if (!q.ok) return q;

@@ -1,26 +1,25 @@
 "use client";
 
-import { DECLINED, liveBatch, needsApproval } from "@arture/ai-client";
+import { DECLINED, liveBatch, needsApproval, runTool as run } from "@arture/ai-client";
 import { Conversation, Mascot, type Mood, Pending, Shimmer } from "@arture/ui/agent";
 import { useAgentChat } from "@cloudflare/ai-chat/react";
 import { useAgent } from "agents/react";
 import { getToolName, isToolUIPart } from "ai";
 import { TriangleAlert } from "lucide-react";
-import { Fragment, Suspense, useEffect, useRef, useState } from "react";
+import { Fragment, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import type { Ctx } from "../commands";
-import { measureContext } from "../design-check";
 import { AskEmpty } from "./ask-empty";
 import { Composer } from "./composer";
 import { DockHeader, Guard, Loading, Notice } from "./dock-chrome";
 import { DraftPicker } from "./drafts";
 import { explain } from "./explain";
-import { agentFocus, touched } from "./focus";
+import { agentFocus, made, touched } from "./focus";
 import { instant } from "./intents";
 import { type Approval, Instant, Message } from "./message";
 import { describeBatch, drawBatch } from "./preview";
 import { agentTicket } from "./ticket";
-import { runTool } from "./tools";
+import { keepPhotos, runSlow, runTool, host as tools } from "./tools";
 import { Variants } from "./variants";
 import { WRITES } from "./work-log";
 
@@ -91,6 +90,7 @@ function Chat({ host, ctx, docId, onClose }: { host: string } & Props) {
   c.current = ctx;
   const { engine } = ctx;
   const lives = useRef(new Map<string, Live>());
+  const mine = useRef<ReadonlySet<string>>(new Set());
   const agent = useAgent({
     agent: "ArtureAgent",
     name: docId,
@@ -109,15 +109,24 @@ function Chat({ host, ctx, docId, onClose }: { host: string } & Props) {
       lives.current.delete(toolCallId);
       // questions wait for the user's answers, deletes and bulk edits for approval, both in a card
       if (toolName === "ask_user") return;
-      if (needsApproval(toolName, input)) return live?.cancel();
+      if (needsApproval(toolName, input, mine.current)) return live?.cancel();
+      const page = c.current.pageId;
+      const slow = runSlow(engine, page, toolName, input);
+      if (slow) {
+        const failed = (e: unknown) => ({ ok: false, error: String(e) });
+        void slow.catch(failed).then((output) => addToolOutput({ toolCallId, output }));
+        return;
+      }
+      const kit = tools(mine.current);
       const output =
         toolName === "apply_ops"
-          ? (live ?? liveBatch(engine, c.current.pageId, measureContext())).finish(input)
-          : runTool(engine, c.current.pageId, toolName, input);
+          ? (live ?? liveBatch(engine, page, kit)).finish(input)
+          : run(engine, page, toolName, input, kit);
       addToolOutput({ toolCallId, output });
     },
   });
   const busy = status === "submitted" || status === "streaming";
+  mine.current = useMemo(() => made(messages), [messages]);
   // restore points: the newest undo step when each message was sent, keyed by message id
   const marks = useRef(new Map<string, unknown>());
   const pending = useRef<unknown>(undefined);
@@ -149,7 +158,7 @@ function Chat({ host, ctx, docId, onClose }: { host: string } & Props) {
         continue;
       let live = lives.current.get(p.toolCallId);
       if (!live) {
-        live = liveBatch(engine, c.current.pageId, measureContext());
+        live = liveBatch(engine, c.current.pageId, tools(mine.current));
         lives.current.set(p.toolCallId, live);
       }
       live.push(p.input);
@@ -168,7 +177,7 @@ function Chat({ host, ctx, docId, onClose }: { host: string } & Props) {
     (p) =>
       isToolUIPart(p) &&
       p.state === "input-available" &&
-      (getToolName(p) === "ask_user" || !!needsApproval(getToolName(p), p.input)),
+      (getToolName(p) === "ask_user" || !!needsApproval(getToolName(p), p.input, mine.current)),
   );
   const writing =
     busy &&
@@ -180,10 +189,11 @@ function Chat({ host, ctx, docId, onClose }: { host: string } & Props) {
     const finished = was.current && !busy && !error;
     was.current = busy;
     if (!finished) return;
+    void keepPhotos(engine);
     setCheer(true);
     const t = setTimeout(() => setCheer(false), 1600);
     return () => clearTimeout(t);
-  }, [busy, error]);
+  }, [busy, error, engine]);
   const [mood, label]: [Mood, string] =
     down || error
       ? ["sad", down ? "Offline, reconnecting" : "Something went wrong"]
@@ -200,6 +210,7 @@ function Chat({ host, ctx, docId, onClose }: { host: string } & Props) {
                 : ["idle", "Ready"];
 
   const approval: Approval = {
+    needs: (name, input) => !!needsApproval(name, input, mine.current),
     describe: (input) => describeBatch(engine, input),
     draw: (canvas, input, after) => drawBatch(engine, c.current.pageId, canvas, input, after),
     approve: (toolCallId, input) =>
