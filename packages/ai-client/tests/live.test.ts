@@ -34,3 +34,13 @@ test("a delete stops the stream and takes back what was drawn", () => {
   live.push({ ops: [f, f, { op: "delete", id: "x" }] });
   expect(engine.store.childIds(page)).toHaveLength(0);
 });
+
+test("a small addition ends up selected, one more piece of a whole design does not", () => {
+  const engine = new Engine();
+  const page = engine.addPage(500, 500);
+  const batch = { label: "Card", ops: [{ ...frame, parentId: page }] };
+  const r = liveBatch(engine, page).finish(batch) as { ids: Record<string, string> };
+  expect(engine.selection).toEqual([r.ids.tmp_f]);
+  liveBatch(engine, page, { mine: new Set(["a", "b", "c"]) }).finish(batch);
+  expect(engine.selection).toEqual([]);
+});

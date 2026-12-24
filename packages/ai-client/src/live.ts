@@ -73,7 +73,8 @@ export function liveBatch(engine: Engine, pageId: string, { measure, photo, mine
       engine.history.endGroup();
       const created = Object.values(ids);
       // a small addition is ready to nudge; a whole design is easier to judge without handles
-      if (created.length) engine.select(created.length > 3 ? [] : created);
+      const design = created.length + (mine?.size ?? 0) > 3;
+      if (created.length) engine.select(design ? [] : created);
       return {
         ok: errors.length === 0,
         applied,
