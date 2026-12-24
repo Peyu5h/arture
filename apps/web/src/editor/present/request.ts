@@ -32,8 +32,8 @@ export const showing = {
   },
   get: () => from,
   // full screen has to be asked for in the click itself, before the stage's code is here
-  start(at: string) {
-    goFull();
+  start(at: string, full = true) {
+    if (full) goFull();
     set(at);
   },
   stop() {

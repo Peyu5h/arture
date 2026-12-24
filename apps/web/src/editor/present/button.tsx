@@ -62,7 +62,7 @@ export function PresentButton({
           </MenuItem>
           <MenuItem
             // a click opens a window or goes full screen, not both; the stage offers the other
-            onSelect={() => openPresenter(docId, page) && showing.start(page)}
+            onSelect={() => openPresenter(docId, page) && showing.start(page, false)}
           >
             <Presentation {...ic} />
             With the presenter window
