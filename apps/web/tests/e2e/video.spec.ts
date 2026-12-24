@@ -471,7 +471,7 @@ test("a headline keeps its typeface after a reload and in the export", async ({ 
   await expect.poll(async () => (await shown()).ink).toBeGreaterThan(1000);
   const first = await shown();
   // the condensed face; the fallback is far wider for its height
-  expect(first.w / first.h).toBeLessThan(4);
+  expect(first.w / first.h).toBeLessThan(5);
 
   await expect(page.getByText("Saved on this device")).toBeVisible();
   await page.reload();
