@@ -63,10 +63,7 @@ export function docToRuns(doc: JSONContent, fallback: TextRun): TextRun[] {
   return normalizeRuns(out.length ? out : [last]);
 }
 
-// words typed at the end take the style there
-export function append(runs: readonly TextRun[], typed: string): TextRun[] {
-  const last = runs.at(-1)!;
-  return normalizeRuns([...runs.slice(0, -1), { ...last, text: last.text + typed }]);
-}
+// where a character sits in the rich editor: each paragraph adds an edge on either side
+export const posOf = (text: string, at: number) => at + text.slice(0, at).split("\n").length;
 
 export const plain = (runs: readonly TextRun[]) => runs.map((r) => r.text).join("");

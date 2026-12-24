@@ -1,13 +1,13 @@
 "use client";
 
-import { type Engine, isBent } from "@arture/engine";
+import { type Engine, isBent, replaceText } from "@arture/engine";
 import type { NodeOf, TextRun } from "@arture/schema";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { fallbackCss } from "@/lib/indic-fonts";
 import { on } from "../on";
 import type { Viewport } from "../viewport";
-import { append, plain, runsToDoc } from "./doc";
+import { plain, runsToDoc } from "./doc";
 import { fitText } from "./fit";
 
 const VALIGN = { top: "flex-start", middle: "center", bottom: "flex-end" } as const;
@@ -28,6 +28,7 @@ const look = (r: Partial<TextRun>): CSSProperties => ({
 // edits land in the document at idle and on close as one undo step
 export function TextEditor({ vp, engine, id }: { vp: Viewport; engine: Engine; id: string }) {
   const box = useRef<HTMLDivElement>(null);
+  const words = useRef<HTMLDivElement>(null);
   const mount = useRef<HTMLDivElement>(null);
   const keys = useRef<HTMLTextAreaElement>(null);
   // the text as typed so far, until the rich editor is here to take over
@@ -49,10 +50,11 @@ export function TextEditor({ vp, engine, id }: { vp: Viewport; engine: Engine; i
     let rich: ReturnType<Awaited<ReturnType<typeof loadRich>>["openRich"]> | null = null;
     let open = true;
     let timer = 0;
-    // the first key replaces a text that opened selected
-    let all = vp.editAll;
-    let base = start.runs;
-    const now = () => append(base, input.value);
+    input.value = plain(start.runs);
+    const now = () => replaceText(start.runs, input.value);
+    // shortcuts pressed on part of the text, for the rich editor to do when it is here
+    const styled: { from: number; to: number; key?: string }[] = [];
+    const pick = () => ({ from: input.selectionStart, to: input.selectionEnd });
     const commit = () => {
       clearTimeout(timer);
       const n = text();
@@ -66,8 +68,6 @@ export function TextEditor({ vp, engine, id }: { vp: Viewport; engine: Engine; i
       timer = window.setTimeout(commit, 400);
     };
     const type = () => {
-      if (all) base = [{ ...base[0]!, text: "" }];
-      all = false;
       setEarly(now());
       soon();
     };
@@ -77,7 +77,10 @@ export function TextEditor({ vp, engine, id }: { vp: Viewport; engine: Engine; i
       if (e.key === "Escape" || (e.key === "Enter" && (e.metaKey || e.ctrlKey))) {
         e.preventDefault();
         vp.editText(null);
-      } else if (!rich && all && e.key === "Backspace") type();
+      } else if (!rich && (e.metaKey || e.ctrlKey) && /^[biu]$/i.test(e.key)) {
+        e.preventDefault();
+        styled.push({ ...pick(), key: `Mod-${e.key.toLowerCase()}` });
+      }
     };
     const offs = [
       on(el, "keydown", onKey),
@@ -93,10 +96,11 @@ export function TextEditor({ vp, engine, id }: { vp: Viewport; engine: Engine; i
     const upgrade = async () => {
       const { openRich } = await loadRich();
       if (!open || rich || composing || !mount.current) return;
-      rich = openRich(mount.current, now(), all, soon);
+      rich = openRich(mount.current, now(), [...styled, pick()], soon);
       flushSync(() => setEarly(null));
     };
     input.focus({ preventScroll: true });
+    input.setSelectionRange(vp.editAll ? 0 : input.value.length, input.value.length);
     void upgrade();
 
     const place = (n: NodeOf<"text">) => {
@@ -110,7 +114,7 @@ export function TextEditor({ vp, engine, id }: { vp: Viewport; engine: Engine; i
       inner.style.transformOrigin = `${n.w / 2}px ${n.h / 2}px`;
       // a bent line is written straight, over the middle of its box
       const bent = isBent(n);
-      Object.assign(mount.current!.style, {
+      Object.assign(words.current!.style, {
         width: bent ? "max-content" : "",
         alignSelf: bent ? "center" : "",
       });
@@ -154,10 +158,10 @@ export function TextEditor({ vp, engine, id }: { vp: Viewport; engine: Engine; i
   return (
     <div ref={box} className="pointer-events-auto absolute top-0 left-0 z-10 origin-top-left">
       <div className="flex flex-col whitespace-pre-wrap break-normal [font-kerning:normal]">
-        <div ref={mount} className="cursor-text [&_p]:m-0 [&_.ProseMirror]:outline-none" />
-        {early && (
-          <>
-            {runsToDoc(early).content?.map((p, i) => (
+        <div ref={words}>
+          <div ref={mount} className="cursor-text [&_p]:m-0 [&_.ProseMirror]:outline-none" />
+          {early &&
+            runsToDoc(early).content?.map((p, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: lines have no identity
               <p key={i} className="m-0">
                 {p.content?.map((t, k) => (
@@ -168,12 +172,13 @@ export function TextEditor({ vp, engine, id }: { vp: Viewport; engine: Engine; i
                 )) ?? <br />}
               </p>
             ))}
-            <textarea
-              ref={keys}
-              aria-label="Edit text"
-              className="absolute inset-0 resize-none text-base opacity-0"
-            />
-          </>
+        </div>
+        {early && (
+          <textarea
+            ref={keys}
+            aria-label="Edit text"
+            className="absolute inset-0 resize-none text-base opacity-0"
+          />
         )}
       </div>
     </div>

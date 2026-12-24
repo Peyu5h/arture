@@ -5,14 +5,15 @@ import Paragraph from "@tiptap/extension-paragraph";
 import Text from "@tiptap/extension-text";
 import { UndoRedo } from "@tiptap/extensions";
 import { activeText } from "./active";
-import { docToRuns, runsToDoc } from "./doc";
+import { docToRuns, plain, posOf, runsToDoc } from "./doc";
 import { RunStyle } from "./extension";
 
 // the rich text editor itself: a separate download, fetched when text is edited
 export function openRich(
   element: HTMLElement,
   runs: readonly TextRun[],
-  all: boolean,
+  // what was selected in the plain box before this one, each with the shortcut pressed on it
+  picks: readonly { from: number; to: number; key?: string }[],
   onUpdate: () => void,
 ) {
   const editor = new Editor({
@@ -23,13 +24,13 @@ export function openRich(
       attributes: { "aria-label": "Edit text", class: "outline-none", spellcheck: "true" },
     },
   });
-  // a text range, not the whole document, so typing over it keeps the run style
-  const end = editor.state.doc.content.size - 1;
-  editor
-    .chain()
-    .focus()
-    .setTextSelection(all ? { from: 1, to: end } : end)
-    .run();
+  const text = plain(runs);
+  editor.commands.focus();
+  for (const { from, to, key } of picks) {
+    // a text range, not the whole document, so typing over it keeps the run style
+    editor.commands.setTextSelection({ from: posOf(text, from), to: posOf(text, to) });
+    if (key) editor.commands.keyboardShortcut(key);
+  }
   // the command above waits a frame, and a key pressed in it would go to the canvas
   editor.view.focus();
   activeText.set(editor);
