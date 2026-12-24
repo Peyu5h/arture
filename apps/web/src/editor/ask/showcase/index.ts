@@ -42,6 +42,14 @@ export const SHOWCASES: Entry[] = [
       "Wedding invitation for Iris and Rowan, front and back, Saturday 19 June at half past two in the walled garden at Alder House",
     load: () => import("./wedding.json"),
   },
+  {
+    id: "magazine",
+    title: "Magazine cover",
+    note: "Cover",
+    prompt:
+      "Cover for Tare, an independent magazine about objects and how they are made. Issue 14, the balance issue. A sculptural still life, title behind it",
+    load: () => import("./magazine.json"),
+  },
 ];
 
 const plain = (text: string) =>
