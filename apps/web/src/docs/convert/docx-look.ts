@@ -1,0 +1,112 @@
+import { BorderStyle, type IPropertiesOptions, LevelFormat, ShadingType } from "docx";
+
+const INK = "1F1D1A";
+const SOFT = "6B6760";
+
+export const FILL = { note: "F4F2EC", tip: "EDF5EE", warning: "FBF3DF" } as const;
+const EDGE = { note: "A8A399", tip: "4F9A63", warning: "C99A2E" } as const;
+type Tone = keyof typeof FILL;
+
+export const fill = (color: string) => ({ type: ShadingType.CLEAR, color: "auto", fill: color });
+const edge = (color: string) => ({
+  left: { style: BorderStyle.SINGLE, size: 18, space: 10, color },
+});
+// lines in the colour of the ground, for some air above and below the words
+const air = (color: string) => {
+  const line = { style: BorderStyle.SINGLE, size: 4, space: 6, color };
+  return { top: line, bottom: line };
+};
+// what makes a paragraph part of a quote or a callout, whatever else it is
+export const box = (kind: "quote" | Tone) =>
+  kind === "quote"
+    ? { border: edge("C9C4B8") }
+    : { border: edge(EDGE[kind]), shading: fill(FILL[kind]) };
+
+export const HANG = 340;
+export const inset = (level: number) => 380 + level * 380;
+const heading = (size: number, before: number) => ({
+  run: { size, bold: true, color: INK },
+  paragraph: { spacing: { before, after: 100, line: 264 }, keepNext: true },
+});
+const BULLETS = ["•", "◦", "▪"];
+const NUMBERS = [LevelFormat.DECIMAL, LevelFormat.LOWER_LETTER, LevelFormat.LOWER_ROMAN];
+const levels = (
+  of: (i: number) => { format: (typeof LevelFormat)["BULLET"] | string; text: string },
+) =>
+  Array.from({ length: 9 }, (_, level) => ({
+    level,
+    ...(of(level) as { format: "bullet"; text: string }),
+    style: { paragraph: { indent: { left: inset(level), hanging: HANG } } },
+  }));
+
+export const numbers = (start: number) => ({
+  reference: `numbers-${start}`,
+  levels: levels((i) => ({ format: NUMBERS[i % 3]!, text: `%${i + 1}.` })).map((l) =>
+    l.level ? l : { ...l, start },
+  ),
+});
+export const bullets = {
+  reference: "bullets",
+  levels: levels((i) => ({ format: LevelFormat.BULLET, text: BULLETS[i % 3]! })),
+};
+
+const callout = (tone: Tone, name: string) => ({
+  id: `Callout${name}`,
+  name: `Callout ${name}`,
+  basedOn: "Normal",
+  paragraph: {
+    border: { ...edge(EDGE[tone]), ...air(FILL[tone]) },
+    shading: fill(FILL[tone]),
+    indent: { left: 240 },
+    spacing: { before: 200, after: 200 },
+    contextualSpacing: true,
+  },
+});
+
+export const styles: NonNullable<IPropertiesOptions["styles"]> = {
+  default: {
+    document: {
+      run: { font: "Calibri", size: 22, color: INK },
+      paragraph: { spacing: { after: 140, line: 288 } },
+    },
+    title: {
+      run: { size: 52, bold: true, color: INK },
+      paragraph: { spacing: { after: 280, line: 264 } },
+    },
+    heading1: heading(34, 400),
+    heading2: heading(27, 320),
+    heading3: heading(23, 260),
+    hyperlink: { run: { color: "9A3B1F", underline: { type: "single" } } },
+  },
+  paragraphStyles: [
+    {
+      id: "Quote",
+      name: "Quote",
+      basedOn: "Normal",
+      run: { color: SOFT },
+      paragraph: { ...box("quote"), indent: { left: 240 } },
+    },
+    callout("note", "Note"),
+    callout("tip", "Tip"),
+    callout("warning", "Warning"),
+    {
+      id: "Code",
+      name: "Code",
+      basedOn: "Normal",
+      run: { font: "Consolas", size: 19 },
+      paragraph: {
+        border: air("F4F2EC"),
+        shading: fill("F4F2EC"),
+        spacing: { line: 264, before: 200, after: 240 },
+        indent: { left: 120 },
+      },
+    },
+    {
+      id: "Caption",
+      name: "Caption",
+      basedOn: "Normal",
+      run: { size: 19, color: SOFT },
+      paragraph: { alignment: "center", spacing: { after: 240 } },
+    },
+  ],
+};
