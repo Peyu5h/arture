@@ -28,8 +28,15 @@ export const agentFocus = {
 };
 
 const Ops = z.object({
-  ops: z.array(z.object({ id: z.string(), with: z.array(z.string()).default([]) })),
+  ops: z.array(
+    z.object({
+      id: z.string().optional(),
+      ids: z.array(z.string()).default([]),
+      with: z.array(z.string()).default([]),
+    }),
+  ),
 });
+const Photo = z.object({ id: z.string(), edit: z.string() });
 const Created = z.object({ ids: z.record(z.string(), z.string()) });
 
 // layers the agent made for the current request: its own draft, so it may redo them without
@@ -51,9 +58,11 @@ export function touched(p: ToolUIPart | UIMessage["parts"][number]): string[] {
   const ops = Ops.safeParse(p.input);
   const out = p.state === "output-available" ? Created.safeParse(p.output) : null;
   const made = out?.success ? out.data.ids : {};
+  const photo = Photo.safeParse(p.input);
   const ids = [
+    ...(photo.success ? [photo.data.id] : []),
     ...(ops.success
-      ? ops.data.ops.flatMap((o) => [o.id, ...o.with]).map((id) => made[id] ?? id)
+      ? ops.data.ops.flatMap((o) => [o.id ?? [], o.ids, o.with].flat()).map((id) => made[id] ?? id)
       : []),
     ...Object.values(made),
   ];

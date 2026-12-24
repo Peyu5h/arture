@@ -1,3 +1,4 @@
+import { PhotoEdit } from "@arture/schema";
 import type { RunPhase } from "@arture/ui/agent";
 import { getToolName, isToolUIPart, type UIMessage } from "ai";
 import { z } from "zod";
@@ -5,7 +6,13 @@ import { touched } from "./focus";
 
 type Part = UIMessage["parts"][number];
 type Tool = Extract<Part, { toolCallId: string }>;
-export const WRITES = new Set(["apply_ops", "apply_palette", "apply_fonts", "add_element"]);
+export const WRITES = new Set([
+  "apply_ops",
+  "apply_palette",
+  "apply_fonts",
+  "add_element",
+  "edit_photo",
+]);
 // getting its bearings, not something to show as progress
 const QUIET = new Set(["read_doc", "load_skill", "show_plan", "ask_user"]);
 
@@ -37,6 +44,16 @@ const failed = (p: Tool) => {
   return p.state === "output-error" || (o.ok === false && !o.applied);
 };
 
+// a photo edit while it is made and once it is there
+function photoEdit(input: unknown): [string, string] {
+  const { edit, what } = PhotoEdit.safeParse(input).data ?? {};
+  if (edit === "cutout") return ["Removing the background", "Removed the background"];
+  if (edit === "erase" && what) return [`Erasing ${what}`, `Erased ${what}`];
+  if (edit === "expand") return ["Painting in new edges", "Expanded the photo"];
+  if (edit === "enhance") return ["Enhancing the photo", "Enhanced the photo"];
+  return ["Editing the photo", "Edited the photo"];
+}
+
 const isCreate = (o: unknown) => (o as { op?: string } | null)?.op === "create";
 
 // what a tool is doing, in the words a person would use
@@ -62,6 +79,8 @@ export function doing(name: string, input: unknown) {
       return "Setting the type";
     case "look":
       return "Checking how it looks";
+    case "edit_photo":
+      return photoEdit(input)[0];
     case "apply_ops":
       return changes
         ? "Adjusting"
@@ -81,6 +100,7 @@ const did = (name: string, input: unknown) =>
     apply_palette: "Recoloured the page",
     apply_fonts: "Set the type",
     look: "Checked how it looks",
+    edit_photo: photoEdit(input)[1],
   })[name] ??
   read(In, input).label ??
   name.replace(/_/g, " ");

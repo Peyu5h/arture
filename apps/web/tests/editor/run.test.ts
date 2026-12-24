@@ -1,6 +1,6 @@
 import type { UIMessage } from "ai";
 import { expect, it } from "vitest";
-import { readRun } from "../../src/editor/ask/run";
+import { doing, readRun } from "../../src/editor/ask/run";
 
 type Part = UIMessage["parts"][number];
 let n = 0;
@@ -80,4 +80,14 @@ it("without a plan the card is named after the design, not the last touch-up", (
   const fix = tool("apply_ops", { label: "Remove a label", ops: [{ op: "delete" }] }, ok);
   const run = readRun([draw, tool("look", {}, ok), fix, tool("look", {}, ok), says], false);
   expect(run?.title).toBe("Movie night flyer");
+});
+
+it("a photo edit counts as a change and says what it did", () => {
+  const cut = tool("edit_photo", { id: "p", edit: "cutout" }, ok);
+  expect(readRun([cut, says], false)).toMatchObject({
+    small: true,
+    changed: true,
+    title: "Removed the background",
+  });
+  expect(doing("edit_photo", { id: "p", edit: "erase", what: "the cup" })).toBe("Erasing the cup");
 });

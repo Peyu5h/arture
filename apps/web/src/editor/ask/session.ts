@@ -4,6 +4,7 @@ import { useAgent } from "agents/react";
 import { getToolName, isToolUIPart, type UIMessage } from "ai";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Ctx } from "../commands";
+import { photoJobs } from "../edit-image";
 import { made, touched } from "./focus";
 import { WRITES } from "./run";
 import { agentTicket } from "./ticket";
@@ -112,7 +113,10 @@ export function useSession(host: string, ctx: Ctx, docId: string) {
       turn.begin();
       void regenerate(body());
     },
-    stop: turn.halt,
+    stop() {
+      photoJobs.stop("ai");
+      turn.halt();
+    },
     answer: (answers: { q: string; a: string | string[] }[]) => answer({ ok: true, answers }),
     approve: () => ask && answer(runTool(engine, c.current.pageId, "apply_ops", ask.input)),
     decline: () => answer(DECLINED),

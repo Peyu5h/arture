@@ -7,7 +7,7 @@ import { hasShape, placeCutout, placeExpanded, ratioFor } from "./edit-place";
 
 type Kind = PhotoEdit["edit"];
 export type Job =
-  | { state: "busy"; edit: Kind; stop: () => void }
+  | { state: "busy"; edit: Kind; by: Origin; stop: () => void }
   | { state: "done"; edit: Kind; url: string }
   | { state: "error"; edit: Kind; error: string };
 
@@ -21,6 +21,9 @@ const set = (id: string, job?: Job) => {
 };
 export const photoJobs = {
   get: (id: string) => jobs.get(id),
+  stop(by: Origin) {
+    for (const j of jobs.values()) if (j.state === "busy" && j.by === by) j.stop();
+  },
   subscribe(l: () => void) {
     listeners.add(l);
     return () => {
@@ -56,7 +59,7 @@ export async function editImage(
   const wish: PhotoEdit = backdrop ? { edit: "cutout" } : asked;
   const { edit } = wish;
   const stop = new AbortController();
-  set(id, { state: "busy", edit, stop: () => stop.abort() });
+  set(id, { state: "busy", edit, by: origin, stop: () => stop.abort() });
   const r = await run(engine, n, wish, origin, stop.signal).catch(() =>
     no("The edit could not be put on the page. Try again."),
   );
