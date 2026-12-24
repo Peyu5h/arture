@@ -1,5 +1,6 @@
 import { shiftKeys } from "./keys";
 import { type Clip, type Cut, endOf, type TrackKind } from "./schema";
+import { framesFrom, sourceAt, timelineAt } from "./source";
 
 type Span = { id: string; start: number; dur: number };
 
@@ -69,16 +70,19 @@ export function trimmed(
   source: number,
   ripple = false,
 ): { start: number; dur: number; in?: number; keys?: Clip["keys"] } {
-  const used = "in" in clip ? clip.in : 0;
+  const take = "in" in clip ? clip : null;
   const end = endOf(clip);
   if (edge === "end") {
     const next = siblings.find((c) => c.start >= end && c.id !== clip.id);
     const room = ripple || !next ? Number.POSITIVE_INFINITY : next.start;
-    const at = Math.max(clip.start + 1, Math.min(to, room, clip.start + source - used));
+    const at = Math.max(
+      clip.start + 1,
+      Math.min(to, room, clip.start + (take ? framesFrom(source, take) : source)),
+    );
     return { start: clip.start, dur: at - clip.start };
   }
   const before = siblings.filter((c) => endOf(c) <= clip.start && c.id !== clip.id).at(-1);
-  const floor = "in" in clip ? clip.start - used : Number.NEGATIVE_INFINITY;
+  const floor = take ? Math.ceil(timelineAt(take, 0) - 1e-6) : Number.NEGATIVE_INFINITY;
   // a ripple makes its own room by pushing the rest along
   const room = ripple ? Number.NEGATIVE_INFINITY : before ? endOf(before) : 0;
   const at = Math.min(end - 1, Math.max(to, floor, room));
@@ -87,7 +91,7 @@ export function trimmed(
     // a ripple closes up to where the clip began
     start: ripple ? clip.start : at,
     dur: clip.dur - by,
-    ...("in" in clip && { in: used + by }),
+    ...(take && { in: Math.max(0, sourceAt(take, at)) }),
     // keys stay with the picture they were set on
     ...(clip.keys && { keys: shiftKeys(clip.keys, -by) }),
   };

@@ -16,8 +16,9 @@ function timeIn(cut: Cut, c: Video, frame: number) {
   const { fps } = cut.project;
   const asset = cut.assets[c.asset];
   const last = asset ? sourceFrames(asset, fps) - 0.5 : Number.POSITIVE_INFINITY;
-  // the middle of the frame, so sources with slightly rounded times never skip or repeat
-  return Math.max(0, Math.min(last, sourceAt(c, frame + 0.5))) / fps;
+  // the middle of the frame and a hair more, so rounded times in a file never skip or repeat a
+  // picture, even at speeds where the middle falls on the line between two
+  return Math.max(0, Math.min(last, sourceAt(c, frame + 0.5) + 0.02)) / fps;
 }
 
 // the decoders behind a cut: one per take on show, plus those about to start

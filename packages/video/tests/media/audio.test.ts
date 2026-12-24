@@ -89,7 +89,15 @@ describe("segments", () => {
 });
 
 describe("mix", () => {
-  const seg = { key: "k", asset: "a", start: 1000, end: 3000, offset: 0, gain: () => 0.5 };
+  const seg = {
+    key: "k",
+    asset: "a",
+    start: 1000,
+    end: 3000,
+    offset: 0,
+    speed: 1,
+    gain: () => 0.5,
+  };
   const ones = async (_: unknown, __: number, n: number) =>
     [new Float32Array(n).fill(1), new Float32Array(n).fill(1)] as [Float32Array, Float32Array];
 

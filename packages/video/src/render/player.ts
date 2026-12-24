@@ -270,7 +270,7 @@ export class Player {
   private voice(s: Segment) {
     let r = this.voices.get(s.key);
     if (!r) {
-      r = new PcmReader(this.media.sound(s.asset));
+      r = new PcmReader(this.media.sound(s.asset), s.speed);
       this.voices.set(s.key, r);
     }
     return r;

@@ -1,6 +1,6 @@
 import { Position } from "@arture/schema";
 import { z } from "zod";
-import { Asset, Frame, TrackKind } from "./schema";
+import { Asset, Frame, Speed, TrackKind } from "./schema";
 
 const Id = z
   .string()
@@ -52,6 +52,12 @@ export const SplitOp = z.object({
   at: Frame,
   as: Tmp.optional(),
 });
+export const SpeedOp = z.object({
+  op: z.literal("speed"),
+  id: Id,
+  speed: Speed.describe("of a video; the clip gets shorter or longer to show the same part"),
+  ripple: z.boolean().optional().describe("later clips on the track follow its end"),
+});
 export const DeleteOp = z.object({
   op: z.literal("delete"),
   id: Id,
@@ -86,6 +92,7 @@ export const TimelineOp = z.discriminatedUnion("op", [
   MoveOp,
   TrimOp,
   SplitOp,
+  SpeedOp,
   DeleteOp,
   DuplicateOp,
   CloseGapOp,

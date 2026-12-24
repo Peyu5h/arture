@@ -11,7 +11,7 @@ import {
   type Target,
   type VideoCodec,
 } from "mediabunny";
-import { mix, segments } from "../media/mix";
+import { mix, type Segment, segments } from "../media/mix";
 import { PcmReader, RATE, type Stereo } from "../media/pcm";
 import { type BlobOf, MediaPool } from "../media/pool";
 import { type Cut, endOf } from "../model/schema";
@@ -107,18 +107,18 @@ export async function exportCut(job: ExportJob): Promise<ExportResult> {
     : null;
   if (audio) output.addAudioTrack(audio, { maximumPacketCount: Math.ceil(samples / 960) + 32 });
 
-  const read = (key: string, asset: string) => {
-    let v = voices.get(key);
+  const read = (s: Segment) => {
+    let v = voices.get(s.key);
     if (!v) {
-      v = new PcmReader(pool.sound(asset));
-      voices.set(key, v);
+      v = new PcmReader(pool.sound(s.asset), s.speed);
+      voices.set(s.key, v);
     }
     return v;
   };
   const addSound = async (from: number) => {
     const count = Math.min(RATE, samples - from);
     if (!audio || count <= 0) return;
-    const sound = await mix(heard, from, count, (s, at, n) => read(s.key, s.asset).read(at, n));
+    const sound = await mix(heard, from, count, (s, at, n) => read(s).read(at, n));
     const sample = new AudioSample({
       data: planar(sound),
       format: "f32-planar",

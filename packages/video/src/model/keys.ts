@@ -100,6 +100,10 @@ export function unkeyed(c: Clip, at: number) {
 export const shiftKeys = <K extends Keys | undefined>(keys: K, by: number) =>
   (keys && by ? each(keys, (l) => l.map((k) => ({ ...k, at: k.at + by }))) : keys) as K;
 
+// the same motion over a clip that got longer or shorter
+export const stretchKeys = <K extends Keys | undefined>(keys: K, by: number) =>
+  (keys && each(keys, (l) => l.map((k) => ({ ...k, at: Math.round(k.at * by) })))) as K;
+
 // the part of a clip's motion between two moments, for a half of a split. One key past either
 // side stays where the motion runs through it, and what no longer moves goes back to a value
 export function keysWithin(c: Clip, from: number, dur: number): Partial<Clip> {

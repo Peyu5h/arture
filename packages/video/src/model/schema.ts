@@ -28,6 +28,10 @@ export const Track = z.object({
   hidden: z.boolean().default(false),
 });
 
+export const Speed = z.number().min(0.25).max(4);
+// sound sped up more than this is only noise, so it is left out
+export const HEARD_UP_TO = 2;
+
 // a source file; the bytes stay on the device under `id`, never in the document
 export const Asset = z.object({
   id: z.string(),
@@ -108,7 +112,7 @@ const visual = {
 };
 const source = {
   asset: z.string(),
-  in: Frame.default(0).describe("first frame used from the source"),
+  in: z.number().min(0).default(0).describe("first frame used from the source"),
   volume: range.volume.default(1),
 };
 
@@ -117,6 +121,7 @@ export const VideoClip = z.object({
   ...visual,
   ...source,
   type: z.literal("video"),
+  speed: Speed.default(1).describe("how fast it plays; above 2 its sound is left out"),
   keys: keys({ ...lookKeys, ...soundKeys }),
 });
 export const AudioClip = z.object({

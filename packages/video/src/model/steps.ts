@@ -1,7 +1,8 @@
+import { stretchKeys } from "./keys";
 import type { TimelineOp } from "./ops";
 import { isFree, trimmed } from "./place";
 import { type Clip, type ClipType, endOf, kindOf, type Track, type TrackKind } from "./schema";
-import { sourceFrames } from "./source";
+import { framesFrom, sourceFrames } from "./source";
 import type { Timeline } from "./timeline";
 import { type Pairs, pairs } from "./transition";
 
@@ -91,5 +92,29 @@ export function trim(
   const next = trimmed(clip, op.edge, op.to, siblings, source, op.ripple);
   tl.patch(clip.id, next);
   if (op.ripple) shift(tl, siblings, endOf(clip), next.dur - clip.dur, clip.id);
+  return OK;
+}
+
+// the same part of the source, shown faster or slower from the same start
+export function respeed(
+  tl: Timeline,
+  clip: Clip,
+  siblings: readonly Clip[],
+  speed: number,
+  ripple = false,
+): Step {
+  if (clip.type !== "video")
+    return fail(`only video clips have a speed, and ${clip.id} is not one`);
+  const asset = tl.store.asset(clip.asset);
+  const source = asset ? sourceFrames(asset, tl.store.project.fps) : Number.POSITIVE_INFINITY;
+  const next = siblings.find((c) => c.start >= endOf(clip));
+  const room = ripple || !next ? Number.POSITIVE_INFINITY : next.start - clip.start;
+  const by = clip.speed / speed;
+  const most = framesFrom(source, { in: clip.in, speed });
+  const dur = Math.max(1, Math.min(Math.round(clip.dur * by), most, room));
+  // the last few frames of a source can be fewer than one frame at a high speed uses
+  const from = Math.max(0, Math.min(clip.in, source - dur * speed));
+  tl.patch(clip.id, { speed, dur, in: from, keys: stretchKeys(clip.keys, by) });
+  if (ripple) shift(tl, siblings, endOf(clip), dur - clip.dur, clip.id);
   return OK;
 }

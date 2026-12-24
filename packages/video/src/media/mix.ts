@@ -1,7 +1,7 @@
 import { valueAt } from "../model/keys";
 import { fadeAt } from "../model/motion";
-import { type Clip, type Cut, endOf } from "../model/schema";
-import { sourceFrames, timelineAt } from "../model/source";
+import { type Clip, type Cut, endOf, HEARD_UP_TO } from "../model/schema";
+import { sourceAt, sourceFrames, timelineAt } from "../model/source";
 import { type Join, joinInto } from "../model/transition";
 import { RATE, type Stereo } from "./pcm";
 
@@ -11,8 +11,9 @@ export interface Segment {
   // timeline samples
   start: number;
   end: number;
-  // source samples minus timeline samples
+  // samples of the source as played, at its speed, minus timeline samples
   offset: number;
+  speed: number;
   // how loud it is at a timeline sample
   gain: (at: number) => number;
 }
@@ -20,11 +21,14 @@ type Sound = Extract<Clip, { volume: number }>;
 
 // how loud a clip plays at a frame of the timeline, before any transition
 export const loudness = (c: Sound, frame: number) =>
-  valueAt(c, "volume", frame - c.start) * fadeAt(c, frame - c.start);
+  speedOf(c) > HEARD_UP_TO ? 0 : valueAt(c, "volume", frame - c.start) * fadeAt(c, frame - c.start);
 
 // clips cut from the same take in the same place share one key, so one decoder can run through
-export const sourceKey = (c: { asset: string; start: number; in: number }) =>
-  `${c.asset}:${c.in - c.start}`;
+export function sourceKey(c: Sound) {
+  const line = `${c.asset}:${Math.round(sourceAt(c, 0) * 1000) / 1000}`;
+  return speedOf(c) === 1 ? line : `${line}@${speedOf(c)}`;
+}
+const speedOf = (c: Sound) => ("speed" in c ? c.speed : 1);
 
 // what is heard: unmuted clips with sound, with splits that line up joined back into one
 export function segments(cut: Cut): Segment[] {
@@ -38,6 +42,8 @@ export function segments(cut: Cut): Segment[] {
       if (!("volume" in c)) return;
       const asset = cut.assets[c.asset];
       if (!asset?.sound || (c.volume <= 0 && !c.keys?.volume)) return;
+      const speed = speedOf(c);
+      if (speed > HEARD_UP_TO) return;
       const [into, away] = [sounding(joinInto(t.clips, i)), sounding(joinInto(t.clips, i + 1))];
       // a transition is heard past the cut too, as far as the source goes
       const first = Math.max(into?.from ?? c.start, timelineAt(c, 0));
@@ -53,8 +59,8 @@ export function segments(cut: Cut): Segment[] {
         last.clip = c;
         return;
       }
-      const offset = Math.round((c.in - c.start) * per);
-      last = { key, asset: c.asset, start, end: stop, offset, gain, clip: c };
+      const offset = Math.round(0 - timelineAt(c, 0) * per);
+      last = { key, asset: c.asset, start, end: stop, offset, speed, gain, clip: c };
       out.push(last);
     });
   }

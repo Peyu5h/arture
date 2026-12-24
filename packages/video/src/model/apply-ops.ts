@@ -4,7 +4,7 @@ import { type Keys, keysWithin, type Prop } from "./keys";
 import { TimelineBatch, type TimelineOp } from "./ops";
 import { nextFree } from "./place";
 import { Clip, endOf, isVisual, kindOf, PROJECT_ID, Project } from "./schema";
-import { sourceFrames } from "./source";
+import { framesFrom, sourceAt, sourceFrames } from "./source";
 import {
   fail,
   joins,
@@ -12,6 +12,7 @@ import {
   OK,
   part,
   prune,
+  respeed,
   type Step,
   settle,
   shift,
@@ -69,7 +70,9 @@ function applyOne(tl: Timeline, op: TimelineOp, ids: Ids, joined: Pairs): Step {
       const start = Number(op.props.in ?? 0);
       const dur =
         op.dur ??
-        (available ? available - start : store.project.fps * (op.type === "text" ? 3 : 5));
+        (available
+          ? framesFrom(available, { in: start, speed: Number(op.props.speed ?? 1) })
+          : store.project.fps * (op.type === "text" ? 3 : 5));
       const track = op.trackId
         ? store.track(real(op.trackId))
         : usualTrack(tl, op.type, op.start, dur);
@@ -88,7 +91,7 @@ function applyOne(tl: Timeline, op: TimelineOp, ids: Ids, joined: Pairs): Step {
       const extra = unknownProps(op.props, clip.data);
       if (extra) return fail(extra);
       if ("in" in clip.data) {
-        const last = clip.data.in + dur;
+        const last = Math.ceil(sourceAt(clip.data, endOf(clip.data)) - 1e-6);
         if (last > available)
           return fail(`the source has ${available} frames; in plus dur asks for ${last}`);
       }
@@ -156,7 +159,7 @@ function applyOne(tl: Timeline, op: TimelineOp, ids: Ids, joined: Pairs): Step {
   switch (op.op) {
     case "update": {
       const bad = Object.keys(op.props).filter((k) => FROZEN.has(k));
-      if (bad.length) return fail(`cannot update ${bad.join(", ")}; use move, trim or add`);
+      if (bad.length) return fail(`cannot update ${bad.join(", ")}; use move, trim, speed or add`);
       // null takes an optional prop away, since undefined does not survive json
       const next = Clip.safeParse(
         Object.fromEntries(Object.entries({ ...clip, ...op.props }).filter(([, v]) => v !== null)),
@@ -207,12 +210,14 @@ function applyOne(tl: Timeline, op: TimelineOp, ids: Ids, joined: Pairs): Step {
         id,
         start: op.at,
         dur: clip.dur - left,
-        ...("in" in clip && { in: clip.in + left }),
+        ...("in" in clip && { in: sourceAt(clip, op.at) }),
       } as Clip);
       // what followed the whole clip now follows its second half
       for (const [next, before] of joined) if (before === clip.id) joined.set(next, id);
       return OK;
     }
+    case "speed":
+      return respeed(tl, clip, siblings, op.speed, op.ripple);
     case "delete":
       tl.remove(clip.id);
       if (op.ripple) shift(tl, siblings, endOf(clip), -clip.dur, clip.id);
@@ -230,7 +235,7 @@ function applyOne(tl: Timeline, op: TimelineOp, ids: Ids, joined: Pairs): Step {
 // a clip as it is with nothing before it
 const first = (c: Clip): Clip => (isVisual(c) ? { ...c, transition: undefined } : c);
 
-const FROZEN = new Set(["id", "type", "trackId", "start", "dur", "in", "asset"]);
+const FROZEN = new Set(["id", "type", "trackId", "start", "dur", "in", "asset", "speed"]);
 
 // the schema drops keys it does not know, so they are named instead of reported as done
 function unknownProps(props: Record<string, unknown>, clip: Clip) {

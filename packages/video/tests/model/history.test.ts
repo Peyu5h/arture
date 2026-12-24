@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
-import { applyOps, Cut, endOf, sourceFrames, Timeline, type TimelineOpInput } from "../../src";
+import {
+  applyOps,
+  Cut,
+  endOf,
+  sourceAt,
+  sourceFrames,
+  Timeline,
+  type TimelineOpInput,
+  touching,
+} from "../../src";
 import { project } from "./fixture";
 
 describe("undo", () => {
@@ -66,6 +75,8 @@ function random(seed: number) {
   };
 }
 
+const SPEEDS = [0.25, 0.7, 1, 1.5, 2, 4];
+
 describe("invariants under random edits", () => {
   for (let seed = 1; seed <= 40; seed++)
     it(`seed ${seed}: clips never overlap, never outrun the source, and undo returns`, () => {
@@ -97,6 +108,13 @@ describe("invariants under random edits", () => {
             { op: "trim", id: c.id, edge: r(2) ? "start" : "end", to: inside, ripple: r(2) === 0 },
             { op: "move", id: c.id, trackId: t.id, start: at, insert: r(2) === 0 },
             { op: "move", id: c.id, start: tl.store.clips(c.trackId)[0]!.start, insert: true },
+            { op: "speed", id: c.id, speed: SPEEDS[r(SPEEDS.length)]!, ripple: r(2) === 0 },
+            {
+              op: "update",
+              id: c.id,
+              props: { fadeIn: r(40), keys: { volume: [{ at: r(90), value: 0.5 }] } },
+            },
+            { op: "update", id: c.id, props: { transition: { type: "push", dur: 1 + r(60) } } },
             { op: "duplicate", id: c.id },
             { op: "delete", id: c.id, ripple: r(2) === 0 },
           );
@@ -104,13 +122,18 @@ describe("invariants under random edits", () => {
         run(ops[r(ops.length)]!);
         for (const track of tl.store.tracks()) {
           let from = 0;
-          for (const clip of tl.store.clips(track.id)) {
+          for (const [i, clip] of tl.store.clips(track.id).entries()) {
+            // a transition never outlives the clip it starts from
+            if ("transition" in clip && clip.transition)
+              expect(touching(tl.store.clips(track.id), i)).not.toBeNull();
             expect(clip.start).toBeGreaterThanOrEqual(from);
             from = endOf(clip);
-            if ("in" in clip)
-              expect(clip.in + clip.dur).toBeLessThanOrEqual(
-                sourceFrames(tl.store.asset(clip.asset)!, 30),
+            if ("in" in clip) {
+              expect(clip.in).toBeGreaterThanOrEqual(0);
+              expect(sourceAt(clip, endOf(clip))).toBeLessThanOrEqual(
+                sourceFrames(tl.store.asset(clip.asset)!, 30) + 1e-3,
               );
+            }
           }
         }
       }

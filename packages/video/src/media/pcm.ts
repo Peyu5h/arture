@@ -23,9 +23,13 @@ export class PcmReader {
   private done = false;
   private queue: Promise<unknown> = Promise.resolve();
 
-  constructor(private source: PcmSource) {}
+  // played faster or slower the pitch goes with it, as on tape
+  constructor(
+    private source: PcmSource,
+    private speed = 1,
+  ) {}
 
-  // `from` and `count` are in 48 kHz samples; anything outside the file is silence
+  // `from` and `count` are in 48 kHz samples as played; anything outside the file is silence
   read(from: number, count: number): Promise<Stereo> {
     const r = this.queue.then(() => this.readNow(from, count));
     this.queue = r.catch(() => {});
@@ -39,10 +43,10 @@ export class PcmReader {
   }
 
   private async readNow(from: number, count: number): Promise<Stereo> {
-    const at = (from / RATE) * this.rate;
-    if (!this.it || at < this.tail || at > this.head + FAR * this.rate)
-      await this.seek(from / RATE);
-    const ratio = this.rate / RATE;
+    const seconds = (from / RATE) * this.speed;
+    const at = seconds * this.rate;
+    if (!this.it || at < this.tail || at > this.head + FAR * this.rate) await this.seek(seconds);
+    const ratio = (this.rate / RATE) * this.speed;
     while (!this.done && this.head < (from + count) * ratio + 2) await this.pull();
     const first = Math.floor(from * ratio) - 1;
     const window = this.window(first, Math.ceil(count * ratio) + 4);
