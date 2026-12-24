@@ -108,7 +108,10 @@ test("words round a badge share one ring, their boxes follow the letters, and it
   const ops = [half("tmp_a", "NORTH", 120), half("tmp_b", "SHORE", -120)];
   const live = liveBatch(engine, page, { measure });
   live.push({ ops: [...ops, {}] });
-  const r = live.finish({ label: "Badge", ops }) as { ids: Record<string, string>; errors: unknown[] };
+  const r = live.finish({ label: "Badge", ops }) as {
+    ids: Record<string, string>;
+    errors: unknown[];
+  };
   expect(r.errors).toEqual([]);
   const at = (id: string) => engine.store.get(r.ids[id]!) as NodeOf<"text">;
   const [a, b] = [at("tmp_a"), at("tmp_b")];

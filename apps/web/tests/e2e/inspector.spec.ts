@@ -107,3 +107,48 @@ plain("on a phone the page stays in view above the open panel", async ({ page })
   expect(canvas.height).toBeGreaterThan(250);
   expect(canvas.y + canvas.height).toBeLessThanOrEqual(panel.y + 1);
 });
+
+test("a page takes a gradient, and a line of text bends and straightens", async ({ page }) => {
+  await page.goto(`/app/d/e2e-curve-${Date.now()}`);
+  await expect(page.getByText("Saved on this device")).toBeVisible();
+  const canvas = page.getByLabel("Design canvas");
+  const inspector = page.getByLabel("Inspector");
+  await canvas.focus();
+  const kind = inspector.getByRole("radiogroup", { name: "Background type" });
+  await kind.getByRole("radio", { name: "Gradient" }).click();
+  await inspector.getByRole("button", { name: "Gradient #1e3a8a to #38bdf8" }).click();
+  await expect(inspector.getByLabel("Start colour")).toHaveValue("#1e3a8a");
+  await inspector.getByLabel("Angle").fill("180");
+  await expect(inspector.getByLabel("Angle")).toHaveValue("180");
+  await kind.getByRole("radio", { name: "Solid" }).click();
+  await expect(inspector.getByLabel("Background", { exact: true })).toHaveValue("#1e3a8a");
+
+  await page.keyboard.press("t");
+  const box = (await canvas.boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await page.keyboard.type("Harbour lights");
+  await page.keyboard.press("Escape");
+  const [curve, width, height] = ["Curve", "W", "H"].map((name) =>
+    inspector.getByLabel(name, { exact: true }),
+  );
+  await expect(curve!).toHaveValue("0");
+  const flat = Number(await height!.inputValue());
+  await curve!.fill("180");
+  // the box follows the letters
+  await expect.poll(async () => Number(await height!.inputValue())).toBeGreaterThan(flat * 1.5);
+  const bent = Number(await width!.inputValue());
+
+  // its corner makes the letters bigger, since a bent line has nothing to wrap
+  const words = inspector.getByLabel("Text content");
+  await expect(words).toHaveValue("Harbour lights");
+  await page.getByRole("button", { name: "Larger text" }).click();
+  await expect.poll(async () => Number(await width!.inputValue())).toBeGreaterThan(bent * 1.1);
+
+  await curve!.fill("0");
+  await expect.poll(async () => Number(await height!.inputValue())).toBeLessThan(flat * 1.4);
+
+  // two lines have no curve to offer
+  await words.fill("Harbour\nlights");
+  await words.blur();
+  await expect(curve!).toHaveCount(0);
+});
