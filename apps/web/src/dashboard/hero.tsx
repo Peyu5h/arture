@@ -15,12 +15,12 @@ import { ArrowRight, ArrowUp } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { TemplateThumb } from "@/components/template-thumb";
-import type { LocalDoc } from "@/lib/local-docs";
-import { localDocs } from "@/lib/local-docs";
+import { docHref, type LocalDoc, localDocs } from "@/lib/local-docs";
 import { FORMATS, type Format, KINDS } from "@/lib/presets";
 import { ago } from "./ago";
 
-const SIZES = FORMATS.filter((f) => f.ready && f.w);
+const VIDEO = FORMATS.find((f) => f.id === "video")!;
+const SIZES = FORMATS.filter((f) => f.ready && f.w && f !== VIDEO);
 const IDEAS = [
   { text: "Festive sale post", size: "square" },
   { text: "Quarterly review title slide", size: "slides" },
@@ -83,16 +83,28 @@ export function Hero({
               {KINDS[0]}
             </span>
             <span aria-hidden className="mx-1 hidden h-4 w-px bg-border sm:block" />
-            {KINDS.slice(1).map((k) => (
-              <Tooltip key={k} label={`${k} is on the way`}>
-                <span
-                  aria-disabled
-                  className="hidden h-7 cursor-default items-center rounded-sm px-2 text-fg-subtle text-xs opacity-70 sm:inline-flex"
-                >
-                  {k}
-                </span>
-              </Tooltip>
-            ))}
+            {KINDS.slice(1).map((k) =>
+              k === VIDEO.label ? (
+                <Tooltip key={k} label="Start a new video">
+                  <button
+                    type="button"
+                    onClick={() => onCreate(VIDEO)}
+                    className="hidden h-7 items-center rounded-sm px-2 text-fg-muted text-xs transition-colors duration-(--duration-fast) hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring active:bg-surface-active sm:inline-flex"
+                  >
+                    {k}
+                  </button>
+                </Tooltip>
+              ) : (
+                <Tooltip key={k} label={`${k} is on the way`}>
+                  <span
+                    aria-disabled
+                    className="hidden h-7 cursor-default items-center rounded-sm px-2 text-fg-subtle text-xs opacity-70 sm:inline-flex"
+                  >
+                    {k}
+                  </span>
+                </Tooltip>
+              ),
+            )}
             <Select value={size.id} onValueChange={(v) => setSize(SIZES.find((s) => s.id === v)!)}>
               <SelectTrigger
                 aria-label="Size"
@@ -165,7 +177,7 @@ function ContinueCard({
   if (!last) return <Featured shell={shell} onUse={onUse} />;
   return (
     <Link
-      href={`/app/d/${last.id}`}
+      href={docHref(last)}
       className={cn(
         shell,
         "transition-[border-color,box-shadow] duration-(--duration-fast) hover:border-border-control focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2",

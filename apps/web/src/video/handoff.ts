@@ -1,0 +1,14 @@
+// files dropped on the dashboard, waiting for the editor they were opened in
+const waiting = new Map<string, File[]>();
+
+export const isFootage = (f: File) => /^(video|audio)\//.test(f.type);
+
+export function handOver(id: string, files: File[]) {
+  waiting.set(id, files);
+}
+
+export function takeOver(id: string) {
+  const files = waiting.get(id) ?? [];
+  waiting.delete(id);
+  return files;
+}

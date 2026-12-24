@@ -77,12 +77,13 @@ export const localDocs = {
     write([doc, ...read()]);
     return doc;
   },
-  createVideo(id: string = crypto.randomUUID(), w = 1920, h = 1080) {
+  createVideo(from: Partial<LocalDoc> = {}) {
     const doc: LocalDoc = {
-      id,
+      id: crypto.randomUUID(),
       title: "Untitled video",
-      w,
-      h,
+      w: 1920,
+      h: 1080,
+      ...from,
       updatedAt: Date.now(),
       starred: false,
       kind: "video",

@@ -9,7 +9,11 @@ export async function duplicateDoc(id: string) {
   const from = new Y.Doc();
   const a = new IndexeddbPersistence(`arture:doc:${id}`, from);
   await a.whenSynced;
-  const copy = localDocs.create(src.w, src.h, `${src.title} copy`);
+  const title = `${src.title} copy`;
+  const copy =
+    src.kind === "video"
+      ? localDocs.createVideo({ w: src.w, h: src.h, title })
+      : localDocs.create(src.w, src.h, title);
   const to = new Y.Doc();
   Y.applyUpdate(to, Y.encodeStateAsUpdate(from));
   const b = new IndexeddbPersistence(`arture:doc:${copy.id}`, to);

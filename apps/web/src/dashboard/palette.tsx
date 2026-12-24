@@ -11,7 +11,7 @@ import {
 import { FileImage, Monitor, Moon, Plus, Sun, Palette as Swatch } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
-import type { LocalDoc } from "@/lib/local-docs";
+import { docHref, type LocalDoc } from "@/lib/local-docs";
 import { FORMATS, type Format } from "@/lib/presets";
 import { setTheme, THEMES, themeName } from "@/lib/theme";
 
@@ -43,7 +43,7 @@ export function Palette({
               <CommandItem
                 key={d.id}
                 value={`open ${d.title} ${d.id}`}
-                onSelect={run(() => router.push(`/app/d/${d.id}`))}
+                onSelect={run(() => router.push(docHref(d)))}
               >
                 <FileImage /> {d.title}
                 <span className="ml-auto text-fg-subtle text-xs tabular-nums">

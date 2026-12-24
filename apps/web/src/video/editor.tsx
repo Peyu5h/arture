@@ -15,6 +15,7 @@ import { localDocs } from "@/lib/local-docs";
 import { ACCEPT, addFiles } from "./add-media";
 import type { Ctx } from "./commands";
 import { ExportMenu } from "./export/menu";
+import { takeOver } from "./handoff";
 import { Header } from "./header";
 import { Inspector, TEXT_ID } from "./inspector";
 import { bindKeys } from "./keys";
@@ -42,7 +43,7 @@ export function VideoEditor({ id }: { id: string }) {
   useEffect(() => {
     let close: (() => void) | undefined;
     const abort = new AbortController();
-    const meta = localDocs.get(id) ?? localDocs.createVideo(id);
+    const meta = localDocs.get(id) ?? localDocs.createVideo({ id });
     openSession(id, meta, abort.signal)
       .then((open) => {
         if (abort.signal.aborted) return open.close();
@@ -52,6 +53,8 @@ export function VideoEditor({ id }: { id: string }) {
           open.close();
         };
         setSession(open.session);
+        const files = takeOver(id);
+        if (files.length) void addFiles(open.session, files);
       })
       .catch((e: unknown) => {
         if (!abort.signal.aborted) setError(e instanceof Error ? e.message : String(e));

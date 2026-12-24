@@ -25,7 +25,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ComponentProps, type ReactNode, useState } from "react";
 import { duplicateDoc } from "@/lib/duplicate";
-import { type LocalDoc, localDocs } from "@/lib/local-docs";
+import { docHref, type LocalDoc, localDocs } from "@/lib/local-docs";
 import { ago } from "./ago";
 
 const icon = { size: 14, strokeWidth: 1.5, absoluteStrokeWidth: true };
@@ -36,7 +36,7 @@ export function DocCard({ doc, view }: { doc: LocalDoc; view: "grid" | "list" })
   const router = useRouter();
   const [dialog, setDialog] = useState<"rename" | "delete" | null>(null);
   const actions: Action[] = [
-    { label: "Open", icon: <ExternalLink {...icon} />, run: () => router.push(`/app/d/${doc.id}`) },
+    { label: "Open", icon: <ExternalLink {...icon} />, run: () => router.push(docHref(doc)) },
     { label: "Rename", icon: <Pencil {...icon} />, run: () => setDialog("rename") },
     {
       label: "Duplicate",
@@ -200,7 +200,7 @@ function GridBody({ doc, ...rest }: BodyProps) {
   return (
     <Link
       {...rest}
-      href={`/app/d/${doc.id}`}
+      href={docHref(doc)}
       className="block rounded-md focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
     >
       <div className="relative aspect-4/3 overflow-hidden rounded-md border border-border bg-canvas transition-colors duration-(--duration-fast) group-hover:border-border-control">
@@ -208,7 +208,7 @@ function GridBody({ doc, ...rest }: BodyProps) {
       </div>
       <p className="mt-2.5 truncate pr-2 font-medium text-sm">{doc.title}</p>
       <p className="text-fg-muted text-xs tabular-nums">
-        {doc.w} × {doc.h} · {ago(doc.updatedAt)}
+        {doc.kind === "video" ? "Video" : `${doc.w} × ${doc.h}`} · {ago(doc.updatedAt)}
       </p>
     </Link>
   );
@@ -218,7 +218,7 @@ function RowBody({ doc, ...rest }: BodyProps) {
   return (
     <Link
       {...rest}
-      href={`/app/d/${doc.id}`}
+      href={docHref(doc)}
       className="flex h-12 items-center gap-3 rounded-md px-2 pr-12 transition-colors duration-(--duration-fast) hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-ring"
     >
       <div className="relative h-9 w-12 shrink-0 overflow-hidden rounded-sm border border-border bg-canvas">

@@ -16,8 +16,9 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { LogoMark } from "@/components/logo";
 import { isImageFile, storeFile } from "@/editor/upload";
-import { localDocs } from "@/lib/local-docs";
+import { docHref, localDocs } from "@/lib/local-docs";
 import type { Format } from "@/lib/presets";
+import { handOver, isFootage } from "@/video/handoff";
 import { AccountMenu } from "./account-menu";
 import { ComingRow, StartRow } from "./create-grid";
 import { Hero } from "./hero";
@@ -86,16 +87,28 @@ export function Dashboard() {
   }, []);
 
   const create = (f: Format, title?: string) => {
+    if (f.id === "video") return router.push(docHref(localDocs.createVideo()));
     if (!f.w || !f.h) return setCustom(true);
     open(f.w, f.h, title ?? `Untitled ${f.label.toLowerCase()}`);
   };
   const open = (w: number, h: number, title: string, template?: string) =>
     router.push(`/app/d/${localDocs.create(w, h, title, template).id}`);
   const use = (t: Template) => open(t.w, t.h, t.title, t.slug);
-  // images become a design with one page per image; other kinds are named honestly
+  // images become a design with one page per image, and with footage they become a video;
+  // other kinds are named honestly
   const importFiles = async (list: FileList | null) => {
     const files = [...(list ?? [])];
     if (!files.length) return;
+    if (files.some(isFootage)) {
+      const doc = localDocs.createVideo({
+        title: files.find(isFootage)!.name.replace(/\.\w+$/, "") || "Untitled video",
+      });
+      handOver(
+        doc.id,
+        files.filter((f) => isFootage(f) || isImageFile(f)),
+      );
+      return router.push(docHref(doc));
+    }
     const pictures = files.filter(isImageFile);
     const rest = files.filter((f) => !isImageFile(f));
     if (rest.length)
@@ -243,7 +256,6 @@ const KINDS: [RegExp, string][] = [
   [/\.pptx?$/i, "PowerPoint"],
   [/\.docx?$/i, "Word"],
   [/\.xlsx?$|\.csv$/i, "Spreadsheet"],
-  [/\.(mp4|mov|webm)$/i, "Video"],
   [/\.svg$/i, "SVG"],
 ];
 const kindOf = (f: File) => KINDS.find(([re]) => re.test(f.name))?.[1] ?? "This file type's";
