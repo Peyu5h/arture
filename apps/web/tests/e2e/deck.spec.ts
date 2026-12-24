@@ -31,7 +31,7 @@ test.beforeEach(async ({ page, request }) => {
 const box = (page: Page) => page.getByLabel("Message Arture");
 const card = (page: Page) => page.getByRole("region", { name: "Deck" });
 const rows = (page: Page) => card(page).getByRole("listitem");
-const strip = (page: Page) => page.getByRole("button", { name: /^Page \d+$/ });
+const strip = (page: Page) => page.getByRole("button", { name: /^Slide \d+$/ });
 const say = async (page: Page, text: string) => {
   await box(page).fill(text);
   await box(page).press("Enter");
@@ -109,7 +109,7 @@ test("slides are drawn in their order, three at a time", async ({ page }) => {
 test("a stop leaves the slides that are there and nothing empty", async ({ page }) => {
   let stuck = true;
   await page.route(/\/slide(\?|$)/, async (r) => {
-    while (stuck && at(r.request().postData()) > 1) await page.waitForTimeout(100);
+    while (stuck && at(r.request().postData()) > 1) await new Promise((d) => setTimeout(d, 100));
     await r.continue().catch(() => {});
   });
   await outline(page, "six");

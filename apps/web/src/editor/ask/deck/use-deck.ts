@@ -91,6 +91,8 @@ export function useDeck({ engine, vp, pageId }: Ctx, docId: string, around: Arou
     put({ text: e.text, deck: { plan, pages: made }, mark }, goesOn || !pages ? e.id : undefined);
     setOpen(null);
     if (p.title) localDocs.name(docId, p.title);
+    // the panel is here at once after a reload and says which slides are missing
+    localDocs.update(docId, { chat: true });
   };
 
   return {

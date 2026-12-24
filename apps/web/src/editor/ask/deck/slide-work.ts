@@ -1,15 +1,21 @@
 import type { SlideWish } from "./slide-request";
 
 type Ask = { page: string; what: SlideWish["what"] };
-const listeners = new Set<(a: Ask) => void>();
+type Hear = (a: Ask) => void;
+const listeners = new Set<Hear>();
+let last: Ask | undefined;
 
-// wishes for one slide that come from a menu; the panel hears them, wherever it is
+// a wish for one slide that comes from a menu. the panel hears it; when it is not there yet, the
+// newest one waits for it
 export const slideWork = {
   ask(a: Ask) {
+    if (!listeners.size) last = a;
     for (const l of listeners) l(a);
   },
-  on(l: (a: Ask) => void) {
+  on(l: Hear) {
     listeners.add(l);
+    if (last) l(last);
+    last = undefined;
     return () => {
       listeners.delete(l);
     };
