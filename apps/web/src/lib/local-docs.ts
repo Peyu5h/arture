@@ -1,4 +1,5 @@
-import { z } from "zod";
+// the small build of zod: this runs before anything can be shown
+import * as z from "zod/mini";
 
 // on-device document index until the workspace api lands; replaced by server data later
 const Entry = z.object({
@@ -7,24 +8,24 @@ const Entry = z.object({
   w: z.number(),
   h: z.number(),
   updatedAt: z.number(),
-  starred: z.boolean().default(false),
-  template: z.string().optional(),
+  starred: z._default(z.boolean(), false),
+  template: z.optional(z.string()),
   // nothing on it yet
-  blank: z.literal(true).optional(),
+  blank: z.optional(z.literal(true)),
   // absent for a design
-  kind: z.literal("video").optional(),
+  kind: z.optional(z.literal("video")),
   // the agent has worked on it, so there is a conversation to load
-  chat: z.literal(true).optional(),
+  chat: z.optional(z.literal(true)),
   // the finished example it began as: the layers by their names, the turns played and where
-  showcase: z
-    .object({
+  showcase: z.optional(
+    z.object({
       id: z.string(),
       names: z.record(z.string(), z.string()),
       turns: z.array(z.object({ id: z.string(), n: z.number(), at: z.number() })),
-    })
-    .optional(),
+    }),
+  ),
   // imported images waiting to become the first pages on first open
-  images: z.array(z.object({ sha: z.string(), w: z.number(), h: z.number() })).optional(),
+  images: z.optional(z.array(z.object({ sha: z.string(), w: z.number(), h: z.number() }))),
 });
 export type LocalDoc = z.infer<typeof Entry>;
 export const docHref = (d: Pick<LocalDoc, "id" | "kind">) =>
