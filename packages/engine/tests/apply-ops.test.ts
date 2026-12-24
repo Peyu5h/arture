@@ -39,6 +39,30 @@ describe("applyOps", () => {
     expect(engine.store.childIds(r.ids.tmp_card!)).toEqual([r.ids.tmp_title]);
   });
 
+  it("keeps the look of words that change, whatever else is sent along", () => {
+    const { engine, page } = setup();
+    const look = { font: "Outfit", weight: 800, size: 40, color: "#ffeedd" };
+    const { ids } = applyOps(engine, {
+      label: "a line",
+      ops: [
+        {
+          op: "create",
+          id: "tmp_t",
+          type: "text",
+          parentId: page,
+          text: "Out 14 May",
+          props: look,
+        },
+      ],
+    });
+    const id = ids.tmp_t!;
+    const ops = [{ op: "text", id, text: "Out 21 May", role: "body", color: "auto" }];
+    expect(applyOps(engine, { label: "a date", ops }).errors).toEqual([]);
+    expect(engine.store.get(id)).toMatchObject({ runs: [{ text: "Out 21 May", ...look }] });
+    const [, item] = outline(engine.store);
+    expect(item).toMatchObject(look);
+  });
+
   it("reports readable errors and keeps valid ops", () => {
     const { engine, page } = setup();
     const r = applyOps(engine, {

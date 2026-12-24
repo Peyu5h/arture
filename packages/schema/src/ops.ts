@@ -50,7 +50,6 @@ export const TextOp = z.object({
   op: z.literal("text"),
   id: Id,
   text: z.string(),
-  role: z.enum(TEXT_ROLES).optional(),
   color: ColorRef.optional(),
 });
 

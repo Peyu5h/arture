@@ -163,14 +163,16 @@ function applyOne(
       return { ok: true };
     case "text": {
       if (node.type !== "text") return { ok: false, error: `${op.id} is ${node.type}, not text` };
+      const runs = replaceText(node.runs, op.text);
+      // new words keep their look; "auto" is what a model sends when it has no colour in mind
+      if (!op.color || op.color === "auto") {
+        engine.patchNode(node.id, { runs });
+        return { ok: true };
+      }
       const parent = node.parentId ? store.get(node.parentId) : undefined;
-      const color = resolveColor(op.color ?? node.runs[0]!.color, style, backgroundOf(parent));
-      if (!color.ok) return { ok: false, error: color.error };
-      // a new role restyles the whole text; otherwise existing styles stay around the change
-      const runs = op.role
-        ? [roleRun(op.role, op.text, color.color, style)]
-        : replaceText(node.runs, op.text).map((r) => (op.color ? { ...r, color: color.color } : r));
-      engine.patchNode(node.id, { runs });
+      const c = resolveColor(op.color, style, backgroundOf(parent));
+      if (!c.ok) return { ok: false, error: c.error };
+      engine.patchNode(node.id, { runs: runs.map((r) => ({ ...r, color: c.color })) });
       return { ok: true };
     }
   }
