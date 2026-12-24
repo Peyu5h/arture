@@ -1,6 +1,7 @@
 import { typing } from "@/editor/on";
+import { paste } from "./actions";
 import { addFiles } from "./add-media";
-import { COMMANDS, type Ctx, paste } from "./commands";
+import { COMMANDS, type Ctx } from "./commands";
 
 const CODE: Record<string, string> = {
   "=": "Equal",
