@@ -1,0 +1,961 @@
+{
+	"id": "coffee",
+	"title": "Coffee at home",
+	"note": "Instagram carousel",
+	"start": {
+		"label": "Coffee at home",
+		"prompt": "An Instagram carousel, four pages, on four steps to a better cup of coffee at home.",
+		"steps": [
+			{
+				"tool": "show_plan",
+				"input": {
+					"title": "Coffee carousel",
+					"steps": [
+						"Four green pages",
+						"One river of coffee across them",
+						"A verb for every step"
+					]
+				}
+			},
+			{
+				"tool": "apply_ops",
+				"input": {
+					"step": 1,
+					"label": "Lay out four green pages",
+					"ops": [
+						{
+							"op": "update",
+							"id": "page",
+							"props": {
+								"name": "1 Grind",
+								"w": 1080,
+								"h": 1350,
+								"background": "#CFDCA6"
+							}
+						},
+						{
+							"op": "create",
+							"id": "tmp_p2",
+							"type": "page",
+							"parentId": "none",
+							"props": {
+								"name": "2 Weigh",
+								"w": 1080,
+								"h": 1350,
+								"background": "#CFDCA6"
+							}
+						},
+						{
+							"op": "create",
+							"id": "tmp_p3",
+							"type": "page",
+							"parentId": "none",
+							"props": {
+								"name": "3 Pour",
+								"w": 1080,
+								"h": 1350,
+								"background": "#CFDCA6"
+							}
+						},
+						{
+							"op": "create",
+							"id": "tmp_p4",
+							"type": "page",
+							"parentId": "none",
+							"props": {
+								"name": "4 Wait",
+								"w": 1080,
+								"h": 1350,
+								"background": "#CFDCA6"
+							}
+						}
+					]
+				}
+			},
+			{
+				"tool": "apply_ops",
+				"input": {
+					"step": 2,
+					"label": "Run beans into grounds into coffee",
+					"ops": [
+						{
+							"op": "create",
+							"id": "tmp_beans1",
+							"type": "image",
+							"parentId": "page",
+							"props": {
+								"name": "Beans",
+								"asset": "/showcase/coffee-beans-1-e_background_removal.webp",
+								"x": 0,
+								"y": 602,
+								"w": 1080,
+								"h": 502
+							}
+						},
+						{
+							"op": "create",
+							"id": "tmp_grounds2",
+							"type": "image",
+							"parentId": "tmp_p2",
+							"props": {
+								"name": "Grounds",
+								"asset": "/showcase/coffee-grounds-2-e_background_removal.webp",
+								"x": 0,
+								"y": 204,
+								"w": 1080,
+								"h": 760
+							}
+						},
+						{
+							"op": "create",
+							"id": "tmp_beans2",
+							"type": "image",
+							"parentId": "tmp_p2",
+							"props": {
+								"name": "Last beans",
+								"asset": "/showcase/coffee-beans-2-e_background_removal.webp",
+								"x": 0,
+								"y": 256,
+								"w": 580,
+								"h": 716
+							}
+						},
+						{
+							"op": "create",
+							"id": "tmp_grounds3",
+							"type": "image",
+							"parentId": "tmp_p3",
+							"props": {
+								"name": "Grounds",
+								"asset": "/showcase/coffee-grounds-3-e_background_removal.webp",
+								"x": 0,
+								"y": 590,
+								"w": 170,
+								"h": 116
+							}
+						},
+						{
+							"op": "create",
+							"id": "tmp_brew3",
+							"type": "image",
+							"parentId": "tmp_p3",
+							"props": {
+								"name": "Fresh coffee",
+								"asset": "/showcase/coffee-brew-3-e_background_removal.webp",
+								"x": 520,
+								"y": 530,
+								"w": 560,
+								"h": 544
+							}
+						},
+						{
+							"op": "create",
+							"id": "tmp_brew4",
+							"type": "image",
+							"parentId": "tmp_p4",
+							"props": {
+								"name": "Fresh coffee",
+								"asset": "/showcase/coffee-brew-4-e_background_removal.webp",
+								"x": 0,
+								"y": 456,
+								"w": 230,
+								"h": 306
+							}
+						}
+					]
+				}
+			},
+			{
+				"tool": "apply_ops",
+				"input": {
+					"step": 2,
+					"label": "Set the dripper and the cup",
+					"ops": [
+						{
+							"op": "create",
+							"id": "tmp_drip2",
+							"type": "image",
+							"parentId": "tmp_p2",
+							"props": {
+								"name": "Dripper, left edge",
+								"asset": "/showcase/coffee-dripper-e_background_removal.webp",
+								"x": 968,
+								"y": 578,
+								"w": 704,
+								"h": 704,
+								"shadow": {
+									"x": 14,
+									"y": 30,
+									"blur": 46,
+									"color": "#2A150973"
+								}
+							}
+						},
+						{
+							"op": "create",
+							"id": "tmp_drip3",
+							"type": "image",
+							"parentId": "tmp_p3",
+							"props": {
+								"name": "Dripper",
+								"asset": "/showcase/coffee-dripper-e_background_removal.webp",
+								"x": -112,
+								"y": 578,
+								"w": 704,
+								"h": 704,
+								"shadow": {
+									"x": 14,
+									"y": 30,
+									"blur": 46,
+									"color": "#2A150973"
+								}
+							}
+						},
+						{
+							"op": "create",
+							"id": "tmp_cup",
+							"type": "image",
+							"parentId": "tmp_p4",
+							"props": {
+								"name": "Cup",
+								"asset": "/showcase/coffee-cup-e_background_removal.webp",
+								"x": 139,
+								"y": 101,
+								"w": 873,
+								"h": 790,
+								"shadow": {
+									"x": 14,
+									"y": 30,
+									"blur": 46,
+									"color": "#2A150973"
+								}
+							}
+						}
+					]
+				}
+			},
+			{
+				"tool": "apply_ops",
+				"input": {
+					"step": 3,
+					"label": "Write the four steps",
+					"ops": [
+						{
+							"op": "create",
+							"id": "tmp_title",
+							"type": "text",
+							"parentId": "page",
+							"text": "Four steps\nto a better\ncup",
+							"props": {
+								"name": "Title",
+								"x": 60,
+								"y": 78,
+								"w": 1000,
+								"h": 550,
+								"size": 190,
+								"color": "#2A1509",
+								"font": "Fraunces",
+								"weight": 800,
+								"lineHeight": 0.94,
+								"spacing": -7
+							}
+						},
+						{
+							"op": "create",
+							"id": "tmp_p1_n",
+							"type": "text",
+							"parentId": "page",
+							"text": "1",
+							"props": {
+								"name": "Step 1",
+								"x": 62,
+								"y": 1126,
+								"w": 74,
+								"h": 84,
+								"size": 94,
+								"color": "#2A1509",
+								"font": "Fraunces",
+								"weight": 800,
+								"lineHeight": 0.88
+							}
+						},
+						{
+							"op": "create",
+							"id": "tmp_p1_verb",
+							"type": "text",
+							"parentId": "page",
+							"text": "Grind",
+							"props": {
+								"name": "Step 1, Grind",
+								"x": 132,
+								"y": 1126,
+								"w": 330,
+								"h": 84,
+								"size": 94,
+								"color": "#2A1509",
+								"font": "Fraunces",
+								"weight": 800,
+								"lineHeight": 0.88,
+								"spacing": -3
+							}
+						},
+						{
+							"op": "create",
+							"id": "tmp_p1_say",
+							"type": "text",
+							"parentId": "page",
+							"text": "Right before you brew, no finer than coarse sand.",
+							"props": {
+								"name": "How to",
+								"x": 470,
+								"y": 1120,
+								"w": 550,
+								"h": 100,
+								"size": 38,
+								"color": "#2A1509",
+								"font": "Figtree",
+								"weight": 500,
+								"lineHeight": 1.28
+							}
+						},
+						{
+							"op": "create",
+							"id": "tmp_p2_n",
+							"type": "text",
+							"parentId": "tmp_p2",
+							"text": "2",
+							"props": {
+								"name": "Step 2",
+								"x": 322,
+								"y": 692,
+								"w": 84,
+								"h": 92,
+								"size": 104,
+								"color": "#2A1509",
+								"font": "Fraunces",
+								"weight": 800,
+								"lineHeight": 0.88
+							}
+						},
+						{
+							"op": "create",
+							"id": "tmp_p2_say",
+							"type": "text",
+							"parentId": "tmp_p2",
+							"text": "15 grams of coffee for 250 grams of water. Scoops lie.",
+							"props": {
+								"name": "How to",
+								"x": 416,
+								"y": 690,
+								"w": 390,
+								"h": 160,
+								"size": 38,
+								"color": "#2A1509",
+								"font": "Figtree",
+								"weight": 500,
+								"lineHeight": 1.28
+							}
+						},
+						{
+							"op": "create",
+							"id": "tmp_p2_verb",
+							"type": "text",
+							"parentId": "tmp_p2",
+							"text": "Weigh",
+							"props": {
+								"name": "Step 2, Weigh",
+								"x": 54,
+								"y": 990,
+								"w": 1000,
+								"h": 240,
+								"size": 300,
+								"color": "#2A1509",
+								"font": "Fraunces",
+								"weight": 800,
+								"lineHeight": 0.8,
+								"spacing": -10.500000000000002
+							}
+						},
+						{
+							"op": "create",
+							"id": "tmp_p3_verb",
+							"type": "text",
+							"parentId": "tmp_p3",
+							"text": "Pour",
+							"props": {
+								"name": "Step 3, Pour",
+								"x": 54,
+								"y": 80,
+								"w": 1000,
+								"h": 240,
+								"size": 300,
+								"color": "#2A1509",
+								"font": "Fraunces",
+								"weight": 800,
+								"lineHeight": 0.8,
+								"spacing": -10.500000000000002
+							}
+						},
+						{
+							"op": "create",
+							"id": "tmp_p3_n",
+							"type": "text",
+							"parentId": "tmp_p3",
+							"text": "3",
+							"props": {
+								"name": "Step 3",
+								"x": 64,
+								"y": 376,
+								"w": 84,
+								"h": 92,
+								"size": 104,
+								"color": "#2A1509",
+								"font": "Fraunces",
+								"weight": 800,
+								"lineHeight": 0.88
+							}
+						},
+						{
+							"op": "create",
+							"id": "tmp_p3_say",
+							"type": "text",
+							"parentId": "tmp_p3",
+							"text": "Water just off the boil. Wet the grounds, count to 30, then pour in slow circles.",
+							"props": {
+								"name": "How to",
+								"x": 160,
+								"y": 374,
+								"w": 800,
+								"h": 100,
+								"size": 38,
+								"color": "#2A1509",
+								"font": "Figtree",
+								"weight": 500,
+								"lineHeight": 1.28
+							}
+						},
+						{
+							"op": "create",
+							"id": "tmp_p4_verb",
+							"type": "text",
+							"parentId": "tmp_p4",
+							"text": "Wait",
+							"props": {
+								"name": "Step 4, Wait",
+								"x": 54,
+								"y": 910,
+								"w": 1000,
+								"h": 240,
+								"size": 300,
+								"color": "#2A1509",
+								"font": "Fraunces",
+								"weight": 800,
+								"lineHeight": 0.8,
+								"spacing": -10.500000000000002
+							}
+						},
+						{
+							"op": "create",
+							"id": "tmp_p4_n",
+							"type": "text",
+							"parentId": "tmp_p4",
+							"text": "4",
+							"props": {
+								"name": "Step 4",
+								"x": 64,
+								"y": 1186,
+								"w": 84,
+								"h": 92,
+								"size": 104,
+								"color": "#2A1509",
+								"font": "Fraunces",
+								"weight": 800,
+								"lineHeight": 0.88
+							}
+						},
+						{
+							"op": "create",
+							"id": "tmp_p4_say",
+							"type": "text",
+							"parentId": "tmp_p4",
+							"text": "Three minutes, first drop to last. Then drink it while it is hot.",
+							"props": {
+								"name": "How to",
+								"x": 160,
+								"y": 1184,
+								"w": 680,
+								"h": 100,
+								"size": 38,
+								"color": "#2A1509",
+								"font": "Figtree",
+								"weight": 500,
+								"lineHeight": 1.28
+							}
+						}
+					]
+				}
+			}
+		],
+		"reply": "Four pages, with one river of beans, grounds and coffee running through all of them. Swipe to follow it into the cup."
+	},
+	"next": [
+		{
+			"label": "Add an offer",
+			"prompt": "Add a last page with 15% off a first bag of beans, code SLOWPOUR.",
+			"steps": [
+				{
+					"tool": "show_plan",
+					"input": {
+						"title": "Offer page",
+						"steps": [
+							"Open a dark fifth page",
+							"Bring the cup in close",
+							"Write the offer and the code"
+						]
+					}
+				},
+				{
+					"tool": "apply_ops",
+					"input": {
+						"step": 1,
+						"label": "Open a dark fifth page",
+						"ops": [
+							{
+								"op": "create",
+								"id": "tmp_offer",
+								"type": "page",
+								"parentId": "none",
+								"props": {
+									"name": "5 Offer",
+									"w": 1080,
+									"h": 1350,
+									"background": "#2A1509"
+								}
+							}
+						]
+					}
+				},
+				{
+					"tool": "apply_ops",
+					"input": {
+						"step": 2,
+						"label": "Bring the cup in close",
+						"ops": [
+							{
+								"op": "create",
+								"id": "tmp_o_cup",
+								"type": "image",
+								"parentId": "tmp_offer",
+								"props": {
+									"name": "Cup",
+									"asset": "/showcase/coffee-cup-e_background_removal.webp",
+									"x": 150,
+									"y": 640,
+									"w": 1240,
+									"h": 1123,
+									"rotation": -14,
+									"shadow": {
+										"x": 0,
+										"y": 30,
+										"blur": 70,
+										"color": "#000000B3"
+									}
+								}
+							}
+						]
+					}
+				},
+				{
+					"tool": "apply_ops",
+					"input": {
+						"step": 3,
+						"label": "Write the offer and the code",
+						"ops": [
+							{
+								"op": "create",
+								"id": "tmp_o_big",
+								"type": "text",
+								"parentId": "tmp_offer",
+								"text": "15% off",
+								"props": {
+									"name": "Offer",
+									"x": 58,
+									"y": 84,
+									"w": 980,
+									"h": 240,
+									"size": 268,
+									"color": "#FFFBF0",
+									"font": "Fraunces",
+									"weight": 800,
+									"lineHeight": 0.86,
+									"spacing": -10
+								}
+							},
+							{
+								"op": "create",
+								"id": "tmp_o_say",
+								"type": "text",
+								"parentId": "tmp_offer",
+								"text": "your first bag of beans",
+								"props": {
+									"name": "What for",
+									"x": 64,
+									"y": 330,
+									"w": 900,
+									"h": 70,
+									"size": 62,
+									"color": "#FFFBF0",
+									"font": "Fraunces",
+									"weight": 600,
+									"lineHeight": 1.1,
+									"spacing": -1
+								}
+							},
+							{
+								"op": "create",
+								"id": "tmp_o_tag",
+								"type": "rect",
+								"parentId": "tmp_offer",
+								"props": {
+									"name": "Code panel",
+									"x": 64,
+									"y": 452,
+									"w": 470,
+									"h": 104,
+									"fill": "#CFDCA6",
+									"radius": 10
+								}
+							},
+							{
+								"op": "create",
+								"id": "tmp_o_code",
+								"type": "text",
+								"parentId": "tmp_offer",
+								"text": "SLOWPOUR",
+								"props": {
+									"name": "Code",
+									"x": 64,
+									"y": 452,
+									"w": 470,
+									"h": 104,
+									"size": 62,
+									"color": "#2A1509",
+									"font": "Fraunces",
+									"weight": 800,
+									"align": "center",
+									"valign": "middle",
+									"spacing": 2,
+									"lineHeight": 1
+								}
+							},
+							{
+								"op": "create",
+								"id": "tmp_o_note",
+								"type": "text",
+								"parentId": "tmp_offer",
+								"text": "Type it in at checkout. Good until Sunday.",
+								"props": {
+									"name": "How to use it",
+									"x": 566,
+									"y": 460,
+									"w": 400,
+									"h": 92,
+									"size": 34,
+									"color": "#FFFBF0",
+									"font": "Figtree",
+									"weight": 500,
+									"lineHeight": 1.28,
+									"valign": "middle"
+								}
+							}
+						]
+					}
+				}
+			],
+			"reply": "A fifth page with the offer and the code. The code and the date are placeholders."
+		},
+		{
+			"label": "Warmer colours",
+			"prompt": "Make the colours warmer.",
+			"steps": [
+				{
+					"tool": "show_plan",
+					"input": {
+						"title": "Warmer colours",
+						"steps": ["Turn the green to apricot", "Warm up the type"]
+					}
+				},
+				{
+					"tool": "apply_ops",
+					"input": {
+						"step": 1,
+						"label": "Turn the green to apricot",
+						"ops": [
+							{
+								"op": "update",
+								"id": "page",
+								"props": {
+									"background": "#F9B384"
+								}
+							},
+							{
+								"op": "update",
+								"id": "tmp_p2",
+								"props": {
+									"background": "#F9B384"
+								}
+							},
+							{
+								"op": "update",
+								"id": "tmp_p3",
+								"props": {
+									"background": "#F9B384"
+								}
+							},
+							{
+								"op": "update",
+								"id": "tmp_p4",
+								"props": {
+									"background": "#F9B384"
+								}
+							},
+							{
+								"op": "update",
+								"id": "tmp_drip2",
+								"props": {
+									"shadow": {
+										"x": 14,
+										"y": 30,
+										"blur": 46,
+										"color": "#6B1E0A80"
+									}
+								}
+							},
+							{
+								"op": "update",
+								"id": "tmp_drip3",
+								"props": {
+									"shadow": {
+										"x": 14,
+										"y": 30,
+										"blur": 46,
+										"color": "#6B1E0A80"
+									}
+								}
+							},
+							{
+								"op": "update",
+								"id": "tmp_cup",
+								"props": {
+									"shadow": {
+										"x": 14,
+										"y": 30,
+										"blur": 46,
+										"color": "#6B1E0A80"
+									}
+								}
+							}
+						]
+					}
+				},
+				{
+					"tool": "apply_ops",
+					"input": {
+						"step": 2,
+						"label": "Warm up the type",
+						"ops": [
+							{
+								"op": "update",
+								"id": "tmp_title",
+								"props": {
+									"color": "#4A1212"
+								}
+							},
+							{
+								"op": "update",
+								"id": "tmp_p1_verb",
+								"props": {
+									"color": "#4A1212"
+								}
+							},
+							{
+								"op": "update",
+								"id": "tmp_p1_n",
+								"props": {
+									"color": "#4A1212"
+								}
+							},
+							{
+								"op": "update",
+								"id": "tmp_p1_say",
+								"props": {
+									"color": "#4A1212"
+								}
+							},
+							{
+								"op": "update",
+								"id": "tmp_p2_n",
+								"props": {
+									"color": "#4A1212"
+								}
+							},
+							{
+								"op": "update",
+								"id": "tmp_p2_verb",
+								"props": {
+									"color": "#4A1212"
+								}
+							},
+							{
+								"op": "update",
+								"id": "tmp_p2_say",
+								"props": {
+									"color": "#4A1212"
+								}
+							},
+							{
+								"op": "update",
+								"id": "tmp_p3_n",
+								"props": {
+									"color": "#4A1212"
+								}
+							},
+							{
+								"op": "update",
+								"id": "tmp_p3_verb",
+								"props": {
+									"color": "#4A1212"
+								}
+							},
+							{
+								"op": "update",
+								"id": "tmp_p3_say",
+								"props": {
+									"color": "#4A1212"
+								}
+							},
+							{
+								"op": "update",
+								"id": "tmp_p4_n",
+								"props": {
+									"color": "#4A1212"
+								}
+							},
+							{
+								"op": "update",
+								"id": "tmp_p4_verb",
+								"props": {
+									"color": "#4A1212"
+								}
+							},
+							{
+								"op": "update",
+								"id": "tmp_p4_say",
+								"props": {
+									"color": "#4A1212"
+								}
+							}
+						]
+					}
+				}
+			],
+			"reply": "Apricot instead of green, with a deep red brown for the words."
+		},
+		{
+			"label": "In Spanish",
+			"prompt": "Translate all four pages into Spanish.",
+			"steps": [
+				{
+					"tool": "show_plan",
+					"input": {
+						"title": "Spanish version",
+						"steps": [
+							"Translate the title and step one",
+							"Translate the other steps",
+							"Fit the longer words"
+						]
+					}
+				},
+				{
+					"tool": "apply_ops",
+					"input": {
+						"step": 1,
+						"label": "Translate the title and step one",
+						"ops": [
+							{
+								"op": "text",
+								"id": "tmp_title",
+								"text": "Cuatro pasos\npara un café\nmejor"
+							},
+							{
+								"op": "update",
+								"id": "tmp_title",
+								"props": {
+									"size": 154,
+									"spacing": -6
+								}
+							},
+							{
+								"op": "text",
+								"id": "tmp_p1_verb",
+								"text": "Muele"
+							},
+							{
+								"op": "text",
+								"id": "tmp_p1_say",
+								"text": "Justo antes de prepararlo, como arena gruesa."
+							}
+						]
+					}
+				},
+				{
+					"tool": "apply_ops",
+					"input": {
+						"step": 2,
+						"label": "Translate the other steps",
+						"ops": [
+							{
+								"op": "text",
+								"id": "tmp_p2_verb",
+								"text": "Pesa"
+							},
+							{
+								"op": "text",
+								"id": "tmp_p2_say",
+								"text": "15 gramos de café por 250 de agua. Las cucharadas engañan."
+							},
+							{
+								"op": "text",
+								"id": "tmp_p3_verb",
+								"text": "Vierte"
+							},
+							{
+								"op": "text",
+								"id": "tmp_p3_say",
+								"text": "Agua recién hervida. Moja el café, cuenta hasta 30 y vierte en círculos lentos."
+							},
+							{
+								"op": "text",
+								"id": "tmp_p4_verb",
+								"text": "Espera"
+							},
+							{
+								"op": "update",
+								"id": "tmp_p4_verb",
+								"props": {
+									"size": 258
+								}
+							},
+							{
+								"op": "text",
+								"id": "tmp_p4_say",
+								"text": "Tres minutos, de la primera gota a la última. Y bébelo bien caliente."
+							}
+						]
+					}
+				}
+			],
+			"reply": "All four pages are in Spanish now, and the layout stayed put."
+		}
+	]
+}
