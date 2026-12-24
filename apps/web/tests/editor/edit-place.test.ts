@@ -59,6 +59,20 @@ test("a cut-out closes to the subject, even a very small one", () => {
   near(drawn(after, src, 0.98, 0.98), drawn(n, src, 0.98, 0.98));
 });
 
+test("a cut-out whose frame showed another part of the photo is brought into it", () => {
+  const away = { crop: { x: 0.95, y: 0.5, zoom: 2 } };
+  const n = photo({ w: 360, h: 520, rotation: 30, ...away });
+  const after = { ...n, ...placeCutout(n, src, subject) };
+  // whole, in the middle of the frame, as large as it goes
+  near(drawn(after, src, 0.525, 0.45), [n.x + n.w / 2, n.y + n.h / 2]);
+  expect([after.w, after.h]).toEqual([360, 480]);
+  expect(fitRect(src.w, src.h, after.w, after.h, after.fit, after.crop).sw).toBeCloseTo(450, 0);
+  // a mask keeps its place and shows the subject
+  const crop = { x: 0.95, y: 0.5, zoom: 1.8 };
+  const masked = photo({ w: 300, mask: "M0 0L100 0L50 100Z", crop });
+  expect(placeCutout(masked, src, subject)).toEqual({ crop: { x: 0.525, y: 0.45, zoom: 1.8 } });
+});
+
 test("a masked or squashed photo keeps its box", () => {
   expect(placeCutout(photo({ mask: "M0 0L100 0L50 100Z" }), src, subject)).toEqual({});
   expect(placeCutout(photo({ fit: "fill", h: 600 }), src, subject)).toEqual({});

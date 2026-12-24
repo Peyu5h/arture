@@ -35,37 +35,51 @@ function rebox(n: Photo, b: Box): Place {
   };
 }
 
+// a part of the photo as a crop, no closer than 8 times
+function closeOn(src: Size, b: Box) {
+  const w = Math.max(b.w, src.w / 8);
+  const h = Math.max(b.h, src.h / 8);
+  const x = Math.min(src.w - w, Math.max(0, b.x + (b.w - w) / 2));
+  const y = Math.min(src.h - h, Math.max(0, b.y + (b.h - h) / 2));
+  const crop = {
+    x: round((x + w / 2) / src.w),
+    y: round((y + h / 2) / src.h),
+    zoom: round(Math.min(src.w / w, src.h / h)),
+  };
+  return { x, y, w, h, set: { fit: "crop" as const, crop, radius: 0 } };
+}
+
 // closes the layer round what is left of the photo, which stays exactly where it was. the file
-// keeps its full frame, so the crop can still open up again
+// keeps its full frame, so the crop can still open up again. a frame that showed another part of
+// the photo would be left empty, so there the subject is brought in
 export function placeCutout(n: Photo, src: Size, subject: Box): Place {
   const l = lie(n, src);
-  // a shape cut into the photo is part of the design, and a squashed photo cannot be cropped
-  if (n.mask || l.squashed) return {};
-  const left = Math.max(l.sx, subject.x * src.w);
-  const top = Math.max(l.sy, subject.y * src.h);
-  const right = Math.min(l.sx + l.sw, (subject.x + subject.w) * src.w);
-  const bottom = Math.min(l.sy + l.sh, (subject.y + subject.h) * src.h);
-  if (right <= left || bottom <= top) return {};
-  // a crop goes no closer than 8 times
-  const w = Math.max(right - left, src.w / 8);
-  const h = Math.max(bottom - top, src.h / 8);
-  const x = Math.min(src.w - w, Math.max(0, (left + right - w) / 2));
-  const y = Math.min(src.h - h, Math.max(0, (top + bottom - h) / 2));
-  return {
-    ...rebox(n, {
-      x: l.dx + (x - l.sx) * l.kx,
-      y: l.dy + (y - l.sy) * l.kx,
-      w: round(w * l.kx, 100),
-      h: round(h * l.kx, 100),
-    }),
-    fit: "crop",
-    crop: {
-      x: round((x + w / 2) / src.w),
-      y: round((y + h / 2) / src.h),
-      zoom: round(Math.min(src.w / w, src.h / h)),
-    },
-    radius: 0,
+  const all = {
+    x: subject.x * src.w,
+    y: subject.y * src.h,
+    w: subject.w * src.w,
+    h: subject.h * src.h,
   };
+  const x = Math.max(l.sx, all.x);
+  const y = Math.max(l.sy, all.y);
+  const seen = {
+    x,
+    y,
+    w: Math.max(0, Math.min(l.sx + l.sw, all.x + all.w) - x),
+    h: Math.max(0, Math.min(l.sy + l.sh, all.y + all.h) - y),
+  };
+  const away = seen.w * seen.h < (all.w * all.h) / 2;
+  // a shape cut into the photo is part of the design, and a squashed photo cannot be cropped
+  if (l.squashed) return {};
+  const { set, ...b } = closeOn(src, away ? all : seen);
+  if (n.mask)
+    return away ? { crop: { ...set.crop, zoom: Math.min(set.crop.zoom, n.crop?.zoom ?? 1) } } : {};
+  const k = away ? Math.min(n.w / b.w, n.h / b.h) : l.kx;
+  const [w, h] = [round(b.w * k, 100), round(b.h * k, 100)];
+  const at = away
+    ? { x: (n.w - w) / 2, y: (n.h - h) / 2 }
+    : { x: l.dx + (b.x - l.sx) * k, y: l.dy + (b.y - l.sy) * k };
+  return { ...rebox(n, { ...at, w, h }), ...set };
 }
 
 export const hasShape = (src: Size, r: Ratio) => apart(shape(r), src.w / src.h) < 0.03;
