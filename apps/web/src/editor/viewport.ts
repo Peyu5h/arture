@@ -35,6 +35,7 @@ export class Viewport {
   // stays fitted through layout changes until the user zooms or pans
   fitted = true;
   private shape = "";
+  private place = 0;
   drag: Drag | null = null;
   private hover: string | null = null;
   space = false;
@@ -135,8 +136,9 @@ export class Viewport {
     this.emit({ zoom: fitView(this.view, page.w, page.h, cw, ch) });
   }
 
-  apply(label: string, ops: unknown[]) {
-    const r = applyOps(this.engine, { label, ops }, { origin: LOCAL, measure: this.ctx });
+  // ids carries tmp ids over when one change takes more than one batch
+  apply(label: string, ops: unknown[], ids: Record<string, string> = {}) {
+    const r = applyOps(this.engine, { label, ops }, { origin: LOCAL, measure: this.ctx, ids });
     if (r.errors.length) console.warn("ops rejected", r.errors);
     return r;
   }
@@ -233,10 +235,13 @@ export class Viewport {
   }
 
   private changed() {
-    // the page we show was removed (undo, delete): fall back to the first
-    if (!this.engine.store.has(this.pageId)) {
-      const first = this.engine.store.pages()[0];
-      if (first) return this.setPage(first.id);
+    // the page we show was removed (undo, delete): the one in its place, or the last
+    const pages = this.engine.store.pages();
+    const at = pages.findIndex((p) => p.id === this.pageId);
+    if (at >= 0) this.place = at;
+    else {
+      const next = pages[this.place] ?? pages.at(-1);
+      if (next) return this.setPage(next.id);
     }
     this.emit({ selection: this.engine.selected, version: this.engine.store.version });
     const page = this.engine.store.get(this.pageId);

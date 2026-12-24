@@ -3,7 +3,7 @@ import { z } from "zod";
 import { typing } from "./on";
 import type { Viewport } from "./viewport";
 
-const MIME = "application/x-arture+json";
+export const MIME = "application/x-arture+json";
 const SKIP = new Set(["id", "parentId", "index", "type"]);
 
 type Snap = { type: string; props: Record<string, unknown>; children: Snap[] };
@@ -15,7 +15,7 @@ const Snap: z.ZodType<Snap> = z.lazy(() =>
   }),
 );
 const Clip = z.object({ arture: z.literal(1), from: z.string(), roots: z.array(Snap) });
-type Clip = z.infer<typeof Clip>;
+export type Clip = z.infer<typeof Clip>;
 
 export function snapshot(engine: Engine, id: string): Snap | null {
   const n = engine.store.get(id);
@@ -56,14 +56,19 @@ export function copy(engine: Engine, pageId: string) {
     const a = engine.store.absolute(id);
     return [{ ...s, props: { ...s.props, x: a.x, y: a.y } }];
   });
-  if (!list.length) return null;
-  buffer = { arture: 1, from: pageId, roots: list };
+  return list.length ? hold(pageId, list) : null;
+}
+
+export function hold(from: string, roots: Snap[]) {
+  buffer = { arture: 1, from, roots };
   pastes = 0;
   return buffer;
 }
 
 export function paste(vp: Viewport, engine: Engine, pageId: string, clip = buffer) {
   if (!clip?.roots.length) return;
+  if (clip.roots[0]?.type === "page")
+    return void import("./slides/ops").then((m) => m.pasteSlides(vp, clip.roots, pageId));
   // pasting where it was copied steps each copy down-right so it does not hide the original
   const step = clip.from === pageId ? 24 * ++pastes : 0;
   const ops: unknown[] = [];
