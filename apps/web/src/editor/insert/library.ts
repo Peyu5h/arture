@@ -8,11 +8,12 @@ import {
 } from "@arture/assets";
 
 const BASE = "/assets/library";
-let index: Promise<{
+export type Lib = {
   all: Entry[];
   byId: Map<string, Entry>;
   sets: Map<string, SetInfo>;
-}> | null = null;
+};
+let index: Promise<Lib> | null = null;
 const chunks = new Map<string, Promise<Chunk>>();
 
 // the index is fetched once per session and validated at the boundary

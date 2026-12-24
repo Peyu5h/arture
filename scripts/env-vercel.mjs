@@ -11,6 +11,8 @@ const KEYS = [
   "CLOUDINARY_CLOUD_NAME",
   "CLOUDINARY_API_KEY",
   "CLOUDINARY_API_SECRET",
+  "AZURE_OPENAI_ENDPOINT",
+  "AZURE_OPENAI_API_KEY",
 ];
 const env = readEnv();
 const token = process.env.VERCEL_TOKEN || env.VERCEL_TOKEN;

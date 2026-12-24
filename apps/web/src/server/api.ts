@@ -5,6 +5,7 @@ import { Hono } from "hono";
 import { csrf } from "hono/csrf";
 import { z } from "zod";
 import { server } from "./context";
+import { library } from "./library";
 import { photos } from "./photos";
 import { personalWorkspace, requireSession, type SessionEnv } from "./session";
 import { uploads } from "./uploads";
@@ -67,6 +68,7 @@ export const api = new Hono()
   })
   .on(["GET", "POST"], "/auth/*", async (c) => (await server()).auth.handler(c.req.raw))
   .route("/documents", documents)
+  .route("/library", library)
   .route("/photos", photos)
   .route("/uploads", uploads);
 

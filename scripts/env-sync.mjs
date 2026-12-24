@@ -25,6 +25,8 @@ const targets = {
     "CLOUDINARY_API_KEY",
     "CLOUDINARY_API_SECRET",
     "RESEND_API_KEY",
+    "AZURE_OPENAI_ENDPOINT",
+    "AZURE_OPENAI_API_KEY",
   ],
   "apps/sync/.dev.vars": ["WS_TICKET_SECRET", "APP_URL"],
   "apps/agent/.dev.vars": [
