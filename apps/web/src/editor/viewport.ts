@@ -217,8 +217,9 @@ export class Viewport {
     if (this.stacked && this.engine.store.has(this.pageId)) {
       // scroll the page into the middle at the current zoom, like moving down a document
       this.activate(id);
+      // a view that shows a whole page goes on showing the whole of it, whatever its shape
+      if (this.fitted) return this.fit();
       const p = this.engine.store.get(id)!;
-      this.fitted = false;
       this.view.x = p.w / 2 - this.canvas.clientWidth / 2 / this.view.zoom;
       this.view.y = p.h / 2 - this.canvas.clientHeight / 2 / this.view.zoom;
       this.clamp();
