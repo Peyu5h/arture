@@ -152,3 +152,31 @@ test("a look measures type against the photo really behind it", async ({ page })
     expect.stringMatching(/^"veiled" is hard to read/),
   ]);
 });
+
+test("a look sees tilted and tight letters run into each other", async ({ page }) => {
+  const said = await page.evaluate(async () => {
+    const lab = window.lab!;
+    const p = lab.start(1000, 1000, "#ffffff");
+    const line = (id: string, x: number, y: number, more = {}) => ({
+      op: "create",
+      id: `tmp_${id}`,
+      type: "text",
+      parentId: p,
+      text: id,
+      props: { x, y, w: 460, h: 110, size: 90, color: "#0a0a50", ...more },
+    });
+    const ops = [
+      line("OFF", 100, 100, { rotation: -8 }),
+      line("ALL", 130, 130, { rotation: -8 }),
+      // the boxes overlap by a descender's room, the letters do not
+      line("NEAR", 100, 500),
+      line("MISS", 100, 580),
+      line("GHOST", 560, 800, { opacity: 0.2 }),
+      line("CLEAR", 560, 800),
+    ];
+    await lab.tool("apply_ops", { label: "t", ops });
+    const { issues } = (await lab.look()) as { issues: { severity: string; message: string }[] };
+    return issues.filter((i) => i.message.includes("run into")).map((i) => i.message);
+  });
+  expect(said).toEqual([expect.stringMatching(/"ALL" run into "OFF"/)]);
+});
