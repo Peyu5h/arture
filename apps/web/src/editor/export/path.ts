@@ -25,7 +25,7 @@ export function pathSegs(d: string): Seg[] {
   let [hx, hy] = [0, 0];
   let before = "";
   const add = (c: Seg["c"], ...p: number[]) => {
-    if (c !== "M" && out[out.length - 1]?.c === "Z") out.push({ c: "M", p: [x, y] });
+    if (c !== "M" && out[out.length - 1]?.c === "Z") out.push({ c: "M", p: [startX, startY] });
     out.push({ c, p });
   };
   const cubic = (...p: [number, number, number, number, number, number]) => {

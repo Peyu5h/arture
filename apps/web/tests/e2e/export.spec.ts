@@ -1,5 +1,6 @@
 import { inflateSync } from "node:zlib";
 import { expect, type Page } from "@playwright/test";
+import { strFromU8, unzipSync } from "fflate";
 import { PDFDict, PDFDocument, PDFName, PDFRawStream } from "pdf-lib";
 import { test } from "./settings-open";
 
@@ -122,5 +123,31 @@ test("indian script templates export as vectors with their fonts", async ({ page
   const text = (await pdfUnicode(pdf.bytes)).replace(/\s+/g, " ");
   expect(text).toContain("காலை டிஃபன்");
   expect(text).toMatch(/மசாலா தோசை[\s\S]*₹/);
+  expect(errors).toEqual([]);
+});
+
+test("a design exports as a presentation, a slide for every page", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/app?template=metrics-slide");
+  await expect(page.getByLabel("Design title")).toHaveValue("Metrics slide");
+  await page.getByRole("button", { name: "Add page", exact: true }).click();
+
+  const { name, bytes } = await exportAs(page, "PPTX");
+  expect(name).toBe("Metrics slide.pptx");
+  const zip = unzipSync(bytes);
+  const slides = Object.keys(zip).filter((f) => /^ppt\/slides\/slide\d+\.xml$/.test(f));
+  expect(slides).toHaveLength(2);
+  expect(strFromU8(zip["ppt/presentation.xml"]!)).toContain('<p:sldSz cx="18288000"');
+  // the words are text in their own typeface, and nothing had to become a picture
+  const first = strFromU8(zip["ppt/slides/slide1.xml"]!);
+  expect(first).toContain("<a:t>A year of shipping</a:t>");
+  expect(first).toContain('<a:latin typeface="Syne');
+  expect(first).not.toContain("<p:pic>");
+
+  await page.getByRole("button", { name: "Export", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Export" })).toContainText(
+    /Looks right with .*Syne.* installed/,
+  );
   expect(errors).toEqual([]);
 });
