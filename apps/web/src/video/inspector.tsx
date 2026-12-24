@@ -3,6 +3,7 @@ import { type Clip, clock, isVisual, keyed, type Project } from "@arture/video";
 import { Trash2 } from "lucide-react";
 import { type Ctx, command } from "./commands";
 import { ColorRow, Field, Section } from "./controls";
+import { Entrance } from "./inspector/entrance";
 import { Placement } from "./inspector/placement";
 import { Sound } from "./inspector/sound";
 import { Timing } from "./inspector/timing";
@@ -55,6 +56,7 @@ export function Inspector({ ctx }: { ctx: Ctx }) {
       </Section>
       <TransitionProps session={session} clip={clip} />
       {clip.type === "text" && <Words key={clip.id} clip={clip} {...edit} />}
+      {clip.type === "text" && <Entrance session={session} clip={clip} />}
       {isVisual(clip) && (
         <Placement
           session={session}
