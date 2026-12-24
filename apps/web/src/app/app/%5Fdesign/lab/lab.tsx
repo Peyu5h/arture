@@ -4,8 +4,6 @@ import { Engine } from "@arture/engine";
 import { useEffect, useState } from "react";
 import { look, perform } from "@/editor/ask/tools";
 import { dataUrl } from "@/editor/export/files";
-import { pdfPages } from "@/editor/export/pdf";
-import { svgPage } from "@/editor/export/svg";
 import { loadCanvasFonts } from "@/lib/canvas-fonts";
 
 declare global {
@@ -43,10 +41,12 @@ export function Lab() {
         look: show,
         // what Export would download, as a data url
         async file(format) {
-          const out = await (format === "svg"
-            ? svgPage(engine, page, "lab")
-            : pdfPages(engine, [page], "lab"));
-          return dataUrl(out.blob);
+          // the exporters read wasm, which only works in the browser
+          const { blob } =
+            format === "svg"
+              ? await (await import("@/editor/export/svg")).svgPage(engine, page, "lab")
+              : await (await import("@/editor/export/pdf")).pdfPages(engine, [page], "lab");
+          return dataUrl(blob);
         },
         layers: () => [...engine.store.all()],
       };
