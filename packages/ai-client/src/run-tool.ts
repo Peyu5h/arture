@@ -83,7 +83,7 @@ export function runTool(
     const q = parse(AskUser);
     if (!q.ok) return q;
     const answers = q.data.questions.map(({ q: text, kind, options = [], recommended = 0 }) => {
-      const pick = options[recommended] ?? options[0] ?? "your choice";
+      const pick = options[recommended] ?? options[0] ?? "you decide";
       return { q: text, a: kind === "many" ? [pick] : pick };
     });
     return { ok: true as const, answers };

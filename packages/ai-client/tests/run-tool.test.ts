@@ -125,7 +125,7 @@ test("skills load by id, plans show, and questions take the recommended answer h
     answers: [
       { q: "Which mood?", a: "Calm" },
       { q: "Which days?", a: ["Sat"] },
-      { q: "When?", a: "your choice" },
+      { q: "When?", a: "you decide" },
     ],
   });
 });

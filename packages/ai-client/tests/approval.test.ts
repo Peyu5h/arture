@@ -11,11 +11,14 @@ test("deletes and bulk batches wait for the user; small edits do not", () => {
     deletes: 0,
     total: 31,
   });
-  expect(
-    needsApproval("apply_ops", { label: "Clear", ops: [{ op: "delete", id: "a" }, ...upd(1)] }),
-  ).toEqual({ deletes: 1, total: 2 });
-  const own = new Set(["a", ...upd(40).map((o) => o.id)]);
-  const redo = { label: "Redo", ops: [{ op: "delete", id: "a" }, ...upd(40)] };
+  const gone = ["a", "b"].map((id) => ({ op: "delete", id }));
+  expect(needsApproval("apply_ops", { label: "Drop", ops: gone.slice(1) })).toBeNull();
+  expect(needsApproval("apply_ops", { label: "Clear", ops: gone })).toEqual({
+    deletes: 2,
+    total: 2,
+  });
+  const own = new Set(["a", "b", ...upd(40).map((o) => o.id)]);
+  const redo = { label: "Redo", ops: [...gone, ...upd(40)] };
   expect(needsApproval("apply_ops", redo, own)).toBeNull();
   const made = Array.from({ length: 45 }, (_, i) => ({
     op: "create",

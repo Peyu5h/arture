@@ -2,7 +2,7 @@ import { applyOps, type Engine, lint, type OpError } from "@arture/engine";
 import { OpBatch } from "@arture/schema";
 import { z } from "zod";
 import { needsApproval } from "./approval";
-import { fitText, type Host, type Measure, measured, prepare } from "./prepare";
+import { fitText, type Host, type Measure, measured, plainWeight, prepare } from "./prepare";
 
 export function issuesOf(engine: Engine, pageId: string, measure?: Measure) {
   return lint(engine.store, pageId, measure)
@@ -19,6 +19,7 @@ export function liveBatch(engine: Engine, pageId: string, { measure, photo, mine
   const ids: Record<string, string> = {};
   const errors: OpError[] = [];
   const touched = new Set<string>();
+  const fits = new Set<string>();
   let applied = 0;
   let done = 0;
   let started = false;
@@ -40,7 +41,11 @@ export function liveBatch(engine: Engine, pageId: string, { measure, photo, mine
       const id = ids[name] ?? name;
       if (!r.applied || !engine.store.has(id)) continue;
       touched.add(id);
-      if (p.fit && measure) fitText(engine, id, measure);
+      for (const x of (raw as { with?: string[] }).with ?? []) touched.add(ids[x] ?? x);
+      plainWeight(engine, id);
+      if (!p.fit || !measure) continue;
+      fits.add(id);
+      fitText(engine, id, measure);
     }
     done += ops.length;
   };
@@ -70,6 +75,8 @@ export function liveBatch(engine: Engine, pageId: string, { measure, photo, mine
         return { ok: false as const, error: b.error.message };
       }
       run(b.data.ops.slice(done));
+      // the first fit may have measured a stand-in while the typeface was still loading
+      if (measure) for (const id of fits) fitText(engine, id, measure);
       engine.history.endGroup();
       const created = Object.values(ids);
       // a small addition is ready to nudge; a whole design is easier to judge without handles

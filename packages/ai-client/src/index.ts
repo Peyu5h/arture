@@ -1,6 +1,6 @@
 export { APPROACH_IDS, APPROACHES, type Approach } from "./approaches";
 export { BULK, DECLINED, needsApproval } from "./approval";
-export { FACES } from "./faces";
+export { FACES, ONE_WEIGHT } from "./faces";
 export { issuesOf, liveBatch } from "./live";
 export type { Host } from "./prepare";
 export { runTool } from "./run-tool";

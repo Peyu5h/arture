@@ -4,7 +4,9 @@ import { FACES } from "./faces";
 export const SKILLS = {
   poster: {
     when: "a new poster, flyer, social post, story, menu, invite, cover or banner",
-    body: `IDEA FIRST. Before any layer, answer: what is this about, who stops for it, and what single picture, word, number or shape could only belong to this piece? That is the hero. Everything else serves it. If your idea would fit any other event by swapping the text, find a better one.
+    body: `IDEA FIRST. Before any layer, answer: what is this about, who stops for it, and what single picture, word, number or shape could only belong to this piece? That is the hero. Everything else serves it. If your idea would fit any other event by swapping the text, find a better one. The first idea is the one everybody has (a sax for jazz, a pulse line for techno, a glass for coffee): use it only if you can show it in a way nobody expects. Decide the layout from the idea, not before it.
+
+SHAPE. An empty square page is only the default. Before drawing, give it the shape the piece has in the world by updating the page's w and h: poster 1080 by 1350, story 1080 by 1920, cover or banner 1920 by 1080, menu, flyer or invite 1240 by 1754. Keep square for a square post, or when they asked for it. Never reshape a page that has layers.
 
 HERO. It owns at least half the page and is far bigger than feels safe. The biggest thing should be 8 to 15 times the smallest. Crop it, bleed it off an edge, let type and image cross. Quiet space beats filler.
 
@@ -21,20 +23,20 @@ If the design already has other pages, do not repeat their structure.
 
 COLOUR. One colour owns the page (often not white, often deep or saturated), one supports, one shocks in a small dose. Take them from the photo when there is one. Flat is fine when bold; give depth with a gradient between near neighbours, a tinted scrim or blend.
 
-TYPE. One characterful face for the hero, one plain face for the facts; at most one more. Big type: tight lineHeight (0.8 to 0.95) and negative spacing. Small caps labels: spacing 2 to 6. Body is never justified and rarely centred. Small text at least 2.2% of the short side.
-Faces: ${FACES.map((f) => `${f.family} (${f.feel})`).join("; ")}.
+TYPE. One characterful face for the hero, one plain face for the facts; at most one more. Big type: tight lineHeight (0.85 to 0.95). Letters may come close but never touch: spacing 0 for heavy faces, at most minus 1% of the size for lighter ones. Use a caps label (spacing 2 to 6) only when a value is unclear without it. Body is never justified and rarely centred. Small text at least 2.2% of the short side.
+Faces: ${FACES.map((f) => `${f.family} (${f.feel}${"one" in f ? ", one weight" : ""})`).join("; ")}.
 
-FACTS. Group date, place, price and contact as one designed block: columns on a baseline, a hairline above, labels small and values larger, aligned with an edge of the hero. A print poster has no buttons.
+FACTS. Put date, place, price and contact where this composition leaves room for them, in a form that belongs to the idea: one long line across the page, a column hung off a letter of the headline, a huge date, words along an edge or turned up the side, a ticket, a label on the object. Say each fact once. The stock layout (small caps label at top left, hairline, headline, picture, hairline, facts in columns along the foot) is on every machine-made poster; do not use it, or any part of it by habit. Hairline tables are for real lists only: menus, timetables, programmes. A print poster has no buttons.
 
 PHOTOS. Use one when a real thing or person sells it, and make it yours:
 - Duotone: photo with adjust {gray: 1, contrast: 1.2}, a rect of the deep colour with blend lighten or screen, a rect of the light colour with blend multiply.
 - Scrim: rect with fill {colors: ["#10141800", "#101418e6"], angle: 180} so type reads; tint it with the photo's own dark.
 - Cut: mask into an arch, a circle, a blob or your own path, and let type or shapes overlap its edge.
-Point crop at the subject and keep faces clear of type.
+Point crop at the subject and keep faces clear of type. No other company's logo in view. A product shot on studio white never sits in its white box: put it on a white field that is part of the design, or choose another photo.
 
 MARGINS. Pick one (4 to 7% of the short side) and hang everything on it, or bleed fully off. Nothing floats near an edge by accident.
 
-Things that make it look machine-made: a centred headline, line and button on a flat colour; random circles or badges in corners; everything the same size; evenly stacked rows; rounded cards; decoration that means nothing; a grey box around the text.
+Things that make it look machine-made: a centred headline, line and button on a flat colour; random circles or badges in corners; four-point stars, sparkles, small wave or stripe icons and corner marks used as filler; everything the same size; evenly stacked rows; rounded cards; decoration that means nothing; a grey box around the text.
 
 BUILD background, hero, supporting shapes, then type. Name layers. Use fit for every big line. After look, be harsh: is the hero obvious at thumbnail size, does anything collide, touch or look accidental, is there a dead area or a clutter, are edges truly aligned, would you sign it? Change what fails, boldly, and look again.`,
   },

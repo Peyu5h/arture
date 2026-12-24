@@ -2,7 +2,7 @@ import { SHAPES } from "@arture/assets";
 import { type Engine, layoutText, type lint } from "@arture/engine";
 import type { Node } from "@arture/schema";
 import { z } from "zod";
-import { FACES } from "./faces";
+import { FACES, ONE_WEIGHT } from "./faces";
 
 export type Measure = Parameters<typeof lint>[2];
 // turns the short id of a photo the agent was shown into its address
@@ -53,6 +53,14 @@ export function prepare(raw: unknown, photo?: PhotoOf) {
 }
 
 const isText = (n?: Node): n is Extract<Node, { type: "text" }> => n?.type === "text";
+
+// bold on a face that has none
+export function plainWeight(engine: Engine, id: string) {
+  const n = engine.store.get(id);
+  if (!isText(n) || !n.runs.some((r) => ONE_WEIGHT.has(r.font) && r.weight !== 400)) return;
+  const runs = n.runs.map((r) => (ONE_WEIGHT.has(r.font) ? { ...r, weight: 400 } : r));
+  engine.transact(() => engine.patchNode(id, { runs }), "ai");
+}
 
 // the largest size at which the words fill their box without wrapping
 export function fitText(engine: Engine, id: string, ctx: NonNullable<Measure>) {

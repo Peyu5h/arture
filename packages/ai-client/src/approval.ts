@@ -2,7 +2,8 @@ import { isTmpId, OpBatch } from "@arture/schema";
 
 export const BULK = 30;
 
-// writes the user signs off first: deleting layers of theirs, or changing over BULK of them.
+// writes the user signs off first: deleting several layers of theirs, or changing over BULK of
+// them. one layer is what they just asked for, and one undo away.
 // layers the agent made for this request (mine) are its own draft, so it may redo them freely
 export function needsApproval(name: string, input: unknown, mine?: ReadonlySet<string>) {
   if (name !== "apply_ops") return null;
@@ -10,7 +11,7 @@ export function needsApproval(name: string, input: unknown, mine?: ReadonlySet<s
   if (!b.success) return null;
   const theirs = b.data.ops.filter((o) => o.op !== "create" && !isTmpId(o.id) && !mine?.has(o.id));
   const deletes = theirs.filter((o) => o.op === "delete").length;
-  if (!deletes && theirs.length <= BULK) return null;
+  if (deletes < 2 && theirs.length <= BULK) return null;
   return { deletes, total: b.data.ops.length };
 }
 

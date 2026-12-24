@@ -54,7 +54,7 @@ export function QuestionCard({
     return vs;
   };
   const next = (vs = vals) =>
-    last ? onAnswer(vs.map((v) => (filled(v) ? v : "your choice"))) : setAt(at + 1);
+    last ? onAnswer(vs.map((v) => (filled(v) ? v : "you decide"))) : setAt(at + 1);
   // keys work at once, unless the user is busy somewhere else on the page
   useEffect(() => {
     if (document.activeElement === document.body) ref.current?.focus({ preventScroll: true });
@@ -121,7 +121,7 @@ export function QuestionCard({
         )}
         <button
           type="button"
-          onClick={() => onAnswer(vals.map((v, i) => (i < at && filled(v) ? v : "your choice")))}
+          onClick={() => onAnswer(vals.map((v, i) => (i < at && filled(v) ? v : "you decide")))}
           className="ml-auto h-7 rounded-[6px] px-2.5 text-fg-muted text-xs transition-colors hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring active:bg-surface-active"
         >
           You decide

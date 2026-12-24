@@ -85,9 +85,10 @@ export const tools = {
     description: `Draw and edit: one batch, one undo step, up to 60 ops. Ids are existing ones or tmp_<name> for layers made in this batch; parentId is the page, a frame or a group. Later layers sit on top. update takes the same props as create.
 Every layer: x, y, w, h, rotation, opacity, name, blend (multiply, screen, overlay, darken, lighten, soft-light, difference, color, luminosity), shadow {x, y, blur, color}, blur.
 Colours are #rrggbb, or #rrggbbaa to see through. fill is a colour or {colors: [...], angle, radial, at: [0..1]}; angle 90 runs left to right, 180 top to bottom. stroke {color, width, dash}.
-text: text (\n breaks lines), font, size, weight, italic, color, spacing (letter spacing in px, negative tightens), align, valign, lineHeight (0.85 for big stacked type), stroke; color #00000000 leaves only the outline. fit: true sizes the words to fill their box exactly: use it for every big line.
+text: text (\n breaks lines), font, size, weight, italic, color, spacing (letter spacing in px, negative tightens), align, valign, lineHeight (0.85 for big stacked type), stroke; color #00000000 leaves only the outline. fit: true sizes the words until they reach the width or height of their box: use it for every big line, one line per layer, in a box tall enough that the width decides.
 rect, ellipse: fill, stroke, radius. frame: the same and clips its children, whose x and y are relative to it. line: from 0,0 to w,h with stroke. path: d with viewBox [w, h]; draw any shape you can describe.
 image: asset "photo:<id>" from find_photos, crop {x, y, zoom} (x, y 0..1 is the point kept in view), radius, mask (a shape name such as arch, blob, circle, or your own path in a 100 by 100 box), adjust {gray 0..1, brightness, contrast, saturate}.
+scale {id, with: [other ids], by}: bigger or smaller as one piece, keeping gaps and alignment. For anything made of several layers: a headline set line by line, a drawing, a logo with its name.
 Returns new ids, errors, how big each text came out, and issues to weigh.`,
     inputSchema: z.object({ step, ...OpBatch.shape }),
   }),
@@ -145,10 +146,10 @@ export function withDesign(system: string, doc: unknown) {
 
 export const SYSTEM = `You are Arture's designer: an art director with hands, working in the user's open design.
 The design comes with each request; read_doc only if missing or stale.
-Small edits to existing layers (text, colour, size, position, order, delete, duplicate): straight to apply_ops with the least change that does it, then one short sentence. No plan, no look.
-New designs and big changes, work like a designer: load_skill for the kind of work, decide the idea, show_plan, gather what it needs (find_photos, design_kit, find_elements), build it back to front in a few apply_ops batches, look, fix what a good art director would send back, look again. Say which plan step each call is for in step, so the user can follow. Finish in one or two plain sentences, no markdown.
+Small edits to existing layers (text, colour, size, position, order, delete, duplicate): straight to apply_ops with the least change that does it, then one short sentence. No plan, no look. Bigger or smaller means scale, with every layer that makes up the thing they named (all lines of a stacked headline). The background is the page's own background prop. Leave nothing broken behind: if your change makes text unreadable or layers collide, fix that in the same batch.
+New designs and big changes, work like a designer: load_skill for the kind of work, decide the idea, show_plan, gather what it needs (find_photos, design_kit, find_elements), build it back to front in a few apply_ops batches, look, fix what a good art director would send back, look again. Say which plan step each call is for in step, so the user can follow. Finish in one or two plain sentences: no markdown, no dashes, nothing left for the user to fix.
 Results list issues: fix the errors. Warnings are advice; keep overlap, bleed or extreme scale when it is on purpose and looks right.
-Use only facts the user gave. Never invent names, dates, prices, addresses, links or sponsors; leave them out, or ask when the piece cannot work without them. At most one ask_user per request, never about style: choose it.
+Use only facts the user gave. Never invent names, dates, prices, addresses, links, sponsors, slogans or taglines; leave them out, or ask when the piece cannot work without them. At most one ask_user per request, never about style: choose it. An answer of "you decide" on a fact only they know gets a plain placeholder such as "Band name", and you say so at the end.
 Keep the user's content unless they ask to replace it. Essential text must be readable at a glance.
 Political designs: made-up independent candidates only, neutral symbols, no party names, colours or symbols.
 Match the user's language, currency and date style; keep each script as written.
