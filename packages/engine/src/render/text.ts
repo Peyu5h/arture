@@ -49,10 +49,17 @@ const segmenter = (granularity: "word" | "grapheme") =>
   typeof Intl !== "undefined" && "Segmenter" in Intl
     ? new Intl.Segmenter(undefined, { granularity })
     : null;
-const [byWord, byLetter] = [segmenter("word"), segmenter("grapheme")];
-const words = (s: string) =>
-  byWord ? [...byWord.segment(s)].map((x) => x.segment) : s.split(/(\s+)/).filter(Boolean);
-const signs = (s: string) => (byLetter ? [...byLetter.segment(s)].map((x) => x.segment) : [...s]);
+// made when the first text is laid out: the browser reads its language data for it
+let byWord: Intl.Segmenter | null | undefined;
+let byLetter: Intl.Segmenter | null | undefined;
+const words = (s: string) => {
+  byWord ??= segmenter("word");
+  return byWord ? [...byWord.segment(s)].map((x) => x.segment) : s.split(/(\s+)/).filter(Boolean);
+};
+const signs = (s: string) => {
+  byLetter ??= segmenter("grapheme");
+  return byLetter ? [...byLetter.segment(s)].map((x) => x.segment) : [...s];
+};
 
 // a paragraph reads right to left when its first strong letter does
 function rtl(text: string) {
