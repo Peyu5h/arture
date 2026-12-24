@@ -21,6 +21,7 @@ export function runExport(cut: Cut, size: ExportSize, onProgress: (part: number)
     const files = await filesFor(cut);
     if (!files.ok) return files;
     await clearOld();
+    if (cancelled) return { ok: false, error: "Cancelled", cancelled };
     const path = `${PREFIX}${crypto.randomUUID()}.mp4`;
     const done = new Promise<Exclude<FromWorker, { type: "progress" }>>((resolve) => {
       worker.onmessage = (e: MessageEvent<unknown>) => {

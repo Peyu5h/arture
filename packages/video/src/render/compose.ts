@@ -34,8 +34,12 @@ export function compose(
   picture: (c: ClipOf<"video"> | ClipOf<"image">) => Picture | null,
 ) {
   const { w, h, background } = cut.project;
+  // the whole canvas, since rounding can leave it a hair larger than the project
+  ctx.save();
+  ctx.resetTransform();
   ctx.fillStyle = background;
-  ctx.fillRect(0, 0, w, h);
+  ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  ctx.restore();
   for (const c of layersAt(cut, frame)) {
     if (c.opacity <= 0) continue;
     ctx.save();

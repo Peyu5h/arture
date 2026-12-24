@@ -41,9 +41,10 @@ export class Thumbs {
     this.waiting.delete(key);
     this.waiting.set(key, { asset, at, step });
     void this.work();
-    // a coarser picture of the same place stands in while it decodes
-    for (let s = step * 2; s <= 64; s *= 2) {
-      const near = this.done.get(`${asset}:${s}:${Math.floor(at / s + 1e-6) * s}`);
+    // a picture from another zoom stands in while it decodes, nearest zoom first
+    const other = (s: number) => this.done.get(`${asset}:${s}:${Math.floor(at / s + 1e-6) * s}`);
+    for (let k = 2; k <= 1024; k *= 2) {
+      const near = other(step * k) ?? other(step / k);
       if (near) return near;
     }
     return null;
