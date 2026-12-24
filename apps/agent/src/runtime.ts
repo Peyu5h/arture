@@ -1,8 +1,18 @@
+import { Directions, houseDirections } from "@arture/ai-client/approaches";
 import { ReadDocResult, SYSTEM, tools, withDesign } from "@arture/ai-client/tools";
 import { AIChatAgent, type OnChatMessageOptions } from "@cloudflare/ai-chat";
-import { convertToModelMessages, isStepCount, streamText, type UIMessage } from "ai";
+import {
+  convertToModelMessages,
+  createTextStreamResponse,
+  isStepCount,
+  type LanguageModelUsage,
+  Output,
+  streamText,
+  toTextStream,
+  type UIMessage,
+} from "ai";
 import type { Allowance } from "./allowance";
-import { DraftRequest, draftPrompt } from "./draft";
+import { DirectionsRequest, DraftRequest, directorPrompt, draftPrompt } from "./draft";
 import { type ModelEnv, type Role, resolveModel } from "./model";
 import { called, freshPictures, isBigWork, nextTool, steps, wantsDrawing } from "./turns";
 
@@ -21,6 +31,18 @@ export interface Env extends ModelEnv {
 const HOURLY = { turns: 60, draftSteps: 600 };
 // tool steps per request: enough for a design with several looks
 const MAX_STEPS = 40;
+
+const tokens =
+  (model: string) =>
+  ({ usage }: { usage: LanguageModelUsage }) =>
+    console.log(
+      JSON.stringify({
+        model,
+        in: usage.inputTokens,
+        out: usage.outputTokens,
+        cached: usage.inputTokenDetails?.cacheReadTokens,
+      }),
+    );
 
 // the one place that knows the agent runtime; phase 2 swaps this for think
 export class ArtureAgent extends AIChatAgent<Env> {
@@ -44,15 +66,13 @@ export class ArtureAgent extends AIChatAgent<Env> {
     role: Role,
     system: string,
     messages: UIMessage[],
+    // photo: it starts by looking for one
     work: { designing: boolean; photo: boolean; signal?: AbortSignal | undefined },
   ) {
     const resolved = resolveModel(role, this.env);
     if (!resolved.ok) return new Response(resolved.error, { status: 503 });
-    // the fast model draws things badly and forgets to look for a photo
-    const fast = role === "worker" || this.env.AI_ROLE_PRO === this.env.AI_ROLE_WORKER;
-    const scripted = resolved.id === "mock";
     const needsPhoto = (m: UIMessage[]) =>
-      fast && !scripted && work.photo && !called(m, "find_photos");
+      resolved.id !== "mock" && work.photo && !called(m, "find_photos");
     const result = streamText({
       model: resolved.model,
       system,
@@ -72,31 +92,49 @@ export class ArtureAgent extends AIChatAgent<Env> {
       // eight times the longest design step seen
       maxOutputTokens: 8_000,
       ...(work.signal && { abortSignal: work.signal }),
-      onStepFinish: ({ usage }) =>
-        console.log(
-          JSON.stringify({
-            model: resolved.id,
-            in: usage.inputTokens,
-            out: usage.outputTokens,
-            cached: usage.inputTokenDetails?.cacheReadTokens,
-          }),
-        ),
+      onStepFinish: tokens(resolved.id),
     });
     return result.toUIMessageStreamResponse();
   }
 
+  // POST .../directions: what each of the three should make, streamed as it is decided
+  private async directions(request: Request) {
+    const body = DirectionsRequest.safeParse(await request.json().catch(() => null));
+    if (!body.success) return new Response("bad directions request", { status: 400 });
+    const limited = await this.spend("draftSteps");
+    if (limited) return limited;
+    const { brief, page, seen } = body.data;
+    const resolved = resolveModel(await this.designer(), this.env);
+    if (!resolved.ok) return new Response(resolved.error, { status: 503 });
+    if (resolved.id === "mock")
+      return Response.json({ ...page, directions: houseDirections(seen) });
+    const { stream } = streamText({
+      model: resolved.model,
+      system: directorPrompt(body.data),
+      prompt: brief,
+      output: Output.object({ schema: Directions }),
+      reasoning: "low",
+      maxOutputTokens: 4_000,
+      abortSignal: request.signal,
+      onStepFinish: tokens(resolved.id),
+    });
+    return createTextStreamResponse({ stream: toTextStream({ stream }) });
+  }
+
   // POST .../draft: a step of one of the three designers behind "show me options"
   override async onRequest(request: Request) {
-    if (request.method !== "POST" || !new URL(request.url).pathname.endsWith("/draft"))
-      return super.onRequest(request);
+    const { pathname } = new URL(request.url);
+    if (request.method !== "POST") return super.onRequest(request);
+    if (pathname.endsWith("/directions")) return this.directions(request);
+    if (!pathname.endsWith("/draft")) return super.onRequest(request);
     const body = DraftRequest.safeParse(await request.json().catch(() => null));
     if (!body.success) return new Response("bad draft request", { status: 400 });
     const limited = await this.spend("draftSteps");
     if (limited) return limited;
-    const { messages, approach } = body.data;
+    const { messages, direction } = body.data;
     return this.step(await this.designer(), draftPrompt(body.data), messages, {
       designing: true,
-      photo: approach === "photo",
+      photo: direction.hero === "photo",
       signal: request.signal,
     });
   }
@@ -114,9 +152,12 @@ export class ArtureAgent extends AIChatAgent<Env> {
     const blank = doc.success && doc.data.items.length === 0;
     const design = isBigWork(this.messages);
     const designing = blank || design;
-    return this.step(await this.designer(), system, this.messages, {
+    const role = await this.designer();
+    // the fast model draws things badly and forgets to look for a photo
+    const fast = role === "worker" || this.env.AI_ROLE_PRO === this.env.AI_ROLE_WORKER;
+    return this.step(role, system, this.messages, {
       designing,
-      photo: blank && design && !wantsDrawing(this.messages),
+      photo: fast && blank && design && !wantsDrawing(this.messages),
       signal: options?.abortSignal,
     });
   }

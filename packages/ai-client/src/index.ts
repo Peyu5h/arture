@@ -1,4 +1,4 @@
-export { APPROACH_IDS, APPROACHES, type Approach } from "./approaches";
+export { Direction, houseDirections } from "./approaches";
 export { BULK, DECLINED, needsApproval } from "./approval";
 export { FACES, ONE_WEIGHT } from "./faces";
 export { issuesOf, liveBatch, pagesOf } from "./live";
