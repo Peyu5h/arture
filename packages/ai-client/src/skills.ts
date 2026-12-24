@@ -21,7 +21,7 @@ COMPOSITION. Choose what the idea asks for, push it to an extreme, and mix freel
 - Almost nothing: one small precise thing in a vast field.
 If the design already has other pages, do not repeat their structure.
 
-COLOUR. One colour owns the page (often not white, often deep or saturated), one supports, one shocks in a small dose. Take them from the photo when there is one. Flat is fine when bold; give depth with a gradient between near neighbours, a tinted scrim or blend.
+COLOUR. One colour owns the page (often not white, often deep or saturated), one supports, one shocks in a small dose. Take them from the photo when there is one. A sky, a gradient or a flat colour is only the ground: the idea still has to stand on it. Flat is fine when bold; give depth with a gradient between near neighbours, a tinted scrim or blend.
 
 TYPE. One characterful face for the hero, one plain face for the facts; at most one more. Big type: tight lineHeight (0.85 to 0.95). Letters may come close but never touch: spacing 0 for heavy faces, at most minus 1% of the size for lighter ones. Use a caps label (spacing 2 to 6) only when a value is unclear without it. Body is never justified and rarely centred. Small text at least 2.2% of the short side.
 Faces: ${FACES.map((f) => `${f.family} (${f.feel}${"one" in f ? ", one weight" : ""})`).join("; ")}.
