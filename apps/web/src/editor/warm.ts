@@ -1,7 +1,7 @@
 const idle = (f: () => void) =>
   window.requestIdleCallback?.(f, { timeout: 4000 }) ?? setTimeout(f, 300);
 
-const QUIET = 5000;
+const QUIET = 8000;
 
 // fetches the parts nobody has opened yet, so opening them feels instant: after the design has
 // been open for a while, one per idle moment
