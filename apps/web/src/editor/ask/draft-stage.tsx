@@ -9,7 +9,7 @@ import { createPortal } from "react-dom";
 import { images } from "@/lib/images";
 import { drawThumbnail } from "../thumbnail";
 import { current } from "../viewport";
-import { type Designer, stateOf } from "./designer";
+import { type Designer, type Draft, stateOf } from "./designer";
 
 // the page as its designer works on it; size is its long side in pixels
 export function Live({
@@ -56,9 +56,9 @@ export function Stage({
   onShow,
   onUse,
 }: {
-  team: Designer[];
-  d: Designer;
-  onShow: (d: Designer) => void;
+  team: Draft[];
+  d: Draft;
+  onShow: (d: Draft) => void;
   onUse: () => void;
 }) {
   const { messages, status, error } = useChat({ chat: d.chat, throttle: 50 });

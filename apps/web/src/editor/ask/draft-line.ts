@@ -4,6 +4,8 @@ import { z } from "zod";
 import { agentTicket } from "./ticket";
 
 export type Line = { host: string; docId: string };
+// the line may still be on its way
+type Soon = Line | Promise<Line>;
 // longer than a model has ever thought between two words
 const PATIENCE = 45_000;
 const TICKET_LIFE = 5 * 60_000;
@@ -21,10 +23,11 @@ function pass() {
 
 // a request to the agent of a design by its short path. an answer that goes quiet is a failed
 // one, or a stuck draft would look busy for ever
-export function agentFetch({ host, docId }: Line, patience = PATIENCE): typeof fetch {
-  const scheme = host.startsWith("localhost") ? "http" : "https";
-  const root = `${scheme}://${host}/agents/arture-agent/${encodeURIComponent(docId)}`;
+export function agentFetch(at: Soon, patience = PATIENCE): typeof fetch {
   return async (path, init) => {
+    const { host, docId } = await at;
+    const scheme = host.startsWith("localhost") ? "http" : "https";
+    const root = `${scheme}://${host}/agents/arture-agent/${encodeURIComponent(docId)}`;
     const quiet = new AbortController();
     const late = () => quiet.abort(new Error("timed out"));
     let timer = setTimeout(late, patience);
@@ -47,6 +50,29 @@ export function agentFetch({ host, docId }: Line, patience = PATIENCE): typeof f
   };
 }
 
+// a plan in json that is read while it is written. over: this is all of it
+export async function readPlan(
+  at: Soon,
+  path: string,
+  body: object,
+  each: (plan: unknown, over: boolean) => void,
+  signal: AbortSignal,
+) {
+  const r = await agentFetch(at, 20_000)(path, {
+    method: "POST",
+    body: JSON.stringify(body),
+    signal,
+  });
+  if (!r.ok || !r.body) throw new Error(await r.text());
+  const words = r.body.pipeThrough(new TextDecoderStream()).getReader();
+  for (let text = ""; ; ) {
+    const { done, value = "" } = await words.read();
+    text += value;
+    each((await parsePartialJson(text)).value, done);
+    if (done) return;
+  }
+}
+
 export type Size = { w: number; h: number };
 const Told = z.object({
   w: z.number().min(200).max(4000),
@@ -64,8 +90,8 @@ export async function direct(
 ) {
   let n = 0;
   let size = ask.page;
-  const read = async (text: string, over: boolean) => {
-    const told = Told.safeParse((await parsePartialJson(text)).value).data;
+  const read = (plan: unknown, over: boolean) => {
+    const told = Told.safeParse(plan).data;
     if (!told) return;
     size = { w: told.w, h: told.h };
     // the last one is still being written
@@ -73,19 +99,7 @@ export async function direct(
     for (; n < done.length; n++) each(Direction.parse(done[n]), size);
   };
   try {
-    const r = await agentFetch(at, 20_000)("/directions", {
-      method: "POST",
-      body: JSON.stringify(ask),
-      signal,
-    });
-    if (!r.ok || !r.body) throw new Error(await r.text());
-    const words = r.body.pipeThrough(new TextDecoderStream()).getReader();
-    for (let text = ""; ; ) {
-      const { done, value = "" } = await words.read();
-      text += value;
-      await read(text, done);
-      if (done) break;
-    }
+    await readPlan(at, "/directions", ask, read, signal);
   } catch (e) {
     if (signal.aborted) return;
     console.warn("no directions", e);

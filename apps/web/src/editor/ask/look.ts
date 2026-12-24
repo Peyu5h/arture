@@ -1,4 +1,4 @@
-import { issuesOf, Look, layerOf, pagesOf } from "@arture/ai-client";
+import { issuesOf, Look, layerOf, pagesOf, type SlideBrief } from "@arture/ai-client";
 import type { Engine } from "@arture/engine";
 import { isCutout } from "@arture/schema";
 import { ensureFont, ensureScripts } from "@/lib/font-catalogue";
@@ -17,8 +17,10 @@ export type Work = {
   mine?: ReadonlySet<string>;
   // what the user asked for, to hold the result against
   request?: string;
+  // the slide of a deck it is, with its numbers
+  brief?: SlideBrief;
 };
-type Issue = { id: string; severity: string; message: string; fix?: string };
+export type Issue = { id: string; severity: string; message: string; fix?: string };
 
 // designs that looked for a photo and have not placed one yet
 export const searched = new WeakSet<Engine>();

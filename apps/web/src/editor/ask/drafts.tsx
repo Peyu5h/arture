@@ -7,7 +7,7 @@ import { CardAction, Option, OptionSkeleton, Options } from "@arture/ui/agent";
 import { X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { subject } from "./brief";
-import { type Designer, designer, stateOf } from "./designer";
+import { type Draft as Drafter, drafter, stateOf } from "./designer";
 import { direct } from "./draft-line";
 import { Live, Stage } from "./draft-stage";
 import { explain } from "./explain";
@@ -23,12 +23,12 @@ function Draft({
   onOver,
   onDrawn,
 }: {
-  d: Designer;
+  d: Drafter;
   shown: boolean;
   onShow: () => void;
   onUse: () => void;
-  onOver: (d: Designer, over: boolean) => void;
-  onDrawn: (d: Designer) => void;
+  onOver: (d: Drafter, over: boolean) => void;
+  onDrawn: (d: Drafter) => void;
 }) {
   const { messages, status, error } = useChat({ chat: d.chat, throttle: 50 });
   useEffect(() => d.draw(messages), [d, messages]);
@@ -95,12 +95,12 @@ export function DraftPicker(p: {
     const { w, h } = engine.store.get(pageId) ?? { w: 1080, h: 1080 };
     return { w, h };
   });
-  const [team, setTeam] = useState<Designer[]>([]);
+  const [team, setTeam] = useState<Drafter[]>([]);
   const [round, setRound] = useState(1);
-  const [over, setOver] = useState<ReadonlySet<Designer>>(new Set());
-  const [asked, setAsked] = useState<Designer>();
+  const [over, setOver] = useState<ReadonlySet<Drafter>>(new Set());
+  const [asked, setAsked] = useState<Drafter>();
 
-  const onOver = useCallback((d: Designer, yes: boolean) => {
+  const onOver = useCallback((d: Drafter, yes: boolean) => {
     setOver((all) => {
       if (all.has(d) === yes) return all;
       const next = new Set(all);
@@ -111,12 +111,12 @@ export function DraftPicker(p: {
   }, []);
 
   // until someone asks for another, the canvas is with the one that draws first
-  const onDrawn = useCallback((d: Designer) => setAsked((now) => now ?? d), []);
+  const onDrawn = useCallback((d: Drafter) => setAsked((now) => now ?? d), []);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a round is asked for once
   useEffect(() => {
     const quit = new AbortController();
-    const hired: Designer[] = [];
+    const hired: Drafter[] = [];
     const seen = team.map(({ direction: d }) => `${d.name}: ${d.idea}`);
     // a dev double mount cancels the first start, so nobody is asked twice
     const t = setTimeout(() =>
@@ -124,7 +124,7 @@ export function DraftPicker(p: {
         { host, docId },
         { brief, page, seen },
         (direction, size) => {
-          const d = designer({ host, docId }, direction, brief, size);
+          const d = drafter({ host, docId }, direction, brief, size);
           hired.push(d);
           d.start();
           setTeam((all) => [...all, d]);
@@ -141,7 +141,7 @@ export function DraftPicker(p: {
 
   const shown = asked ?? team[(round - 1) * 3];
   const busy = team.length < round * 3 || over.size < team.length;
-  const use = (d: Designer) => {
+  const use = (d: Drafter) => {
     const from = d.engine.store.get(d.page);
     if (from?.type !== "page") return;
     const { background, w, h } = from;

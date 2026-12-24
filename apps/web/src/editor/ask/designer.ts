@@ -10,11 +10,11 @@ import {
 } from "ai";
 import { ensureFont } from "@/lib/font-catalogue";
 import { agentFetch, type Line } from "./draft-line";
+import type { Work } from "./look";
 import { doing } from "./run";
 import { inOrder, perform, host as tools } from "./tools";
 
 export type Designer = {
-  direction: Direction;
   engine: Engine;
   page: string;
   chat: Chat<UIMessage>;
@@ -26,6 +26,21 @@ export type Designer = {
   // shows a batch while it is still being written
   draw: (messages: UIMessage[]) => void;
   stop: () => void;
+};
+export type Draft = Designer & { direction: Direction };
+// what somebody is asked to make
+export type Task = {
+  path: "/draft" | "/slide";
+  // sent with every step, beside the conversation
+  body: object;
+  ask: UIMessage["parts"];
+  // the typefaces it will measure with
+  faces: string[];
+  // holds the work against more than its own words
+  work?: Work;
+  before?: (tool: string) => void;
+  // has the last word on what a tool gives back
+  after?: (tool: string, output: unknown) => unknown;
 };
 
 // what a failed step left half done is dropped, so the next one starts from a finished one
@@ -39,13 +54,11 @@ export function settled(messages: UIMessage[]) {
 
 // one agent with its own page: the same tools as the dock, on a design nobody has yet
 export function designer(
-  at: Line,
-  direction: Direction,
-  brief: string,
-  size: { w: number; h: number },
+  at: Line | Promise<Line>,
+  engine: Engine,
+  page: string,
+  task: Task,
 ): Designer {
-  const engine = new Engine();
-  const page = engine.addPage(size.w, size.h, direction.colours[0] ?? "#ffffff");
   const doc = run(engine, page, "read_doc", {});
   const line = inOrder();
   const lives = new Map<string, ReturnType<typeof liveBatch>>();
@@ -57,12 +70,12 @@ export function designer(
   let timer: ReturnType<typeof setTimeout> | undefined;
   const chat: Chat<UIMessage> = new Chat<UIMessage>({
     transport: new DefaultChatTransport({
-      api: "/draft",
+      api: task.path,
       fetch: agentFetch(at),
       prepareSendMessagesRequest: ({ messages }) => {
         const again = failed;
         failed = false;
-        return { body: { direction, doc, messages, again } };
+        return { body: { ...task.body, doc, messages, again } };
       },
     }),
     sendAutomaticallyWhen: (o) => !stopped && lastAssistantMessageIsCompleteWithToolCalls(o),
@@ -71,9 +84,11 @@ export function designer(
       lives.delete(toolCallId);
       over.add(toolCallId);
       // not awaited: the chat waits for this callback before it takes the result
-      void line(() => perform(engine, page, { name: tool, input }, { live, request: brief })).then(
-        (output) => chat.addToolOutput({ tool, toolCallId, output }),
-      );
+      void line(async () => {
+        task.before?.(tool);
+        const output = await perform(engine, page, { name: tool, input }, { ...task.work, live });
+        return (await task.after?.(tool, output)) ?? output;
+      }).then((output) => chat.addToolOutput({ tool, toolCallId, output }));
     },
     onError: () => {
       failed = true;
@@ -82,7 +97,6 @@ export function designer(
     },
   });
   const me: Designer = {
-    direction,
     engine,
     page,
     chat,
@@ -99,8 +113,8 @@ export function designer(
       void chat.sendMessage();
     },
     start() {
-      void ensureFont(direction.face);
-      void chat.sendMessage({ text: brief });
+      for (const f of task.faces) void ensureFont(f);
+      void chat.sendMessage({ role: "user", parts: task.ask });
     },
     draw(messages) {
       for (const p of messages.at(-1)?.parts ?? []) {
@@ -119,6 +133,25 @@ export function designer(
     },
   };
   return me;
+}
+
+// one of the three who answer the same brief, each on a page nobody else has
+export function drafter(
+  at: Line,
+  direction: Direction,
+  brief: string,
+  size: { w: number; h: number },
+): Draft {
+  const engine = new Engine();
+  const page = engine.addPage(size.w, size.h, direction.colours[0] ?? "#ffffff");
+  const me = designer(at, engine, page, {
+    path: "/draft",
+    body: { direction },
+    ask: [{ type: "text", text: brief }],
+    faces: [direction.face],
+    work: { request: brief },
+  });
+  return Object.assign(me, { direction });
 }
 
 // what a designer is doing now, null once it has stopped, and whether there is something to see

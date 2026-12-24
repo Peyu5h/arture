@@ -1,4 +1,4 @@
-import { FindPhotos, type Host, liveBatch, runTool as run } from "@arture/ai-client";
+import { drawChart, FindPhotos, type Host, liveBatch, runTool as run } from "@arture/ai-client";
 import { SHAPES } from "@arture/assets";
 import type { Engine } from "@arture/engine";
 import { FindElements } from "@arture/schema";
@@ -36,7 +36,7 @@ export async function perform(
   { name, input }: Call,
   work: Work & { live?: ReturnType<typeof liveBatch> | undefined } = {},
 ) {
-  const { live, mine } = work;
+  const { live, mine, brief } = work;
   if (name === "look") return look(engine, pageId, input, work);
   if (name === "edit_photo") return agentEdit(engine, pageId, input);
   if (name === "find_elements") return findElements(input);
@@ -47,6 +47,8 @@ export async function perform(
   }
   await soon(Promise.all(fontsIn(name, input).map(ensureFont)), 6000);
   const at = host(mine);
+  if (name === "draw_chart" && brief)
+    return drawChart(engine, pageId, input, { brief, measure: at.measure });
   if (name === "apply_ops") return (live ?? liveBatch(engine, pageId, at)).finish(input);
   return run(engine, pageId, name, input, at);
 }
@@ -90,7 +92,7 @@ async function findElements(input: unknown) {
   return { ok: true as const, shapes: shapes.map(({ name, cat, use }) => ({ name, cat, use })) };
 }
 
-async function findPhotos(input: unknown) {
+export async function findPhotos(input: unknown) {
   const q = FindPhotos.safeParse(input);
   if (!q.success) return { ok: false as const, error: q.error.message };
   const { query, shape } = q.data;
