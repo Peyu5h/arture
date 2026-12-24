@@ -1,4 +1,11 @@
-import { isCutout, mirrored, type Node, type NodeOf, type Paint } from "@arture/schema";
+import {
+  isCutout,
+  mirrored,
+  type Node,
+  type NodeOf,
+  type Paint,
+  type Stroke,
+} from "@arture/schema";
 import type { DocStore } from "../doc-store";
 import { drawText } from "./draw-text";
 import { adjustFilter, drawWithEffects, fitRect, paintStyle, sourceSize } from "./paint";
@@ -118,7 +125,7 @@ function drawNode(ctx: Ctx, n: Node, image?: ImageSource) {
       ctx.beginPath();
       ctx.moveTo(0, 0);
       ctx.lineTo(n.w, n.h);
-      for (const s of n.strokes) stroke(ctx, s.paint, s.width, n.w, n.h);
+      for (const s of n.strokes) stroke(ctx, s, n.w, n.h);
       return;
     case "path": {
       const path = new Path2D(n.d);
@@ -137,6 +144,7 @@ function drawNode(ctx: Ctx, n: Node, image?: ImageSource) {
         if (!style || s.width <= 0) continue;
         ctx.strokeStyle = style;
         ctx.lineWidth = s.width;
+        ctx.setLineDash(s.dash ?? []);
         ctx.stroke(path);
       }
       return;
@@ -200,25 +208,21 @@ function shapePath(ctx: Ctx, n: NodeOf<"rect"> | NodeOf<"frame">) {
   else ctx.roundRect(0, 0, n.w, n.h, typeof r === "number" ? Math.min(r, n.w / 2, n.h / 2) : r);
 }
 
-function fillAndStroke(
-  ctx: Ctx,
-  n: { fills: Paint[]; strokes: { paint: Paint; width: number }[] },
-  w: number,
-  h: number,
-) {
+function fillAndStroke(ctx: Ctx, n: { fills: Paint[]; strokes: Stroke[] }, w: number, h: number) {
   for (const f of n.fills) {
     const style = paintStyle(ctx, f, w, h);
     if (!style) continue;
     ctx.fillStyle = style;
     ctx.fill();
   }
-  for (const s of n.strokes) stroke(ctx, s.paint, s.width, w, h);
+  for (const s of n.strokes) stroke(ctx, s, w, h);
 }
 
-function stroke(ctx: Ctx, paint: Paint, width: number, w: number, h: number) {
+function stroke(ctx: Ctx, { paint, width, dash = [] }: Stroke, w: number, h: number) {
   const style = paintStyle(ctx, paint, w, h);
   if (!style || width <= 0) return;
   ctx.strokeStyle = style;
   ctx.lineWidth = width;
+  ctx.setLineDash(dash);
   ctx.stroke();
 }

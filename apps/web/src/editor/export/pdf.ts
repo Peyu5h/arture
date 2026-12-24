@@ -1,5 +1,5 @@
 import { drawLocal, type Engine, isBent, layoutText, topOf } from "@arture/engine";
-import { mirrored, type Node, type NodeOf, type Paint } from "@arture/schema";
+import { mirrored, type Node, type NodeOf, type Paint, type Stroke } from "@arture/schema";
 import {
   clip,
   concatTransformationMatrix as cm,
@@ -15,6 +15,7 @@ import {
   popGraphicsState,
   pushGraphicsState,
   StandardFonts,
+  setDashPattern,
   setFillingRgbColor,
   setGraphicsState,
   setLineCap,
@@ -108,7 +109,7 @@ export async function pdfPages(engine: Engine, pageIds: string[], name: string):
     ];
     const paint = (
       d: string,
-      n: { fills: Paint[]; strokes: { paint: Paint; width: number }[] },
+      n: { fills: Paint[]; strokes: Stroke[] },
       a: number,
       evenodd = false,
     ): Ops => {
@@ -129,6 +130,7 @@ export async function pdfPages(engine: Engine, pageIds: string[], name: string):
           alpha(a * c.a),
           setStrokingRgbColor(c.r, c.g, c.b),
           setLineWidth(s.width),
+          setDashPattern(s.dash ?? [], 0),
           ...paths(d, "stroke"),
         );
       }

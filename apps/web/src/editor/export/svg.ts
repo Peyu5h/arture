@@ -82,8 +82,9 @@ export async function svgPage(engine: Engine, pageId: string, name: string): Pro
     }
     for (const s of n.strokes) {
       const a = paint("stroke", s.paint, w, h);
+      const dash = s.dash?.length ? ` stroke-dasharray="${s.dash.map(num).join(" ")}"` : "";
       if (a && s.width > 0)
-        out.push(`<path d="${d}" fill="none" ${a} stroke-width="${num(s.width)}"${extra}/>`);
+        out.push(`<path d="${d}" fill="none" ${a} stroke-width="${num(s.width)}"${dash}${extra}/>`);
     }
     return out.join("");
   };
