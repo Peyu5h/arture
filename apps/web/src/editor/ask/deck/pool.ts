@@ -4,6 +4,7 @@ export type Work = {
   doing?: string | undefined;
   error?: { message?: string } | undefined;
 };
+export const isOpen = (w?: Work) => w?.state === "waiting" || w?.state === "drawing";
 export type Draw<T> = (job: T, signal: AbortSignal, say: (doing: string) => void) => Promise<void>;
 
 // works through jobs in their order, a few at a time. one that fails holds up nobody, and a stop
@@ -46,10 +47,9 @@ export function pool<T>(draw: Draw<T>, limit = 3) {
   };
   return {
     get: () => all,
-    busy: () => [...all.values()].some((w) => w.state === "waiting" || w.state === "drawing"),
+    busy: () => [...all.values()].some(isOpen),
     add(id: string, job: T) {
-      const { state } = all.get(id) ?? {};
-      if (state === "waiting" || state === "drawing") return;
+      if (isOpen(all.get(id))) return;
       line.push({ id, job });
       set(id, { state: "waiting" });
       fill();

@@ -20,12 +20,14 @@ export type Chart = { layers: Layer[]; marks: { label: string; value: string; bo
 
 const CURRENCY = /^[$€£¥₹]/;
 // a value the way a person writes it: $6M, 40%, 144,000, 12 km
+// a longer unit is a word, and said once beside the chart
+export const SHORT_UNIT = 3;
 export function written(v: number, unit: string) {
   const n = new Intl.NumberFormat("en", { maximumFractionDigits: 10 }).format(Math.abs(v));
   const sign = v < 0 ? "-" : "";
   if (v === 0) return "0";
   if (CURRENCY.test(unit)) return `${sign}${unit[0]}${n}${unit.slice(1)}`;
-  if (!unit || unit.length > 6) return sign + n;
+  if (!unit || unit.length > SHORT_UNIT) return sign + n;
   return `${sign}${n}${/^([%‰°×xkKMB]|°[CF]|bn)$/.test(unit) ? "" : " "}${unit}`;
 }
 

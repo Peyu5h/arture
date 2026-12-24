@@ -6,6 +6,7 @@ import { DrawChart } from "../deck-tools";
 import { issuesOf } from "../live";
 import type { Measure } from "../prepare";
 import { type Box, chart, type Wide } from ".";
+import { SHORT_UNIT } from "./parts";
 
 const rough: Wide = (text, size) => text.length * size * 0.56;
 const NAME = "Chart";
@@ -76,8 +77,8 @@ export function drawChart(
     // where each value stands on the page, to point at it
     marks: made.marks.map((m) => ({ label: m.label, value: m.value, box: page(m.box) })),
     // too long to stand behind each value
-    ...(data.unit.length > 6 && {
-      note: `the values are in ${data.unit}; say so beside the title`,
+    ...(data.unit.length > SHORT_UNIT && {
+      note: `the values are in ${data.unit}: title or message must say so`,
     }),
     ...(errors.length && { errors }),
     issues: issuesOf(engine, pageId, measure),

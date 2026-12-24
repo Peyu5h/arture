@@ -3,7 +3,7 @@ import type { Engine } from "@arture/engine";
 import type { Line } from "../draft-line";
 import { keepPhotos } from "../tools";
 import { reworded } from "./plan";
-import { pool } from "./pool";
+import { isOpen, pool } from "./pool";
 import { drawSlide, photosFor, type SlideJob } from "./slide";
 import type { SlideWish } from "./slide-request";
 import { pagesFor, slidesOf, unmade } from "./slides";
@@ -18,7 +18,9 @@ export function studio(engine: Engine, at: Promise<Line>) {
       brief = await reworded(at, brief, job.again.wish ?? "", signal);
     }
     await drawSlide(engine, at, { ...job, brief }, signal, say, whole);
-    void keepPhotos(engine);
+    // once, by the last one out
+    const { length } = [...work.get().values()].filter(isOpen);
+    if (length < 2) void keepPhotos(engine);
   });
   const draw = (jobs: SlideJob[]) => {
     for (const j of jobs) {
