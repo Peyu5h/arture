@@ -210,6 +210,43 @@ test("a look sees tilted and tight letters run into each other", async ({ page }
   expect(said).toEqual([expect.stringMatching(/"ALL" run into "OFF"/)]);
 });
 
+test("a look sees type jammed against the edge of a box or a photo", async ({ page }) => {
+  const said = await page.evaluate(async (photo) => {
+    const lab = window.lab!;
+    const p = lab.start(1000, 1000, "#ffffff");
+    const make = (id: string, type: string, props: object, more = {}) => ({
+      op: "create",
+      id: `tmp_${id}`,
+      type,
+      parentId: p,
+      props,
+      ...more,
+    });
+    const line = (text: string, x: number, y: number) =>
+      make(text, "text", { x, y, w: 340, h: 60, size: 48, color: "#0a0a50" }, { text });
+    const badge = (id: string, y: number) =>
+      make(id, "rect", { x: 100, y, w: 380, h: 90, fill: "#ffd27a", name: id });
+    const ops = [
+      badge("badge", 100),
+      line("FLUSH", 100, 115),
+      badge("roomy", 300),
+      line("PADDED", 130, 315),
+      make("photo", "image", { x: 600, y: 500, w: 400, h: 500, asset: photo, name: "photo" }),
+      line("TOUCH", 440, 600),
+      line("APART", 300, 700),
+      // laid over the edge on purpose
+      line("ACROSS", 520, 800),
+    ];
+    await lab.tool("apply_ops", { label: "t", ops });
+    const { issues } = (await lab.look()) as { issues: { severity: string; message: string }[] };
+    return issues.flatMap((i) => (i.message.includes("jammed") ? [i.message] : []));
+  }, PHOTO);
+  expect(said).toEqual([
+    expect.stringMatching(/^"FLUSH" is jammed against the left edge of badge/),
+    expect.stringMatching(/^"TOUCH" is jammed against the left edge of photo/),
+  ]);
+});
+
 test("a look sees two facts on one line that read as a single phrase", async ({ page }) => {
   await page.goto("/app/_design/lab");
   await page.locator("html[data-lab=ready]").waitFor({ state: "attached" });

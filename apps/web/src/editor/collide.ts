@@ -8,9 +8,10 @@ const SHARED = 0.015;
 const APART = 1;
 
 const words = (n: NodeOf<"text">) => n.runs.map((r) => r.text).join("");
-const quote = (n: NodeOf<"text">) => `"${words(n).slice(0, 24)}"`;
+export const quote = (n: NodeOf<"text">) => `"${words(n).slice(0, 24)}"`;
 
-type Inked = { n: NodeOf<"text">; ink: Set<number>; x: number[]; y: number[] };
+// a text layer by the pixels its letters fill, and how far they reach on the page
+export type Inked = { n: NodeOf<"text">; ink: Set<number>; x: number[]; y: number[] };
 
 // two facts side by side, such as "8 to 1" and "Mill Square". a sign beside its number or a
 // headline in two colours is one thing on purpose
@@ -24,16 +25,15 @@ function oneLine(a: Inked, b: Inked) {
   return level > tall / 2 && gap >= 0 && gap < tall * APART;
 }
 
-// text layers whose letters land on each other, by the ink itself, so tilted and tightly set type
-// is judged as it looks. type blended into other type is laid there on purpose
-export function collisions(engine: Engine, pageId: string) {
+// type blended into other type is laid there on purpose, so it is left out
+export function lettering(engine: Engine, pageId: string): Inked[] {
   const page = engine.store.get(pageId);
   const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
   if (!page || !ctx) return [];
   const zoom = SIZE / Math.max(page.w, page.h);
   const [width, height] = [Math.ceil(page.w * zoom), Math.ceil(page.h * zoom)];
   Object.assign(ctx.canvas, { width, height });
-  const inked = engine.store.descendants(pageId).flatMap((id): Inked[] => {
+  return engine.store.descendants(pageId).flatMap((id) => {
     const n = engine.store.get(id)!;
     if (n.type !== "text" || !n.visible || n.blend || n.opacity < LINT.decorative) return [];
     const { x, y } = engine.store.absolute(id);
@@ -46,10 +46,8 @@ export function collisions(engine: Engine, pageId: string) {
     drawText(ctx, n);
     const { data } = ctx.getImageData(0, 0, width, height);
     const ink = new Set<number>();
-    const [xs, ys] = [
-      [width, 0],
-      [height, 0],
-    ];
+    const xs = [width, 0];
+    const ys = [height, 0];
     for (let i = 3; i < data.length; i += 4) {
       if (data[i]! <= 128) continue;
       ink.add(i);
@@ -59,8 +57,14 @@ export function collisions(engine: Engine, pageId: string) {
       ys[0] = Math.min(ys[0]!, py);
       ys[1] = Math.max(ys[1]!, py);
     }
-    return ink.size ? [{ n, ink, x: xs, y: ys }] : [];
+    const [px, py] = [xs, ys].map(([from, to]) => [from! / zoom, (to! + 1) / zoom]);
+    return ink.size ? [{ n, ink, x: px!, y: py! }] : [];
   });
+}
+
+// text layers whose letters land on each other, by the ink itself, so tilted and tightly set type
+// is judged as it looks
+export function collisions(inked: Inked[]) {
   return inked.flatMap((over, i) =>
     inked.slice(0, i).flatMap((under) => {
       const [few, many] =

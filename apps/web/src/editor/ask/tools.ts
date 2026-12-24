@@ -17,8 +17,9 @@ import { images } from "@/lib/images";
 import { findShapes } from "@/lib/library-search";
 import { keepPhoto, searchPhotos } from "@/lib/stock";
 import type { Photo } from "@/server/photos-schema";
-import { collisions } from "../collide";
+import { collisions, lettering } from "../collide";
 import { measureContext } from "../design-check";
+import { jammed } from "../jammed";
 import { missingCutout, smallHero, sunkCutouts, whiteBoxes } from "../photo-check";
 import { agentEdit, closeLook } from "../photo-tools";
 import { hardToRead } from "../readable";
@@ -130,6 +131,7 @@ export async function look(engine: Engine, pageId: string, { mine, request = "" 
     new Set(issues.flatMap((i) => (i.severity === "error" && about.test(i.message) ? [i.id] : [])));
   const asked = wantsCutout(request) ? missingCutout(engine, pageId) : [];
   const [pale, crossed] = [known(/contrast| covers /), known(/run into/)];
+  const letters = lettering(engine, pageId);
   issues.unshift(
     ...(asked.length ? asked : whiteBoxes(engine, pageId, canvas)),
     ...sunkCutouts(engine, pageId, canvas),
@@ -137,7 +139,8 @@ export async function look(engine: Engine, pageId: string, { mine, request = "" 
     ...(engine.store.descendants(pageId).every((id) => mine?.has(id) ?? true)
       ? smallHero(engine, pageId)
       : []),
-    ...collisions(engine, pageId).filter((i) => !crossed.has(i.id)),
+    ...collisions(letters).filter((i) => !crossed.has(i.id)),
+    ...jammed(engine, pageId, letters),
     ...hardToRead(engine, pageId, measureContext()!).filter((i) => !pale.has(i.id)),
   );
   const texts = [...engine.store.all()].flatMap((n) => (n.type === "text" ? n.runs : []));
