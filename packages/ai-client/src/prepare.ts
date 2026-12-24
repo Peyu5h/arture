@@ -1,5 +1,5 @@
 import { SHAPES } from "@arture/assets";
-import { type Engine, layoutText, type lint } from "@arture/engine";
+import { type Engine, hugged, isBent, layoutText, type lint } from "@arture/engine";
 import type { Node } from "@arture/schema";
 import { z } from "zod";
 import { FACES, ONE_WEIGHT } from "./faces";
@@ -71,9 +71,17 @@ export function plainWeight(engine: Engine, id: string) {
 // the largest size at which the words fill their box without wrapping
 export function fitText(engine: Engine, id: string, ctx: NonNullable<Measure>) {
   let n = engine.store.get(id);
+  // bent words in a square run round the circle in it, over its top or under its bottom, so two
+  // layers with one box make a ring
+  const round = isText(n) && isBent(n) && Math.abs(n.w - n.h) < 1;
+  if (round && isText(n)) {
+    const props = { align: "center", valign: n.curve! > 0 ? "top" : "bottom" };
+    engine.transact(() => engine.patchNode(id, props), "ai");
+    n = engine.store.get(id);
+  }
   for (let i = 0; i < 3 && isText(n); i++) {
     const free = layoutText(ctx, { ...n, autoSize: "width" });
-    const wide = Math.max(...free.lines.map((l) => l.width));
+    const wide = (round && free.across) || Math.max(...free.lines.map((l) => l.width));
     const k = Math.min(n.w / wide, n.h / free.height);
     if (!Number.isFinite(k) || Math.abs(k - 1) < 0.004) return;
     const runs = n.runs.map((r) => ({
@@ -83,6 +91,19 @@ export function fitText(engine: Engine, id: string, ctx: NonNullable<Measure>) {
     }));
     engine.transact(() => engine.patchNode(id, { runs }), "ai");
     n = engine.store.get(id);
+  }
+}
+
+export const bent = (engine: Engine, id: string) => {
+  const n = engine.store.get(id);
+  return isText(n) && isBent(n);
+};
+
+// nobody can guess the room bent words take, so the box of each of these follows its letters
+export function hug(engine: Engine, ids: Iterable<string>, ctx: NonNullable<Measure>) {
+  for (const id of ids) {
+    const n = engine.store.get(id);
+    if (isText(n)) engine.transact(() => engine.patchNode(id, hugged(ctx, n)), "ai");
   }
 }
 

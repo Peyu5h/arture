@@ -6,6 +6,7 @@ import {
   ApplyPalette,
   DesignKitInput,
   FindElements,
+  type NodeOf,
   type Op,
 } from "@arture/schema";
 import {
@@ -70,7 +71,7 @@ export function runTool(
   };
 
   if (name === "read_doc") {
-    const page = engine.store.get(pageId)!;
+    const { w, h, ...page } = engine.store.get(pageId) as NodeOf<"page">;
     const items = outline(engine.store, pageId);
     const ids = new Set(items.map((i) => i.id));
     const pages = engine.store
@@ -78,7 +79,7 @@ export function runTool(
       .map(({ id }) => ({ id, ...(id !== pageId && { words: words(engine, id) }) }));
     return {
       pageId,
-      page: { w: page.w, h: page.h },
+      page: { w, h, background: page.background },
       ...(pages.length > 1 && { pages }),
       selected: engine.selected.filter((id) => ids.has(id)),
       items,

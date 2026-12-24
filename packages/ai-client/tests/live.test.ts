@@ -1,4 +1,5 @@
-import { Engine } from "@arture/engine";
+import { Engine, layoutText } from "@arture/engine";
+import type { NodeOf } from "@arture/schema";
 import { expect, test } from "vitest";
 import { liveBatch } from "../src/live";
 
@@ -92,4 +93,41 @@ test("lining up waits for the whole batch, and reports the lines it moved", () =
     ok: true,
   });
   expect(engine.store.get(live.ids.tmp_t!)).toMatchObject({ x: 0 });
+});
+
+test("words round a badge share one ring, their boxes follow the letters, and it is one undo", () => {
+  const engine = new Engine();
+  const page = engine.addPage(1000, 1000);
+  const half = (id: string, text: string, curve: number) => ({
+    op: "create",
+    id,
+    type: "text",
+    parentId: page,
+    props: { text, curve, x: 100, y: 100, w: 800, h: 800, fit: true },
+  });
+  const ops = [half("tmp_a", "NORTH", 120), half("tmp_b", "SHORE", -120)];
+  const live = liveBatch(engine, page, { measure });
+  live.push({ ops: [...ops, {}] });
+  const r = live.finish({ label: "Badge", ops }) as { ids: Record<string, string>; errors: unknown[] };
+  expect(r.errors).toEqual([]);
+  const at = (id: string) => engine.store.get(r.ids[id]!) as NodeOf<"text">;
+  const [a, b] = [at("tmp_a"), at("tmp_b")];
+  // as big as the square allows, and equal words come out equally big
+  for (const n of [a, b]) expect(layoutText(measure, n).across).toBeCloseTo(800, -1);
+  expect(a.runs[0]!.size).toBeCloseTo(b.runs[0]!.size);
+  expect(a.y).toBeCloseTo(100, 0);
+  expect(b.y + b.h).toBeCloseTo(900, 0);
+  expect(a.x + a.w / 2).toBeCloseTo(500, 0);
+  expect(a.h).toBeLessThan(500);
+
+  // straight again takes one straight line, where the arc was
+  const flat = [{ op: "update", id: a.id, props: { curve: 0 } }];
+  liveBatch(engine, page, { measure }).finish({ label: "Flat", ops: flat });
+  expect(at("tmp_a")).not.toHaveProperty("curve");
+  expect(layoutText(measure, at("tmp_a")).lines).toHaveLength(1);
+  expect(at("tmp_a").w).toBe(Math.ceil(layoutText(measure, at("tmp_a")).width));
+  engine.history.undo();
+  expect(at("tmp_a")).toMatchObject({ curve: 120, x: a.x, y: a.y, w: a.w, h: a.h });
+  engine.history.undo();
+  expect(engine.store.childIds(page)).toHaveLength(0);
 });

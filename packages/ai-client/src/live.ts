@@ -2,7 +2,16 @@ import { applyOps, type Engine, lint, type OpError } from "@arture/engine";
 import { OpBatch } from "@arture/schema";
 import { z } from "zod";
 import { needsApproval } from "./approval";
-import { fitText, type Host, type Measure, measured, plainWeight, prepare } from "./prepare";
+import {
+  bent,
+  fitText,
+  type Host,
+  hug,
+  type Measure,
+  measured,
+  plainWeight,
+  prepare,
+} from "./prepare";
 import { secondTry } from "./retry";
 
 export function issuesOf(engine: Engine, pageId: string, measure?: Measure) {
@@ -36,6 +45,7 @@ export function liveBatch(engine: Engine, pageId: string, { measure, photo, mine
   const errors: OpError[] = [];
   const touched = new Set<string>();
   const fits = new Set<string>();
+  const arcs = new Set<string>();
   const tries = secondTry(engine, pageId, ids);
   let applied = 0;
   let done = 0;
@@ -52,21 +62,21 @@ export function liveBatch(engine: Engine, pageId: string, { measure, photo, mine
         tries.note(raw, false);
         continue;
       }
-      const r = applyOps(
-        engine,
-        { label: "live", ops: [tries.settle(p.op)] },
-        { origin: "ai", ids, measure },
-      );
+      const op = tries.settle(p.op);
+      const { id: name = "", ids: lined = [], with: along = [] } = raw as Raw;
+      // text set straight again needs a new box as much as text that is bent
+      if (bent(engine, ids[name] ?? name)) arcs.add(ids[name] ?? name);
+      const r = applyOps(engine, { label: "live", ops: [op] }, { origin: "ai", ids, measure });
       tries.note(raw, r.applied > 0);
       applied += r.applied;
       for (const e of r.errors) errors.push({ ...e, index: done + i });
       if (!r.applied) continue;
-      const { id: name = "", ids: lined = [], with: along = [] } = raw as Raw;
       for (const x of [lined, along].flat()) touched.add(ids[x] ?? x);
       const id = ids[name] ?? name;
       if (!engine.store.has(id)) continue;
       touched.add(id);
       plainWeight(engine, id);
+      if (bent(engine, id)) arcs.add(id);
       if (!p.fit || !measure) continue;
       fits.add(id);
       fitText(engine, id, measure);
@@ -103,6 +113,7 @@ export function liveBatch(engine: Engine, pageId: string, { measure, photo, mine
       // the first fit may have measured a stand-in while the typeface was still loading
       if (measure) for (const id of fits) fitText(engine, id, measure);
       run(b.data.ops.slice(done));
+      if (measure) hug(engine, arcs, measure);
       engine.history.endGroup();
       tries.close();
       return {
