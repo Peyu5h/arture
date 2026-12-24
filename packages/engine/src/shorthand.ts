@@ -61,14 +61,24 @@ function drawn({ path, ...rest }: Props): Props {
   return { ...props, ...box, x: from(props.x) + box.x, y: from(props.y) + box.y };
 }
 
+// null for "none": left out of a new layer, taken off one that is there. what paints a layer
+// has its own meaning for it
+const PAINTS = new Set(["stroke", "shadow", "blur"]);
+function plain(props: Props, fresh: boolean): Props {
+  const kept = Object.entries(props).filter(([k, v]) => v !== null || !fresh || PAINTS.has(k));
+  return Object.fromEntries(
+    kept.map(([k, v]) => [k, v === null && !PAINTS.has(k) ? undefined : v]),
+  );
+}
+
 // values that have one sensible meaning, brought into the range the document keeps
 export function tidy(type: Node["type"], props: Props, now?: Node): Props {
   // id and type are often repeated among the props
-  const { box, crop: c, adjust: a, id: _, type: __, ...out } = props;
+  const { box, crop: c, adjust: a, id: _, type: __, ...out } = plain(props, !now);
   if (Array.isArray(box) && box.length === 4) [out.x, out.y, out.w, out.h] = box;
   else if (box !== undefined) out.box = box;
   if (c !== undefined) out.crop = crop(c);
-  if (out.blend === "normal" || out.blend === null) out.blend = undefined;
+  if (out.blend === "normal") out.blend = undefined;
   if (a !== undefined) out.adjust = adjust(a);
   for (const k of type === "page" ? ["fill", "bg", "color"] : []) {
     if (typeof out[k] !== "string") continue;

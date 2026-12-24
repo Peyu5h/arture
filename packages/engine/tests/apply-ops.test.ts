@@ -126,6 +126,22 @@ describe("applyOps", () => {
     ).toEqual(["low_contrast", "off_page", "tight_margin", "tiny_text"]);
   });
 
+  it("takes null for none", () => {
+    const { engine, page } = setup();
+    const at = { x: 0, y: 0, w: 10, h: 10 };
+    const none = { mask: null, crop: null, blend: null, radius: null, shadow: null, name: null };
+    const props = { ...at, ...none, asset: "https://x.test/a.png" };
+    const ops = [{ op: "create", id: "tmp_a", type: "image", parentId: page, props }];
+    const { errors, ids } = applyOps(engine, { label: "photo", ops });
+    expect(errors).toEqual([]);
+    const id = ids.tmp_a!;
+    const update = (props: object) =>
+      applyOps(engine, { label: "mask", ops: [{ op: "update", id, props }] }).errors;
+    expect(update({ mask: "M0 0h9v9z" })).toEqual([]);
+    expect(update({ mask: null })).toEqual([]);
+    expect(engine.store.get(id)).not.toHaveProperty("mask", "M0 0h9v9z");
+  });
+
   it("names every layer it made, whatever id the model chose", () => {
     const { engine, page } = setup();
     const props = { x: 0, y: 0, w: 10, h: 10 };
