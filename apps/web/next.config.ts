@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 const config: NextConfig = {
   reactStrictMode: true,
-  devIndicators: { position: "bottom-right" },
+  devIndicators: false,
   transpilePackages: [
     "@arture/assets",
     "@arture/engine",

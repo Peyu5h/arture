@@ -89,7 +89,7 @@ test("exports png, svg and a multi page pdf", async ({ page }) => {
   expect(s).toContain("<text");
   expect(s).toContain("@font-face");
 
-  await page.getByRole("button", { name: "Add page" }).click();
+  await page.getByRole("button", { name: "Add page", exact: true }).click();
   const pdf = await exportAs(page, "PDF", { pages: "All 2" });
   expect(pdf.name).toBe("Weekend sale.pdf");
   const doc = await PDFDocument.load(pdf.bytes);
