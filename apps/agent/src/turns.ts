@@ -1,7 +1,9 @@
 import { getToolName, isToolUIPart, type UIMessage } from "ai";
 
 const KEEP = 2;
-const PICTURES = new Set(["look", "find_photos"]);
+const PICTURES = new Set(["look", "find_photos", "edit_photo"]);
+// a look at one layer says nothing about the page
+const close = (p: object) => "output" in p && !!(p.output as { layer?: string } | null)?.layer;
 
 // pictures cost tokens on every later step, and an old view of the page misleads,
 // so only the newest few go back to the model
@@ -31,7 +33,7 @@ export function steps(messages: readonly UIMessage[]) {
   return messages.slice(from + 1).reduce((n, m) => n + m.parts.filter(isToolUIPart).length, 0);
 }
 
-const DRAWS = new Set(["apply_ops", "add_element", "apply_palette", "apply_fonts"]);
+const DRAWS = new Set(["apply_ops", "add_element", "apply_palette", "apply_fonts", "edit_photo"]);
 const LOOKS = 5;
 
 // a design is finished only once a look at its last change finds nothing broken. after a few
@@ -41,7 +43,7 @@ export function unfinished(messages: readonly UIMessage[]) {
   const calls = messages.slice(from + 1).flatMap((m) => m.parts.filter(isToolUIPart));
   if (calls.at(-1)?.state !== "output-available") return false;
   const drew = calls.findLastIndex((p) => DRAWS.has(getToolName(p)));
-  const looks = calls.filter((p) => getToolName(p) === "look");
+  const looks = calls.filter((p) => getToolName(p) === "look" && !close(p));
   const last = looks.at(-1);
   if (drew < 0 || looks.length >= LOOKS) return false;
   if (!last || calls.indexOf(last) < drew) return true;
@@ -57,5 +59,5 @@ export function isBigWork(messages: readonly UIMessage[]) {
   const from = messages.findLastIndex((m) => m.role === "user");
   return messages
     .slice(from + 1)
-    .some((m) => m.parts.some((p) => isToolUIPart(p) && BIG.has(getToolName(p))));
+    .some((m) => m.parts.some((p) => isToolUIPart(p) && BIG.has(getToolName(p)) && !close(p)));
 }

@@ -59,6 +59,14 @@ test("a design cannot end before a clean look at its last change", () => {
   expect(after(did("apply_ops"), broken)).toBe(true);
   expect(after(did("apply_ops"), did("look", { issues: [{ severity: "warn" }] }))).toBe(false);
   expect(after(did("look", { issues: [] }), did("apply_ops"))).toBe(true);
+  // a close look at one layer is not a look at the design, and an edited photo needs one
+  const near = did("look", { layer: "a", issues: [] });
+  expect(after(did("apply_ops"), near)).toBe(true);
+  expect(after(did("edit_photo", { layer: "a" }))).toBe(true);
+  expect(after(did("edit_photo", { layer: "a" }), did("look", { issues: [] }))).toBe(false);
+  expect(isBigWork([chat[0]!, { id: "a", role: "assistant", parts: [near] }] as UIMessage[])).toBe(
+    false,
+  );
   // it tried, and the user is waiting
   expect(after(did("apply_ops"), ...Array(5).fill(broken))).toBe(false);
 });
