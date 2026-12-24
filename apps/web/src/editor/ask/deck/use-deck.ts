@@ -80,12 +80,15 @@ export function useDeck({ engine, vp, pageId }: Ctx, docId: string, around: Arou
     if (!look) return;
     const slides = p.slides.filter((s) => s.title.trim());
     plan.set({ slides });
-    const mark = pages ? e.mark : engine.history.mark();
+    // after an undo of all of it, it is made as if for the first time
+    const goesOn = pages?.some((id) => briefOf(engine, id));
+    const mark = goesOn ? e.mark : engine.history.mark();
+    if (pages && !goesOn) drop(e.id);
     const all = briefsOf({ ...p, slides, look }).map((brief, i) => ({ brief, id: pages?.[i] }));
     engine.select([]);
     const made = crew.make(all, isBare(engine, pageId) ? pageId : "");
     first.current = made[0];
-    put({ text: e.text, deck: { plan, pages: made }, mark }, e.id);
+    put({ text: e.text, deck: { plan, pages: made }, mark }, goesOn || !pages ? e.id : undefined);
     setOpen(null);
     if (p.title) localDocs.name(docId, p.title);
   };

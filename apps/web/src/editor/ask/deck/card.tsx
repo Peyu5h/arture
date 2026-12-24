@@ -199,7 +199,7 @@ export function DeckCard({
         {pages && !busy && ready < n && (
           <footer className="flex border-border border-t p-1.5">
             <Button className="ml-auto" onClick={onMake}>
-              Make the rest
+              {ready ? "Make the rest" : "Make slides"}
             </Button>
           </footer>
         )}

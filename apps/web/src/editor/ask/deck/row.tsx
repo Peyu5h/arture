@@ -4,7 +4,8 @@ import type { Slide } from "@arture/ai-client";
 import { cn } from "@arture/ui";
 import { DrawnCheck, Shimmer, Spinner } from "@arture/ui/agent";
 import { ArrowDown, ArrowUp, X } from "lucide-react";
-import { useState } from "react";
+import { type KeyboardEvent, useState } from "react";
+import { flushSync } from "react-dom";
 import { explain } from "../explain";
 import type { Planned } from "./plan";
 import type { Work } from "./pool";
@@ -43,6 +44,15 @@ export function PlanRow({
     rows: 1,
     onChange: (e: { target: { value: string } }) =>
       onChange({ [key]: e.target.value.replace(/\n/g, " ") }),
+    // alt with an arrow moves the slide, and the cursor stays in it
+    onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
+      const by = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+      if (!e.altKey || !by || locked) return;
+      e.preventDefault();
+      const { currentTarget } = e;
+      flushSync(() => onMove(n, n + by));
+      currentTarget.focus();
+    },
   });
   return (
     <li
@@ -141,7 +151,8 @@ export function MadeRow({
   onShow: () => void;
   onAgain: () => void;
 }) {
-  const state = work?.state ?? (there ? "done" : "waiting");
+  // one that was undone is as good as never drawn
+  const state = work && (work.state !== "done" || there) ? work.state : there ? "done" : "waiting";
   const failed = state === "failed" && explain(work?.error ?? {});
   return (
     <li className="relative flex min-h-9 items-center gap-2 border-border border-t py-1.5 pr-2 pl-2 first:border-t-0">

@@ -65,7 +65,7 @@ export function pagesFor(
   const last = store.pages().at(-1)!.id;
   history.beginGroup();
   for (const [i, { id, brief }] of briefs.entries()) {
-    if (id && store.has(id)) {
+    if (id && briefOf(engine, id)) {
       pages.push(id);
       continue;
     }
