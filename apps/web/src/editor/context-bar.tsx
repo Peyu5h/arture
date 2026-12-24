@@ -6,6 +6,7 @@ import { Copy, Trash2 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { duplicate, remove } from "./actions";
 import type { Ctx } from "./commands";
+import { barTop } from "./geometry";
 import { MoreMenu } from "./menus";
 import { activeText } from "./text/active";
 import { TextControls } from "./text/text-controls";
@@ -32,8 +33,8 @@ export function ContextBar({ ctx, ui }: { ctx: Ctx; ui: UiState }) {
         const host = el.parentElement!.getBoundingClientRect();
         const w = el.offsetWidth;
         const x = Math.min(Math.max(8, r.x + r.w / 2 - w / 2), host.width - w - 8);
-        const above = r.y - el.offsetHeight - 12;
-        const y = above > 8 ? above : Math.min(r.y + r.h + 12, host.height - el.offsetHeight - 64);
+        const pageTop = vp.stacked ? vp.screenBox(vp.pageId)?.y : undefined;
+        const y = barTop(r, el.offsetHeight, { w: host.width, h: host.height }, pageTop);
         el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
         el.dataset.hidden = "false";
       }),

@@ -263,14 +263,17 @@ test("designs stack their pages with a page bar and an add page tile", async ({ 
   await expect(page.getByRole("navigation", { name: "Pages" })).toHaveCount(0);
   await expect(bar).toHaveAttribute("aria-label", "Page 1");
   await expect(bar.getByRole("button", { name: "Delete page" })).toBeDisabled();
-  // the empty hint stays above the page, clear of the add page tile below it
+  // the empty hint stays above the page, clear of the add page button below it
   const hint = (await page.getByText("Empty page.").boundingBox())!;
   expect(hint.y + hint.height).toBeLessThanOrEqual((await bar.boundingBox())!.y);
 
-  // scroll to the dashed tile under the last page and click it
+  // the add page button sits under the last page and scrolls with it
+  const add = page.getByRole("button", { name: "Add page", exact: true });
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.wheel(0, 4000);
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height - 100);
+  const at = (await add.boundingBox())!;
+  expect(at.y).toBeGreaterThan((await bar.boundingBox())!.y);
+  await add.click();
   await expect(bar).toHaveAttribute("aria-label", "Page 2");
   await expect(page.getByText("Empty page.")).toBeVisible();
 
@@ -296,4 +299,27 @@ test("a new visitor opens Ask Arture without a failed request", async ({ page })
   await expect(dock.getByLabel("Message Arture")).toBeEnabled();
   await page.waitForTimeout(1500);
   expect(denied).toEqual([]);
+});
+
+test("page actions never sit on the toolbar or the selection bar on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.goto("/app?template=open-studio");
+  await page.waitForURL(/\/app\/d\//);
+  const canvas = page.getByLabel("Design canvas");
+  const bar = page.getByRole("toolbar", { name: "Page 1" });
+  await expect(bar).toBeVisible();
+
+  // a layer near the top of the page: its bar must not cover the page actions
+  const b = (await bar.boundingBox())!;
+  const c = (await canvas.boundingBox())!;
+  await page.mouse.click(c.x + c.width * 0.3, b.y + b.height + 42);
+  const sel = page.getByRole("toolbar", { name: "Selection" });
+  await expect(sel).toHaveAttribute("data-hidden", "false");
+  const s = (await sel.boundingBox())!;
+  expect(s.y >= b.y + b.height || s.y + s.height <= b.y).toBe(true);
+
+  // scrolled up under the toolbar, the toolbar still takes the taps
+  await page.mouse.move(c.x + c.width / 2, c.y + c.height / 2);
+  await page.mouse.wheel(0, b.y - c.y - 14);
+  await page.getByRole("button", { name: "Zoom in" }).click({ timeout: 3000 });
 });

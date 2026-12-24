@@ -2,7 +2,15 @@
 
 import type { Engine } from "@arture/engine";
 import { Tooltip } from "@arture/ui";
-import { ChevronDown, ChevronUp, Copy, FilePlus2, type LucideIcon, Trash2 } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  FilePlus2,
+  type LucideIcon,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import { useEffect, useRef } from "react";
 import type { UiState, Viewport } from "./viewport";
 
@@ -72,7 +80,7 @@ export function PageBar({ engine, vp, ui }: { engine: Engine; vp: Viewport; ui: 
       ref={ref}
       role="toolbar"
       aria-label={`Page ${i + 1}`}
-      className="absolute top-0 left-0 z-10 flex items-center gap-0.5 data-[hidden=true]:invisible"
+      className="absolute top-0 left-0 z-0 flex items-center gap-0.5 data-[hidden=true]:invisible"
     >
       {actions.map(([label, Icon, run, off]) => (
         <Tooltip key={label} label={label}>
@@ -82,5 +90,34 @@ export function PageBar({ engine, vp, ui }: { engine: Engine; vp: Viewport; ui: 
         </Tooltip>
       ))}
     </div>
+  );
+}
+
+// a real button under the last page, scrolling with the stack like the page bar
+export function AddPage({ vp }: { vp: Viewport }) {
+  const ref = useRef<HTMLButtonElement>(null);
+  useEffect(
+    () =>
+      vp.onPaint(() => {
+        const el = ref.current;
+        if (!el) return;
+        const r = vp.addBox();
+        const host = el.parentElement!.getBoundingClientRect();
+        el.style.transform = `translate(${Math.round(r.x)}px, ${Math.round(r.y)}px)`;
+        el.style.width = `${Math.round(Math.max(160, r.w))}px`;
+        el.dataset.hidden = r.y > host.height || r.y < -el.offsetHeight ? "true" : "false";
+      }),
+    [vp],
+  );
+  return (
+    <button
+      ref={ref}
+      type="button"
+      onClick={() => vp.addPage()}
+      className="absolute top-0 left-0 z-0 flex h-9 items-center justify-center gap-1.5 rounded-md border border-border bg-surface font-medium text-fg-muted text-xs transition-colors hover:border-border-strong hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring active:bg-surface-active data-[hidden=true]:invisible"
+    >
+      <Plus size={14} strokeWidth={1.5} aria-hidden />
+      Add page
+    </button>
   );
 }

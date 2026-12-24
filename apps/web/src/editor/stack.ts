@@ -12,7 +12,7 @@ export function isDeck(p: { w: number; h: number }) {
 }
 
 // pages top to bottom on one centre line, in the coordinates of the active page,
-// with the add page tile under the last one
+// with room for the add page button under the last one
 export function stackOf(store: DocStore, active: string): Stack {
   const pages = store.pages();
   const gap = Math.round(Math.max(40, Math.max(...pages.map((p) => p.h)) * 0.06));
@@ -30,7 +30,7 @@ export function stackOf(store: DocStore, active: string): Stack {
         x: last.x,
         y: last.y + last.h + gap,
         w: last.w,
-        h: Math.round(Math.max(gap * 2, Math.min(last.w, last.h) * 0.2)),
+        h: gap,
       }
     : { x: 0, y: 0, w: 0, h: 0 };
   return { slots, add };
@@ -47,8 +47,7 @@ export function stackBounds({ slots, add }: Stack): Box {
 const inside = (b: Box, x: number, y: number) =>
   x >= b.x && y >= b.y && x <= b.x + b.w && y <= b.y + b.h;
 
-export function slotAt(st: Stack, x: number, y: number): Slot | "add" | null {
-  if (inside(st.add, x, y)) return "add";
+export function slotAt(st: Stack, x: number, y: number): Slot | null {
   return st.slots.find((s) => inside(s, x, y)) ?? null;
 }
 
@@ -72,7 +71,7 @@ export function mostVisible(st: Stack, v: View, cw: number, ch: number) {
   return best;
 }
 
-// page labels above each page and the dashed add page tile, in screen pixels
+// page labels above each page, in screen pixels
 export function drawStack(
   ctx: CanvasRenderingContext2D,
   st: Stack,
@@ -81,27 +80,11 @@ export function drawStack(
   ch: number,
   css: CSSStyleDeclaration,
 ) {
-  const muted = css.getPropertyValue("--fg-muted") || "#888";
-  const line = css.getPropertyValue("--border-strong") || "#555";
   ctx.font = `500 12px ${css.getPropertyValue("--font-sans") || "sans-serif"}`;
   ctx.textBaseline = "bottom";
-  ctx.fillStyle = muted;
+  ctx.fillStyle = css.getPropertyValue("--fg-muted") || "#888";
   for (const s of st.slots) {
     const r = onScreen(s, v, cw, ch + 24);
     if (r) ctx.fillText(`Page ${s.n}`, r.x, r.y - 8);
   }
-  const a = onScreen(st.add, v, cw, ch);
-  if (!a) return;
-  ctx.save();
-  ctx.setLineDash([6, 5]);
-  ctx.strokeStyle = line;
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.roundRect(a.x + 0.5, a.y + 0.5, a.w - 1, a.h - 1, 6);
-  ctx.stroke();
-  ctx.restore();
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("+  Add page", a.x + a.w / 2, a.y + a.h / 2);
-  ctx.textAlign = "start";
 }

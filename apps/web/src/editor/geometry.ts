@@ -40,3 +40,20 @@ export function corners(s: Box | null): [Handle, number, number][] {
     ["se", s.x + s.w, s.y + s.h],
   ];
 }
+
+const HEADER = 34; // page label and actions above a stacked page
+const TOOLBAR = 48; // the tools float over the top of a narrow canvas
+
+// where the selection bar goes: above the layer, or below it when that would cover the
+// page header or leave the canvas
+export function barTop(
+  sel: Pick<Box, "y" | "h">,
+  bar: number,
+  host: { w: number; h: number },
+  pageTop?: number,
+) {
+  const above = sel.y - bar - 12;
+  const clear = above > (host.w < 768 ? TOOLBAR : 0) + 8;
+  const onHeader = pageTop !== undefined && above < pageTop && above + bar > pageTop - HEADER;
+  return clear && !onHeader ? above : Math.min(sel.y + sel.h + 12, host.h - bar - 64);
+}

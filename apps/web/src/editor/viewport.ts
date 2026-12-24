@@ -4,7 +4,6 @@ import { onFontLoad } from "@/lib/font-catalogue";
 import { images } from "@/lib/images";
 import { cropMode } from "./crop";
 import { cursorFor } from "./cursor";
-import { drawOps } from "./draw";
 import { type Box, corners, nodeBox, normalize, resizeBox } from "./geometry";
 import { down, key, move, up, wheel } from "./input";
 import { on, typing } from "./on";
@@ -169,6 +168,11 @@ export class Viewport {
   get stacked() {
     const p = this.engine.store.get(this.pageId);
     return !!p && !isDeck(p);
+  }
+
+  // where the add page button goes, under the last page
+  addBox() {
+    return this.toScreen(this.stack().add);
   }
 
   stack(): Stack {

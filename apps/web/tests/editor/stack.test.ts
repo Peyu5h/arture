@@ -25,7 +25,8 @@ describe("stacked pages", () => {
     const st = stackOf(s, "a");
     expect(slotAt(st, 10, 10)).toMatchObject({ id: "a" });
     expect(slotAt(st, 10, st.slots[1]!.y + 10)).toMatchObject({ id: "b" });
-    expect(slotAt(st, 10, st.add.y + 5)).toBe("add");
+    // the add page button is html, so the space under the last page is not a canvas target
+    expect(slotAt(st, 10, st.add.y + 5)).toBeNull();
     expect(slotAt(st, -50, 10)).toBeNull();
   });
 

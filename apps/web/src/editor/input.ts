@@ -28,10 +28,9 @@ export function down(vp: Viewport, e: PointerEvent) {
     vp.canvas.style.cursor = "grabbing";
     return;
   }
-  // stacked pages: the add tile adds one, a press on another page makes it the one you edit
+  // stacked pages: a press on another page makes it the one you edit
   if (vp.stacked) {
     const at = slotAt(vp.stack(), p.x, p.y);
-    if (at === "add") return vp.addPage();
     if (at && at.id !== vp.pageId) {
       vp.activate(at.id);
       p = vp.toWorld(e);
