@@ -107,13 +107,13 @@ export class Engine {
     return id;
   }
 
-  // copies a page and its tree right after it, with fresh ids
-  duplicatePage(id: string) {
+  // copies a page and its tree after it, or after another page, with fresh ids
+  duplicatePage(id: string, after = id) {
     const page = this.store.get(id);
     if (page?.type !== "page") return null;
     const ids = new Map([[id, this.newId()]]);
     this.transact(() => {
-      this.writeNode({ ...page, id: ids.get(id)!, index: this.indexFor(null, { after: id }) });
+      this.writeNode({ ...page, id: ids.get(id)!, index: this.indexFor(null, { after }) });
       for (const d of this.store.descendants(id)) {
         const n = this.store.get(d)!;
         ids.set(d, this.newId());

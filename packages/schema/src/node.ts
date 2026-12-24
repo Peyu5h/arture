@@ -112,12 +112,18 @@ const base = {
 
 const shape = { fills: z.array(Paint).default([]), strokes: z.array(Stroke).default([]) };
 
+export const Transition = z.enum(["fade", "push"]);
+
 export const PageNode = z.object({
   ...base,
   type: z.literal("page"),
   background: z.union([Color, Gradient]).default("#ffffff"),
   // what the speaker says; never drawn
   notes: z.string().max(5000).optional(),
+  // passed over when presenting; drawn as ever everywhere else
+  skipped: z.boolean().optional(),
+  // how it comes on when presenting; a plain cut when absent
+  transition: Transition.optional(),
 });
 export const FrameNode = z.object({
   ...base,
@@ -201,6 +207,7 @@ export type Stroke = z.infer<typeof Stroke>;
 export type Effect = z.infer<typeof Effect>;
 export type TextRun = z.infer<typeof TextRun>;
 export type Layout = z.infer<typeof Layout>;
+export type Transition = z.infer<typeof Transition>;
 export type Node = z.infer<typeof Node>;
 export type NodeType = Node["type"];
 export type NodeOf<T extends NodeType> = Extract<Node, { type: T }>;
