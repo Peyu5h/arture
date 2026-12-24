@@ -14,6 +14,7 @@ const CLIP = [
   "split",
   "trim-start",
   "trim-end",
+  "transition",
   "-",
   "cut",
   "copy",

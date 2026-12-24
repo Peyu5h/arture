@@ -3,6 +3,7 @@ import { type Cut, NEW_TRACK } from "@arture/video";
 import { CaseSensitive, Eye, EyeOff, Film, Music, Volume2, VolumeX } from "lucide-react";
 import type { Session } from "../session";
 import { ClipBox } from "./clip";
+import { CutHandle } from "./cut";
 import { HEAD, type TimelineView, type ViewState } from "./view";
 
 type Row = Cut["tracks"][number];
@@ -79,7 +80,7 @@ export function TrackRow({
       </div>
       <div
         className={cn(
-          "relative min-w-0 flex-1 rounded-r-[5px] bg-a-3",
+          "group/lane relative min-w-0 flex-1 rounded-r-[5px] bg-a-3",
           fresh && "outline-1 outline-border-control outline-dashed -outline-offset-1",
           (track.hidden || (track.kind === "audio" && track.muted)) && "opacity-45",
         )}
@@ -102,6 +103,8 @@ export function TrackRow({
             theme={theme}
           />
         ))}
+        {track.kind === "visual" &&
+          track.clips.map((c) => <CutHandle key={c.id} clip={c} session={session} state={state} />)}
         {ghost && (
           <span
             className="pointer-events-none absolute inset-y-0 rounded-[5px] border border-selection border-dashed bg-selection/15"

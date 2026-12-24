@@ -1,6 +1,7 @@
 import { type Asset, type Clip, endOf, type TimelineOpInput } from "@arture/video";
 import { reveal } from "./add-media";
 import type { Ctx } from "./commands";
+import { cutOf, setTransition } from "./transitions";
 
 export const some = (c: Ctx) => c.session.tl.selected.length > 0;
 export const chosen = ({ session }: Ctx) =>
@@ -69,7 +70,12 @@ export function paste({ session }: Ctx) {
   const from = Math.min(...copied.clips.map((c) => c.start));
   const at = session.player.frame;
   const ops: TimelineOpInput[] = copied.assets.map((asset) => ({ op: "add_asset", asset }));
-  copied.clips.forEach(({ id: _, type, trackId, start, dur, ...props }, i) => {
+  copied.clips.forEach(({ id: _, type, trackId, start, dur, ...rest }, i) => {
+    // a transition comes along only with the clip it starts from
+    const { transition, ...plain } =
+      "transition" in rest ? rest : { ...rest, transition: undefined };
+    const both = copied!.clips.some((o) => o.trackId === trackId && endOf(o) === start);
+    const props = both && transition ? { ...plain, transition } : plain;
     const to = at + start - from;
     const free =
       store.track(trackId) &&
@@ -93,4 +99,29 @@ export function jump({ session }: Ctx, dir: 1 | -1) {
   const edges = [0, ...[...session.tl.store.allClips()].flatMap((c) => [c.start, endOf(c)])];
   const next = dir > 0 ? edges.filter((e) => e > f) : edges.filter((e) => e < f);
   if (next.length) session.player.seek(dir > 0 ? Math.min(...next) : Math.max(...next));
+}
+
+// the clip whose start is the cut to work on: a selected one's, or the nearest to the playhead
+export function cutNear(c: Ctx) {
+  const { session } = c;
+  const f = session.player.frame;
+  const all = [...session.tl.store.allClips()].sort(
+    (a, b) => Math.abs(a.start - f) - Math.abs(b.start - f),
+  );
+  return [...chosen(c), ...all].find((x) => cutOf(session, x));
+}
+
+// adds one if there is none, and leaves the focus where it can be changed
+export function transition(c: Ctx) {
+  const clip = cutNear(c);
+  if (!clip) return;
+  const { session } = c;
+  if (!cutOf(session, clip)?.join)
+    setTransition(session, clip, {
+      type: "crossfade",
+      dur: Math.round(session.tl.store.project.fps / 2),
+    });
+  requestAnimationFrame(() =>
+    document.querySelector<HTMLElement>(`[data-cut="${CSS.escape(clip.id)}"]`)?.focus(),
+  );
 }

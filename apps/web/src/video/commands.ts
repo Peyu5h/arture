@@ -1,6 +1,7 @@
 import {
   ArrowLeftToLine,
   ArrowRightToLine,
+  Blend,
   Copy,
   CopyPlus,
   Download,
@@ -16,7 +17,19 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
-import { chosen, copy, jump, mainTrack, remove, some, split, trimTo, under } from "./actions";
+import {
+  chosen,
+  copy,
+  cutNear,
+  jump,
+  mainTrack,
+  remove,
+  some,
+  split,
+  transition,
+  trimTo,
+  under,
+} from "./actions";
 import { reveal } from "./add-media";
 import type { Session } from "./session";
 import type { TimelineView } from "./timeline/view";
@@ -119,6 +132,15 @@ export const COMMANDS: Command[] = [
     icon: ArrowRightToLine,
     when: (c) => under(c).length > 0,
     run: (c) => trimTo(c, "end"),
+  },
+  {
+    id: "transition",
+    label: "Transition at the nearest cut",
+    group: "Edit",
+    keys: "T",
+    icon: Blend,
+    when: (c) => !!cutNear(c),
+    run: transition,
   },
   {
     id: "undo",

@@ -22,6 +22,7 @@ import { FontPicker } from "@/editor/font-picker";
 import { iconBtn } from "@/editor/toolbar";
 import { type Ctx, command } from "./commands";
 import { ColorRow, Field, Section, Slider } from "./controls";
+import { TransitionProps } from "./inspector/transition";
 import type { Session } from "./session";
 import { nameOf } from "./timeline/clip";
 import { useSession } from "./use-session";
@@ -65,6 +66,7 @@ export function Inspector({ ctx }: { ctx: Ctx }) {
       <Section title={nameOf(clip, asset)}>
         <Timing session={session} clip={clip} fps={cut.project.fps} />
       </Section>
+      <TransitionProps session={session} clip={clip} />
       {clip.type === "text" && <Words key={clip.id} clip={clip} live={live} set={set} />}
       {isVisual(clip) && (
         <Placement
