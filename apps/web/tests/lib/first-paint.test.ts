@@ -2,11 +2,13 @@ import { getTemplate, TEMPLATES } from "@arture/templates";
 import { beforeEach, expect, it, vi } from "vitest";
 import { cardOf } from "@/components/cards";
 import { openTemplate } from "@/dashboard/open-template";
-import { startScript } from "@/editor/start";
+import { startScript, titleScript } from "@/editor/start";
 
 // the scripts that run before first paint, against the code that takes over from them
 let went: string[];
 let root: { dataset: Record<string, string>; style: Record<string, string> };
+
+const title = { value: "" };
 
 function visit(url: string) {
   const { pathname, search } = new URL(url, "http://local");
@@ -14,7 +16,8 @@ function visit(url: string) {
   root = { dataset: {}, style: {} };
   vi.stubGlobal("location", { pathname, search, replace: (to: string) => went.push(to) });
   vi.stubGlobal("history", { replaceState: () => {} });
-  vi.stubGlobal("document", { documentElement: root });
+  title.value = "Untitled design";
+  vi.stubGlobal("document", { documentElement: root, getElementById: () => title });
 }
 const run = (script: string) => new Function(script)();
 
@@ -58,7 +61,9 @@ it("only a design with something on it hides the greeting for a new one", async 
   ] as const) {
     visit(`/app/d/${id}`);
     run(startScript);
+    run(titleScript("title"));
     expect(root.dataset.design).toBe(design);
+    expect(title.value).toBe(id === made.id ? "Poster" : "Untitled design");
     expect(startOf(id)).toBe(design ?? "new");
   }
   localDocs.update(blank.id, { blank: undefined });

@@ -12,10 +12,12 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
+import { InlineScript } from "@/components/inline-script";
 import { ModeSwitch } from "@/components/theme-switch";
 import { localDocs, UNTITLED } from "@/lib/local-docs";
 import { ExportMenu } from "./export/panel";
 import { FileMenu, TITLE_ID } from "./file-menu";
+import { titleScript } from "./start";
 import { iconBtn, Tools, Zoom } from "./toolbar";
 import type { UiState, Viewport } from "./viewport";
 
@@ -172,8 +174,9 @@ function TitleField({ docId }: { docId: string }) {
             e.currentTarget.blur();
           }
         }}
-        className="h-7 w-48 min-w-0 shrink truncate rounded-sm bg-transparent px-1.5 font-medium text-sm outline-none in-data-[design=made]:text-transparent hover:bg-surface-hover focus:bg-surface focus:ring-1 focus:ring-ring"
+        className="h-7 w-48 min-w-0 shrink truncate rounded-sm bg-transparent px-1.5 font-medium text-sm outline-none hover:bg-surface-hover focus:bg-surface focus:ring-1 focus:ring-ring"
       />
+      <InlineScript html={titleScript(TITLE_ID)} />
     </>
   );
 }
