@@ -1,0 +1,908 @@
+{
+  "id": "magazine",
+  "title": "Magazine cover",
+  "note": "Cover",
+  "start": {
+    "label": "Magazine cover",
+    "prompt": "Cover for Tare, an independent magazine about objects and how they are made. Issue 14, the balance issue. A sculptural still life, title behind it",
+    "steps": [
+      {
+        "tool": "show_plan",
+        "input": {
+          "title": "Tare, issue 14",
+          "steps": [
+            "Light the still life",
+            "Set the title behind it",
+            "Write the cover lines",
+            "Add the issue details"
+          ]
+        }
+      },
+      {
+        "tool": "apply_ops",
+        "input": {
+          "step": 1,
+          "label": "Light the still life",
+          "ops": [
+            {
+              "op": "update",
+              "id": "page",
+              "props": {
+                "name": "Cover",
+                "w": 1200,
+                "h": 1560,
+                "background": "#f2cf35"
+              }
+            },
+            {
+              "op": "create",
+              "id": "tmp_photo",
+              "type": "image",
+              "parentId": "page",
+              "props": {
+                "name": "Still life",
+                "x": 0,
+                "y": 0,
+                "w": 1200,
+                "h": 1560,
+                "asset": "/showcase/magazine-stack.webp",
+                "blend": "multiply"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "tool": "apply_ops",
+        "input": {
+          "step": 2,
+          "label": "Set the title behind it",
+          "ops": [
+            {
+              "op": "create",
+              "id": "tmp_title",
+              "type": "text",
+              "parentId": "page",
+              "text": "Tare",
+              "props": {
+                "name": "Title",
+                "x": 55.6,
+                "y": 126.7,
+                "w": 1087,
+                "h": 399,
+                "font": "Abril Fatface",
+                "size": 511,
+                "weight": 400,
+                "color": "#17171a",
+                "spacing": -10.2,
+                "lineHeight": 0.8
+              }
+            },
+            {
+              "op": "create",
+              "id": "tmp_front",
+              "type": "image",
+              "parentId": "page",
+              "props": {
+                "name": "Still life in front",
+                "x": 0,
+                "y": 0,
+                "w": 1200,
+                "h": 1560,
+                "asset": "/showcase/magazine-stack-e_background_removal.webp"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "tool": "apply_ops",
+        "input": {
+          "step": 3,
+          "label": "Write the cover lines",
+          "ops": [
+            {
+              "op": "create",
+              "id": "tmp_lead",
+              "type": "text",
+              "parentId": "page",
+              "text": "The weight\nof nothing",
+              "props": {
+                "name": "Main cover line",
+                "x": 72.6,
+                "y": 685,
+                "w": 391,
+                "h": 152,
+                "font": "Abril Fatface",
+                "size": 76,
+                "weight": 400,
+                "color": "#17171a",
+                "spacing": -0.8,
+                "lineHeight": 1
+              }
+            },
+            {
+              "op": "create",
+              "id": "tmp_leadd",
+              "type": "text",
+              "parentId": "page",
+              "text": "Why the best bowls\nare mostly air",
+              "props": {
+                "name": "Main cover line note",
+                "x": 73.6,
+                "y": 860.2,
+                "w": 289,
+                "h": 84,
+                "font": "Archivo",
+                "size": 33,
+                "weight": 500,
+                "color": "#17171a",
+                "spacing": -0.2,
+                "lineHeight": 1.3
+              }
+            },
+            {
+              "op": "create",
+              "id": "tmp_line2",
+              "type": "text",
+              "parentId": "page",
+              "text": "Nine years\non one chair",
+              "props": {
+                "name": "Cover line two",
+                "x": 72.7,
+                "y": 1008.9,
+                "w": 193,
+                "h": 81,
+                "font": "Archivo",
+                "size": 33,
+                "weight": 700,
+                "color": "#17171a",
+                "spacing": -0.3,
+                "lineHeight": 1.2
+              }
+            },
+            {
+              "op": "create",
+              "id": "tmp_line3",
+              "type": "text",
+              "parentId": "page",
+              "text": "A potter, a mason\nand a baker compare\ntheir hands",
+              "props": {
+                "name": "Cover line three",
+                "x": 73.8,
+                "y": 1128.9,
+                "w": 326,
+                "h": 121,
+                "font": "Archivo",
+                "size": 33,
+                "weight": 700,
+                "color": "#17171a",
+                "spacing": -0.3,
+                "lineHeight": 1.2
+              }
+            }
+          ]
+        }
+      },
+      {
+        "tool": "apply_ops",
+        "input": {
+          "step": 4,
+          "label": "Add the issue details",
+          "ops": [
+            {
+              "op": "create",
+              "id": "tmp_strap",
+              "type": "text",
+              "parentId": "page",
+              "text": "Objects and how they are made",
+              "props": {
+                "name": "Strapline",
+                "x": 72.7,
+                "y": 70,
+                "w": 430,
+                "h": 36,
+                "font": "Archivo",
+                "size": 30,
+                "weight": 600,
+                "color": "#17171a",
+                "spacing": -0.2,
+                "lineHeight": 1.2
+              }
+            },
+            {
+              "op": "create",
+              "id": "tmp_issue",
+              "type": "text",
+              "parentId": "page",
+              "text": "Issue 14, winter",
+              "props": {
+                "name": "Issue number",
+                "x": 908.1,
+                "y": 70,
+                "w": 218,
+                "h": 36,
+                "font": "Archivo",
+                "size": 30,
+                "weight": 600,
+                "color": "#17171a",
+                "spacing": -0.2,
+                "lineHeight": 1.2,
+                "align": "right"
+              }
+            },
+            {
+              "op": "create",
+              "id": "tmp_bars",
+              "type": "path",
+              "parentId": "page",
+              "props": {
+                "name": "Barcode",
+                "x": 74,
+                "y": 1424,
+                "w": 190,
+                "h": 74,
+                "viewBox": [190, 74],
+                "d": "M0 0H2V74H0ZM5 0H7V74H5ZM11 0H15V74H11ZM18 0H20V74H18ZM22 0H24V74H22ZM28 0H34V74H28ZM37 0H39V74H37ZM42 0H48V74H42ZM53 0H56V74H53ZM59 0H61V74H59ZM63 0H66V74H63ZM69 0H71V74H69ZM74 0H77V74H74ZM80 0H82V74H80ZM85 0H88V74H85ZM91 0H93V74H91ZM98 0H101V74H98ZM105 0H111V74H105ZM114 0H116V74H114ZM119 0H123V74H119ZM126 0H128V74H126ZM133 0H136V74H133ZM138 0H141V74H138ZM146 0H149V74H146ZM154 0H156V74H154ZM160 0H164V74H160ZM169 0H172V74H169ZM176 0H180V74H176ZM183 0H185V74H183ZM188 0H190V74H188Z",
+                "fill": {
+                  "colors": ["#17171a", "#17171a"]
+                }
+              }
+            },
+            {
+              "op": "create",
+              "id": "tmp_theme",
+              "type": "text",
+              "parentId": "page",
+              "text": "The balance issue",
+              "props": {
+                "name": "Theme",
+                "x": 876,
+                "y": 1470,
+                "w": 251,
+                "h": 36,
+                "font": "Archivo",
+                "size": 30,
+                "weight": 600,
+                "color": "#17171a",
+                "spacing": -0.2,
+                "lineHeight": 1.2,
+                "align": "right"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "reply": "The title sits between two layers of the same photo, so the mandarin stands in front of it. The backdrop takes its colour from the page, so one change repaints the set."
+  },
+  "next": [
+    {
+      "label": "Design a spread",
+      "prompt": "Now design the opening spread for the main story, with the full text and a pull quote",
+      "steps": [
+        {
+          "tool": "show_plan",
+          "input": {
+            "title": "The weight of nothing",
+            "steps": [
+              "Let the picture cross the fold",
+              "Set the headline",
+              "Set the story in columns",
+              "Pull out one line"
+            ]
+          }
+        },
+        {
+          "tool": "apply_ops",
+          "input": {
+            "step": 1,
+            "label": "Let the picture cross the fold",
+            "ops": [
+              {
+                "op": "create",
+                "id": "tmp_page_spread",
+                "type": "page",
+                "parentId": "none",
+                "props": {
+                  "name": "Spread",
+                  "w": 2400,
+                  "h": 1560,
+                  "background": "#fbf8ef"
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_spic",
+                "type": "frame",
+                "parentId": "tmp_page_spread",
+                "props": {
+                  "name": "Picture page",
+                  "x": 0,
+                  "y": 0,
+                  "w": 1200,
+                  "h": 1560,
+                  "fill": {
+                    "colors": ["#f2cf35", "#f2cf35"]
+                  },
+                  "clip": true
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_sphoto",
+                "type": "image",
+                "parentId": "tmp_spic",
+                "props": {
+                  "name": "Spread still life",
+                  "x": -118,
+                  "y": -250,
+                  "w": 1500,
+                  "h": 1950,
+                  "asset": "/showcase/magazine-stack.webp",
+                  "blend": "multiply"
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_sfront",
+                "type": "image",
+                "parentId": "tmp_page_spread",
+                "props": {
+                  "name": "Still life over the fold",
+                  "x": -118,
+                  "y": -250,
+                  "w": 1500,
+                  "h": 1950,
+                  "asset": "/showcase/magazine-stack-e_background_removal.webp"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tool": "apply_ops",
+          "input": {
+            "step": 2,
+            "label": "Set the headline",
+            "ops": [
+              {
+                "op": "create",
+                "id": "tmp_shead",
+                "type": "text",
+                "parentId": "tmp_page_spread",
+                "text": "The weight\nof nothing",
+                "props": {
+                  "name": "Story headline",
+                  "x": 1336.5,
+                  "y": 120.2,
+                  "w": 985,
+                  "h": 354,
+                  "font": "Abril Fatface",
+                  "size": 192,
+                  "weight": 400,
+                  "color": "#17171a",
+                  "spacing": -1.9,
+                  "lineHeight": 0.9
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_sstand",
+                "type": "text",
+                "parentId": "tmp_page_spread",
+                "text": "Before a bowl can hold anything, somebody has\nto decide how much of it should not be there.",
+                "props": {
+                  "name": "Standfirst",
+                  "x": 1339.5,
+                  "y": 523.6,
+                  "w": 787,
+                  "h": 94,
+                  "font": "Archivo",
+                  "size": 36,
+                  "weight": 600,
+                  "color": "#17171a",
+                  "spacing": -0.2,
+                  "lineHeight": 1.3
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tool": "apply_ops",
+          "input": {
+            "step": 3,
+            "label": "Set the story in columns",
+            "ops": [
+              {
+                "op": "create",
+                "id": "tmp_scol1",
+                "type": "text",
+                "parentId": "tmp_page_spread",
+                "text": "Every kitchen scale has a button marked tare. Put an empty bowl on the plate, press it, and the bowl stops counting. It is still there, doing all the work, but the sum no longer knows it.\n\nPotters live on the wrong side of that button. They spend their days on the part that gets subtracted: the wall, the foot, the curve that lets a spoon reach the last of the soup.",
+                "props": {
+                  "name": "Story column 1",
+                  "x": 1340,
+                  "y": 668,
+                  "w": 455,
+                  "h": 706,
+                  "font": "EB Garamond",
+                  "size": 38,
+                  "weight": 450,
+                  "color": "#17171a",
+                  "lineHeight": 1.3
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_scol2",
+                "type": "text",
+                "parentId": "tmp_page_spread",
+                "text": "Ask a thrower what she is making and she will hold up her hands and show you a space. The clay is what is left behind when you have finished shaping the air.\n\nIt takes four minutes to throw a bowl and ten years to learn when to stop. One more pull and the rim sings when you flick it. One more after that and the whole thing sighs and sits down on the wheel.",
+                "props": {
+                  "name": "Story column 2",
+                  "x": 1855,
+                  "y": 668,
+                  "w": 455,
+                  "h": 706,
+                  "font": "EB Garamond",
+                  "size": 38,
+                  "weight": 450,
+                  "color": "#18181b",
+                  "lineHeight": 1.3
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tool": "apply_ops",
+          "input": {
+            "step": 4,
+            "label": "Pull out one line",
+            "ops": [
+              {
+                "op": "create",
+                "id": "tmp_squote",
+                "type": "text",
+                "parentId": "tmp_page_spread",
+                "text": "The clay is what\nis left behind\nwhen you have\nfinished shaping\nthe air.",
+                "props": {
+                  "name": "Pull quote",
+                  "x": 89.7,
+                  "y": 888.9,
+                  "w": 456,
+                  "h": 350,
+                  "font": "Abril Fatface",
+                  "size": 60,
+                  "weight": 400,
+                  "color": "#17171a",
+                  "spacing": -0.5,
+                  "lineHeight": 1.1
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_scap",
+                "type": "text",
+                "parentId": "tmp_page_spread",
+                "text": "A mandarin, two clays and no glue",
+                "props": {
+                  "name": "Picture caption",
+                  "x": 89.8,
+                  "y": 1447,
+                  "w": 536,
+                  "h": 42,
+                  "font": "Archivo",
+                  "size": 35,
+                  "weight": 500,
+                  "color": "#17171a",
+                  "spacing": -0.2,
+                  "lineHeight": 1.2
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_sfol",
+                "type": "text",
+                "parentId": "tmp_page_spread",
+                "text": "Tare 14, page 37",
+                "props": {
+                  "name": "Page number",
+                  "x": 2050.1,
+                  "y": 1447,
+                  "w": 261,
+                  "h": 42,
+                  "font": "Archivo",
+                  "size": 35,
+                  "weight": 500,
+                  "color": "#17171a",
+                  "spacing": -0.2,
+                  "lineHeight": 1.2,
+                  "align": "right"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "reply": "A new spread for the main story. The clay arm crosses the fold onto the text page. The story is written to fit, so swap in yours when it is ready."
+    },
+    {
+      "label": "Next issue",
+      "prompt": "Do the cover for issue 15 as well, spring, the ruin issue, in a new colour",
+      "steps": [
+        {
+          "tool": "show_plan",
+          "input": {
+            "title": "Tare, issue 15",
+            "steps": [
+              "Build the next still life",
+              "Keep the title in its place",
+              "Write new cover lines",
+              "Add the issue details"
+            ]
+          }
+        },
+        {
+          "tool": "apply_ops",
+          "input": {
+            "step": 1,
+            "label": "Build the next still life",
+            "ops": [
+              {
+                "op": "create",
+                "id": "tmp_page_next",
+                "type": "page",
+                "parentId": "none",
+                "props": {
+                  "name": "Next cover",
+                  "w": 1200,
+                  "h": 1560,
+                  "background": "#d23c22"
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_nphoto",
+                "type": "image",
+                "parentId": "tmp_page_next",
+                "props": {
+                  "name": "Tower",
+                  "x": 0,
+                  "y": 0,
+                  "w": 1200,
+                  "h": 1560,
+                  "asset": "/showcase/magazine-tower.webp",
+                  "blend": "multiply"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tool": "apply_ops",
+          "input": {
+            "step": 2,
+            "label": "Keep the title in its place",
+            "ops": [
+              {
+                "op": "create",
+                "id": "tmp_ntitle",
+                "type": "text",
+                "parentId": "tmp_page_next",
+                "text": "Tare",
+                "props": {
+                  "name": "Next title",
+                  "x": 55.6,
+                  "y": 126.7,
+                  "w": 1087,
+                  "h": 399,
+                  "font": "Abril Fatface",
+                  "size": 511,
+                  "weight": 400,
+                  "color": "#fff2de",
+                  "spacing": -10.2,
+                  "lineHeight": 0.8
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_nfront",
+                "type": "image",
+                "parentId": "tmp_page_next",
+                "props": {
+                  "name": "Tower in front",
+                  "x": 0,
+                  "y": 0,
+                  "w": 1200,
+                  "h": 1560,
+                  "asset": "/showcase/magazine-tower-e_background_removal.webp"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tool": "apply_ops",
+          "input": {
+            "step": 3,
+            "label": "Write new cover lines",
+            "ops": [
+              {
+                "op": "create",
+                "id": "tmp_nlead",
+                "type": "text",
+                "parentId": "tmp_page_next",
+                "text": "Built\nto fall\ndown",
+                "props": {
+                  "name": "Next main cover line",
+                  "x": 845.5,
+                  "y": 1157.9,
+                  "w": 255,
+                  "h": 271,
+                  "font": "Abril Fatface",
+                  "size": 96,
+                  "weight": 400,
+                  "color": "#fff2de",
+                  "spacing": -1,
+                  "lineHeight": 0.9
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_nline2",
+                "type": "text",
+                "parentId": "tmp_page_next",
+                "text": "What a wall does\nafter you leave it",
+                "props": {
+                  "name": "Next cover line two",
+                  "x": 73.7,
+                  "y": 928.9,
+                  "w": 262,
+                  "h": 81,
+                  "font": "Archivo",
+                  "size": 33,
+                  "weight": 700,
+                  "color": "#fff2de",
+                  "spacing": -0.3,
+                  "lineHeight": 1.2
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_nline3",
+                "type": "text",
+                "parentId": "tmp_page_next",
+                "text": "The last\nbrick kiln\nin the valley",
+                "props": {
+                  "name": "Next cover line three",
+                  "x": 73.2,
+                  "y": 1048.9,
+                  "w": 185,
+                  "h": 121,
+                  "font": "Archivo",
+                  "size": 33,
+                  "weight": 700,
+                  "color": "#fff2de",
+                  "spacing": -0.3,
+                  "lineHeight": 1.2
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tool": "apply_ops",
+          "input": {
+            "step": 4,
+            "label": "Add the issue details",
+            "ops": [
+              {
+                "op": "create",
+                "id": "tmp_nstrap",
+                "type": "text",
+                "parentId": "tmp_page_next",
+                "text": "Objects and how they are made",
+                "props": {
+                  "name": "Next strapline",
+                  "x": 72.7,
+                  "y": 70,
+                  "w": 430,
+                  "h": 36,
+                  "font": "Archivo",
+                  "size": 30,
+                  "weight": 600,
+                  "color": "#fff2de",
+                  "spacing": -0.2,
+                  "lineHeight": 1.2
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_nissue",
+                "type": "text",
+                "parentId": "tmp_page_next",
+                "text": "Issue 15, spring",
+                "props": {
+                  "name": "Next issue number",
+                  "x": 906.2,
+                  "y": 70,
+                  "w": 220,
+                  "h": 36,
+                  "font": "Archivo",
+                  "size": 30,
+                  "weight": 600,
+                  "color": "#fff2de",
+                  "spacing": -0.2,
+                  "lineHeight": 1.2,
+                  "align": "right"
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_nbars",
+                "type": "path",
+                "parentId": "tmp_page_next",
+                "props": {
+                  "name": "Next barcode",
+                  "x": 74,
+                  "y": 1424,
+                  "w": 189,
+                  "h": 74,
+                  "viewBox": [189, 74],
+                  "d": "M0 0H4V74H0ZM9 0H12V74H9ZM15 0H17V74H15ZM20 0H22V74H20ZM25 0H31V74H25ZM35 0H41V74H35ZM43 0H46V74H43ZM51 0H57V74H51ZM59 0H63V74H59ZM66 0H70V74H66ZM74 0H76V74H74ZM79 0H81V74H79ZM83 0H85V74H83ZM88 0H94V74H88ZM99 0H101V74H99ZM105 0H107V74H105ZM110 0H112V74H110ZM115 0H119V74H115ZM121 0H124V74H121ZM127 0H131V74H127ZM134 0H137V74H134ZM139 0H141V74H139ZM143 0H147V74H143ZM149 0H153V74H149ZM157 0H159V74H157ZM161 0H163V74H161ZM167 0H169V74H167ZM174 0H176V74H174ZM178 0H184V74H178ZM187 0H189V74H187Z",
+                  "fill": {
+                    "colors": ["#fff2de", "#fff2de"]
+                  }
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_ntheme",
+                "type": "text",
+                "parentId": "tmp_page_next",
+                "text": "The ruin issue",
+                "props": {
+                  "name": "Next theme",
+                  "x": 845.2,
+                  "y": 1470,
+                  "w": 195,
+                  "h": 36,
+                  "font": "Archivo",
+                  "size": 30,
+                  "weight": 600,
+                  "color": "#fff2de",
+                  "spacing": -0.2,
+                  "lineHeight": 1.2
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "reply": "Issue 15 stands next to 14 with the same title, the same grid and a new object. The cover lines are my suggestions, so change any of them."
+    },
+    {
+      "label": "Subscriber cover",
+      "prompt": "Make this the subscriber cover: no cover lines, a new colour, and come in closer on the object",
+      "steps": [
+        {
+          "tool": "show_plan",
+          "input": {
+            "title": "Subscriber cover",
+            "steps": ["Clear the cover lines", "Come in closer", "Repaint the set"]
+          }
+        },
+        {
+          "tool": "apply_ops",
+          "input": {
+            "step": 1,
+            "label": "Clear the cover lines",
+            "ops": [
+              {
+                "op": "delete",
+                "id": "tmp_lead"
+              },
+              {
+                "op": "delete",
+                "id": "tmp_leadd"
+              },
+              {
+                "op": "delete",
+                "id": "tmp_line2"
+              },
+              {
+                "op": "delete",
+                "id": "tmp_line3"
+              },
+              {
+                "op": "delete",
+                "id": "tmp_bars"
+              },
+              {
+                "op": "delete",
+                "id": "tmp_theme"
+              },
+              {
+                "op": "delete",
+                "id": "tmp_strap"
+              },
+              {
+                "op": "delete",
+                "id": "tmp_issue"
+              }
+            ]
+          }
+        },
+        {
+          "tool": "apply_ops",
+          "input": {
+            "step": 2,
+            "label": "Come in closer",
+            "ops": [
+              {
+                "op": "update",
+                "id": "tmp_photo",
+                "props": {
+                  "x": -124,
+                  "y": -92,
+                  "w": 1392,
+                  "h": 1809.6
+                }
+              },
+              {
+                "op": "update",
+                "id": "tmp_front",
+                "props": {
+                  "x": -124,
+                  "y": -92,
+                  "w": 1392,
+                  "h": 1809.6
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tool": "apply_ops",
+          "input": {
+            "step": 3,
+            "label": "Repaint the set",
+            "ops": [
+              {
+                "op": "update",
+                "id": "page",
+                "props": {
+                  "background": "#a9cbe0"
+                }
+              },
+              {
+                "op": "create",
+                "id": "tmp_sub",
+                "type": "text",
+                "parentId": "page",
+                "text": "This copy weighs\n410 grams, empty.",
+                "props": {
+                  "name": "Weight",
+                  "x": 73.2,
+                  "y": 1434,
+                  "w": 253,
+                  "h": 72,
+                  "font": "Archivo",
+                  "size": 30,
+                  "weight": 600,
+                  "color": "#17171a",
+                  "spacing": -0.2,
+                  "lineHeight": 1.2
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "reply": "No cover lines, a closer view and a new colour on the first cover. The only words left are the title and what the copy weighs before anyone reads it."
+    }
+  ]
+}
