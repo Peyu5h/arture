@@ -1,3 +1,4 @@
+export * from "./align";
 export * from "./apply-ops";
 export * from "./copy";
 export * from "./doc-store";

@@ -1,5 +1,7 @@
 import { isTmpId, type Node, Node as NodeSchema, type Op, OpBatch } from "@arture/schema";
+import { alignPatches, distributePatches } from "./align";
 import type { Engine, Origin } from "./engine";
+import type { Ctx } from "./ground";
 import { backgroundOf, DEFAULT_STYLE, resolveColor, roleRun, type StyleContext } from "./resolve";
 import { scalePatches } from "./scale";
 import { expandProps, tidy } from "./shorthand";
@@ -25,7 +27,13 @@ export function applyOps(
   engine: Engine,
   input: unknown,
   // ids carries tmp ids across batches that stream in as parts of one change
-  opts: { origin?: Origin; style?: StyleContext; ids?: Record<string, string> } = {},
+  opts: {
+    origin?: Origin;
+    style?: StyleContext;
+    ids?: Record<string, string>;
+    // a canvas to measure words on, so text lines up by its letters rather than its box
+    measure?: Ctx | undefined;
+  } = {},
 ): ApplyResult {
   const parsed = OpBatch.safeParse(input);
   if (!parsed.success) {
@@ -39,7 +47,7 @@ export function applyOps(
 
   engine.transact(() => {
     parsed.data.ops.forEach((op, index) => {
-      const r = applyOne(engine, op, style, ids, resolveId);
+      const r = applyOne(engine, op, style, ids, resolveId, opts.measure);
       if (r.ok) applied++;
       else errors.push({ index, message: r.error });
     });
@@ -54,6 +62,7 @@ function applyOne(
   style: StyleContext,
   ids: Record<string, string>,
   resolveId: (id: string) => string | undefined,
+  measure?: Ctx,
 ): Step {
   const store = engine.store;
   if (op.op === "create") {
@@ -94,6 +103,17 @@ function applyOne(
     if (!r.ok) return { ok: false, error: `invalid ${op.type}: ${r.error}` };
     engine.writeNode(r.node);
     ids[op.id] = id;
+    return { ok: true };
+  }
+
+  if (op.op === "align" || op.op === "distribute") {
+    const ids = op.ids.map((x) => resolveId(x) ?? x);
+    const r =
+      op.op === "align"
+        ? alignPatches(store, { ...op, ids, to: op.to && (resolveId(op.to) ?? op.to) }, measure)
+        : distributePatches(store, { ...op, ids }, measure);
+    if (!r.ok) return r;
+    for (const [x, patch] of r.patches) engine.patchNode(x, patch);
     return { ok: true };
   }
 
