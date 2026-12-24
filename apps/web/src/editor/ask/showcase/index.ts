@@ -37,7 +37,7 @@ export const SHOWCASES: Entry[] = [
   {
     id: "coffee",
     title: "Coffee at home",
-    note: "Carousel",
+    note: "Instagram carousel",
     prompt: "An Instagram carousel, four pages, on four steps to a better cup of coffee at home.",
     load: () => import("./coffee.json"),
   },
