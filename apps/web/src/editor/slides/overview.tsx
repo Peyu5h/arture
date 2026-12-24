@@ -2,7 +2,7 @@
 
 import { Button } from "@arture/ui";
 import { Plus, X } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type { Viewport } from "../viewport";
 import { addSlide } from "./ops";
 import { SlideItem } from "./slide-item";
@@ -26,12 +26,23 @@ export function Overview({
       getComputedStyle(set.box.current!).getPropertyValue("grid-template-columns").split(" ")
         .length,
   });
-  const { box } = set;
+  const root = useRef<HTMLElement>(null);
+  // what it covers is out of reach until it closes, and then the open slide has the focus
   useEffect(() => {
-    box.current?.querySelector<HTMLElement>("[aria-current]")?.focus();
-  }, [box]);
+    const open = (el: ParentNode) => el.querySelector<HTMLElement>("ol [aria-current]")?.focus();
+    const main = root.current!.closest("main")!;
+    const all = [...main.parentElement!.children, ...main.children] as HTMLElement[];
+    const under = all.filter((el) => el !== main && el !== root.current);
+    for (const el of under) el.inert = true;
+    open(root.current!);
+    return () => {
+      for (const el of under) el.inert = false;
+      open(main);
+    };
+  }, []);
   return (
     <section
+      ref={root}
       aria-label="All slides"
       onKeyDown={(e) => {
         if (e.key !== "Escape" || e.defaultPrevented) return;

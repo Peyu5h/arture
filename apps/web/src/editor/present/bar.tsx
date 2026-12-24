@@ -109,7 +109,7 @@ export function Bar({
         keys="S"
         icon={Presentation}
         onClick={onWindow}
-        className="max-md:hidden"
+        className="max-md:hidden max-lg:pointer-coarse:hidden"
       />
       {canFull() && (
         <Btn
