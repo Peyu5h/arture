@@ -21,17 +21,22 @@ function Draft({
   onShow,
   onUse,
   onOver,
+  onDrawn,
 }: {
   d: Designer;
   shown: boolean;
   onShow: () => void;
   onUse: () => void;
   onOver: (d: Designer, over: boolean) => void;
+  onDrawn: (d: Designer) => void;
 }) {
   const { messages, status, error } = useChat({ chat: d.chat, throttle: 50 });
   useEffect(() => d.draw(messages), [d, messages]);
   const { doing, drawn } = stateOf(d, messages, status, error);
   useEffect(() => onOver(d, !doing), [onOver, d, doing]);
+  useEffect(() => {
+    if (drawn) onDrawn(d);
+  }, [onDrawn, d, drawn]);
   const { name, idea } = d.direction;
   const stuck = !doing && (error || !drawn) ? explain(error ?? {}) : null;
   const { w, h } = d.engine.store.get(d.page)!;
@@ -52,7 +57,8 @@ function Draft({
               variant={shown ? "primary" : "secondary"}
               aria-label={`Use the ${name} draft`}
               onClick={onUse}
-              className="pointer-events-auto"
+              // a phone has the one under the canvas
+              className="pointer-events-auto max-md:hidden"
             >
               Use this
             </Button>
@@ -103,6 +109,9 @@ export function DraftPicker(p: {
       return next;
     });
   }, []);
+
+  // until someone asks for another, the canvas is with the one that draws first
+  const onDrawn = useCallback((d: Designer) => setAsked((now) => now ?? d), []);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a round is asked for once
   useEffect(() => {
@@ -191,6 +200,7 @@ export function DraftPicker(p: {
             onShow={() => setAsked(d)}
             onUse={() => use(d)}
             onOver={onOver}
+            onDrawn={onDrawn}
           />
         ))}
         {TEAM.slice(team.length - (round - 1) * 3).map((i) => (

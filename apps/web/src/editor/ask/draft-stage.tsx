@@ -89,7 +89,7 @@ export function Stage({
           <ChevronRight size={16} strokeWidth={1.5} />
         </button>
         {doing ? (
-          <Shimmer className="truncate px-2 text-xs">{doing}</Shimmer>
+          <Shimmer className="max-w-52 truncate px-2 text-xs">{doing}</Shimmer>
         ) : (
           drawn && (
             <Button variant="primary" onClick={onUse}>

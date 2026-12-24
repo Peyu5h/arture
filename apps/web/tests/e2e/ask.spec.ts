@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { test as base, expect } from "@playwright/test";
+import { test as base, expect, type Page } from "@playwright/test";
 
 // one guest per worker: a fresh anonymous sign-in per test trips the auth rate limit
 const test = base.extend<object, { guest: string }>({
@@ -279,25 +279,63 @@ test("try other styles previews four looks and applies one as a single undo step
   await expect(undo).toBeEnabled();
 });
 
-test("asking for options on an empty page drafts three and applies the pick", async ({ page }) => {
-  await page.goto(`/app/d/e2e-drafts-${Date.now()}`);
+async function askForOptions(page: Page, id: string) {
+  await page.goto(`/app/d/e2e-${id}-${Date.now()}`);
   await expect(page.getByText("Saved on this device")).toBeVisible();
   const dock = page.getByRole("region", { name: "Ask Arture" });
   await dock.getByLabel("Message Arture").fill("Three options for a jazz night poster");
   await dock.getByLabel("Message Arture").press("Enter");
-  const drafts = dock.getByRole("region", { name: "Three drafts" });
-  const picks = drafts.getByRole("button", { name: /^Use the .* draft$/ });
+  return { dock, use: dock.getByRole("button", { name: /^Use the .* draft$/ }) };
+}
+
+test("asking for options on an empty page drafts three and applies the pick", async ({ page }) => {
+  const { dock, use } = await askForOptions(page, "drafts");
+  const stage = page.getByRole("region", { name: "Draft on the canvas" });
   // three designers at once, each on a page of its own; yours stays empty until you pick
-  await expect(picks).toHaveCount(3);
-  await expect(drafts.getByText("Use this")).toHaveCount(3, { timeout: 20000 });
+  await expect(dock.getByRole("button", { name: /^Show .* on the canvas$/ })).toHaveCount(3);
+  await expect(use).toHaveCount(3, { timeout: 20000 });
   await expect(page.getByText("Empty page.")).toBeVisible();
-  await picks.first().click();
-  await expect(drafts).toHaveCount(0);
+  // one at a time large on the canvas, from the panel or from there
+  await dock.getByRole("button", { name: "Show Drawn by hand on the canvas" }).click();
+  await expect(stage.getByText("Drawn by hand")).toBeVisible();
+  await stage.getByRole("button", { name: "Next draft" }).click();
+  await expect(stage.getByText("Giant words")).toBeVisible();
+  // three more come beside these
+  await dock.getByRole("button", { name: "Three more ideas" }).click();
+  await expect(use).toHaveCount(6, { timeout: 20000 });
+  await expect(use.last()).toHaveAccessibleName("Use the Quiet page draft");
+  await dock.getByRole("button", { name: "Use the One photo draft" }).click();
+  await expect(stage).toHaveCount(0);
+  await expect(use).toHaveCount(0);
+  await expect(dock.getByText("Used the One photo draft")).toBeVisible();
   await expect(page.getByText("Empty page.")).toHaveCount(0);
   // the design is called what was asked for
   await expect(page.getByLabel("Design title")).toHaveValue("A jazz night poster");
   await page.getByRole("banner").getByRole("button", { name: "Undo" }).click();
   await expect(page.getByText("Empty page.")).toBeVisible();
+});
+
+test("a draft that fails goes on by itself once, then waits to be tried again", async ({
+  page,
+}) => {
+  const broken = { "Giant words": 1, "One photo": Number.POSITIVE_INFINITY };
+  await page.route(/\/draft\?/, (r) => {
+    const { name } = r.request().postDataJSON().direction as { name: keyof typeof broken };
+    // each breaks on its third step
+    const steps = JSON.stringify(r.request().postDataJSON().messages).split("toolCallId").length;
+    if (steps < 3 || !broken[name]) return r.continue();
+    broken[name]--;
+    return r.fulfill({ status: 500, body: "down" });
+  });
+  const { dock, use } = await askForOptions(page, "draft-fails");
+  // the others do not wait for it
+  await expect(use).toHaveCount(2, { timeout: 20000 });
+  const again = dock.getByRole("button", { name: "Try the One photo draft again" });
+  await expect(again).toBeVisible();
+  broken["One photo"] = 0;
+  await again.click();
+  await expect(use).toHaveCount(3, { timeout: 20000 });
+  await expect(dock.getByRole("button", { name: "Three more ideas" })).toBeVisible();
 });
 
 test("arture waits in the open and calls nobody until asked", async ({ page }) => {
