@@ -10,6 +10,7 @@ import {
   type VisualClip,
 } from "../model/schema";
 import { type Join, joinAt } from "../model/transition";
+import { captionsAt, drawCaption } from "./caption";
 import { block, drawWords } from "./text";
 import { transit } from "./transit";
 
@@ -53,6 +54,8 @@ export function compose(ctx: Ctx, cut: Cut, frame: number, picture: PictureOf) {
       const p = (frame - join.from + 0.5) / join.dur;
       transit(ctx, join.type, p, project, draw(join.out), draw(join.into));
     } else draw(clip)(ctx);
+  for (const { clip, style } of captionsAt(cut, frame))
+    drawCaption(ctx, project, style, clip, frame - clip.start + 0.5);
 }
 
 function drawClip(ctx: Ctx, { w, h }: Project, c: VisualClip, frame: number, picture: PictureOf) {

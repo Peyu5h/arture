@@ -49,5 +49,10 @@ export type CaptionStyle = z.infer<typeof CaptionStyle>;
 export const CAPTIONS_ID = "captions";
 
 // large enough to read on a phone, and clear of the buttons apps draw over an upright film
-export const usualStyle = (p: { w: number; h: number }) =>
-  CaptionStyle.parse({ size: Math.round(Math.min(p.w, p.h) * 0.06), y: p.h > p.w ? 0.8 : 1 });
+export function usualStyle({ w, h }: { w: number; h: number }) {
+  const tall = h > w;
+  return CaptionStyle.parse({
+    size: Math.round(Math.min(w, h) * (tall ? 0.075 : 0.06)),
+    y: tall ? 0.8 : 1,
+  });
+}

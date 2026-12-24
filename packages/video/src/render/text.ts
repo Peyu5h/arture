@@ -28,23 +28,27 @@ export function drawWords(ctx: Ctx, c: ClipOf<"text">, at: number) {
   if (c.background && width) {
     ctx.save();
     if (partly) ctx.globalAlpha *= Math.min(1, p * 4);
-    ctx.fillStyle = c.background;
-    ctx.beginPath();
-    const [px, py] = pad;
-    ctx.roundRect(
-      -width / 2 - px,
-      -height / 2 - py,
-      width + px * 2,
-      height + py * 2,
-      c.size * 0.12,
-    );
-    ctx.fill();
+    const [w, h] = [width + pad[0] * 2, height + pad[1] * 2];
+    plate(ctx, { x: -w / 2, y: -h / 2, w, h }, c.background, c.size);
     ctx.restore();
   }
   ctx.translate(-left - width / 2, -height / 2);
   if (type === "type-on") typed(ctx, node, p);
   else if (type === "words") wordByWord(ctx, node, p, below);
   else drawText(ctx, node);
+}
+
+// a box behind words of a size
+export function plate(
+  ctx: Ctx,
+  b: { x: number; y: number; w: number; h: number },
+  color: string,
+  size: number,
+) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.roundRect(b.x, b.y, b.w, b.h, size * 0.12);
+  ctx.fill();
 }
 
 const RTL = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/;
@@ -105,32 +109,37 @@ function wordByWord(ctx: Ctx, node: NodeOf<"text">, p: number, below: number) {
   ctx.globalAlpha = alpha;
 }
 
+type Type = Pick<ClipOf<"text">, "text" | "font" | "weight" | "size" | "color" | "align" | "w">;
+
+// the engine lays out and draws its own text nodes
+export const textNode = (c: Type): NodeOf<"text"> => ({
+  id: "text",
+  type: "text",
+  parentId: null,
+  index: "a0",
+  x: 0,
+  y: 0,
+  w: c.w,
+  h: 0,
+  rotation: 0,
+  opacity: 1,
+  visible: true,
+  locked: false,
+  sizingW: "fixed",
+  sizingH: "hug",
+  runs: [{ text: c.text, font: c.font, weight: c.weight, size: c.size, color: c.color }],
+  align: c.align,
+  valign: "top",
+  lineHeight: 1.15,
+  autoSize: "height",
+});
+
 // clips are replaced, not changed, so one engine text node per clip keeps its layout cached
 const nodes = new WeakMap<object, NodeOf<"text">>();
 function nodeOf(c: ClipOf<"text">) {
   let n = nodes.get(c);
   if (!n) {
-    n = {
-      id: c.id,
-      type: "text",
-      parentId: null,
-      index: "a0",
-      x: 0,
-      y: 0,
-      w: c.w,
-      h: 0,
-      rotation: 0,
-      opacity: 1,
-      visible: true,
-      locked: false,
-      sizingW: "fixed",
-      sizingH: "hug",
-      runs: [{ text: c.text, font: c.font, weight: c.weight, size: c.size, color: c.color }],
-      align: c.align,
-      valign: "top",
-      lineHeight: 1.15,
-      autoSize: "height",
-    };
+    n = textNode(c);
     nodes.set(c, n);
   }
   return n;

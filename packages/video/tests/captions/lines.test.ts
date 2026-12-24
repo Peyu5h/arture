@@ -91,8 +91,8 @@ test("bare words from a speech model get their punctuation from the text", () =>
 test("the usual line fits the frame it is on", () => {
   const upright = { w: 1080, h: 1920 };
   const wide = { w: 1920, h: 1080 };
-  expect(usualStyle(upright)).toMatchObject({ size: 65, y: 0.8 });
-  expect(usualChars(upright, usualStyle(upright))).toBe(25);
+  expect(usualStyle(upright)).toMatchObject({ size: 81, y: 0.8 });
+  expect(usualChars(upright, usualStyle(upright))).toBe(20);
   expect(usualChars(wide, usualStyle(wide))).toBe(42);
-  expect(usualChars(upright, CaptionStyle.parse({ size: 65, look: "big" }))).toBe(16);
+  expect(usualChars(upright, CaptionStyle.parse({ size: 81, look: "big" }))).toBe(13);
 });
