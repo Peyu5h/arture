@@ -1,4 +1,5 @@
 import type { Node, TextRun } from "@arture/schema";
+import { trimPath } from "./path-box";
 
 type Props = Record<string, unknown>;
 const isObject = (v: unknown): v is Props => typeof v === "object" && v !== null;
@@ -51,6 +52,15 @@ function level(at: { x: number; y: number; w: number; h: number; rotation: numbe
   return { x: x + w / 2 - long / 2, y: y + h / 2, w: long, h: 0, rotation: rotation + turn };
 }
 
+// a new drawing without a view box is as big as it was drawn, whatever size came with it
+function drawn({ path, ...rest }: Props): Props {
+  const props: Props = { ...rest, ...(isObject(path) ? path : path !== undefined && { d: path }) };
+  const box = typeof props.d === "string" && !props.viewBox && trimPath(props.d);
+  if (!box) return props;
+  const from = (v: unknown) => (typeof v === "number" ? v : 0);
+  return { ...props, ...box, x: from(props.x) + box.x, y: from(props.y) + box.y };
+}
+
 // values that have one sensible meaning, brought into the range the document keeps
 export function tidy(type: Node["type"], props: Props, now?: Node): Props {
   // id and type are often repeated among the props
@@ -65,10 +75,7 @@ export function tidy(type: Node["type"], props: Props, now?: Node): Props {
     out.background ??= out[k];
     delete out[k];
   }
-  if (type === "path" && out.path !== undefined && out.d === undefined) {
-    const { path, ...rest } = out;
-    return { ...rest, ...(isObject(path) ? path : { d: path }) };
-  }
+  if (type === "path") return now ? out : drawn(out);
   if (type !== "line") return out;
   const num = (k: "x" | "y" | "w" | "h" | "rotation") => {
     const v = out[k] ?? now?.[k];
