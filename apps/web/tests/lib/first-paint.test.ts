@@ -15,6 +15,7 @@ function visit(url: string) {
   went = [];
   root = { dataset: {}, style: {} };
   vi.stubGlobal("location", { pathname, search, replace: (to: string) => went.push(to) });
+  vi.stubGlobal("addEventListener", () => {});
   vi.stubGlobal("history", { replaceState: () => {} });
   title.value = "Untitled design";
   vi.stubGlobal("document", { documentElement: root, getElementById: () => title });

@@ -3,7 +3,7 @@
 import { ContextChip, PromptInput } from "@arture/ui/agent";
 import { Layers } from "lucide-react";
 import { AnimatePresence } from "motion/react";
-import { type RefObject, useState } from "react";
+import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { AskEmpty } from "./ask/ask-empty";
 import { DockHeader, Loading } from "./ask/dock-chrome";
 import type { Start } from "./start";
@@ -47,8 +47,25 @@ export function AskShell({
       }),
     });
   const pick = () => {};
+
+  // what was typed or tapped in the html before react was here; start.ts kept the tap
+  const root = useRef<HTMLElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, on waking up
+  useLayoutEffect(() => {
+    const box = root.current?.querySelector("textarea");
+    const page = document.documentElement.dataset;
+    const { tap } = page;
+    delete page.tap;
+    root.current?.querySelector("[data-asleep]")?.removeAttribute("data-asleep");
+    const caret = !!box && box === document.activeElement;
+    if (!box?.value && !tap && !caret) return;
+    if (box?.value) setText(box.value);
+    note({ caret, ...(box?.value && { text: box.value }), ...(tap && { tap }) });
+    onTouch();
+  }, []);
   return (
     <section
+      ref={root}
       aria-label="Ask Arture"
       className="flex h-full min-h-0 flex-col"
       onPointerEnter={onTouch}
@@ -65,6 +82,7 @@ export function AskShell({
         {...(start === "made" && { onStyles: () => note({ tap: "Try other styles" }) })}
       />
       <div
+        data-asleep=""
         className="min-h-0 flex-1 overflow-y-auto px-3 pt-4 pb-5 in-data-[design=made]:invisible"
         onClickCapture={(e) => {
           const tap = (e.target as HTMLElement).closest("button")?.textContent;
