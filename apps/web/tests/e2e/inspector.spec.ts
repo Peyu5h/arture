@@ -45,8 +45,9 @@ test("a drawing flips by its key and by its button", async ({ page }) => {
   await page.goto(`/app/d/e2e-flip-${Date.now()}`);
   await expect(page.getByText("Saved on this device")).toBeVisible();
   await page.getByRole("button", { name: "Elements" }).click();
-  await page.getByPlaceholder(/^Search/).fill("arrow");
-  await page.getByRole("button", { name: /arrow/i }).first().click();
+  await page.getByLabel("Search elements").fill("arrow");
+  await expect(page.getByRole("heading", { name: "Best matches" })).toBeVisible();
+  await page.getByRole("button", { name: "Add arrow", exact: true }).click();
   const inspector = page.getByLabel("Inspector");
   const [across, down] = ["Flip horizontal", "Flip vertical"].map((name) =>
     inspector.getByRole("button", { name }),
