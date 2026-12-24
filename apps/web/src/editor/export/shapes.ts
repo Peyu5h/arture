@@ -1,4 +1,4 @@
-import type { NodeOf, Paint } from "@arture/schema";
+import type { NodeOf } from "@arture/schema";
 
 type Box = NodeOf<"rect"> | NodeOf<"frame"> | NodeOf<"image">;
 
@@ -15,12 +15,3 @@ export function boxPath(n: Box) {
 
 export const ellipsePath = (w: number, h: number) =>
   `M0 ${h / 2}A${w / 2} ${h / 2} 0 1 0 ${w} ${h / 2}A${w / 2} ${h / 2} 0 1 0 0 ${h / 2}Z`;
-
-// same end points as the renderer's css-angle linear gradient
-export function gradientLine(p: Extract<Paint, { t: "linear" | "radial" }>, w: number, h: number) {
-  const a = (((p.angle ?? 90) - 90) * Math.PI) / 180;
-  const half = (Math.abs(w * Math.cos(a)) + Math.abs(h * Math.sin(a))) / 2;
-  const dx = Math.cos(a) * half;
-  const dy = Math.sin(a) * half;
-  return { x1: w / 2 - dx, y1: h / 2 - dy, x2: w / 2 + dx, y2: h / 2 + dy };
-}

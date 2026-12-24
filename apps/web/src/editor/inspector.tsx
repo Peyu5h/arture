@@ -6,6 +6,7 @@ import { NumberField } from "@arture/ui";
 import { Brand } from "./brand";
 import { DesignCheck } from "./design-check";
 import { Effects } from "./effects";
+import { FillControl } from "./fill";
 import { ImageProps } from "./image-props";
 import { Pairings } from "./pairings";
 import { Palettes } from "./palettes";
@@ -36,10 +37,15 @@ function Selected({ engine, pageId, vp, ui }: Props) {
       <>
         <Section title="Page">
           <Geometry node={page} onCommit={(p) => update(page.id, p)} sizeOnly />
-          <ColorRow
-            label="Background"
-            value={page.background}
-            onCommit={(c) => update(page.id, { background: c })}
+          <FillControl
+            value={
+              typeof page.background === "string"
+                ? { t: "solid", color: page.background }
+                : page.background
+            }
+            typeLabel="Background type"
+            colourLabel="Background"
+            onChange={(_, p) => update(page.id, { background: p.t === "solid" ? p.color : p })}
           />
         </Section>
         <Section title="Brand">

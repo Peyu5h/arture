@@ -1,11 +1,18 @@
-import { adjustFilter, type Engine, fitRect, layoutText, sourceSize } from "@arture/engine";
+import {
+  adjustFilter,
+  type Engine,
+  fitRect,
+  gradientLine,
+  layoutText,
+  sourceSize,
+} from "@arture/engine";
 import { mirrored, type Node, type NodeOf, type Paint } from "@arture/schema";
 import { blobs, LOCAL_PREFIX } from "@/lib/blobs";
 import { fallbackFiles, fontFiles } from "@/lib/font-catalogue";
 import { images } from "@/lib/images";
 import { FALLBACK_FAMILIES } from "@/lib/indic-fonts";
 import { dataUrl, type Out } from "./files";
-import { boxPath, ellipsePath, gradientLine } from "./shapes";
+import { boxPath, ellipsePath } from "./shapes";
 
 const esc = (s: string) =>
   s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
@@ -40,7 +47,8 @@ export async function svgPage(engine: Engine, pageId: string, name: string): Pro
   let uid = 0;
   const id = (p: string) => `${p}${++uid}`;
 
-  const paint = (attr: "fill" | "stroke", p: Paint, w: number, h: number) => {
+  const paint = (attr: "fill" | "stroke", p: Paint | string, w: number, h: number) => {
+    if (typeof p === "string") return colour(attr, p);
     if (p.t === "solid") return colour(attr, p.color);
     if (p.t === "image") return null;
     const g = id("g");
@@ -216,6 +224,7 @@ export async function svgPage(engine: Engine, pageId: string, name: string): Pro
     return `<g transform="${t}"${op}${mix}>${body}</g>`;
   };
 
+  const ground = paint("fill", page.background, page.w, page.h);
   const clip = id("c");
   defs.push(`<clipPath id="${clip}"><rect width="${page.w}" height="${page.h}"/></clipPath>`);
   const kids = await Promise.all(
@@ -232,6 +241,6 @@ export async function svgPage(engine: Engine, pageId: string, name: string): Pro
     }),
   );
   const style = faces.length ? `<style>${faces.join("")}</style>` : "";
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${page.w}" height="${page.h}" viewBox="0 0 ${page.w} ${page.h}">${style}<defs>${defs.join("")}</defs><rect width="${page.w}" height="${page.h}" ${colour("fill", page.background)}/><g clip-path="url(#${clip})">${kids.join("")}</g></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${page.w}" height="${page.h}" viewBox="0 0 ${page.w} ${page.h}">${style}<defs>${defs.join("")}</defs><rect width="${page.w}" height="${page.h}" ${ground}/><g clip-path="url(#${clip})">${kids.join("")}</g></svg>`;
   return { name: `${name}.svg`, blob: new Blob([svg], { type: "image/svg+xml" }) };
 }

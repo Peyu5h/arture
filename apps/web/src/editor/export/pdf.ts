@@ -29,6 +29,7 @@ import { images } from "@/lib/images";
 import { sample, seeThrough } from "@/lib/pixels";
 import type { Out } from "./files";
 import { HiddenText } from "./pdf-hidden";
+import { shade } from "./pdf-shade";
 import { fonts, outline, outlined } from "./pdf-text";
 import { boxPath, ellipsePath } from "./shapes";
 
@@ -274,14 +275,17 @@ export async function pdfPages(engine: Engine, pageIds: string[], name: string):
       return ops;
     };
 
-    const bg = hex(page.background);
+    const sheet = `M0 0H${page.w}V${page.h}H0Z`;
+    const ground = (): Ops => {
+      if (typeof page.background !== "string") return shade(doc, pdf, page.background, page);
+      const bg = hex(page.background);
+      return [alpha(bg.a), setFillingRgbColor(bg.r, bg.g, bg.b), ...paths(sheet, "fill")];
+    };
     const ops: Ops = [
       pushGraphicsState(),
       cm(1, 0, 0, -1, 0, page.h),
-      alpha(bg.a),
-      setFillingRgbColor(bg.r, bg.g, bg.b),
-      ...paths(`M0 0H${page.w}V${page.h}H0Z`, "fill"),
-      ...svgOps(`M0 0H${page.w}V${page.h}H0Z`),
+      ...ground(),
+      ...svgOps(sheet),
       clip(),
       endPath(),
     ];
