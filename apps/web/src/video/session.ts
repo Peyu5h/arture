@@ -9,11 +9,15 @@ import {
   type TimelineOpInput,
   type TrackKind,
 } from "@arture/video";
-import { MediaPool, Peaks, Player, Thumbs } from "@arture/video/media";
+import { MediaPool, openFrames, Peaks, Player, Thumbs } from "@arture/video/media";
 import { IndexeddbPersistence } from "y-indexeddb";
 import * as Y from "yjs";
 import { ensureFont, ensureScripts, onFontLoad } from "@/lib/font-catalogue";
 import { media, sweep } from "./media-store";
+
+// decoded pictures held right now; it must stay flat however long an edit is played
+if (process.env.NODE_ENV === "development" && typeof window !== "undefined")
+  Object.assign(window, { openFrames });
 
 // a drag that is still going: shown everywhere, written nowhere
 export interface Gesture {
