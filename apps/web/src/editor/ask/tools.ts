@@ -19,6 +19,7 @@ import { keepPhoto, searchPhotos } from "@/lib/stock";
 import type { Photo } from "@/server/photos-schema";
 import { collisions } from "../collide";
 import { measureContext } from "../design-check";
+import { sunkCutouts, whiteBoxes } from "../photo-check";
 import { agentEdit, closeLook } from "../photo-tools";
 import { hardToRead } from "../readable";
 import { drawThumbnail } from "../thumbnail";
@@ -121,6 +122,8 @@ export async function look(engine: Engine, pageId: string) {
     new Set(issues.flatMap((i) => (i.message.includes(about) ? [i.id] : [])));
   const [pale, crossed] = [known("contrast"), known("run into")];
   issues.unshift(
+    ...whiteBoxes(engine, pageId, canvas),
+    ...sunkCutouts(engine, pageId, canvas),
     ...collisions(engine, pageId).filter((i) => !crossed.has(i.id)),
     ...hardToRead(engine, pageId, measureContext()!).filter((i) => !pale.has(i.id)),
   );

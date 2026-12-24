@@ -266,3 +266,54 @@ test("the agent looks at one layer closely, edits its photo and lines things up"
   const words = r.layers.find((n) => n.type === "text")!;
   expect(words).toMatchObject({ x: 350, align: "right" });
 });
+
+test("photos that sit badly are sent back: a white box, a cut-out lost in the page", async ({
+  page,
+}) => {
+  await page.goto("/app/_design/lab");
+  await page.locator("html[data-lab=ready]").waitFor({ state: "attached" });
+  const [white, green] = [await picture(page, "#ffffff"), await picture(page, "#00ff00")];
+  const cut = await picture(page, null);
+  const headers = { "access-control-allow-origin": "*" };
+  const png = { headers, contentType: "image/png" };
+  await page.route(KEPT, (r) => r.fulfill({ ...png, body: Buffer.from(white) }));
+  await page.route("**/w/b.png", (r) => r.fulfill({ ...png, body: Buffer.from(green) }));
+  await page.route(MADE, (r) => r.fulfill({ ...png, body: Buffer.from(cut) }));
+  const r = await page.evaluate(
+    async ({ studio, scene, alone }) => {
+      const lab = window.lab!;
+      const found = async (background: string, photos: object[], about = "white studio") => {
+        const pageId = lab.start(1000, 1000, background);
+        const ops = photos.map((p, i) => ({
+          op: "create",
+          id: `tmp_${i}`,
+          type: "image",
+          parentId: pageId,
+          props: { x: 200, y: 200, w: 600, h: 400, asset: studio, name: "Cup", ...p },
+        }));
+        await lab.tool("apply_ops", { label: "t", ops });
+        const { issues } = (await lab.look()) as { issues: { message: string }[] };
+        return issues.filter((i) => i.message.includes(about)).length;
+      };
+      const small = { w: 200, h: 200 };
+      return {
+        dark: await found("#121212", [{}]),
+        masked: await found("#121212", [{ mask: "circle", rotation: -8 }]),
+        paper: await found("#ffffff", [{}]),
+        scene: await found("#121212", [{ asset: scene }]),
+        half: await found("#121212", [{ x: 0, y: 0, w: 1000, h: 500 }]),
+        multiplied: await found("#d4f53c", [{ blend: "multiply" }]),
+        shop: await found("#121212", [
+          { ...small, x: 100 },
+          { ...small, x: 400 },
+          { ...small, x: 700 },
+        ]),
+        clear: await found("#121212", [{ asset: alone }], "sinks"),
+        sunk: await found("#e81010", [{ asset: alone, rotation: 10 }], "sinks"),
+      };
+    },
+    { studio: KEPT, alone: MADE, scene: `${CLOUD}/v1/arture/u/w/b.png` },
+  );
+  const boxed = { dark: 1, masked: 1, paper: 0, scene: 0, half: 0, multiplied: 0, shop: 0 };
+  expect(r).toEqual({ ...boxed, clear: 0, sunk: 1 });
+});

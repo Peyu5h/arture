@@ -1,5 +1,5 @@
 import { type Engine, LINT, layoutText } from "@arture/engine";
-import type { NodeOf } from "@arture/schema";
+import type { Node, NodeOf } from "@arture/schema";
 import { drawThumbnail } from "./thumbnail";
 
 const SIZE = 1100;
@@ -30,6 +30,20 @@ function lightness(engine: Engine, pageId: string, hidden?: Iterable<string>) {
   };
 }
 
+// from a point in a layer's own box to a pixel of a drawing of its page
+export function toPage(engine: Engine, n: Node, zoom: number) {
+  const { x, y } = engine.store.absolute(n.id);
+  const turn = (n.rotation * Math.PI) / 180;
+  const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+  return (dx: number, dy: number) => {
+    const [u, v] = [dx - n.w / 2, dy - n.h / 2];
+    return [
+      (x + n.w / 2 + u * cos - v * sin) * zoom,
+      (y + n.h / 2 + u * sin + v * cos) * zoom,
+    ] as const;
+  };
+}
+
 // text that does not stand out on the finished page. the page is drawn with and without its
 // words and compared letter by letter, so photos, veils and things in front all count
 export function hardToRead(engine: Engine, pageId: string, ctx: CanvasRenderingContext2D) {
@@ -49,17 +63,7 @@ export function hardToRead(engine: Engine, pageId: string, ctx: CanvasRenderingC
     texts.map((n) => n.id),
   );
   return texts.flatMap((n) => {
-    const { x, y } = engine.store.absolute(n.id);
-    const turn = (n.rotation * Math.PI) / 180;
-    const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
-    // from a point in the text's own box to a pixel of the drawing
-    const pixel = (dx: number, dy: number) => {
-      const [u, v] = [dx - n.w / 2, dy - n.h / 2];
-      return [
-        (x + n.w / 2 + u * cos - v * sin) * zoom,
-        (y + n.h / 2 + u * sin + v * cos) * zoom,
-      ] as const;
-    };
+    const pixel = toPage(engine, n, zoom);
     const standsOut = (left: number, top: number, w: number, h: number) => {
       let [best, seen] = [1, false];
       for (let i = 0; i < ACROSS * DOWN; i++) {
