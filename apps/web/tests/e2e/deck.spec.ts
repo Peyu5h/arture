@@ -80,7 +80,14 @@ test("one line becomes an outline, and the outline becomes slides", async ({ pag
   await expect(strip(page)).toHaveCount(5);
   await say(page, "Another layout for slide 3");
   await expect(page.getByText("Laid it out anew")).toBeVisible({ timeout: 15_000 });
-  await say(page, "Rewrite slide 2: Hives need water");
+  // the menus have the same, and leave the words to the person
+  await strip(page).nth(1).click();
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.getByPlaceholder("Search actions").fill("Rewrite slide");
+  await page.keyboard.press("Enter");
+  await expect(box(page)).toHaveValue("Rewrite slide 2: ");
+  await box(page).pressSequentially("Hives need water");
+  await box(page).press("Enter");
   await expect(page.getByText("Rewrote the slide")).toBeVisible({ timeout: 15_000 });
   expect(errors).toEqual([]);
 });
