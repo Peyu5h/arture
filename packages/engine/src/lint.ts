@@ -182,7 +182,11 @@ export function lint(store: DocStore, pageId: string, ctx?: Ctx): LintIssue[] {
     if (c.layout && c.lines) {
       const { box } = c;
       const bleeds = box.x < 0 || box.y < 0 || box.x + box.w > page.w || box.y + box.h > page.h;
-      if (c.layout.height > n.h + 2 || c.layout.lines.some((l) => l.width > n.w + 2))
+      // the space above and below a line may stick out, its letters may not
+      if (
+        c.layout.height > n.h + Math.max(2, size * 0.1) ||
+        c.layout.lines.some((l) => l.width > n.w + 2)
+      )
         add(
           id,
           "overflow",
