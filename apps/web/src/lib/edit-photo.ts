@@ -1,11 +1,12 @@
 import { sourceSize } from "@arture/engine";
 import type { PhotoEdit } from "@arture/schema";
 import { z } from "zod";
-import { blobs, LOCAL_PREFIX } from "./blobs";
+import { blobs, LOCAL_PREFIX, type LocalFile } from "./blobs";
 import { cloudCopy, post } from "./cloud-copy";
 import { images } from "./images";
 import { mostChanged, sample } from "./pixels";
 import { keepPhoto } from "./stock";
+import { storeFile } from "./store-file";
 
 export type Edited = { ok: true; url: string; w: number; h: number } | { ok: false; error: string };
 type Copied = { ok: true; url: string } | { ok: false; error: string };
@@ -25,16 +26,27 @@ const STOCK = [
   [/^https:\/\/(?:cdn\.)?pixabay\.com\/[\w/-]*?([\w-]+)\.\w+/, "pixabay"],
 ] as const;
 
+async function uploaded(f: LocalFile): Promise<Copied> {
+  const url = await cloudCopy(f);
+  return url
+    ? { ok: true, url }
+    : failed("The photo could not be uploaded. Check your connection.");
+}
+
 // a photo can only be edited where our cloud can read it
 async function inCloud(asset: string): Promise<Copied> {
   if (asset.startsWith("https://res.cloudinary.com/")) return { ok: true, url: asset };
   if (asset.startsWith(LOCAL_PREFIX)) {
     const f = await blobs.get(asset.slice(LOCAL_PREFIX.length));
-    if (!f) return failed("This photo is only on the device it was added from. Edit it there.");
-    const url = await cloudCopy(f);
-    return url
-      ? { ok: true, url }
-      : failed("The photo could not be uploaded. Check your connection.");
+    return f
+      ? uploaded(f)
+      : failed("This photo is only on the device it was added from. Edit it there.");
+  }
+  // one of ours, from an example
+  if (asset.startsWith("/")) {
+    const blob = await fetch(asset).then((r) => r.blob());
+    const f = await storeFile(new File([blob], asset.split("/").at(-1)!, { type: blob.type }));
+    return typeof f === "string" ? failed(f) : uploaded(f);
   }
   for (const [address, provider] of STOCK) {
     const id = address.exec(asset)?.[1];
