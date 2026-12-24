@@ -10,7 +10,7 @@ const memory = new WeakMap<Engine, Memory>();
 // models resend a batch that half worked, and go on using the names they gave. this remembers
 // both, so a second try changes the layers it already made and puts the missing ones where they
 // belonged, instead of drawing everything twice
-export function secondTry(engine: Engine, ids: Record<string, string>) {
+export function secondTry(engine: Engine, pageId: string, ids: Record<string, string>) {
   const m = memory.get(engine) ?? { names: new Map(), failed: false, slots: new Map() };
   memory.set(engine, m);
   const made: Made[] = [];
@@ -24,11 +24,18 @@ export function secondTry(engine: Engine, ids: Record<string, string>) {
       const op = raw as Op;
       const create = op.op === "create";
       for (const ref of [create ? null : op.id, op.parentId, ...[op.with ?? []].flat()]) {
-        if (typeof ref !== "string" || !isTmpId(ref) || ids[ref]) continue;
+        if (typeof ref !== "string" || ids[ref] || engine.store.has(ref)) continue;
         const id = living(ref);
         if (id) ids[ref] = id;
       }
-      if (!create || !m.failed || typeof op.id !== "string") return op;
+      if (!create || typeof op.id !== "string") return op;
+      if (op.type === "page") {
+        // "create the page" means set up the one that is open
+        ids[op.id] = pageId;
+        const { x: _, y: __, ...props } = (op.props ?? {}) as Op;
+        return { op: "update", id: pageId, props };
+      }
+      if (!m.failed) return op;
       const old = living(op.id);
       if (old && !Object.values(ids).includes(old) && engine.store.get(old)?.type === op.type) {
         if (isTmpId(op.id)) ids[op.id] = old;

@@ -65,6 +65,17 @@ test("a failed page edit also makes the next batch a second try", () => {
   expect(names()).toEqual(["a"]);
 });
 
+test("creating the page sets up the open one, under the name it was given", () => {
+  const { engine, page, send, names, make } = setup();
+  const sheet = { op: "create", id: "bg", type: "page", parentId: page, props: { x: 9, h: 700 } };
+  const r = send([sheet, { ...make("rect", "a"), parentId: "bg" }]);
+  expect(r.errors).toEqual([]);
+  expect(engine.store.get(page)).toMatchObject({ x: 0, h: 700 });
+  expect(names()).toEqual(["a"]);
+  expect(send([{ ...make("rect", "b"), parentId: "bg" }]).ok).toBe(true);
+  expect(names()).toEqual(["a", "b"]);
+});
+
 test("a name used again after a good batch is a new layer", () => {
   const { send, names, make } = setup();
   send([make("rect", "a")]);

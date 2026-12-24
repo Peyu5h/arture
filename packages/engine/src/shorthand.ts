@@ -53,7 +53,8 @@ function level(at: { x: number; y: number; w: number; h: number; rotation: numbe
 
 // values that have one sensible meaning, brought into the range the document keeps
 export function tidy(type: Node["type"], props: Props, now?: Node): Props {
-  const { box, crop: c, adjust: a, ...out } = props;
+  // id and type are often repeated among the props
+  const { box, crop: c, adjust: a, id: _, type: __, ...out } = props;
   if (Array.isArray(box) && box.length === 4) [out.x, out.y, out.w, out.h] = box;
   else if (box !== undefined) out.box = box;
   if (c !== undefined) out.crop = crop(c);

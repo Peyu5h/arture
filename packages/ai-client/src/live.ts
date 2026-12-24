@@ -21,7 +21,7 @@ export function liveBatch(engine: Engine, pageId: string, { measure, photo, mine
   const errors: OpError[] = [];
   const touched = new Set<string>();
   const fits = new Set<string>();
-  const tries = secondTry(engine, ids);
+  const tries = secondTry(engine, pageId, ids);
   let applied = 0;
   let done = 0;
   let started = false;
@@ -87,7 +87,7 @@ export function liveBatch(engine: Engine, pageId: string, { measure, photo, mine
       if (measure) for (const id of fits) fitText(engine, id, measure);
       engine.history.endGroup();
       tries.close();
-      const created = Object.values(ids);
+      const created = Object.values(ids).filter((id) => id !== pageId);
       // a small addition is ready to nudge; a whole design is easier to judge without handles
       const design = created.length + (mine?.size ?? 0) > 3;
       if (created.length) engine.select(design ? [] : created);

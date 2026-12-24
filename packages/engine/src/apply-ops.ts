@@ -35,7 +35,7 @@ export function applyOps(
   const ids = opts.ids ?? {};
   const errors: OpError[] = [];
   let applied = 0;
-  const resolveId = (id: string) => (isTmpId(id) ? ids[id] : id);
+  const resolveId = (id: string) => ids[id] ?? (isTmpId(id) ? undefined : id);
 
   engine.transact(() => {
     parsed.data.ops.forEach((op, index) => {
@@ -57,6 +57,8 @@ function applyOne(
 ): Step {
   const store = engine.store;
   if (op.op === "create") {
+    if (op.type === "page")
+      return { ok: false, error: "a page cannot sit inside the design; update the open one" };
     const parentId = resolveId(op.parentId);
     const parent = parentId ? store.get(parentId) : undefined;
     if (!parent || !CONTAINERS.has(parent.type))
