@@ -75,6 +75,9 @@ test("a design cannot end before a clean look at its last change", () => {
   expect(next(did("apply_ops"), did("read_doc"))).toMatchObject({ toolName: "look" });
   expect(next(did("apply_ops"), broken, did("read_doc"))).toMatchObject({ toolName: "apply_ops" });
   expect(next(did("apply_ops"), did("look", { issues: [] }))).toBe("auto");
+  const boxed = did("look", { issues: [{ severity: "error", fix: "edit_photo" }] });
+  expect(next(did("apply_ops"), boxed)).toMatchObject({ toolName: "edit_photo" });
+  expect(next(did("apply_ops"), boxed, did("edit_photo"))).toBe("required");
   // it tried, and the user is waiting
   expect(after(did("apply_ops"), ...Array(5).fill(broken))).toBe(false);
 });

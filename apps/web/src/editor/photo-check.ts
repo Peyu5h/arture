@@ -30,6 +30,7 @@ export function missingCutout(engine: Engine, pageId: string) {
         {
           id: main.id,
           severity: "error" as const,
+          fix: "edit_photo",
           message: `the user asked for the photo without its background and ${called(main)} still has it; a mask only crops, edit_photo cutout removes it`,
         },
       ]
@@ -89,6 +90,7 @@ export function whiteBoxes(engine: Engine, pageId: string, drawn: HTMLCanvasElem
   return found.map((n) => ({
     id: n.id,
     severity: "error" as const,
+    ...(!uncut.has(engine) && { fix: "edit_photo" }),
     message: `the white studio background of ${called(n)} shows as a box here, a mask does not hide it; ${uncut.has(engine) ? "put it on white or choose another photo" : "edit_photo cutout removes it"}`,
   }));
 }

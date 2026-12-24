@@ -54,9 +54,14 @@ export function unfinished(messages: readonly UIMessage[]) {
 // calls that move an unfinished design no further
 const IDLE = new Set(["read_doc", "show_plan", "load_skill", "ask_user"]);
 
-// an agent that reads its page again and again is sent to look at it, or to fix what it saw
+// an agent that reads its page again and again is sent to look at it, or to fix what it saw, and
+// one that saw something only a photo edit mends to that
 export function nextTool(messages: readonly UIMessage[]) {
   if (!unfinished(messages)) return "auto";
+  const seen = messages.at(-1)?.parts.filter(isToolUIPart).at(-1);
+  const { issues = [] } = (seen?.output ?? {}) as { issues?: { fix?: string }[] };
+  if (issues.some((i) => i.fix === "edit_photo"))
+    return { type: "tool" as const, toolName: "edit_photo" as const };
   const calls = messages
     .flatMap((m) => m.parts.filter(isToolUIPart))
     .filter((p) => !close(p))
