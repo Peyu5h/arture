@@ -54,7 +54,7 @@ export class Scene {
       needed.add(sourceKey(c));
       const r = this.reader(c);
       r.peek(timeIn(c, frame, fps));
-      if (!r.ready(timeIn(c, frame, fps))) this.late++;
+      if (r.late(timeIn(c, frame, fps))) this.late++;
     }
     this.closeIdle(needed);
   }

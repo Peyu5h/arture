@@ -29,6 +29,8 @@ export class Player {
   private shown = -1;
   private stale = true;
   private settling = false;
+  // counts requests to redraw, so one that arrives while waiting is not lost
+  private asked = 0;
   private run = 0;
   private raf = 0;
   private timer = 0;
@@ -48,6 +50,8 @@ export class Player {
   ) {
     this.scene = new Scene(media, () => {
       this.stale = true;
+      // while stopped, each picture goes up as it arrives, so scrubbing keeps moving
+      if (this.settling && !this.state.playing) this.draw(this.view);
     });
   }
 
@@ -159,6 +163,7 @@ export class Player {
   // the cut or its media changed
   refresh() {
     this.stale = true;
+    this.asked++;
     if (!this.state.playing) void this.settle();
     else if (this.zero !== null) {
       // a dragged slider sends many of these
@@ -231,11 +236,11 @@ export class Player {
     this.settling = true;
     while (!this.state.playing && this.ctx) {
       const f = this.view;
-      const cut = this.cut();
-      await this.scene.ready(cut, f);
+      const { asked } = this;
+      await this.scene.ready(this.cut(), f);
       if (this.state.playing) break;
       this.draw(f);
-      if (this.view === f && this.cut() === cut) break;
+      if (asked === this.asked) break;
     }
     this.settling = false;
   }

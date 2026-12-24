@@ -26,8 +26,12 @@ export class FrameReader<F extends Frame> {
   // the current frame covers everything back to here, even before its own time
   private from = 0;
   private noKeyBefore = 0;
+  // time between the last two frames, to tell a late frame from one that simply lasts
+  private step = 0.04;
   private running: Promise<void> | null = null;
   private closed = false;
+  // the source has no more frames after the ones held
+  private done = false;
   error: unknown = null;
 
   constructor(
@@ -37,8 +41,16 @@ export class FrameReader<F extends Frame> {
 
   // asks for the frame at `t` and returns the best one decoded so far
   peek(t: number) {
+    // the next frame is usually here already, so it goes up at once
+    if (this.next && !this.running && !this.behind(t) && this.next.timestamp <= t + EPS)
+      this.advance();
     this.request(t);
     return this.current;
+  }
+
+  // true when what is on show should have been replaced by now
+  late(t: number) {
+    return !this.current || t > this.current.timestamp + this.step * 1.5 + EPS;
   }
 
   // waits for the frame at `t`; a newer request wins if one arrives meanwhile
@@ -50,7 +62,8 @@ export class FrameReader<F extends Frame> {
 
   // true once the frame on show is the right one for `t`
   ready(t: number) {
-    return !!this.current && !this.behind(t) && !(this.next && this.next.timestamp <= t + EPS);
+    if (!this.current || this.behind(t)) return false;
+    return this.next ? this.next.timestamp > t + EPS : this.done;
   }
 
   close() {
@@ -75,13 +88,9 @@ export class FrameReader<F extends Frame> {
         const t = this.want;
         if (this.behind(t) || (await this.worthJumping(t))) await this.seek(t);
         else if (this.next) {
-          const old = this.current;
-          this.current = this.next;
-          this.next = null;
-          release(old);
-          this.next = await this.pull(this.it!);
+          this.advance();
           this.onFrame();
-        }
+        } else this.next = await this.pull(this.it!);
       }
     } catch (e) {
       this.error = e;
@@ -89,9 +98,17 @@ export class FrameReader<F extends Frame> {
     this.running = null;
   }
 
+  private advance() {
+    const old = this.current;
+    this.current = this.next;
+    this.next = null;
+    if (old && this.current) this.step = this.current.timestamp - old.timestamp;
+    release(old);
+  }
+
   // jumping helps only when a key frame lies between here and there
   private async worthJumping(t: number) {
-    const head = this.next?.timestamp ?? Number.POSITIVE_INFINITY;
+    const head = (this.next ?? this.current)?.timestamp ?? Number.POSITIVE_INFINITY;
     if (t - head < JUMP || t < this.noKeyBefore) return false;
     const key = await this.source.keyBefore(t);
     if (key !== null && key > head + EPS) return true;
@@ -101,34 +118,29 @@ export class FrameReader<F extends Frame> {
 
   private async seek(t: number) {
     void this.it?.return();
+    this.done = false;
     this.noKeyBefore = 0;
     const it = this.source.samples(t);
     this.it = it;
     const first = await this.pull(it);
-    const second = first && (await this.pull(it));
-    if (this.closed) {
-      release(first);
-      release(second);
-      return;
-    }
+    if (this.closed) return;
     this.from = t;
-    if (!first) {
-      // nothing there: keep what is on show rather than ask again
-      release(this.next);
-      this.next = null;
-      if (!this.current) this.error = new Error("The file has no frames to show");
-      return;
-    }
     // the old frame stays on show until the new one is here
-    this.drop();
-    this.current = first;
-    this.next = second;
-    this.onFrame();
+    release(this.next);
+    this.next = null;
+    if (first) {
+      release(this.current);
+      this.current = first;
+      this.onFrame();
+    } else if (!this.current) this.error = new Error("The file has no frames to show");
   }
 
   private async pull(it: AsyncGenerator<F, void, unknown>) {
     const r = await it.next();
-    if (r.done) return null;
+    if (r.done) {
+      this.done = true;
+      return null;
+    }
     open++;
     if (this.closed) {
       release(r.value);
