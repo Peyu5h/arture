@@ -9,7 +9,7 @@ import { ensureFont, ensureScripts } from "@/lib/font-catalogue";
 import { staticThumb } from "./thumbs";
 
 const SIZE = 480;
-const fit = (t: Template) => {
+const sized = (t: Template) => {
   const zoom = SIZE / Math.max(t.w, t.h);
   return { width: Math.round(t.w * zoom), height: Math.round(t.h * zoom) };
 };
@@ -44,7 +44,7 @@ export function renderThumb(t: Template) {
         ...[...new Set(runs.map((r) => r.font))].map(ensureFont),
         ensureScripts(runs.map((r) => r.text)),
       ]);
-      const { width, height } = fit(t);
+      const { width, height } = sized(t);
       const zoom = width / t.w;
       const canvas = document.createElement("canvas");
       canvas.width = width;
@@ -70,7 +70,7 @@ export function TemplateThumb({ template, className }: { template: Template; cla
     <img
       src={url}
       alt=""
-      {...fit(template)}
+      {...sized(template)}
       loading="lazy"
       decoding="async"
       className={cn("h-auto max-h-full w-auto max-w-full bg-surface-hover", className)}
