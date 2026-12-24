@@ -6,7 +6,8 @@ const cache = new Map<string, HTMLImageElement | null>();
 const settled = new Map<string, Promise<void>>();
 const listeners = new Set<() => void>();
 
-function load(ref: string, src: string) {
+// a picture that fails on a weak connection gets two more tries
+function load(ref: string, src: string, tries = 3) {
   return new Promise<void>((resolve) => {
     const img = new Image();
     img.crossOrigin = "anonymous";
@@ -16,7 +17,10 @@ function load(ref: string, src: string) {
       for (const l of listeners) l();
       resolve();
     };
-    img.onerror = () => resolve();
+    img.onerror = () => {
+      if (tries < 2) return resolve();
+      setTimeout(() => void load(ref, src, tries - 1).then(resolve), 2400 / tries);
+    };
     img.src = src;
   });
 }
