@@ -11,6 +11,7 @@ import {
 } from "@arture/ui";
 import { Download } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { usedFonts } from "../used-fonts";
 import type { Out } from "./files";
 import type { RasterFormat } from "./raster";
 
@@ -47,9 +48,8 @@ function saved(): Opts {
 }
 
 export async function runExport(engine: Engine, pageId: string, title: string, o: Opts) {
-  const [{ ensureFont }, { usedFonts }, { download, safeName }] = await Promise.all([
+  const [{ ensureFont }, { download, safeName }] = await Promise.all([
     import("@/lib/font-catalogue"),
-    import("../used-fonts"),
     import("./files"),
   ]);
   const ids = o.pages === "all" ? engine.store.pages().map((p) => p.id) : [pageId];
