@@ -1,6 +1,14 @@
 import type { UIMessage } from "ai";
 import { expect, test } from "vitest";
-import { freshPictures, isBigWork, nextTool, steps, unfinished } from "../src/turns";
+import {
+  called,
+  freshPictures,
+  isBigWork,
+  nextTool,
+  steps,
+  unfinished,
+  wantsDrawing,
+} from "../src/turns";
 
 const look = (n: number) => ({
   type: "tool-look" as const,
@@ -26,6 +34,17 @@ test("only the newest pictures are sent again, in their places", () => {
     { ok: true, image: "pic3" },
   ]);
   expect(chat[1]!.parts[0]).toMatchObject({ output: { image: "pic1" } });
+});
+
+test("a design asked for without photos is heard", () => {
+  const says = (text: string) => [{ id: "u", role: "user", parts: [{ type: "text", text }] }];
+  const drawn = (text: string) => wantsDrawing(says(text) as UIMessage[]);
+  for (const text of ["A typographic poster", "logo for a cafe", "no photos please", "only type"])
+    expect(drawn(text)).toBe(true);
+  for (const text of ["Poster for a bike repair class", "A post about our new drawer"])
+    expect(drawn(text)).toBe(false);
+  expect(called(chat, "look")).toBe(true);
+  expect(called(chat, "find_photos")).toBe(false);
 });
 
 test("steps count from the last thing the user said", () => {

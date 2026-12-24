@@ -4,7 +4,7 @@ import { convertToModelMessages, isStepCount, streamText, type UIMessage } from 
 import type { Allowance } from "./allowance";
 import { DraftRequest, draftPrompt } from "./draft";
 import { type ModelEnv, type Role, resolveModel } from "./model";
-import { freshPictures, isBigWork, nextTool, steps } from "./turns";
+import { called, freshPictures, isBigWork, nextTool, steps, wantsDrawing } from "./turns";
 
 export interface Env extends ModelEnv {
   ArtureAgent: DurableObjectNamespace<ArtureAgent>;
@@ -44,22 +44,32 @@ export class ArtureAgent extends AIChatAgent<Env> {
     role: Role,
     system: string,
     messages: UIMessage[],
-    { design, signal }: { design: boolean; signal?: AbortSignal | undefined },
+    work: { designing: boolean; photo: boolean; signal?: AbortSignal | undefined },
   ) {
     const resolved = resolveModel(role, this.env);
     if (!resolved.ok) return new Response(resolved.error, { status: 503 });
+    // the fast model draws things badly and forgets to look for a photo
+    const fast = role === "worker" || this.env.AI_ROLE_PRO === this.env.AI_ROLE_WORKER;
+    const needsPhoto = (m: UIMessage[]) => fast && work.photo && !called(m, "find_photos");
     const result = streamText({
       model: resolved.model,
       system,
       messages: await convertToModelMessages(freshPictures(messages), { tools }),
       tools,
       // past the limit the agent must wrap up in words
-      toolChoice: steps(messages) >= MAX_STEPS ? "none" : design ? nextTool(messages) : "auto",
+      toolChoice:
+        steps(messages) >= MAX_STEPS
+          ? "none"
+          : needsPhoto(messages)
+            ? { type: "tool", toolName: "find_photos" }
+            : work.designing
+              ? nextTool(messages)
+              : "auto",
       stopWhen: isStepCount(8),
       // a layout is thought through first; quick edits answer at once
-      ...(role === "pro" && { reasoning: "low" as const }),
+      ...(work.designing && { reasoning: "low" as const }),
       maxOutputTokens: 32_000,
-      ...(signal && { abortSignal: signal }),
+      ...(work.signal && { abortSignal: work.signal }),
       onStepFinish: ({ usage }) =>
         console.log(
           JSON.stringify({
@@ -81,10 +91,12 @@ export class ArtureAgent extends AIChatAgent<Env> {
     if (!body.success) return new Response("bad draft request", { status: 400 });
     const limited = await this.spend("draftSteps");
     if (limited) return limited;
-    const { messages } = body.data;
-    const { signal } = request;
-    const role = await this.designer();
-    return this.step(role, draftPrompt(body.data), messages, { design: true, signal });
+    const { messages, approach } = body.data;
+    return this.step(await this.designer(), draftPrompt(body.data), messages, {
+      designing: true,
+      photo: approach === "photo",
+      signal: request.signal,
+    });
   }
 
   override async onChatMessage(_done: unknown, options?: OnChatMessageOptions) {
@@ -99,8 +111,12 @@ export class ArtureAgent extends AIChatAgent<Env> {
     const system = doc.success ? withDesign(SYSTEM, doc.data) : SYSTEM;
     const blank = doc.success && doc.data.items.length === 0;
     const design = isBigWork(this.messages);
-    const role = blank || design ? await this.designer() : "worker";
-    return this.step(role, system, this.messages, { design, signal: options?.abortSignal });
+    const designing = blank || design;
+    return this.step(designing ? await this.designer() : "worker", system, this.messages, {
+      designing,
+      photo: blank && design && !wantsDrawing(this.messages),
+      signal: options?.abortSignal,
+    });
   }
 
   // quick edits stay on the fast model; designing gets the strong one while there is some left

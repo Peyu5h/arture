@@ -33,6 +33,20 @@ export function steps(messages: readonly UIMessage[]) {
   return messages.slice(from + 1).reduce((n, m) => n + m.parts.filter(isToolUIPart).length, 0);
 }
 
+// has the agent used a tool since the user last spoke
+export const called = (messages: readonly UIMessage[], tool: string) =>
+  messages
+    .slice(messages.findLastIndex((m) => m.role === "user") + 1)
+    .some((m) => m.parts.some((p) => isToolUIPart(p) && getToolName(p) === tool));
+
+// a design that was asked for without photos
+const DRAWN =
+  /\b(typograph\w*|lettering|(only|just) (type|text|words)|(type|text|words) only|illustrat\w*|draw(n|ing)?|geometric|abstract|shapes?|logo|icon|(no|without) (an? |any )?(photo|image|picture)s?)\b/i;
+export const wantsDrawing = (messages: readonly UIMessage[]) =>
+  messages
+    .findLast((m) => m.role === "user")
+    ?.parts.some((p) => p.type === "text" && DRAWN.test(p.text)) ?? false;
+
 const DRAWS = new Set(["apply_ops", "add_element", "apply_palette", "apply_fonts", "edit_photo"]);
 const LOOKS = 5;
 
