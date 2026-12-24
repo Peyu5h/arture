@@ -65,10 +65,12 @@ test("photos go in by the id the agent was shown, and an unknown id says so", ()
       { type: "image", props: { w: 100, h: 100, asset: "photo:unsplash-a1", mask: "arch" } },
       { type: "image", props: { w: 100, h: 100, asset: "photo:made-up" } },
       { type: "image", props: { w: 100, h: 100, asset: "unsplash-a1", mask: "no such thing" } },
+      { type: "image", props: { w: 100, h: 100, image: "asset:unsplash-a1" } },
     ],
     { photo },
   );
   expect(node(0)).toMatchObject({ asset: "https://x.test/a.jpg", fit: "crop" });
+  expect(node(3)).toMatchObject({ asset: "https://x.test/a.jpg" });
   expect((node(0) as { mask: string }).mask).toMatch(/^M/);
   expect(out.errors.map((e) => [e.index, e.message.split(";")[0]])).toEqual([
     [1, 'no photo "photo:made-up"'],

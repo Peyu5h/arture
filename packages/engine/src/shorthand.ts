@@ -94,6 +94,9 @@ export function tidy(type: Node["type"], props: Props, now?: Node): Props {
   if (c !== undefined) out.crop = crop(c);
   if (out.blend === "normal") out.blend = undefined;
   if (a !== undefined) out.adjust = adjust(a);
+  // a page has one colour, however it is wrapped
+  if (type === "page" && isObject(out.background))
+    out.background = out.background.fill ?? out.background.color ?? out.background;
   for (const k of type === "page" ? ["fill", "bg", "color"] : []) {
     if (typeof out[k] !== "string") continue;
     out.background ??= out[k];

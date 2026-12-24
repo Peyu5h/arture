@@ -40,7 +40,7 @@ export function prepare(raw: unknown, photo?: PhotoOf) {
   }
   const { asset, mask, font } = props;
   if (typeof asset === "string" && !/^(https?:|local:|data:)/.test(asset)) {
-    const url = photo?.(asset.replace(/^photo:/, ""));
+    const url = photo?.(asset.replace(/^(photo|asset):/, ""));
     if (!url) return { error: `no photo "${asset}"; use an id from find_photos` };
     props.asset = url;
     props.fit ??= "crop";
