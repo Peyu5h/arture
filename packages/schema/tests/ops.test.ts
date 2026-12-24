@@ -46,3 +46,18 @@ describe("node schema", () => {
     expect(n.opacity).toBe(1);
   });
 });
+
+it("lining up forgives one id and the other axis's words, not a missing id", () => {
+  const read = (op: object) => OpBatch.safeParse({ label: "l", ops: [op] }).data?.ops[0];
+  expect(read({ op: "align", id: "a", x: "middle", y: "centre" })).toEqual({
+    op: "align",
+    ids: ["a"],
+    x: "center",
+    y: "middle",
+  });
+  expect(read({ op: "distribute", ids: ["a", "b", "c"], axis: "vertical" })).toMatchObject({
+    axis: "y",
+  });
+  expect(read({ op: "align", x: "left" })).toBeUndefined();
+  expect(read({ op: "delete", id: "" })).toBeUndefined();
+});

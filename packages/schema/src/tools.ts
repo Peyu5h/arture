@@ -8,7 +8,7 @@ export const FindElements = z.object({
 });
 
 export const AddElement = z.object({
-  name: z.string().describe("A shape name from find_elements"),
+  name: z.string(),
   x: z.number(),
   y: z.number(),
   w: z.number().positive(),
@@ -36,11 +36,11 @@ export const DesignKitInput = z.object({
 });
 
 export const ApplyFonts = z.object({
-  id: z.string().describe("A font pairing id from design_kit"),
+  id: z.string(),
 });
 
 export const ApplyPalette = z.object({
-  id: z.string().optional().describe("A palette id from design_kit"),
+  id: z.string().optional(),
   colors: z
     .array(Hex)
     .min(1)
