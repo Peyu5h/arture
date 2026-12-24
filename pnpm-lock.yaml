@@ -26,12 +26,6 @@ importers:
       '@arture/ai-client':
         specifier: workspace:*
         version: link:../../packages/ai-client
-      '@arture/engine':
-        specifier: workspace:*
-        version: link:../../packages/engine
-      '@arture/templates':
-        specifier: workspace:*
-        version: link:../../packages/templates
       '@cloudflare/ai-chat':
         specifier: 0.12.5
         version: 0.12.5(@ai-sdk/react@4.0.195(react@19.3.1)(zod@4.6.7))(agents@0.35.0(@ai-sdk/provider@4.0.40)(@ai-sdk/react@4.0.195(react@19.3.1)(zod@4.6.7))(@babel/core@8.1.5)(@babel/runtime@7.29.17)(@modelcontextprotocol/client@2.4.0)(ai@7.1.0(zod@4.6.7))(react@19.3.1)(rolldown@1.4.0)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(zod@4.6.7))(ai@7.1.0(zod@4.6.7))(react@19.3.1)

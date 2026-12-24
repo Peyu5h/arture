@@ -12,7 +12,7 @@
     "test": "turbo run test",
     "lint": "biome check .",
     "format": "biome check --write .",
-    "check": "biome check . && node scripts/check-deps.mjs && turbo run typecheck test",
+    "check": "pnpm install --frozen-lockfile --lockfile-only && biome check . && node scripts/check-deps.mjs && turbo run typecheck test",
     "test:e2e": "pnpm --filter @arture/web test:e2e",
     "bench:engine": "pnpm --filter @arture/engine bench",
     "env:sync": "node scripts/env-sync.mjs",
