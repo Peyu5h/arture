@@ -83,8 +83,8 @@ export function Chat({
   const added = busy ? [...made(messages)].filter((id) => id !== pageId).join() : "";
   useEffect(() => {
     const ids = added.split(",").filter((id) => engine.store.get(id));
-    if (ids.length) engine.select(ids.length > 3 ? [] : ids);
     const all = engine.store.childIds(pageId).every((id) => ids.includes(id));
+    if (ids.length) engine.select(ids.length > (all ? 2 : 3) ? [] : ids);
     if (request && all && ids.length > 3) localDocs.name(docId, nameFor(request));
   }, [added, request, engine, pageId, docId]);
 
