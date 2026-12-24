@@ -44,5 +44,10 @@ export function Ruler({
       </span>,
     );
   }
-  return <div aria-hidden>{out}</div>;
+  // clipped, or marks past the end would make room to scroll into
+  return (
+    <div aria-hidden className="absolute inset-0 overflow-hidden">
+      {out}
+    </div>
+  );
 }

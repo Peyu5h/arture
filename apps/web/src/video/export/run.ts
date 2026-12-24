@@ -55,7 +55,12 @@ export function runExport(cut: Cut, size: ExportSize, onProgress: (part: number)
           error: e instanceof Error ? e.message : String(e),
         }),
       )
-      .finally(() => worker.terminate()),
+      .then(async (r) => {
+        worker.terminate();
+        // half a file is of no use and may be large
+        if (!r.ok) await clearOld();
+        return r;
+      }),
     cancel: () => {
       cancelled = true;
       send({ type: "cancel" });
