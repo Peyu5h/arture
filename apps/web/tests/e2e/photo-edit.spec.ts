@@ -101,6 +101,28 @@ test("a background comes off in place, and one undo brings it back", async ({ pa
   await expect(cut).toBeEnabled();
 });
 
+test("the bar by a photo takes its background off, or opens the reason why not", async ({
+  page,
+}) => {
+  let answer: object = { ok: false, error: "Try again later." };
+  const { inspector } = await start(page, () => answer);
+  await inspector.getByRole("button", { name: "Close settings" }).click();
+  const bar = page.getByRole("toolbar", { name: "Selection" });
+  const cut = bar.getByRole("button", { name: "Remove background" });
+  await cut.click();
+  await expect(inspector.getByRole("alert")).toHaveText("Try again later.");
+  await inspector.getByRole("button", { name: "Close settings" }).click();
+  answer = { ok: true, url: MADE };
+  await cut.click();
+  await expect(bar.getByText("Removing the background")).toBeVisible();
+  // nothing left to remove
+  await expect(bar.getByRole("button", { name: "Duplicate" })).toBeVisible();
+  await expect(cut).toHaveCount(0);
+  await expect(bar.getByText("Removing the background")).toHaveCount(0, { timeout: 15_000 });
+  await expect(cut).toHaveCount(0);
+  await expect(inspector).toHaveCount(0);
+});
+
 test("says why an edit failed, and leaves the photo as it was", async ({ page }) => {
   const error = "You have used today's photo edits. More come tomorrow.";
   const { inspector, asked } = await start(page, () => ({ ok: false, error }));

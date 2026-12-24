@@ -8,12 +8,15 @@ import { duplicate, remove } from "./actions";
 import type { Ctx } from "./commands";
 import { barTop } from "./geometry";
 import { MoreMenu } from "./menus";
+import { CutoutButton } from "./photo-edits";
 import { activeText } from "./text/active";
 import { TextControls } from "./text/text-controls";
 import type { UiState } from "./viewport";
 
 const btn =
   "grid size-7 shrink-0 place-items-center rounded-sm text-fg-muted transition-colors duration-(--duration-fast) hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2 active:bg-surface-active";
+const word =
+  "h-7 shrink-0 rounded-sm px-2 font-medium text-xs transition-colors duration-(--duration-fast) hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2 active:bg-surface-active disabled:pointer-events-none disabled:opacity-50";
 const ic = { size: 15, strokeWidth: 1.5, absoluteStrokeWidth: true } as const;
 
 // floats above the selection with the edits people reach for most; hidden while dragging
@@ -75,11 +78,7 @@ export function ContextBar({
       }}
       className="absolute top-0 left-0 z-10 flex max-w-[calc(100%-16px)] items-center gap-0.5 overflow-x-auto rounded-md [scrollbar-width:none] border border-border bg-surface-raised p-1 shadow-float transition-opacity duration-150 data-[hidden=true]:pointer-events-none data-[hidden=true]:opacity-0"
     >
-      <button
-        type="button"
-        onClick={onAsk}
-        className="h-7 shrink-0 rounded-sm px-2 font-medium text-xs transition-colors duration-(--duration-fast) hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2 active:bg-surface-active"
-      >
+      <button type="button" onClick={onAsk} className={word}>
         Ask Arture
       </button>
       <span className="mx-0.5 h-5 w-px shrink-0 bg-border" />
@@ -95,6 +94,7 @@ export function ContextBar({
           />
         </label>
       )}
+      {n?.type === "image" && <CutoutButton n={n} className={word} onFail={onSettings} />}
       {n?.type === "text" && <TextControls vp={vp} n={n} btn={btn} />}
       {(color || n?.type === "text") && <span className="mx-0.5 h-5 w-px bg-border" />}
       <Tooltip label="Duplicate" keys="Mod D">
