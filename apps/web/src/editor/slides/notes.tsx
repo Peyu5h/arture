@@ -11,7 +11,7 @@ const [MIN, MAX] = [56, 320];
 const clamp = (h: number) => Math.round(Math.min(MAX, Math.max(MIN, h)));
 
 function saved(): { h: number; closed: boolean } {
-  const base = { h: 88, closed: false };
+  const base = { h: 92, closed: false };
   try {
     return { ...base, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") };
   } catch {
