@@ -4,6 +4,9 @@ import { runTool } from "@arture/ai-client";
 import { Engine } from "@arture/engine";
 import { useEffect, useState } from "react";
 import { host, look, runSlow } from "@/editor/ask/tools";
+import { dataUrl } from "@/editor/export/files";
+import { pdfPages } from "@/editor/export/pdf";
+import { svgPage } from "@/editor/export/svg";
 import { loadCanvasFonts } from "@/lib/canvas-fonts";
 
 declare global {
@@ -12,6 +15,7 @@ declare global {
       start(w: number, h: number, bg?: string): string;
       tool(name: string, input: unknown): Promise<unknown>;
       look(): ReturnType<typeof look>;
+      file(format: "svg" | "pdf"): Promise<string>;
       layers(): unknown[];
     };
   }
@@ -39,6 +43,13 @@ export function Lab() {
         tool: async (name, input) =>
           (await runSlow(engine, page, name, input)) ?? runTool(engine, page, name, input, host()),
         look: show,
+        // what Export would download, as a data url
+        async file(format) {
+          const out = await (format === "svg"
+            ? svgPage(engine, page, "lab")
+            : pdfPages(engine, [page], "lab"));
+          return dataUrl(out.blob);
+        },
         layers: () => [...engine.store.all()],
       };
       document.documentElement.dataset.lab = "ready";

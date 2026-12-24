@@ -40,7 +40,7 @@ test("a small addition ends up selected, one more piece of a whole design does n
   const page = engine.addPage(500, 500);
   const batch = { label: "Card", ops: [{ ...frame, parentId: page }] };
   const r = liveBatch(engine, page).finish(batch) as { ids: Record<string, string> };
-  expect(engine.selection).toEqual([r.ids.tmp_f]);
+  expect(engine.selected).toEqual([r.ids.tmp_f]);
   liveBatch(engine, page, { mine: new Set(["a", "b", "c"]) }).finish(batch);
-  expect(engine.selection).toEqual([]);
+  expect(engine.selected).toEqual([]);
 });

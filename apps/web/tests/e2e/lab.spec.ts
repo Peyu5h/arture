@@ -10,67 +10,73 @@ test.beforeEach(async ({ page }) => {
   await page.locator("html[data-lab=ready]").waitFor({ state: "attached" });
 });
 
-test("blends, masks, photo tones and outlined type are drawn", async ({ page }) => {
-  const px = await page.evaluate(async (photo) => {
-    const lab = window.lab!;
-    const p = lab.start(1000, 1000, "#ffffff");
-    const box = { w: 400, h: 400 };
-    const make = (id: string, type: string, props: object) => ({
-      op: "create",
-      id: `tmp_${id}`,
-      type,
-      parentId: p,
-      props: { ...box, ...props },
-    });
-    const r = (await lab.tool("apply_ops", {
-      label: "t",
-      ops: [
-        make("photo", "image", { x: 0, y: 0, asset: photo, mask: "circle" }),
-        make("gray", "image", { x: 500, y: 0, asset: photo, adjust: { gray: 1 } }),
-        make("yellow", "rect", { x: 0, y: 500, fill: "#ffff00" }),
-        make("cyan", "rect", { x: 0, y: 500, fill: "#00ffff", blend: "multiply" }),
-        make("type", "text", {
-          x: 500,
-          y: 500,
-          text: "I",
-          font: "Archivo Black",
-          size: 380,
-          color: "#00000000",
-          stroke: { color: "#ff00ff", width: 20 },
-        }),
-      ],
-    })) as Out;
-    const seen = (await lab.look()) as Out;
-    const img = new Image();
-    img.src = seen.image!;
-    await img.decode();
-    const c = document.createElement("canvas");
-    c.width = c.height = 1000;
-    const ctx = c.getContext("2d")!;
-    ctx.drawImage(img, 0, 0, 1000, 1000);
-    const at = (x: number, y: number) => [...ctx.getImageData(x, y, 1, 1).data].slice(0, 3);
-    const strip = ctx.getImageData(500, 700, 400, 1).data;
-    let pink = 0;
-    for (let i = 0; i < strip.length; i += 4)
-      if (strip[i]! > 200 && strip[i + 1]! < 90 && strip[i + 2]! > 200) pink++;
-    return {
-      errors: r.errors,
-      corner: at(8, 8),
-      left: at(100, 200),
-      right: at(300, 200),
-      gray: at(600, 200),
-      mixed: at(200, 700),
-      pink,
-    };
-  }, PHOTO);
-  const near = (a: number[], b: number[]) => a.every((v, i) => Math.abs(v - b[i]!) < 24);
-  expect(px.errors).toEqual([]);
-  expect(near(px.corner, [255, 255, 255]), `mask corner ${px.corner}`).toBe(true);
-  expect(near(px.left, [255, 0, 0]), `photo ${px.left}`).toBe(true);
-  expect(near(px.right, [0, 0, 255]), `photo ${px.right}`).toBe(true);
-  expect(Math.max(...px.gray) - Math.min(...px.gray), `gray ${px.gray}`).toBeLessThan(12);
-  expect(near(px.mixed, [0, 255, 0]), `multiply ${px.mixed}`).toBe(true);
-  // two edges of the letter, not a filled bar
-  expect(px.pink).toBeGreaterThan(20);
-  expect(px.pink).toBeLessThan(80);
-});
+for (const [view, name] of [
+  ["look", "are drawn"],
+  ["svg", "survive an svg export"],
+] as const)
+  test(`blends, masks, photo tones and outlined type ${name}`, async ({ page }) => {
+    const px = await page.evaluate(
+      async ({ photo, view }) => {
+        const lab = window.lab!;
+        const p = lab.start(1000, 1000, "#ffffff");
+        const box = { w: 400, h: 400 };
+        const make = (id: string, type: string, props: object) => ({
+          op: "create",
+          id: `tmp_${id}`,
+          type,
+          parentId: p,
+          props: { ...box, ...props },
+        });
+        const r = (await lab.tool("apply_ops", {
+          label: "t",
+          ops: [
+            make("photo", "image", { x: 0, y: 0, asset: photo, mask: "circle" }),
+            make("gray", "image", { x: 500, y: 0, asset: photo, adjust: { gray: 1 } }),
+            make("yellow", "rect", { x: 0, y: 500, fill: "#ffff00" }),
+            make("cyan", "rect", { x: 0, y: 500, fill: "#00ffff", blend: "multiply" }),
+            make("type", "text", {
+              x: 500,
+              y: 500,
+              text: "I",
+              font: "Archivo Black",
+              size: 380,
+              color: "#00000000",
+              stroke: { color: "#ff00ff", width: 20 },
+            }),
+          ],
+        })) as Out;
+        const img = new Image();
+        img.src = view === "svg" ? await lab.file("svg") : ((await lab.look()) as Out).image!;
+        await img.decode();
+        const c = document.createElement("canvas");
+        c.width = c.height = 1000;
+        const ctx = c.getContext("2d")!;
+        ctx.drawImage(img, 0, 0, 1000, 1000);
+        const at = (x: number, y: number) => [...ctx.getImageData(x, y, 1, 1).data].slice(0, 3);
+        const strip = ctx.getImageData(500, 700, 400, 1).data;
+        let pink = 0;
+        for (let i = 0; i < strip.length; i += 4)
+          if (strip[i]! > 200 && strip[i + 1]! < 90 && strip[i + 2]! > 200) pink++;
+        return {
+          errors: r.errors,
+          corner: at(8, 8),
+          left: at(100, 200),
+          right: at(300, 200),
+          gray: at(600, 200),
+          mixed: at(200, 700),
+          pink,
+        };
+      },
+      { photo: PHOTO, view },
+    );
+    const near = (a: number[], b: number[]) => a.every((v, i) => Math.abs(v - b[i]!) < 24);
+    expect(px.errors).toEqual([]);
+    expect(near(px.corner, [255, 255, 255]), `mask corner ${px.corner}`).toBe(true);
+    expect(near(px.left, [255, 0, 0]), `photo ${px.left}`).toBe(true);
+    expect(near(px.right, [0, 0, 255]), `photo ${px.right}`).toBe(true);
+    expect(Math.max(...px.gray) - Math.min(...px.gray), `gray ${px.gray}`).toBeLessThan(12);
+    expect(near(px.mixed, [0, 255, 0]), `multiply ${px.mixed}`).toBe(true);
+    // two edges of the letter, not a filled bar
+    expect(px.pink).toBeGreaterThan(20);
+    expect(px.pink).toBeLessThan(80);
+  });
