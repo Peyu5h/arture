@@ -1,6 +1,7 @@
+import { concept, isPlain, nameWords, TONE } from "./concept";
 import { SHAPES } from "./shapes";
 import { SYN } from "./synonyms";
-import type { Kind, Library, Style } from "./types";
+import type { Kind, Library, Related, Style } from "./types";
 import { STYLES } from "./types";
 
 export type Entry = {
@@ -10,18 +11,27 @@ export type Entry = {
   kind: Kind;
   style: Style;
   chunk: number;
+  // the thing drawn, shared by every set that draws it
+  idea: string;
+  plain: boolean;
+  // one of five skin tones of a sticker that also comes in yellow
+  tone: boolean;
   words: string[];
+  tags: string[];
+  group: string[];
   rank: number;
 };
-export type Filters = {
+export type Options = {
   kind?: Kind | undefined;
   set?: string | undefined;
   style?: Style | undefined;
+  // the semantic answer to this query, once it is known
+  related?: Related | undefined;
+  // only what will not move: for a list still waiting for its semantic answer
+  sure?: boolean | undefined;
 };
 
-const NOISE = new Set(["fill", "filled", "line", "outline", "regular", "alt", "2", "3"]);
-
-const words = (name: string) => name.split(/[-\s]+/).filter((w) => w && !NOISE.has(w));
+const split = (s: string | undefined) => s?.split(/[ ,]+/).filter(Boolean) ?? [];
 
 // flattens the library rows once; shapes come first so they win ties
 export function entries(lib: Library): Entry[] {
@@ -32,12 +42,18 @@ export function entries(lib: Library): Entry[] {
     kind: "shape",
     style: s.stroke ? "line" : "fill",
     chunk: -1,
-    words: [...words(s.name), s.cat, ...s.tags.split(" ")],
+    idea: s.name,
+    plain: true,
+    tone: false,
+    words: s.name.split(" "),
+    tags: [s.cat, ...split(s.tags)],
+    group: [],
     rank: i,
   }));
+  const tags = new Map(Object.entries(lib.tags ?? {}).map(([idea, t]) => [idea, split(t)]));
   for (const [name, si, st, chunk, cat] of lib.items) {
     const set = lib.sets[si]!;
-    const group = cat === undefined ? undefined : set.cats?.[cat];
+    const idea = concept(name);
     out.push({
       id: `${set.id}:${name}`,
       name,
@@ -45,42 +61,88 @@ export function entries(lib: Library): Entry[] {
       kind: set.kind,
       style: STYLES[st]!,
       chunk,
-      words: group ? [...words(name), ...group.split(" ")] : words(name),
-      rank: 100 + si,
+      idea,
+      plain: isPlain(name),
+      tone: TONE.test(name),
+      words: nameWords(name),
+      tags: tags.get(idea) ?? [],
+      group: cat === undefined ? [] : split(set.cats?.[cat]),
+      rank: SHAPES.length + si,
     });
   }
   return out;
 }
 
-function score(e: Entry, terms: string[][], q: string) {
-  let total = e.name === q ? 200 : e.name.startsWith(q) ? 80 : 0;
-  for (const options of terms) {
-    let best = 0;
-    for (const t of options)
-      for (const w of e.words)
-        best = Math.max(best, w === t ? 100 : w.startsWith(t) ? 60 : w.includes(t) ? 20 : 0);
-    if (!best) return 0;
-    total += best;
-  }
-  return total - e.name.length * 0.5 - e.rank * 0.01;
+// how well one word fits an entry: its name first, then what it is filed under. only a word
+// being typed may match the start of another one
+function grade(e: Entry, term: string, typed: boolean) {
+  let best = 0;
+  for (const w of e.words)
+    if (w === term) return 80 + 20 / e.words.length;
+    else if (typed) best = Math.max(best, w.startsWith(term) ? 75 : w.includes(term) ? 10 : 0);
+  const at = e.tags.indexOf(term);
+  if (at >= 0) return Math.max(best, 70 - at);
+  if (typed && term.length > 2 && e.tags.some((t) => t.startsWith(term))) best = Math.max(best, 40);
+  return best || (e.group.includes(term) ? 35 : 0);
 }
 
-export function search(all: readonly Entry[], query: string, filters: Filters = {}, limit = 240) {
+const SURE = 25;
+// below this the nearest thing is just the least wrong one
+const NEAR = { idea: 0.27, shape: 0.3 };
+const FILLER = new Set("a an and are at for in is my of on or our the to we with your".split(" "));
+
+// a term, its singular, and the words it stands for at half strength
+function matcher(term: string) {
+  const one = term.length > 3 && term.endsWith("s") ? term.slice(0, -1) : term;
+  const means = SYN[term] ?? SYN[one] ?? [];
+  return (e: Entry) =>
+    Math.max(
+      grade(e, term, true),
+      one === term ? 0 : grade(e, one, false),
+      ...means.map((w, i) => (grade(e, w, false) - i) / 2),
+    );
+}
+
+// bands never mix, so a semantic answer that arrives late only adds below what is on screen
+const BAND = { sure: 3, related: 2, more: 1, loose: 0 } as const;
+
+export function search(all: readonly Entry[], query: string, options: Options = {}, limit = 240) {
   const q = query.trim().toLowerCase();
+  const { kind, set, style, related, sure } = options;
   const pool = all.filter(
-    (e) =>
-      (!filters.kind || e.kind === filters.kind) &&
-      (!filters.set || e.set === filters.set) &&
-      (!filters.style || e.style === filters.style),
+    (e) => (!kind || e.kind === kind) && (!set || e.set === set) && (!style || e.style === style),
   );
   if (!q) return { hits: pool.slice(0, limit), total: pool.length };
-  const terms = q.split(/\s+/).map((t) => [t, ...(SYN[t] ?? [])]);
-  const scored: [number, Entry][] = [];
+  const typed = q.split(/[\s,-]+/).filter(Boolean);
+  const telling = typed.filter((t) => !FILLER.has(t));
+  const terms = (telling.length ? telling : typed).map(matcher);
+  const phrase = typed.join(" ");
+  const ideas = new Map(related?.ideas);
+  const shapes = new Map(related?.shapes);
+
+  const scored: { e: Entry; band: number; score: number }[] = [];
   for (const e of pool) {
-    const s = score(e, terms, q);
-    if (s > 0) scored.push([s, e]);
+    const fits = terms.map((t) => t(e));
+    const mean = fits.reduce((a, b) => a + b, 0) / fits.length;
+    const close = (e.kind === "shape" ? shapes : ideas).get(e.idea) ?? 0;
+    const near = close >= (e.kind === "shape" ? NEAR.shape : NEAR.idea) ? close : 0;
+    const named = e.idea === phrase ? (e.plain ? 120 : 60) : e.idea.startsWith(phrase) ? 30 : 0;
+    const band = fits.every((f) => f >= SURE) ? BAND.sure : near ? BAND.related : BAND.loose;
+    const score = band === BAND.related ? near * 400 : named + mean;
+    if (score) scored.push({ e, band, score: score - e.name.length * 0.5 - e.rank * 0.01 });
   }
-  scored.sort((a, b) => b[0] - a[0]);
-  const hits = scored.slice(0, limit).map(([, e]) => e);
-  return { hits, total: scored.length };
+  const order = () => scored.sort((a, b) => b.band - a.band || b.score - a.score);
+  // the same drawing from another set, or a woman beside a man doing the same, waits its turn:
+  // the first rows show different things
+  const seen = new Map<string, number>();
+  for (const s of order()) {
+    const what = s.e.idea.replace(/^(wo)?man |^person /, "");
+    const n = seen.get(what) ?? 0;
+    seen.set(what, n + 1);
+    s.score -= n * 6 + (s.e.plain ? 0 : 8);
+    const repeat = n > 2 && !s.e.words.some((w) => w.startsWith(typed[0]!));
+    if (s.band > BAND.more && (repeat || s.e.tone)) s.band = BAND.more;
+  }
+  const list = order().filter((s) => !sure || s.band === BAND.sure);
+  return { hits: list.slice(0, limit).map((s) => s.e), total: list.length };
 }

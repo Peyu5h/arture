@@ -21,7 +21,13 @@ export const Library = z.object({
   items: z.array(
     z.tuple([z.string(), z.number().int(), z.number().int(), z.number().int()]).rest(z.number()),
   ),
+  // idea -> words its designers filed it under
+  tags: z.record(z.string(), z.string()).default({}),
 });
+
+// what a query is about: ideas in the library and our own shapes, best first, 0 to 1
+const Ranked = z.array(z.tuple([z.string(), z.number()]));
+export const Related = z.object({ ideas: Ranked, shapes: Ranked });
 
 // mono icons: mode (f fill, s stroke), path data, stroke width, 1 when evenodd
 export const Chunk = z.record(
@@ -32,5 +38,6 @@ export const Chunk = z.record(
 export type Kind = z.infer<typeof Kind>;
 export type Style = z.infer<typeof Style>;
 export type SetInfo = z.infer<typeof SetInfo>;
-export type Library = z.infer<typeof Library>;
+export type Library = z.input<typeof Library>;
+export type Related = z.infer<typeof Related>;
 export type Chunk = z.infer<typeof Chunk>;

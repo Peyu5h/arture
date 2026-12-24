@@ -1,78 +1,24 @@
 // builds the static asset library into apps/web/public/assets/library (gitignored).
 // usage: node --experimental-strip-types scripts/build.ts <outDir>
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { CONCEPTS } from "../data/concepts.gen.ts";
 import { toMono } from "../src/svg-path.ts";
+import type { Chunk, Library, SetInfo } from "../src/types.ts";
+import { icons, SETS } from "./sets.ts";
 
-const require = createRequire(import.meta.url);
 const out = process.argv[2];
 if (!out) throw new Error("pass the output directory");
-
-type Icon = { body: string; width?: number; height?: number };
-type Pick = (name: string) => "line" | "fill" | "color" | null;
 const CHUNK = 300;
 const STYLE = { line: 0, fill: 1, color: 2 } as const;
 
-const SETS: { id: string; name: string; licence: string; kind: string; pick: Pick }[] = [
-  { id: "lucide", name: "Lucide", licence: "ISC", kind: "icon", pick: () => "line" },
-  {
-    id: "tabler",
-    name: "Tabler",
-    licence: "MIT",
-    kind: "icon",
-    pick: (n) => (n.endsWith("-filled") ? "fill" : "line"),
-  },
-  {
-    id: "ph",
-    name: "Phosphor",
-    licence: "MIT",
-    kind: "icon",
-    pick: (n) =>
-      n.endsWith("-fill") ? "fill" : /-(bold|light|thin|duotone)$/.test(n) ? null : "line",
-  },
-  {
-    id: "mingcute",
-    name: "MingCute",
-    licence: "Apache-2.0",
-    kind: "icon",
-    pick: (n) => (n.endsWith("-fill") ? "fill" : n.endsWith("-line") ? "line" : null),
-  },
-  {
-    id: "fluent-emoji-flat",
-    name: "Fluent stickers",
-    licence: "MIT",
-    kind: "sticker",
-    pick: () => "color",
-  },
-  {
-    id: "flat-color-icons",
-    name: "Flat colour",
-    licence: "MIT",
-    kind: "illustration",
-    pick: () => "color",
-  },
-];
-
 rmSync(out, { recursive: true, force: true });
-const sets: unknown[] = [];
-const items: [string, number, number, number, ...number[]][] = [];
+const sets: SetInfo[] = [];
+const items: Library["items"] = [];
 let skipped = 0;
 
 SETS.forEach((set, si) => {
-  const json = JSON.parse(
-    readFileSync(require.resolve(`@iconify-json/${set.id}/icons.json`), "utf8"),
-  ) as { icons: Record<string, Icon>; width?: number; height?: number };
-  const vb = json.width ?? 16;
-  // only some sets ship categories (fluent emoji: food and drink, animals and nature, ...)
-  const meta = JSON.parse(
-    readFileSync(require.resolve(`@iconify-json/${set.id}/metadata.json`), "utf8"),
-  ) as { categories?: Record<string, string[]> };
-  const cats = Object.keys(meta.categories ?? {});
-  const catOf = new Map<string, number>();
-  cats.forEach((c, i) => {
-    for (const n of meta.categories![c]!) catOf.set(n, i);
-  });
+  const { vb, height, cats, list } = icons(set);
   sets.push({
     id: set.id,
     name: set.name,
@@ -83,26 +29,25 @@ SETS.forEach((set, si) => {
       cats: cats.map((c) =>
         c
           .toLowerCase()
-          .replace(/[^a-z]+/g, " ")
-          .trim(),
+          .match(/[a-z]+/g)!
+          .join(" "),
       ),
     }),
   });
-  const cat = (name: string) => (catOf.has(name) ? [catOf.get(name)!] : []);
-  const chunks: Record<string, [string, string, number, number]>[] = [];
-  for (const [name, icon] of Object.entries(json.icons).sort(([a], [b]) => a.localeCompare(b))) {
-    const style = set.pick(name);
-    if (!style) continue;
+  const chunks: Chunk[] = [];
+  mkdirSync(join(out, "svg", set.id), { recursive: true });
+  mkdirSync(join(out, "icons", set.id), { recursive: true });
+  for (const { name, icon, style, cat } of list) {
+    const group = cat === undefined ? [] : [cat];
     if (style === "color") {
       const w = icon.width ?? vb;
-      const h = icon.height ?? json.height ?? vb;
-      const dir = join(out, "svg", set.id);
-      mkdirSync(dir, { recursive: true });
+      const h = icon.height ?? height;
+      const scale = 768 / Math.max(w, h);
       writeFileSync(
-        join(dir, `${name}.svg`),
-        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w * 16}" height="${h * 16}">${icon.body}</svg>`,
+        join(out, "svg", set.id, `${name}.svg`),
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${icon.left ?? 0} ${icon.top ?? 0} ${w} ${h}" width="${Math.round(w * scale)}" height="${Math.round(h * scale)}">${icon.body}</svg>`,
       );
-      items.push([name, si, STYLE.color, -1, ...cat(name)]);
+      items.push([name, si, STYLE.color, -1, ...group]);
       continue;
     }
     const mono = toMono(icon.body);
@@ -111,14 +56,19 @@ SETS.forEach((set, si) => {
       continue;
     }
     if (!chunks.length || Object.keys(chunks.at(-1)!).length >= CHUNK) chunks.push({});
-    const chunk = chunks.at(-1)!;
-    chunk[name] = [mono.mode === "fill" ? "f" : "s", mono.d, mono.width ?? 0, mono.evenodd ? 1 : 0];
-    items.push([name, si, STYLE[style], chunks.length - 1, ...cat(name)]);
+    chunks.at(-1)![name] = [
+      mono.mode === "fill" ? "f" : "s",
+      mono.d,
+      mono.width ?? 0,
+      mono.evenodd ? 1 : 0,
+    ];
+    items.push([name, si, STYLE[style], chunks.length - 1, ...group]);
   }
-  const dir = join(out, "icons", set.id);
-  mkdirSync(dir, { recursive: true });
-  for (const [i, c] of chunks.entries()) writeFileSync(join(dir, `${i}.json`), JSON.stringify(c));
+  for (const [i, c] of chunks.entries())
+    writeFileSync(join(out, "icons", set.id, `${i}.json`), JSON.stringify(c));
 });
 
-writeFileSync(join(out, "index.json"), JSON.stringify({ v: 1, sets, items }));
+// the first tags are the ones most designers agree on; the rest only help the vectors
+const tags = Object.fromEntries(CONCEPTS.map(([k, t]) => [k, t.split(", ").slice(0, 6).join(" ")]));
+writeFileSync(join(out, "index.json"), JSON.stringify({ v: 1, sets, items, tags }));
 console.log(`asset library: ${items.length} items, ${skipped} skipped, in ${out}`);

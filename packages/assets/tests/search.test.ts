@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { entries, type Library, search } from "../src";
+import { entries, type Library, type Related, search } from "../src";
 
 const lib: Library = {
   v: 1,
@@ -15,7 +15,11 @@ const lib: Library = {
     ["house-door", 0, 0, 1],
     ["red-heart", 1, 2, -1],
     ["sparkling-heart", 1, 2, -1],
+    ["rocket", 0, 0, 1],
+    ["rocket-off", 0, 0, 1],
+    ["money-bag", 1, 2, -1],
   ],
+  tags: { rocket: "launch startup space", "money bag": "rich bank" },
 };
 const all = entries(lib);
 
@@ -35,8 +39,28 @@ describe("search", () => {
     expect(search(all, "hou").hits[0]?.id).toBe("tabler:house-door");
   });
 
-  it("needs every term to match", () => {
-    expect(search(all, "heart broken").hits.map((h) => h.id)).toEqual(["tabler:heart-broken"]);
+  it("puts what matches every word above what matches some", () => {
+    expect(search(all, "heart broken").hits[0]?.id).toBe("tabler:heart-broken");
+    expect(search(all, "heart broken", { sure: true }).hits).toHaveLength(1);
+  });
+
+  it("finds an idea by its designers' tags, whole words or as they are typed", () => {
+    for (const q of ["startup", "startups", "laun"])
+      expect(search(all, q, { kind: "icon" }).hits[0]?.id, q).toBe("tabler:rocket");
+  });
+
+  it("adds a semantic answer below the sure matches and never moves them", () => {
+    const related: Related = {
+      ideas: [
+        ["money bag", 0.5],
+        ["home", 0.1],
+      ],
+      shapes: [["tag", 0.4]],
+    };
+    const before = search(all, "heart", { sure: true }).hits;
+    const after = search(all, "heart", { related }).hits.map((h) => h.id);
+    expect(after.slice(0, before.length)).toEqual(before.map((h) => h.id));
+    expect(after.slice(before.length)).toEqual(["fluent-emoji-flat:money-bag", "shape:tag"]);
   });
 
   it("filters by kind and style", () => {

@@ -1,0 +1,55 @@
+import { expect, it } from "vitest";
+import { CONCEPTS } from "../data/concepts.gen";
+import { SHAPE_NAMES } from "../data/vectors.gen";
+import { icons, SETS } from "../scripts/sets";
+import { type Entry, entries, type Library, SHAPES, STYLES, search } from "../src";
+import { related } from "../src/semantic";
+import { QUERIES } from "./fixtures/queries";
+import recorded from "./fixtures/query-vectors.json";
+
+const lib: Library = {
+  v: 1,
+  sets: SETS.map((s) => ({ ...s, vb: 24 })),
+  items: SETS.flatMap((set, si) =>
+    icons(set).list.map((i): [string, number, number, number] => [
+      i.name,
+      si,
+      STYLES.indexOf(i.style),
+      0,
+    ]),
+  ),
+  tags: Object.fromEntries(CONCEPTS.map(([k, t]) => [k, t.split(", ").slice(0, 6).join(" ")])),
+};
+const all = entries(lib);
+// recorded once from the real model, in thousandths
+const vectors = Float32Array.from(
+  new Int8Array(Buffer.from(recorded.int8, "base64")),
+  (v) => v / 1000,
+);
+const answers = new Map(
+  recorded.queries.map((q, i) => [q, related(vectors.subarray(i * 1024, (i + 1) * 1024))]),
+);
+
+// the share of queries whose first ten results are at least half right
+function hitRate(pool: Entry[], semantic: boolean) {
+  const good = QUERIES.filter(([q, right]) => {
+    const { hits } = search(pool, q, semantic ? { related: answers.get(q) } : {}, 10);
+    return hits.filter((e) => right.test(e.name.replaceAll(" ", "-"))).length >= 5;
+  });
+  return good.length / QUERIES.length;
+}
+
+// before tags and vectors the same queries scored 0.11, 0.07 and 0.02
+it.each([
+  ["icons", ["icon"], 0.7, 0.85],
+  ["stickers", ["sticker"], 0.38, 0.59],
+  ["elements", ["shape", "illustration", "sticker"], 0.52, 0.78],
+] as const)("answers ideas with %s, by words and by meaning", (_, kinds, words, meaning) => {
+  const pool = all.filter((e) => (kinds as readonly string[]).includes(e.kind));
+  expect(hitRate(pool, false)).toBeGreaterThanOrEqual(words);
+  expect(hitRate(pool, true)).toBeGreaterThanOrEqual(meaning);
+});
+
+it("has a vector for every shape", () => {
+  expect(SHAPE_NAMES).toEqual(SHAPES.map((s) => s.name));
+});
