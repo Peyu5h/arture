@@ -1,4 +1,4 @@
-import { PhotoEdit } from "@arture/schema";
+import { CUTOUT, PhotoEdit } from "@arture/schema";
 import { Hono } from "hono";
 import { z } from "zod";
 import { take } from "./allowance";
@@ -12,7 +12,6 @@ const MAX = { user: 1500, day: 3000, month: 20_000 };
 const LONGEST = 5;
 
 const FIT = "c_limit,h_2000,w_2000";
-const CUT = "e_background_removal";
 const Body = PhotoEdit.extend({
   url: z.string().max(1000),
   // plain letters only: nothing here may end the prompt and start another transformation
@@ -60,7 +59,7 @@ function ours(url: string, cloud: string, secret: string) {
 }
 
 const costOf = (step: string) =>
-  step === CUT
+  step === CUTOUT
     ? COST.cutout
     : step === "e_enhance"
       ? COST.enhance
@@ -70,7 +69,7 @@ const costOf = (step: string) =>
 
 // the chain with one more edit, or why it cannot be made
 function chained(steps: string[], { edit, what, ratio }: z.infer<typeof Body>) {
-  const cut = steps.includes(CUT);
+  const cut = steps.includes(CUTOUT);
   if (edit === "cutout" && cut) return "The background of this photo is already gone.";
   if (edit === "expand" && cut)
     return "This photo has no background left to continue. Expand it before cutting it out.";
@@ -82,13 +81,13 @@ function chained(steps: string[], { edit, what, ratio }: z.infer<typeof Body>) {
   if (steps.length >= LONGEST)
     return "This photo has had five edits. Start again from the original.";
   const step = {
-    cutout: CUT,
+    cutout: CUTOUT,
     erase: `e_gen_remove:prompt_(${what})`,
     expand: `ar_${ratio},b_gen_fill,c_pad`,
     enhance: "e_enhance",
   }[edit];
   // the background goes last, so later edits still see the whole photo
-  return [...steps.filter((s) => s !== CUT), step, ...(cut ? [CUT] : [])];
+  return [...steps.filter((s) => s !== CUTOUT), step, ...(cut ? [CUTOUT] : [])];
 }
 
 export const images = new Hono<SessionEnv>()

@@ -1,4 +1,4 @@
-import type { Node, NodeOf, Paint } from "@arture/schema";
+import { isCutout, type Node, type NodeOf, type Paint } from "@arture/schema";
 import type { DocStore } from "../doc-store";
 import { adjustFilter, drawWithEffects, fitRect, paintStyle, sourceSize } from "./paint";
 import { drawText } from "./text";
@@ -174,7 +174,8 @@ function clipImage(ctx: Ctx, n: NodeOf<"image">) {
 
 // one paint is enough to cast a shadow; images use their box so a rounded clip cannot cut it
 function silhouette(ctx: Ctx, n: Node, image?: ImageSource) {
-  if (n.type === "image") {
+  // a photo casts the shadow of its frame, a cut-out its own
+  if (n.type === "image" && !isCutout(n)) {
     ctx.fillStyle = "#000";
     if (n.mask) ctx.fill(maskPath(n));
     else {

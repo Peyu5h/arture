@@ -1,4 +1,4 @@
-import type { Node } from "@arture/schema";
+import { isCutout, type Node } from "@arture/schema";
 import type { DocStore } from "./doc-store";
 
 export type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
@@ -45,9 +45,9 @@ function paints(n: Node) {
         : [];
   return colours.some((c) => c.length > 7) ? [] : colours.map(hex);
 }
-// a frame holds its text rather than hiding it
+// a frame holds its text rather than hiding it, and a cut-out lets what is behind it through
 export const opaque = (n: Node) =>
-  n.type === "image" || (n.type !== "frame" && paints(n).length > 0);
+  n.type === "image" ? !isCutout(n) : n.type !== "frame" && paints(n).length > 0;
 
 // whether a page point is on the shape itself; undefined on the ragged part of a path when there
 // is no canvas to ask

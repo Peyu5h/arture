@@ -70,6 +70,19 @@ describe("lint", () => {
     expect(kinds(p)).not.toContain("low_contrast");
   });
 
+  it("lets text run behind a cut-out, but not behind a photo", () => {
+    const over = (asset: string) =>
+      kinds(
+        page([
+          ["text", { x: 100, y: 400, w: 880, h: 160, runs: [run("SUMMER", 120)] }],
+          ["image", { x: 200, y: 200, w: 700, h: 700, asset }],
+        ]),
+        fakeCtx(),
+      );
+    expect(over("https://x.test/a.jpg")).toContain("covered");
+    expect(over("https://x.test/e_background_removal/a.webp")).not.toContain("covered");
+  });
+
   it("judges text on a gradient by the gradient, not by the page", () => {
     const g = (a: string, b: string) => ({
       x: 0,

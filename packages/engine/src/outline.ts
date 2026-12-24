@@ -1,4 +1,4 @@
-import type { Node } from "@arture/schema";
+import { isCutout, type Node } from "@arture/schema";
 import type { DocStore } from "./doc-store";
 
 export interface OutlineItem {
@@ -12,6 +12,7 @@ export interface OutlineItem {
   // largest font size of a text layer, so "make it smaller" has a number to change
   size?: number;
   locked?: true;
+  cutout?: true;
 }
 
 export function outline(store: DocStore, rootId: string | null = null, depth = 4): OutlineItem[] {
@@ -29,6 +30,7 @@ export function outline(store: DocStore, rootId: string | null = null, depth = 4
       if (n.name) item.name = n.name;
       if (n.role) item.role = n.role;
       if (n.locked) item.locked = true;
+      if (isCutout(n)) item.cutout = true;
       if (n.type === "text") {
         item.text = n.runs
           .map((r) => r.text)

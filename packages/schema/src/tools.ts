@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Hex } from "./brand";
+import type { Node } from "./node";
 
 // inputs of the agent's browser-run tools; the agent worker and the web app both parse them
 export const FindElements = z.object({
@@ -70,3 +71,7 @@ export const PhotoEdit = z.object({
 });
 export type PhotoEdit = z.infer<typeof PhotoEdit>;
 export const EditPhoto = z.object({ id: z.string(), ...PhotoEdit.shape });
+// the step in a photo's address that leaves only its subject. a layer is a cut-out for as long as
+// it shows such a photo, so replacing or undoing needs nothing cleared
+export const CUTOUT = "e_background_removal";
+export const isCutout = (n: Node) => n.type === "image" && n.asset.includes(CUTOUT);
