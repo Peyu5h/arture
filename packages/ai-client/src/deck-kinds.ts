@@ -22,7 +22,7 @@ export const KINDS = {
       },
       object: {
         shape: "left",
-        how: "One object of the subject, cut out or drawn, as tall as the slide or taller, running off the right edge on a flat ground. The title stands large at the left and the object passes in front of the end of a word.",
+        how: "One object of the subject, cut out or drawn, as tall as the slide or taller, running off the right edge on a flat ground. The title stands large at the left and the object stays 60px clear of it, or plainly covers part of its last letter.",
       },
     },
   },
@@ -64,7 +64,7 @@ export const KINDS = {
   number: {
     when: "one figure that surprises",
     recipe:
-      "The figure is the picture, with its unit, and one line that says what it means. Give the eye a way to feel its size.",
+      "The figure is the picture, with its unit, and one line that says what it means. It stands on the slide once: when the title holds it, the title is set around the giant figure, the rest of its words beside or under it. Give the eye a way to feel its size.",
     layouts: {
       giant: {
         shape: "type",

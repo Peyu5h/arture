@@ -1,4 +1,5 @@
-import type { Slide, SlideBrief } from "./deck";
+import { contrast } from "@arture/engine";
+import type { DeckLook, Slide, SlideBrief } from "./deck";
 import { layoutsOf, type Shape } from "./deck-kinds";
 
 const shapeOf = (s: Slide): Shape | undefined => layoutsOf(s.kind)[s.layout]?.shape;
@@ -57,4 +58,13 @@ export function grounds(slides: readonly Slide[]): Ground[] {
   );
   if (slides.length > 5 && at > 0) out[at] = "accent";
   return out;
+}
+
+// words over a photo that fills the slide are light on dark: a photo that fades into a light
+// ground turns to fog
+export function groundUnder(slide: Slide, look: DeckLook, ground: Ground): Ground {
+  const way = layoutsOf(slide.kind)[slide.layout];
+  if (!slide.photo || !way?.photo || way.shape !== "full") return ground;
+  const { colours: c } = look;
+  return contrast(c.ground, "#ffffff") > contrast(c.second, "#ffffff") ? "ground" : "second";
 }

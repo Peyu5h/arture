@@ -1,4 +1,12 @@
-import { arrange, type DeckLook, grounds, mendSlide, Slide, SlideBrief } from "@arture/ai-client";
+import {
+  arrange,
+  type DeckLook,
+  grounds,
+  groundUnder,
+  mendSlide,
+  Slide,
+  SlideBrief,
+} from "@arture/ai-client";
 import type { Engine } from "@arture/engine";
 import type { NodeOf } from "@arture/schema";
 
@@ -35,7 +43,12 @@ export function briefsOf({ title, audience, slides, look }: Plan): SlideBrief[] 
   const told = slides.filter((s) => s.title.trim());
   const all = arrange(told.map((s, i) => mendSlide(Slide.parse(s), i, told.length)));
   const on = grounds(all);
-  return all.map((slide, i) => ({ deck: { title, audience }, look, slide, ground: on[i]! }));
+  return all.map((slide, i) => ({
+    deck: { title, audience },
+    look,
+    slide,
+    ground: groundUnder(slide, look, on[i]!),
+  }));
 }
 
 export const propsOf = (brief: SlideBrief) => ({ brief, notes: brief.slide.notes });

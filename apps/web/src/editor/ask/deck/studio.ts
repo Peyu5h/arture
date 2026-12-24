@@ -1,4 +1,4 @@
-import { type SlideBrief, shuffled } from "@arture/ai-client";
+import { groundUnder, type SlideBrief, shuffled } from "@arture/ai-client";
 import type { Engine } from "@arture/engine";
 import type { Line } from "../draft-line";
 import { keepPhotos } from "../tools";
@@ -50,7 +50,8 @@ export function studio(engine: Engine, at: Promise<Line>) {
       if (!brief) return;
       const slides = all.map((s) => s.brief.slide);
       const slide = what === "layout" ? shuffled(slides, i) : brief.slide;
-      draw([{ page, brief: { ...brief, slide }, again: { what, wish } }]);
+      const ground = groundUnder(slide, brief.look, brief.ground);
+      draw([{ page, brief: { ...brief, slide, ground }, again: { what, wish } }]);
     },
     // a deck without the slides nobody got to
     async stop() {

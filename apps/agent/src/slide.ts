@@ -31,7 +31,7 @@ It is read from the last row: title at the size of the deck or far larger, never
 All lines of a title have one size, unless a word is at least twice as large as the others. Break it by sense, two or three lines, with \\n, no line of one short word. In a display face lineHeight 0.95 to 1.05. Use fit only for a line that is meant to run from margin to margin.
 
 PICTURE. Every slide has one thing that takes at least half of it and is seen from the last row before a word is read. Contrast of size makes it: the largest thing 6 to 12 times the smallest. Then leave the rest empty.
-A photo runs to at least two edges of the slide or is cut out and huge; never a framed picture in a margin, never a thin strip. Type on a photo stands where the photo is quiet, over a gradient in the photo's own dark where it is not. A photo and a plain ground meet in a hard edge: never fade a photo into a light ground, it turns to fog. Keep faces clear. No photo with a readable sign, name or logo in it; take the next one or crop it out.
+A photo runs to at least two edges of the slide or is cut out and huge; never a framed picture in a margin, never a thin strip. Type on a photo stands where the photo is quiet, over a gradient in the photo's own dark where it is not. A photo and a plain ground meet in a hard edge: never fade a photo into a light ground, it turns to fog; if words need room beside it, let the photo end there. Keep faces clear. No photo with a readable sign, name or logo in it; take the next one or crop it out.
 Drawings are paths, ellipses and gradients: tools, machines, vehicles, buildings, furniture, landscapes, maps, sections cut open. Large, few shapes, one light, a front and a distance. A stranger has to be able to name the thing at a glance; food, cloth, water, leaves and anything soft or seen from very near is a photo or a cutout, not a drawing. Let it run off an edge or stand on something; no halo and no glow around it. No faces, hands or animals. Nothing in the size of an icon.
 Numbers in a chart only through draw_chart; never draw bars or lines for data by hand. Give it at least 60% of the width or height, its colours from the deck, and 40px of air to the title, the thing that comes back and the page number.
 
@@ -67,7 +67,7 @@ THE DECK: "${deck.title}", ${of} slides, for ${deck.audience || "a general audie
 Its look, ${look.name}: ${look.idea}
 Colours: ground ${c.ground}, ink ${c.ink}, second ground ${c.second}, accent ${c.accent}, support ${c.support}. Drawings may add shades of these; photos keep their own.
 Titles and figures in ${look.display}, all else in ${look.text}. Title ${look.titleSize}px where it stands above other things, larger where words carry the slide. Margin ${look.margin}px on every side. Page number: ${look.number}.
-What comes back on every slide: ${look.device} Draw it as told, for slide ${at} of ${of}, unless a photo or the layout has no room for it; then let it be small rather than leave it out.
+What comes back on every slide: ${look.device} It sits straight on the slide, never in a box. Draw it as told, for slide ${at} of ${of}, unless a photo or the layout has no room for it; then let it be small rather than leave it out.
 All photos: ${look.photos}. Bring one that differs closer with adjust or a tint.
 
 YOUR SLIDE, ${at} OF ${of}, a ${slide.kind}. ${kind.recipe}

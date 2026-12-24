@@ -4,7 +4,7 @@ import { DeckLook, mendSlide, type Slide, SlideBrief, slidesIn } from "../src/de
 import { houseLook } from "../src/deck-house";
 import { KINDS, layoutsOf, SLIDE_KINDS } from "../src/deck-kinds";
 import { inkOn, mendLook } from "../src/deck-look";
-import { arrange, grounds, shuffled } from "../src/deck-order";
+import { arrange, grounds, groundUnder, shuffled } from "../src/deck-order";
 
 const slide = (p: Partial<Slide>): Slide => ({
   title: "Rent eats half of a cook's pay",
@@ -101,6 +101,19 @@ test("one colour owns most of a deck, and no two neighbours break away from it",
   expect(all.filter((g) => g === "ground").length).toBeGreaterThan(3);
   expect(all.filter((g) => g === "accent")).toHaveLength(1);
   for (const [i, g] of all.entries()) if (g === "second") expect(all[i - 1]).not.toBe("second");
+});
+
+test("a photo that fills a slide has the darker ground under it", () => {
+  const look = houseLook();
+  const { colours } = look;
+  const over = (ground: string, second: string, more: object) => {
+    const l = { ...look, colours: { ...colours, ground, second } };
+    return groundUnder(slide({ layout: "scene", photo: "sea", ...more }), l, "ground");
+  };
+  expect(over("#f4f0e0", "#101820", {})).toBe("second");
+  expect(over("#101820", "#f4f0e0", {})).toBe("ground");
+  expect(over("#f4f0e0", "#101820", { photo: "" })).toBe("ground");
+  expect(over("#f4f0e0", "#101820", { layout: "wall" })).toBe("ground");
 });
 
 test("every look can be read on each of its grounds", () => {
