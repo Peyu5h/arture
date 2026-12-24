@@ -9,6 +9,9 @@ export const wantsOptions = (text: string) => new RegExp(`\\b(?:${WORDS})\\b`, "
 // "three options for a jazz poster" would otherwise get three posters on every page
 export const subject = (text: string) => text.replace(ASK, "").trim() || text;
 
+// a first version is a better answer to a real brief than a question about it
+export const saysEnough = (text: string) => text.trim().length >= 40;
+
 // a new design is called what was asked for: "Poster for a book fair, Saturday 11 to 5" is a
 // "Poster for a book fair"
 export function nameFor(text: string) {

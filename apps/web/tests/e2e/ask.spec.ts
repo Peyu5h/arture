@@ -98,6 +98,22 @@ test("the agent asks with options and carries the pick into the design", async (
   await expect(box).toBeVisible();
 });
 
+test("a request that says enough gets a design, not a question", async ({ page, request }) => {
+  const { agentHost } = (await (await request.get("/api/config")).json()) as {
+    agentHost: string | null;
+  };
+  test.skip(!agentHost, "no agent configured");
+  await page.goto(`/app/d/e2e-ask-enough-${Date.now()}`);
+  await expect(page.getByText("Saved on this device")).toBeVisible();
+  const dock = page.getByRole("region", { name: "Ask Arture" });
+  const box = dock.getByLabel("Message Arture");
+  await box.fill("Can you make a flyer for our garden party on Sunday?");
+  await box.press("Enter");
+  await expect(dock.getByText(/I added your request/)).toBeVisible({ timeout: 15000 });
+  await expect(dock.getByText("quick questions")).toHaveCount(0);
+  await expect(page.getByText("Empty page.")).toHaveCount(0);
+});
+
 test("an unreachable agent leaves the editor working", async ({ page, request }) => {
   const { agentHost } = (await (await request.get("/api/config")).json()) as {
     agentHost: string | null;

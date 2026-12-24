@@ -5,12 +5,18 @@ import { getToolName, isToolUIPart, type UIMessage } from "ai";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Ctx } from "../commands";
 import { photoJobs } from "../edit-image";
+import { saysEnough } from "./brief";
 import { made, touched } from "./focus";
 import { WRITES } from "./run";
 import { agentTicket } from "./ticket";
 import { inOrder, perform, runTool, host as tools } from "./tools";
 import { useTurn } from "./turn";
 
+const NOT_NEEDED = {
+  ok: false,
+  error:
+    "The request says enough for a first version. Choose what is open yourself, get photos with find_photos, leave out facts you do not have, and make it.",
+};
 type Live = ReturnType<typeof liveBatch>;
 export type Session = ReturnType<typeof useSession>;
 
@@ -24,6 +30,7 @@ export function useSession(host: string, ctx: Ctx, docId: string) {
   const [line] = useState(inOrder);
   const lives = useRef(new Map<string, Live>());
   const mine = useRef<ReadonlySet<string>>(new Set());
+  const clear = useRef(false);
   const agent = useAgent({
     agent: "ArtureAgent",
     name: docId,
@@ -47,7 +54,10 @@ export function useSession(host: string, ctx: Ctx, docId: string) {
       const live = lives.current.get(toolCallId);
       lives.current.delete(toolCallId);
       // questions wait for the user's answers, deletes and bulk edits for a yes
-      if (toolName === "ask_user") return;
+      if (toolName === "ask_user") {
+        if (clear.current) addToolOutput({ toolCallId, output: NOT_NEEDED });
+        return;
+      }
       if (needsApproval(toolName, input, mine.current)) return live?.cancel();
       const work = { live, mine: mine.current };
       void line(() => perform(engine, c.current.pageId, { name: toolName, input }, work)).then(
@@ -59,7 +69,9 @@ export function useSession(host: string, ctx: Ctx, docId: string) {
   const asks = (p: UIMessage["parts"][number]) =>
     isToolUIPart(p) &&
     p.state === "input-available" &&
-    (getToolName(p) === "ask_user" || !!needsApproval(getToolName(p), p.input, mine.current));
+    (getToolName(p) === "ask_user"
+      ? !clear.current
+      : !!needsApproval(getToolName(p), p.input, mine.current));
   const turn = useTurn(chat, asks);
   mine.current = useMemo(() => made(messages), [messages]);
   const last = messages.at(-1)?.role === "assistant" ? messages.at(-1) : undefined;
@@ -107,6 +119,7 @@ export function useSession(host: string, ctx: Ctx, docId: string) {
       : [],
     send(text: string) {
       turn.begin();
+      clear.current = !engine.store.childIds(c.current.pageId).length && saysEnough(text);
       void sendMessage({ role: "user", parts: [{ type: "text", text }] }, body());
     },
     retry() {
