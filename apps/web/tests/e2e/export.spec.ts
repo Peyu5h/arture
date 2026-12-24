@@ -131,7 +131,7 @@ test("a design exports as a presentation, a slide for every page", async ({ page
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/app?template=metrics-slide");
   await expect(page.getByLabel("Design title")).toHaveValue("Metrics slide");
-  await page.getByRole("button", { name: "Add page", exact: true }).click();
+  await page.getByRole("button", { name: "Add slide", exact: true }).click();
 
   const { name, bytes } = await exportAs(page, "PPTX");
   expect(name).toBe("Metrics slide.pptx");

@@ -9,12 +9,20 @@ test("dashed lines are dashed on the canvas, in the svg and in the pdf", async (
     const parentId = lab.start(1000, 400, "#ffffff");
     const stroke = { color: "#000000", width: 20, dash: [50, 50] };
     const at = { x: 0, w: 1000 };
+    let n = 0;
+    const make = (type: string, props: object) => ({
+      op: "create",
+      id: `tmp_${n++}`,
+      type,
+      parentId,
+      props: { ...at, ...props },
+    });
     await lab.tool("apply_ops", {
       label: "dashes",
       ops: [
-        { op: "create", type: "line", parentId, props: { ...at, y: 100, h: 0, stroke } },
-        { op: "create", type: "rect", parentId, props: { ...at, y: 200, h: 100, stroke } },
-        { op: "create", type: "line", parentId, props: { ...at, y: 350, h: 0, stroke: "#000000" } },
+        make("line", { y: 100, h: 0, stroke }),
+        make("rect", { y: 200, h: 100, stroke }),
+        make("line", { y: 350, h: 0, stroke: { ...stroke, dash: undefined } }),
       ],
     });
     // how often a row of pixels goes from white to black
@@ -36,8 +44,9 @@ test("dashed lines are dashed on the canvas, in the svg and in the pdf", async (
     return [await starts(image), await starts(await lab.file("svg")), await lab.file("pdf")];
   });
   const [look, svg, pdf] = got as [number[], number[], string];
-  expect(look).toEqual([10, 10, 1]);
-  expect(svg).toEqual([10, 10, 1]);
+  // the side of the rectangle starts with a dash too
+  expect(look).toEqual([10, 11, 1]);
+  expect(svg).toEqual(look);
   const bytes = Buffer.from(pdf.slice(pdf.indexOf(",") + 1), "base64");
   const drawing = [...bytes.toString("latin1").matchAll(/stream\r?\n/g)].flatMap((m) => {
     try {
