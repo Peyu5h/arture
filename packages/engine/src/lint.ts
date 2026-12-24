@@ -211,30 +211,36 @@ export function lint(store: DocStore, pageId: string, ctx?: Ctx): LintIssue[] {
         `${min}px text is hard to read here; ${Math.round(short * LINT.smallText)}px or more`,
       );
 
-    const bg = behind(
-      store,
-      order,
-      i,
-      c.box.x + c.box.w / 2,
-      c.box.y + c.box.h / 2,
-      page.background,
-    );
+    // along every line, not only the middle: type often starts on one colour and ends on another
+    const rows = Math.min(6, c.lines?.length ?? 1);
+    const grounds = Array.from({ length: rows }, (_, row) =>
+      [0.06, 0.28, 0.5, 0.72, 0.94].map((at) => {
+        const x = c.box.x + c.box.w * at;
+        const y = c.box.y + (c.box.h * (row + 0.5)) / rows;
+        const p = local(c.box, -n.rotation, x, y);
+        return behind(store, order, i, p.x, p.y, page.background);
+      }),
+    ).flat();
     for (const r of n.runs) {
       // outlined or see-through letters are not judged by their fill
-      if (!bg || r.color.length > 7 || n.blend) break;
+      if (r.color.length > 7 || n.blend) break;
       const large =
         r.size >= short * LINT.largeText || (r.weight >= 700 && r.size >= short * 0.026);
       const need = large ? 3 : 4.5;
-      const ratio = contrast(mix(hex(r.color), bg, n.opacity), bg);
-      if (ratio < need) {
-        add(
-          id,
-          "low_contrast",
-          "error",
-          `"${r.text.slice(0, 24)}" has contrast ${ratio.toFixed(1)} on ${bg}; needs ${need}`,
-        );
-        break;
-      }
+      const poor = grounds.flatMap((bg) => {
+        const ratio = bg ? contrast(mix(hex(r.color), bg, n.opacity), bg) : need;
+        return bg && ratio < need ? [{ bg, ratio }] : [];
+      });
+      const worst = poor.sort((a, b) => a.ratio - b.ratio)[0];
+      if (!worst) continue;
+      const part = poor.length < grounds.length ? "part of " : "";
+      add(
+        id,
+        "low_contrast",
+        "error",
+        `${part}"${r.text.slice(0, 24)}" has contrast ${worst.ratio.toFixed(1)} on ${worst.bg}; needs ${need}`,
+      );
+      break;
     }
     if (c.layout && c.lines) {
       const { box } = c;

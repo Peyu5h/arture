@@ -188,4 +188,14 @@ describe("lint", () => {
     ]);
     expect(kinds(under, fakeCtx())).not.toContain("covered");
   });
+
+  it("sees type that runs from paper onto a dark shape", () => {
+    const disc = { x: 0, y: 300, w: 400, h: 400, fills: dark };
+    const p = page([
+      ["ellipse", disc],
+      ["text", { x: 340, y: 470, w: 700, h: 60, runs: [run("Saturday 24 May, 10 to 5", 48)] }],
+    ]);
+    const [issue] = lint(p.engine.store, p.id, fakeCtx()).filter((i) => i.kind === "low_contrast");
+    expect(issue?.message).toContain("part of");
+  });
 });
