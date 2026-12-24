@@ -1,10 +1,12 @@
-import { type Engine, LINT, layoutText } from "@arture/engine";
+import { type Engine, LINT, layoutText, pageBox } from "@arture/engine";
 import type { Node, NodeOf } from "@arture/schema";
 import { drawThumbnail } from "./thumbnail";
 
 const SIZE = 1100;
 const TOO_MUCH = 0.3;
 const HEADLINE = 0.1;
+// a letter with more of it than this past the edge of the page is not a letter any more
+const CUT = 0.2;
 // points looked at across and down one letter
 const [ACROSS, DOWN] = [9, 12];
 
@@ -66,23 +68,25 @@ export function hardToRead(engine: Engine, pageId: string, ctx: CanvasRenderingC
   return texts.flatMap((n) => {
     const pixel = toPage(engine, n, zoom);
     const standsOut = (left: number, top: number, w: number, h: number) => {
-      let [best, seen] = [1, false];
+      let [best, out] = [1, 0];
       for (let i = 0; i < ACROSS * DOWN; i++) {
         const at = pixel(
           left + (w * ((i % ACROSS) + 0.5)) / ACROSS,
           top + (h * (Math.floor(i / ACROSS) + 0.5)) / DOWN,
         );
         const [a, b] = [drawn(...at), bare(...at)];
-        if (a === null || b === null) continue;
-        seen = true;
+        if (a === null || b === null) {
+          out++;
+          continue;
+        }
         best = Math.max(best, (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05));
       }
-      return seen ? best : null;
+      return out / (ACROSS * DOWN) > CUT ? null : best;
     };
     const layout = layoutText(ctx, n);
     const free = n.h - layout.height;
     const down = n.valign === "middle" ? free / 2 : n.valign === "bottom" ? free : 0;
-    let [letters, lost, big] = [0, 0, 0];
+    let [letters, lost, big, cut] = [0, 0, 0, 0];
     for (const line of layout.lines)
       for (const { text, run, x: left, w } of line.pieces) {
         if (!text.trim()) continue;
@@ -91,18 +95,29 @@ export function hardToRead(engine: Engine, pageId: string, ctx: CanvasRenderingC
         for (let i = 0; i < count; i++) {
           const top = down + line.baseline - run.size * 0.75;
           const k = standsOut(left + (w * i) / count, top, w / count, run.size * 0.8);
-          if (k === null) continue;
           letters++;
-          if (k < (large ? 2.2 : 3)) lost++;
           if (large) big++;
+          if (k === null) cut++;
+          else if (k < (large ? 2.2 : 3)) lost++;
         }
       }
-    // two letters gone from a headline are two too many
-    if (!letters || lost / letters < (big === letters ? HEADLINE : TOO_MUCH)) return [];
     const words = n.runs
       .map((r) => r.text)
       .join("")
       .slice(0, 24);
+    if (cut / letters >= TOO_MUCH) {
+      const b = pageBox(engine.store, n);
+      const [x, y] = [b.x + b.w / 2, b.y + b.h / 2].map(Math.round);
+      return [
+        {
+          id: n.id,
+          severity: "error" as const,
+          message: `${cut} of ${letters} letters of "${words}" are cut off by the edge of the page. ${n.rotation ? `It turns about its middle, at ${x}, ${y}; ` : ""}move it in so every letter shows`,
+        },
+      ];
+    }
+    // two letters gone from a headline are two too many
+    if (!letters || lost / letters < (big === letters ? HEADLINE : TOO_MUCH)) return [];
     return [
       {
         id: n.id,

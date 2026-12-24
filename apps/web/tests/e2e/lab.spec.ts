@@ -208,3 +208,30 @@ test("a look sees two facts on one line that read as a single phrase", async ({ 
   });
   expect(said).toEqual([expect.stringMatching(/"8 to 1" and "Mill Square"/)]);
 });
+
+test("a look sees turned type that the edge of the page cuts through", async ({ page }) => {
+  await page.goto("/app/_design/lab");
+  await page.locator("html[data-lab=ready]").waitFor({ state: "attached" });
+  const said = await page.evaluate(async () => {
+    const lab = window.lab!;
+    const p = lab.start(1000, 1000);
+    const line = (text: string, props: object) => ({
+      op: "create",
+      id: `tmp_${text.replaceAll(" ", "_")}`,
+      type: "text",
+      parentId: p,
+      text,
+      props: { w: 300, h: 100, size: 100, color: "#0a0a50", ...props },
+    });
+    // the boxes say all three are on the page; the first is not, once it is turned
+    const ops = [
+      line("8 TO 1", { x: 690, y: 300, h: 420, rotation: 90 }),
+      line("INSIDE", { x: 200, y: 300, h: 100, rotation: 90 }),
+      line("NEAR THE EDGE", { x: 0, y: 880, w: 1000 }),
+    ];
+    await lab.tool("apply_ops", { label: "t", ops });
+    const { issues } = (await lab.look()) as { issues: { message: string }[] };
+    return issues.filter((i) => i.message.includes("cut off")).map((i) => i.message);
+  });
+  expect(said).toEqual([expect.stringMatching(/letters of "8 TO 1" are cut off/)]);
+});
