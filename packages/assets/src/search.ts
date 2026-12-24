@@ -86,8 +86,8 @@ function grade(e: Entry, term: string, typed: boolean) {
 }
 
 const SURE = 25;
-// below this the nearest thing is just the least wrong one
-const NEAR = { idea: 0.27, shape: 0.3 };
+// below this, or this share of the best, the nearest thing is just the least wrong one
+const NEAR = { idea: 0.27, shape: 0.3, share: 0.65 };
 const FILLER = new Set("a an and are at for in is my of on or our the to we with your".split(" "));
 
 // a term, its singular, and the words it stands for at half strength
@@ -118,13 +118,14 @@ export function search(all: readonly Entry[], query: string, options: Options = 
   const phrase = typed.join(" ");
   const ideas = new Map(related?.ideas);
   const shapes = new Map(related?.shapes);
+  const floor = (related?.ideas[0]?.[1] ?? 0) * NEAR.share;
 
   const scored: { e: Entry; band: number; score: number }[] = [];
   for (const e of pool) {
     const fits = terms.map((t) => t(e));
     const mean = fits.reduce((a, b) => a + b, 0) / fits.length;
     const close = (e.kind === "shape" ? shapes : ideas).get(e.idea) ?? 0;
-    const near = close >= (e.kind === "shape" ? NEAR.shape : NEAR.idea) ? close : 0;
+    const near = close >= Math.max(floor, e.kind === "shape" ? NEAR.shape : NEAR.idea) ? close : 0;
     const named = e.idea === phrase ? (e.plain ? 120 : 60) : e.idea.startsWith(phrase) ? 30 : 0;
     const band = fits.every((f) => f >= SURE) ? BAND.sure : near ? BAND.related : BAND.loose;
     const score = band === BAND.related ? near * 400 + mean : named + mean;

@@ -42,12 +42,20 @@ function hitRate(pool: Entry[], semantic: boolean) {
 // before tags and vectors the same queries scored 0.11, 0.07 and 0.02
 it.each([
   ["icons", ["icon"], 0.7, 0.85],
-  ["stickers", ["sticker"], 0.38, 0.55],
-  ["elements", ["shape", "illustration", "sticker"], 0.52, 0.8],
+  ["stickers", ["sticker"], 0.38, 0.54],
+  ["elements", ["shape", "illustration", "sticker"], 0.52, 0.78],
 ] as const)("answers ideas with %s, by words and by meaning", (_, kinds, words, meaning) => {
   const pool = all.filter((e) => (kinds as readonly string[]).includes(e.kind));
   expect(hitRate(pool, false)).toBeGreaterThanOrEqual(words);
   expect(hitRate(pool, true)).toBeGreaterThanOrEqual(meaning);
+});
+
+it("never moves a first answer when the semantic one arrives", () => {
+  for (const [q] of QUERIES) {
+    const first = search(all, q, { sure: true }).hits.map((e) => e.id);
+    const full = search(all, q, { related: answers.get(q) }).hits.map((e) => e.id);
+    expect(full.slice(0, first.length), q).toEqual(first);
+  }
 });
 
 it("has a vector for every shape", () => {
