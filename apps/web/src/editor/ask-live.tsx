@@ -44,7 +44,7 @@ export function AskLive({
     setTimeout(() => {
       if (send) return box?.form?.requestSubmit();
       const buttons = ref.current?.querySelectorAll("button") ?? [];
-      [...buttons].find((b) => b.textContent === tap)?.click();
+      [...buttons].find((b) => [b.textContent, b.ariaLabel].includes(tap ?? ""))?.click();
     });
   }, [early]);
 

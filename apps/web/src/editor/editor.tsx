@@ -3,6 +3,8 @@
 import { cn, TooltipProvider } from "@arture/ui";
 import dynamic from "next/dynamic";
 import {
+  Suspense,
+  startTransition,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -19,16 +21,21 @@ import { type Panel, Rail } from "./rail";
 import { CanvasSkeleton, MAIN, PanelSkeleton } from "./skeletons";
 import { startOf } from "./start";
 import type { UiState } from "./viewport-types";
+import { warm } from "./warm";
 import type { Session } from "./workspace";
 
-const Workspace = dynamic(() => import("./workspace").then((m) => m.Workspace), {
-  ssr: false,
-  loading: () => (
-    <main className={cn(MAIN, "relative")}>
-      <CanvasSkeleton />
-    </main>
-  ),
-});
+// the engine on its own as well, so it starts before the rest and not in one long task with it
+const Workspace = dynamic(
+  () => Promise.all([import("./workspace"), import("@arture/engine")]).then(([m]) => m.Workspace),
+  {
+    ssr: false,
+    loading: () => (
+      <main className={cn(MAIN, "relative")}>
+        <CanvasSkeleton />
+      </main>
+    ),
+  },
+);
 const InsertPanel = dynamic(() => import("./insert/panel").then((m) => m.InsertPanel), {
   ssr: false,
   loading: () => <PanelSkeleton />,
@@ -109,10 +116,29 @@ export function Editor({ docId }: { docId: string }) {
   }, []);
 
   const onOpen = useCallback((s: Session) => {
-    setSession(s);
-    if (!s.engine.store.childIds(s.pageId).length) setPanel((p) => p ?? "ask");
-    void import("./ask-live").then((m) => setLive(() => m.AskLive));
+    // the page is drawn; the tools around it come in steps that a tap can go between
+    startTransition(() => {
+      setSession(s);
+      if (!s.engine.store.childIds(s.pageId).length) setPanel((p) => p ?? "ask");
+    });
   }, []);
+  const live = useCallback(async () => {
+    const { AskLive } = await import("./ask-live");
+    await early.current.held;
+    startTransition(() => setLive(() => AskLive));
+  }, []);
+  useEffect(() => {
+    if (!session) return;
+    return warm([
+      // files added while offline or before sign-in get their cloud copy now
+      () => import("./upload").then((m) => m.sync(session.engine)),
+      live,
+      () => import("./text/rich"),
+      () => import("./context-bar"),
+      () => import("./insert/panel"),
+      () => import("./settings-panel"),
+    ]);
+  }, [session, live]);
   const vp = session?.vp ?? null;
   const engine = session?.engine;
   const ui = useSyncExternalStore(
@@ -125,27 +151,38 @@ export function Editor({ docId }: { docId: string }) {
     () => (vp && engine ? { vp, engine, pageId, openExport: () => setExporting(true) } : null),
     [vp, engine, pageId],
   );
+  const empty = engine ? !engine.store.childIds(pageId).length : start === "new";
+  // there is a conversation to show, or a layer it is about
+  const talking = panel === "ask" && (start === "chat" || ui.selection.length > 0);
+  useEffect(() => {
+    if (talking) void live();
+  }, [talking, live]);
 
   return (
     <TooltipProvider>
       <div className="flex h-dvh flex-col bg-bg text-fg">
-        <EditorHeader
-          docId={docId}
-          ready={!!session}
-          vp={vp}
-          ui={ui}
-          engine={engine}
-          pageId={pageId}
-          canExport={!!ctx}
-          settings={settings}
-          onSettings={() => showSettings(!settings)}
-          onPalette={() => setPalette(true)}
-          exporting={exporting}
-          onExporting={setExporting}
-        />
+        {/* a boundary each, so the page wakes up in short steps */}
+        <Suspense>
+          <EditorHeader
+            docId={docId}
+            ready={!!session}
+            vp={vp}
+            ui={ui}
+            engine={engine}
+            pageId={pageId}
+            canExport={!!ctx}
+            settings={settings}
+            onSettings={() => showSettings(!settings)}
+            onPalette={() => setPalette(true)}
+            exporting={exporting}
+            onExporting={setExporting}
+          />
+        </Suspense>
 
         <div className="relative flex min-h-0 flex-1 max-md:flex-col">
-          <Rail panel={panel} onPanel={showPanel} />
+          <Suspense>
+            <Rail panel={panel} onPanel={showPanel} />
+          </Suspense>
 
           <aside
             aria-label="Tools"
@@ -157,22 +194,25 @@ export function Editor({ docId }: { docId: string }) {
           >
             {/* stays mounted behind the other panels, so a run goes on while you look for a photo */}
             <div className={cn("min-h-0 flex-1", panel !== "ask" && "hidden")}>
-              {ctx && Live ? (
-                <Live
-                  early={early}
-                  ctx={ctx}
-                  docId={docId}
-                  focus={asked}
-                  onClose={() => setPanel(null)}
-                />
-              ) : (
-                <AskShell
-                  start={start}
-                  early={early}
-                  focus={asked}
-                  onClose={() => setPanel(null)}
-                />
-              )}
+              <Suspense>
+                {ctx && Live ? (
+                  <Live
+                    early={early}
+                    ctx={ctx}
+                    docId={docId}
+                    focus={asked}
+                    onClose={() => setPanel(null)}
+                  />
+                ) : (
+                  <AskShell
+                    start={start === "chat" ? start : empty ? "new" : "made"}
+                    early={early}
+                    onTouch={live}
+                    focus={asked}
+                    onClose={() => setPanel(null)}
+                  />
+                )}
+              </Suspense>
             </div>
             {panel &&
               panel !== "ask" &&

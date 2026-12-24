@@ -3,8 +3,8 @@
 import { type Chunk, type Entry, SHAPES } from "@arture/assets";
 import { cn } from "@arture/ui";
 import { useEffect, useState } from "react";
+import { DRAG_TYPE } from "./drag";
 import { loadChunk, svgUrl } from "./library";
-import { DRAG_TYPE } from "./place";
 
 function useChunk(e: Entry) {
   const [chunk, setChunk] = useState<Chunk | null>(null);

@@ -1,7 +1,6 @@
 import type { Engine } from "@arture/engine";
 import { z } from "zod";
 import { typing } from "./on";
-import { addFiles } from "./upload";
 import type { Viewport } from "./viewport";
 
 const MIME = "application/x-arture+json";
@@ -127,7 +126,8 @@ export function bindClipboard(vp: Viewport, engine: Engine, page: () => string) 
     const clip = raw ? Clip.safeParse(parse(raw)) : null;
     if (clip?.success) return paste(vp, engine, page(), clip.data);
     const files = [...e.clipboardData.files];
-    if (files.length) return void addFiles(vp, engine, page(), files);
+    if (files.length)
+      return void import("./upload").then((m) => m.addFiles(vp, engine, page(), files));
     const text = e.clipboardData.getData("text/plain").trim();
     // copy from a menu only fills our buffer, so an empty system clipboard falls back to it
     if (text) pasteText(vp, engine, page(), text);

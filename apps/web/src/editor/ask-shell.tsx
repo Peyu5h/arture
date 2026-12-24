@@ -9,18 +9,28 @@ import { DockHeader, Loading } from "./ask/dock-chrome";
 import type { Start } from "./start";
 
 // what was tapped or typed before the agent's own panel was here (ask-live.tsx)
-export type Early = { tap?: string; text?: string; send?: boolean; caret?: boolean };
+export type Early = {
+  tap?: string;
+  text?: string;
+  send?: boolean;
+  caret?: boolean;
+  // the end of a press or of a word being composed; nothing changes places during either
+  held?: Promise<void>;
+};
 
 // the panel as it opens, in the first html; the real one takes its place without a change
 export function AskShell({
   start,
   early,
   focus,
+  onTouch,
   onClose,
 }: {
   start: Start;
   early: RefObject<Early>;
   focus: number;
+  // someone is about to use it
+  onTouch: () => void;
   onClose: () => void;
 }) {
   const [text, setText] = useState("");
@@ -29,16 +39,31 @@ export function AskShell({
     Object.assign(early.current, e);
     if (e.tap || e.send) setAsked(true);
   };
+  const hold = (...ends: string[]) =>
+    note({
+      held: new Promise((done) => {
+        for (const end of ends)
+          window.addEventListener(end, () => setTimeout(done, 60), { once: true });
+      }),
+    });
   const pick = () => {};
   return (
     <section
       aria-label="Ask Arture"
       className="flex h-full min-h-0 flex-col"
+      onPointerEnter={onTouch}
+      onFocus={onTouch}
+      onPointerDown={() => hold("pointerup", "pointercancel")}
+      onCompositionStart={() => hold("compositionend")}
       onKeyDown={(e) => {
         if (e.key === "Escape") (e.target as HTMLElement).blur();
       }}
     >
-      <DockHeader status={asked ? "Starting" : "Ready"} onClose={onClose} />
+      <DockHeader
+        status={asked ? "Starting" : "Ready"}
+        onClose={onClose}
+        {...(start === "made" && { onStyles: () => note({ tap: "Try other styles" }) })}
+      />
       <div
         className="min-h-0 flex-1 overflow-y-auto px-3 pt-4 pb-5 in-data-[design=made]:invisible"
         onClickCapture={(e) => {

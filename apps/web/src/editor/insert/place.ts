@@ -4,8 +4,6 @@ import type { Viewport } from "../viewport";
 import { loadChunk, loadLibrary } from "./library";
 import { insertOps } from "./ops";
 
-export const DRAG_TYPE = "application/x-arture-asset";
-
 // adds one library item centred on a point (the visible centre by default) and selects it
 export async function place(
   vp: Viewport,

@@ -1,14 +1,14 @@
 "use client";
 
 import { Button, cn } from "@arture/ui";
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { localDocs } from "@/lib/local-docs";
 import { AgentLayer } from "./agent-layer";
 import { bindClipboard } from "./clipboard";
 import type { Ctx } from "./commands";
-import { ContextBar } from "./context-bar";
 import { type OpenDoc, openDoc } from "./doc";
-import { DRAG_TYPE, placeById } from "./insert/place";
+import { DRAG_TYPE } from "./insert/drag";
 import { CanvasMenu } from "./menus";
 import { AddPage, PageBar } from "./page-bar";
 import { Pages } from "./pages";
@@ -17,9 +17,11 @@ import { CanvasSkeleton, MAIN } from "./skeletons";
 import { loadRich, TextEditor } from "./text/text-editor";
 import { watchThumbnail } from "./thumbnail";
 import { Tools, Zoom } from "./toolbar";
-import { addFiles, sync } from "./upload";
 import { type UiState, Viewport } from "./viewport";
-import { warm } from "./warm";
+
+const ContextBar = dynamic(() => import("./context-bar").then((m) => m.ContextBar), {
+  ssr: false,
+});
 
 export type Session = { engine: OpenDoc["engine"]; vp: Viewport; pageId: string };
 
@@ -89,15 +91,17 @@ export function Workspace({
   const engine = ctx?.engine;
   useEffect(() => {
     if (!vp || !engine) return;
-    // files added while offline or before sign-in get their cloud copy now
-    void sync(engine);
-    const cool = warm([loadRich, () => import("./insert/panel"), () => import("./settings-panel")]);
-    const off = bindClipboard(vp, engine, () => ctxRef.current?.pageId ?? "");
-    return () => {
-      off();
-      cool();
-    };
+    return bindClipboard(vp, engine, () => ctxRef.current?.pageId ?? "");
   }, [vp, engine]);
+
+  // the toolbar comes with the first selection; a click on a text is often half a double click
+  const selected = ui.selection.length > 0;
+  const [picked, setPicked] = useState(false);
+  useEffect(() => {
+    if (!selected) return;
+    setPicked(true);
+    void loadRich();
+  }, [selected]);
 
   const empty = ctx && ctx.engine.store.childIds(ctx.pageId).length === 0;
   return (
@@ -110,13 +114,16 @@ export function Workspace({
       onDrop={(e) => {
         if (ctx && e.dataTransfer.files.length) {
           e.preventDefault();
-          void addFiles(ctx.vp, ctx.engine, ctx.pageId, [...e.dataTransfer.files], e);
+          const files = [...e.dataTransfer.files];
+          void import("./upload").then((m) => m.addFiles(ctx.vp, ctx.engine, ctx.pageId, files, e));
           return;
         }
         const id = e.dataTransfer.getData(DRAG_TYPE);
         if (!id || !ctx) return;
         e.preventDefault();
-        void placeById(ctx.vp, ctx.engine, ctx.pageId, id, e);
+        void import("./insert/place").then((m) =>
+          m.placeById(ctx.vp, ctx.engine, ctx.pageId, id, e),
+        );
       }}
     >
       <div className="relative min-h-0 flex-1">
@@ -162,7 +169,7 @@ export function Workspace({
               <TextEditor key={ui.editing} vp={ctx.vp} engine={ctx.engine} id={ui.editing} />
             )}
             <AgentLayer vp={ctx.vp} engine={ctx.engine} />
-            <ContextBar ctx={ctx} ui={ui} onAsk={onAsk} onSettings={onSettings} />
+            {picked && <ContextBar ctx={ctx} ui={ui} onAsk={onAsk} onSettings={onSettings} />}
             {ctx.vp.stacked && <PageBar engine={ctx.engine} vp={ctx.vp} ui={ui} />}
             {ctx.vp.stacked && <AddPage vp={ctx.vp} />}
           </>
