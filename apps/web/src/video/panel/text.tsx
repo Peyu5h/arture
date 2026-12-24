@@ -32,7 +32,6 @@ export function TextPanel({ session }: { session: Session }) {
         <li key={p.name}>
           <button
             type="button"
-            aria-label={`Add ${p.name.toLowerCase()} text`}
             onClick={() => {
               const { w, h } = session.tl.store.project;
               const short = Math.min(w, h);
@@ -47,8 +46,12 @@ export function TextPanel({ session }: { session: Session }) {
             }}
             className="block w-full rounded-sm border border-border bg-surface-raised px-3 py-3 text-left transition-colors duration-(--duration-fast) hover:border-border-control hover:bg-surface-raised-hover focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-1 active:bg-surface-active"
           >
-            <span className="block text-[11px] text-fg-subtle">{p.name}</span>
+            <span className="block text-[11px] text-fg-subtle">
+              <span className="sr-only">Add </span>
+              {p.name}
+            </span>
             <span
+              aria-hidden
               className="mt-1 block truncate"
               style={{
                 fontFamily: `"${p.font}"`,

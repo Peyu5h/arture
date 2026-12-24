@@ -78,7 +78,10 @@ export function Transport({ ctx }: { ctx: Ctx }) {
           <span ref={now} data-time>
             {timecode(player.frame, fps)}
           </span>
-          <span className="text-fg-subtle max-sm:hidden"> / {timecode(end, fps)}</span>
+          <span data-length className="text-fg-subtle max-sm:hidden">
+            {" / "}
+            {timecode(end, fps)}
+          </span>
         </p>
       </div>
       <div className="flex items-center justify-end gap-0.5">
