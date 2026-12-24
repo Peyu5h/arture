@@ -63,7 +63,7 @@ export const STROKES: Shape[] = [
     use: "painted band behind a headline or price",
   },
   {
-    name: "brush bold",
+    name: "brush wide",
     cat: "brush",
     d: bristles(14, 23, 8, 2.9),
     tags: "paint stroke marker label banner headline",
