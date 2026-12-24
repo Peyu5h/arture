@@ -1,38 +1,21 @@
-import {
-  FindPhotos,
-  type Host,
-  issuesOf,
-  Look,
-  layerOf,
-  liveBatch,
-  runTool as run,
-} from "@arture/ai-client";
+import { FindPhotos, type Host, liveBatch, runTool as run } from "@arture/ai-client";
 import { SHAPES } from "@arture/assets";
 import type { Engine } from "@arture/engine";
 import { FindElements } from "@arture/schema";
 import { PAIRINGS } from "@arture/templates";
 import { z } from "zod";
-import { ensureFont, ensureScripts } from "@/lib/font-catalogue";
-import { images } from "@/lib/images";
+import { ensureFont } from "@/lib/font-catalogue";
 import { findShapes } from "@/lib/library-search";
 import { keepPhoto, searchPhotos } from "@/lib/stock";
 import type { Photo } from "@/server/photos-schema";
-import { collisions, lettering } from "../collide";
 import { measureContext } from "../design-check";
-import { jammed } from "../jammed";
-import { missingCutout, smallHero, sunkCutouts, whiteBoxes } from "../photo-check";
-import { agentEdit, closeLook } from "../photo-tools";
-import { hardToRead } from "../readable";
-import { drawThumbnail } from "../thumbnail";
+import { agentEdit } from "../photo-tools";
 import { swapAsset } from "../upload";
-import { barePrice, wantsCutout } from "./brief";
+import { jpeg, look, searched, soon, type Work } from "./look";
 
 // photos the agent has been shown, under the short ids it places them by
 const shown = new Map<string, Photo>();
-// designs that looked for a photo and have not placed one yet
-const searched = new WeakSet<Engine>();
 const SHEET = 9;
-const LOOK = 1100;
 
 // tools measure text with the same canvas layout the editor draws
 export function host(mine?: ReadonlySet<string>): Host {
@@ -44,12 +27,6 @@ export function runTool(engine: Engine, pageId: string, name: string, input: unk
 }
 
 type Call = { name: string; input: unknown };
-type Work = {
-  live?: ReturnType<typeof liveBatch> | undefined;
-  mine?: ReadonlySet<string>;
-  // what the user asked for, to hold the result against
-  request?: string;
-};
 
 // one call of the agent, start to finish: waits for pictures, the network, and the typefaces it
 // is about to measure
@@ -57,10 +34,10 @@ export async function perform(
   engine: Engine,
   pageId: string,
   { name, input }: Call,
-  work: Work = {},
+  work: Work & { live?: ReturnType<typeof liveBatch> | undefined } = {},
 ) {
   const { live, mine } = work;
-  if (name === "look") return lookAt(engine, pageId, input, work);
+  if (name === "look") return look(engine, pageId, input, work);
   if (name === "edit_photo") return agentEdit(engine, pageId, input);
   if (name === "find_elements") return findElements(input);
   if (name === "find_photos") {
@@ -92,73 +69,6 @@ export function inOrder() {
     last = next;
     return next;
   };
-}
-
-const soon = <T>(p: Promise<T>, ms: number) =>
-  Promise.race([p, new Promise<undefined>((r) => setTimeout(r, ms))]);
-const jpeg = (c: HTMLCanvasElement) => c.toDataURL("image/jpeg", 0.85);
-
-function drawable(engine: Engine) {
-  const runs = [...engine.store.all()].flatMap((n) => (n.type === "text" ? n.runs : []));
-  return soon(
-    Promise.all([
-      images.ready(engine),
-      ensureScripts(runs.map((r) => r.text)),
-      ...[...new Set(runs.map((r) => r.font))].map(ensureFont),
-    ]),
-    12_000,
-  );
-}
-
-// one layer up close when it is named, else the page
-async function lookAt(engine: Engine, pageId: string, input: unknown, work: Work) {
-  const { id } = Look.safeParse(input).data ?? {};
-  if (!id || engine.store.get(id)?.type === "page") return look(engine, pageId, work);
-  const layer = layerOf(engine, id);
-  if (!layer) return { ok: false as const, error: `no layer "${id}"; read_doc lists them` };
-  await drawable(engine);
-  return closeLook(engine, pageId, layer);
-}
-
-export async function look(engine: Engine, pageId: string, { mine, request = "" }: Work = {}) {
-  await drawable(engine);
-  const canvas = document.createElement("canvas");
-  if (!drawThumbnail(engine, pageId, canvas, LOOK))
-    return { ok: false as const, error: "no page is open" };
-  const issues = issuesOf(engine, pageId, host().measure);
-  // what is already said about a layer is not said again in other words
-  const known = (about: RegExp) =>
-    new Set(issues.flatMap((i) => (i.severity === "error" && about.test(i.message) ? [i.id] : [])));
-  const asked = wantsCutout(request) ? missingCutout(engine, pageId) : [];
-  const [pale, crossed] = [known(/contrast| covers /), known(/run into/)];
-  const letters = lettering(engine, pageId);
-  issues.unshift(
-    ...(asked.length ? asked : whiteBoxes(engine, pageId, canvas)),
-    ...sunkCutouts(engine, pageId, canvas),
-    // how big a photo is on someone's own page is up to them
-    ...(engine.store.descendants(pageId).every((id) => mine?.has(id) ?? true)
-      ? smallHero(engine, pageId)
-      : []),
-    ...collisions(letters).filter((i) => !crossed.has(i.id)),
-    ...jammed(engine, pageId, letters),
-    ...hardToRead(engine, pageId, measureContext()!).filter((i) => !pale.has(i.id)),
-  );
-  const texts = [...engine.store.all()].flatMap((n) => (n.type === "text" ? n.runs : []));
-  const price = barePrice(request, texts.map((r) => r.text).join(" "));
-  if (price)
-    issues.unshift({
-      id: pageId,
-      severity: "error",
-      message: `the price ${price} has lost its currency; write it as it was asked for`,
-    });
-  if ([...engine.store.all()].some((n) => n.type === "image")) searched.delete(engine);
-  else if (searched.has(engine))
-    issues.unshift({
-      id: pageId,
-      severity: "error",
-      message: "you found photos but none is on the page; place one as an image layer",
-    });
-  return { ok: true as const, image: jpeg(canvas), issues };
 }
 
 function load(src: string) {

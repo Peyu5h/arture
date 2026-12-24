@@ -100,14 +100,17 @@ export function nextStep(prompt: LanguageModelV4Prompt): LanguageModelV4StreamPa
     const answers = last.output.type === "json" ? Answers.safeParse(last.output.value) : null;
     const picked = answers?.success ? answers.data.answers.map((x) => [x.a].flat().join(" ")) : [];
     const { pageId, page } = doc.data;
+    const more = /\banother page\b/i.test(ask);
+    const parentId = more ? "tmp_page" : pageId;
     return streamed("apply_ops", {
       label: "Add note",
       ops: [
+        ...(more ? [{ op: "create", id: "tmp_page", type: "page", props: {} }] : []),
         {
           op: "create",
           id: "tmp_note",
           type: "text",
-          parentId: pageId,
+          parentId,
           textRole: "h2",
           text: picked.length ? `${ask} (${picked.join(", ")})` : ask,
           props: {
@@ -121,7 +124,7 @@ export function nextStep(prompt: LanguageModelV4Prompt): LanguageModelV4StreamPa
           op: "create",
           id: "tmp_rule",
           type: "rect",
-          parentId: pageId,
+          parentId,
           props: {
             name: "Rule",
             x: Math.round(page.w * 0.1),

@@ -16,6 +16,13 @@ export function issuesOf(engine: Engine, pageId: string, measure?: Measure) {
     }));
 }
 
+// the pages a set of layers is on, in the order of the design; the open one when there are none
+export function pagesOf(engine: Engine, ids: Iterable<string>, open: string) {
+  const on = new Set([...ids].map((id) => engine.store.absolute(id).page?.id));
+  const pages = engine.store.pages().flatMap((p) => (on.has(p.id) ? [p.id] : []));
+  return pages.length ? pages : [open];
+}
+
 const Partial = z.object({ ops: z.array(z.unknown()) });
 type Raw = { op?: string; id?: string; ids?: string[]; with?: string[] };
 // lining up goes by the letters, so it waits for the typefaces that finish has loaded
@@ -109,7 +116,7 @@ export function liveBatch(engine: Engine, pageId: string, { measure, photo, mine
           }),
         // sizes as drawn, not as asked
         texts: measured(engine, touched, measure),
-        issues: issuesOf(engine, pageId, measure),
+        issues: pagesOf(engine, touched, pageId).flatMap((p) => issuesOf(engine, p, measure)),
       };
     },
   };

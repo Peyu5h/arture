@@ -65,6 +65,23 @@ test("ask arture edits the design through the agent, one undo step", async ({ pa
   expect(errors).toEqual([]);
 });
 
+test("the view goes along when the agent adds a page", async ({ page, request }) => {
+  const { agentHost } = await (await request.get("/api/config")).json();
+  test.skip(!agentHost, "no agent configured");
+  await page.goto("/app?template=night-shift");
+  await page.waitForURL(/\/app\/d\//);
+  await expect(page.getByText("Saved on this device")).toBeVisible();
+  const box = page.getByLabel("Message Arture");
+  await box.fill("Put the door times on another page");
+  await box.press("Enter");
+  const bar = page.getByRole("toolbar", { name: /^Page \d$/ });
+  await expect(bar).toHaveAttribute("aria-label", "Page 2", { timeout: 15000 });
+  await expect(page.getByText(/I added your request/)).toBeVisible({ timeout: 15000 });
+  await expect(bar).toHaveAttribute("aria-label", "Page 2");
+  await page.getByRole("button", { name: "Undo", exact: true }).last().click();
+  await expect(bar).toHaveAttribute("aria-label", "Page 1");
+});
+
 test("the agent asks with options and carries the pick into the design", async ({
   page,
   request,

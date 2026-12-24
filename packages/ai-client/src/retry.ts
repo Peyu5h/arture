@@ -34,8 +34,11 @@ export function secondTry(engine: Engine, pageId: string, ids: Record<string, st
         if (id) ids[ref] = id;
       }
       if (!create || typeof op.id !== "string") return op;
-      if (op.type === "page") {
-        // "create the page" means set up the one that is open
+      const taken = [...Object.entries(ids), ...m.names].some(
+        ([name, id]) => id === pageId && name !== op.id,
+      );
+      if (op.type === "page" && !taken && !engine.store.childIds(pageId).length) {
+        // the first page of a new design is the empty one that is open
         ids[op.id] = pageId;
         const { x: _, y: __, ...props } = (op.props ?? {}) as Op;
         return { op: "update", id: pageId, props };
@@ -55,6 +58,8 @@ export function secondTry(engine: Engine, pageId: string, ids: Record<string, st
     note(raw: unknown, ok: boolean) {
       const { op, id, parentId } = raw as Op;
       failed ||= !ok;
+      // set up by its own id, so the next page asked for is another one
+      if (ok && op === "update" && id === pageId) m.names.set(pageId, pageId);
       if (op !== "create" || typeof id !== "string") return;
       made.push({ name: id, parent: parentId, ok });
       if (ok) m.names.set(id, ids[id] ?? id);

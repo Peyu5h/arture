@@ -49,11 +49,13 @@ BUILD background, hero, supporting shapes, then type. Name layers. Use fit for e
 4. No captions, no small print, no more than two colours besides the photo.`,
   },
   slides: {
-    when: "a presentation or a slide",
-    body: `1. One idea per slide; the title says the conclusion, not the topic.
-2. Title 0.075 of the short side at the same position on every slide; body 0.04, at most 6 lines.
-3. Same margins, palette and pairing on every slide; vary layout only between title, content, image and quote slides.
-4. Numbers get their own slide at display size with one line of context.`,
+    when: "a presentation, a carousel or anything of several pages",
+    body: `1. Decide what each page says before drawing: one idea a page, no page that only repeats another. A carousel has as many as they ask for, else 3 to 5; its first page stops the reader and holds the hero (load poster too), its last says what to do, from facts they gave. A page with nothing of its own to say is left out.
+2. The open page is the first one: update it. Then one batch a page, which creates it (type page) and draws all that is on it. Look once every page is there.
+3. One system: the same margins, two faces, palette and one device on every page (a shape, a photo treatment, a number); headings start at the same place. Vary the layout and which colour owns the page, so no two in a row look alike. In a carousel let something run off the right edge of one page and come in at the left of the next.
+4. Slides: the title says the conclusion, not the topic, 0.075 of the short side; body 0.04, at most 6 lines. Numbers get a page of their own at display size with one line of context.
+5. A photo on at least the first page unless they want only type; search once per scene, not once per page.
+6. look shows all pages in one picture; look with a page's id shows it large. Fix what breaks the set first, then each page.`,
   },
   edit: {
     when: "changing an existing design the user already has",

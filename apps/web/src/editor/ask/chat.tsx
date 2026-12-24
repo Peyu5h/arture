@@ -48,7 +48,7 @@ export function Chat({
   focus: number;
   onClose: () => void;
 }) {
-  const { engine, pageId } = ctx;
+  const { engine, pageId, vp } = ctx;
   const link = useLink(ctx, docId);
   const { host, session: s } = link;
   const { messages, last, busy, ask, down, error } = s;
@@ -80,13 +80,19 @@ export function Chat({
   const request = messages
     .findLast((m) => m.role === "user")
     ?.parts.find((p) => p.type === "text")?.text;
-  const added = busy ? [...made(messages)].filter((id) => id !== pageId).join() : "";
+  const added = busy ? [...made(messages)].join() : "";
   useEffect(() => {
-    const ids = added.split(",").filter((id) => engine.store.get(id));
+    const ids = added.split(",").filter((id) => (engine.store.get(id)?.type ?? "page") !== "page");
     const all = engine.store.childIds(pageId).every((id) => ids.includes(id));
     if (ids.length) engine.select(ids.length > (all ? 2 : 3) ? [] : ids);
     if (request && all && ids.length > 3) localDocs.name(docId, nameFor(request));
   }, [added, request, engine, pageId, docId]);
+
+  // the view goes with the work when it moves to another page
+  const at = engine.store.absolute(s.layers.at(-1) ?? "").page?.id;
+  useEffect(() => {
+    if (at && at !== vp.getState().page) vp.setPage(at);
+  }, [at, vp]);
 
   const [mood, label]: [Mood, string] =
     down || error

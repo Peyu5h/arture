@@ -2,7 +2,7 @@ import { DECLINED, liveBatch, needsApproval } from "@arture/ai-client";
 import { useAgentChat } from "@cloudflare/ai-chat/react";
 import { useAgent } from "agents/react";
 import { getToolName, isToolUIPart, type UIMessage } from "ai";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Ctx } from "../commands";
 import { photoJobs } from "../edit-image";
 import { saysEnough } from "./brief";
@@ -27,6 +27,12 @@ export function useSession(host: string, ctx: Ctx, docId: string) {
   const c = useRef(ctx);
   c.current = ctx;
   const { engine } = ctx;
+  // the page a request was made on stays its page, wherever the user or the work goes next
+  const home = useRef("");
+  const page = useCallback(
+    () => (engine.store.has(home.current) ? home.current : c.current.pageId),
+    [engine],
+  );
   const [line] = useState(inOrder);
   const lives = useRef(new Map<string, Live>());
   const mine = useRef<ReadonlySet<string>>(new Set());
@@ -61,8 +67,8 @@ export function useSession(host: string, ctx: Ctx, docId: string) {
       }
       if (needsApproval(toolName, input, mine.current)) return live?.cancel();
       const work = { live, mine: mine.current, request: request.current };
-      void line(() => perform(engine, c.current.pageId, { name: toolName, input }, work)).then(
-        (output) => addToolOutput({ toolCallId, output }),
+      void line(() => perform(engine, page(), { name: toolName, input }, work)).then((output) =>
+        addToolOutput({ toolCallId, output }),
       );
     },
   });
@@ -85,15 +91,18 @@ export function useSession(host: string, ctx: Ctx, docId: string) {
         continue;
       let live = lives.current.get(p.toolCallId);
       if (!live) {
-        live = liveBatch(engine, c.current.pageId, tools(mine.current));
+        live = liveBatch(engine, page(), tools(mine.current));
         lives.current.set(p.toolCallId, live);
       }
       live.push(p.input);
     }
-  }, [last, engine]);
+  }, [last, engine, page]);
 
   // the design rides along so the agent can act without asking for it first
-  const body = () => ({ body: { doc: runTool(engine, c.current.pageId, "read_doc", {}) } });
+  const body = () => {
+    home.current = c.current.pageId;
+    return { body: { doc: runTool(engine, home.current, "read_doc", {}) } };
+  };
   const answer = (output: unknown) => {
     if (ask) addToolOutput({ toolCallId: ask.toolCallId, output });
   };
@@ -133,7 +142,7 @@ export function useSession(host: string, ctx: Ctx, docId: string) {
       turn.halt();
     },
     answer: (answers: { q: string; a: string | string[] }[]) => answer({ ok: true, answers }),
-    approve: () => ask && answer(runTool(engine, c.current.pageId, "apply_ops", ask.input)),
+    approve: () => ask && answer(runTool(engine, page(), "apply_ops", ask.input)),
     decline: () => answer(DECLINED),
   };
 }

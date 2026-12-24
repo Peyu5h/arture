@@ -17,24 +17,36 @@ import {
   restyle,
   SCALE,
 } from "@arture/templates";
-import type { z } from "zod";
+import { z } from "zod";
 import { issuesOf, liveBatch } from "./live";
 import type { Host } from "./prepare";
+import { layerOf } from "./retry";
 import { SKILLS } from "./skills";
 import { AskUser, LoadSkill, ShowPlan } from "./tools";
 
+const OnPage = z.looseObject({ page: z.string() });
 const SHAPE_ENTRIES = entries({ v: 1, sets: [], items: [] });
+
+// the largest words on a page, to tell it from the others by
+function headline(engine: Engine, pageId: string) {
+  const texts = outline(engine.store, pageId).filter((i) => i.text);
+  return texts.sort((a, b) => b.size! - a.size!)[0]?.text ?? "";
+}
 
 // the agent's tools run where the document lives (the browser, or node in evals); results go
 // back to the model, so errors are readable text. measure lets lint use real text widths
 export function runTool(
   engine: Engine,
-  pageId: string,
+  open: string,
   name: string,
   input: unknown,
   host: Host = {},
 ) {
   const { measure } = host;
+  const named = OnPage.safeParse(input).data?.page;
+  const pageId = named ? layerOf(engine, named) : open;
+  if (!pageId || engine.store.get(pageId)?.type !== "page")
+    return { ok: false as const, error: named ? `no page "${named}"` : "no page is open" };
   const issues = () => issuesOf(engine, pageId, measure);
   const parse = <T extends z.ZodType>(schema: T) => {
     const r = schema.safeParse(input);
@@ -56,13 +68,14 @@ export function runTool(
   };
 
   if (name === "read_doc") {
-    const page = engine.store.get(pageId);
-    if (!page) return { ok: false as const, error: "no page is open" };
+    const page = engine.store.get(pageId)!;
     const items = outline(engine.store, pageId);
     const ids = new Set(items.map((i) => i.id));
+    const pages = engine.store.pages().map((p) => ({ id: p.id, about: headline(engine, p.id) }));
     return {
       pageId,
       page: { w: page.w, h: page.h },
+      ...(pages.length > 1 && { pages }),
       selected: engine.selected.filter((id) => ids.has(id)),
       items,
       issues: issues(),

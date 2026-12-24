@@ -210,6 +210,45 @@ test("a look sees tilted and tight letters run into each other", async ({ page }
   expect(said).toEqual([expect.stringMatching(/"ALL" run into "OFF"/)]);
 });
 
+test("a look shows every page of the work, and one page or layer by name", async ({ page }) => {
+  const seen = await page.evaluate(async () => {
+    const lab = window.lab!;
+    const p = lab.start(1000, 1000, "#ffffff");
+    const sheet = (id: string) => ({ op: "create", id, type: "page", props: {} });
+    const line = (id: string, parentId: string) => ({
+      op: "create",
+      id,
+      type: "text",
+      parentId,
+      text: "Hello",
+      props: { x: 100, y: 100, w: 600, h: 200, size: 160, color: "#0a0a50" },
+    });
+    await lab.tool("apply_ops", { label: "t", ops: [line("theirs", p)] });
+    const ops = [sheet("tmp_2"), sheet("tmp_3"), line("tmp_a", "tmp_2")];
+    const { ids } = (await lab.tool("apply_ops", { label: "t", ops })) as {
+      ids: Record<string, string>;
+    };
+    const size = async (id?: string) => {
+      const r = (await lab.look({ mine: new Set(Object.values(ids)) }, { id })) as {
+        image: string;
+        pages?: string[];
+        issues?: { id: string; message: string }[];
+      };
+      const img = new Image();
+      img.src = r.image;
+      await img.decode();
+      const empty = r.issues?.filter((i) => i.message.includes("empty")).map((i) => i.id);
+      return { wide: img.width / img.height > 1.5, pages: r.pages, empty };
+    };
+    return { ids, all: await size(), two: await size("tmp_2"), layer: await size("tmp_a") };
+  });
+  const pages = [seen.ids.tmp_2, seen.ids.tmp_3];
+  // the page the user already had is not part of the work
+  expect(seen.all).toEqual({ wide: true, pages, empty: [seen.ids.tmp_3] });
+  expect(seen.two).toEqual({ wide: false, pages, empty: [seen.ids.tmp_3] });
+  expect(seen.layer.pages).toBeUndefined();
+});
+
 test("a look sees type jammed against the edge of a box or a photo", async ({ page }) => {
   const said = await page.evaluate(async (photo) => {
     const lab = window.lab!;

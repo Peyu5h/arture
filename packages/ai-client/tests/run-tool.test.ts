@@ -25,6 +25,31 @@ test("design kit returns palettes, pairings and sizes for the page", () => {
   expect(r.sizes.body).toBe(35);
 });
 
+test("read doc names the other pages, and tools work on the page they are given", () => {
+  const { engine, page, run } = setup();
+  const text = (id: string, parentId: string, size: number) => {
+    const ops = [{ op: "create", id, type: "text", parentId, text: id, props: { size } }];
+    return run("apply_ops", { label: "t", ops });
+  };
+  expect(run("read_doc", {})).not.toHaveProperty("pages");
+  const next = { op: "create", id: "tmp_two", type: "page", props: {} };
+  text("tmp_Small", page, 20);
+  const { ids } = run("apply_ops", { label: "t", ops: [next] }) as { ids: { tmp_two: string } };
+  const two = ids.tmp_two;
+  text("tmp_Fine print", "tmp_two", 20);
+  text("tmp_Second", "tmp_two", 90);
+  const pages = [
+    { id: page, about: "tmp_Small" },
+    { id: two, about: "tmp_Second" },
+  ];
+  expect(run("read_doc", {})).toMatchObject({ pageId: page, pages });
+  expect(run("read_doc", { page: "tmp_two" })).toMatchObject({ pageId: two, pages });
+  expect(run("read_doc", { page: "nope" })).toMatchObject({ ok: false });
+  run("add_element", { page: two, name: "star", x: 9, y: 9, w: 9, h: 9, color: "#c2410c" });
+  expect(engine.store.childIds(page)).toHaveLength(1);
+  expect(engine.store.childIds(two)).toHaveLength(3);
+});
+
 test("find elements answers occasion words with shapes and hints", () => {
   const { run } = setup();
   const r = run("find_elements", { query: "diwali lamp" }) as {

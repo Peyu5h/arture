@@ -20,6 +20,8 @@ export const ShowPlan = z.object({
 // progress the user sees: the plan step a call belongs to, as the system prompt says. any number
 // will do, a wrong one must not lose the work
 const step = z.number().optional();
+// the open page when left out
+const page = z.string().optional();
 export const QUESTION_KINDS = ["one", "many", "date", "color", "text"] as const;
 export const Question = z.object({
   q: z.string().max(140),
@@ -39,7 +41,7 @@ export const FindPhotos = z.object({
   query: z.string().min(2).max(80),
   shape: z.enum(["tall", "wide", "square"]).optional().describe("the shape of the space to fill"),
 });
-// one layer up close with id, else the page
+// one layer up close or one page with id, else every page being worked on
 export const Look = z.object({ step, id: z.string().optional() });
 // a tool result with a jpeg data url beside its facts; the model gets it as a real picture
 export const Seen = z.looseObject({
@@ -70,11 +72,11 @@ function picture({ image, thumbs: _, ...facts }: z.infer<typeof Seen>) {
 export const tools = {
   read_doc: tool({
     description:
-      "Read the page: size, selected ids, every layer (id, type, box [x, y, w, h], name, role, text) and issues.",
-    inputSchema: z.object({}),
+      "Read a page: size, selected ids, every layer (id, type, box [x, y, w, h], name, role, text), issues and the other pages. page is an id, by default the open one.",
+    inputSchema: z.object({ page }),
   }),
   load_skill: tool({
-    description: "Load the guide for one kind of work from the skill list.",
+    description: "Load the guide for a kind of work.",
     inputSchema: LoadSkill,
   }),
   show_plan: tool({
@@ -87,36 +89,37 @@ export const tools = {
     inputSchema: AskUser,
   }),
   apply_ops: tool({
-    description: `Draw and edit: one batch, one undo step, up to 60 ops. Ids are existing ones or tmp_<name> for layers made in this batch; parentId is the page, a frame or a group, and x and y count from it. Later layers sit on top; a new one goes last unless at says otherwise. update takes the same props as create; those left out stay as they are.
+    description: `Draw and edit: one batch, one undo step, up to 60 ops. Ids are existing ones or tmp_<name> for layers made in this batch; parentId is the page, a frame or a group, and x and y count from it. Later layers sit on top; at says otherwise. update takes the same props as create; the rest stay.
 Every layer: x, y, w, h, rotation, opacity, name, blend (multiply, screen, overlay, darken, lighten, soft-light, difference, color, luminosity), shadow {x, y, blur, color}, blur.
 Colours are #rrggbb, or #rrggbbaa to see through. fill is a colour or {colors: [...], angle, radial, at: [0..1]}; angle 90 runs left to right, 180 top to bottom. stroke {color, width, dash}.
-text: text (\n breaks lines), font, size, weight, italic, color, spacing (letter spacing in px, negative tightens), align, valign, lineHeight (0.85 for big stacked type), stroke; color #00000000 leaves only the outline. fit: true sizes the words until they reach the width or height of their box: use it for every big line, one line per layer, in a box tall enough that the width decides.
-rect, ellipse: fill, stroke, radius. frame: the same and clips its children. line: from 0,0 to w,h with stroke. path: d with viewBox [w, h]; draw any shape you can describe.
+text: text (\n breaks lines), font, size, weight, italic, color, spacing (px, negative tightens), align, valign, lineHeight (0.85 for big stacked type), stroke; color #00000000 leaves only the outline. fit: true sizes the words to the width or height of their box: for every big line, one line per layer, in a box tall enough that the width decides.
+rect, ellipse: fill, stroke, radius. frame: the same and clips its children. line: from 0,0 to w,h with stroke. path: d with viewBox [w, h]; any shape you can describe.
+page: w, h, background; goes after the last and starts out like it; its layers have its id as parentId. Only when they ask for several.
 image: asset "photo:<id>" from find_photos, crop {x, y, zoom} (x, y 0..1 is the point kept in view), radius, mask (crops to a shape name such as arch, blob, circle, or your own path in a 100 by 100 box), adjust {gray 0..1, brightness, contrast, saturate; 1 is unchanged}.
-scale {id, with: [other ids], by}: bigger or smaller as one piece, keeping gaps and alignment.
+scale {id, with: [other ids], by}: resizes them as one piece.
 align {ids, to, x, y, margin}: to a side or the middle of to: "page", "selection" (each other) or a layer's id, margin px in. Text goes by its letters, not its box.
 distribute {ids, axis, gap}: equal gaps, or gap px each, in a row (x) or column (y).
-Never guess coordinates for things that should line up, be centred or evenly spaced: end the batch with these two.
+Never guess coordinates for things to line up, centre or space evenly: end the batch with these two.
 Returns ids, errors, text sizes, issues.`,
     inputSchema: z.object({ step, ...OpBatch.shape }),
   }),
   look: tool({
     description:
-      "See the page as it is now, or one layer up close by id: a photo comes whole and uncropped, with its size and subject. Do that with a photo the user added before designing around it.",
+      "See your work, all its pages side by side, or one page or layer up close by id: a photo comes whole, with its size and subject. Do that with a photo the user added before designing around it.",
     inputSchema: Look,
     outputSchema: Seen,
     toModelOutput: ({ output }) => picture(output),
   }),
   find_photos: tool({
     description:
-      "Search stock photos. Returns a numbered sheet you can see, with ids to use as asset. Search for the concrete scene and mood (saxophone player dark stage), not the topic (jazz); search again if none is right.",
+      "Search stock photos. Returns a numbered sheet to see, with ids to use as asset. Search for the scene and mood (saxophone player dark stage), not the topic (jazz); again if none is right.",
     inputSchema: FindPhotos,
     outputSchema: Seen,
     toModelOutput: ({ output }) => picture(output),
   }),
   edit_photo: tool({
     description:
-      "Edit a photo layer in place; takes 10 to 20 seconds, returns a picture of it. cutout removes the background, which a mask never does; the subject alone over big type or a colour field beats a boxed photo. erase takes out the thing you name in what. expand paints past the edges to a ratio. enhance fixes light and noise. Never undress, sexualise or degrade a person, or change a face or body.",
+      "Edit a photo layer in place; takes 10 to 20 seconds. cutout removes the background, which a mask never does. erase takes out the thing you name in what. expand paints past the edges to a ratio. enhance fixes light and noise. Never undress, sexualise or degrade a person, or change a face or body.",
     inputSchema: z.object({ step, ...EditPhoto.shape }),
     outputSchema: Seen,
     toModelOutput: ({ output }) => picture(output),
@@ -128,12 +131,12 @@ Returns ids, errors, text sizes, issues.`,
   apply_palette: tool({
     description:
       "Recolour the page by colour role with a design_kit palette (id) or the user's brand colours, keeping text readable.",
-    inputSchema: ApplyPalette,
+    inputSchema: ApplyPalette.extend({ page }),
   }),
   apply_fonts: tool({
     description:
       "Set a design_kit font pairing (id) on the page; other scripts untouched, text shrunk to fit.",
-    inputSchema: ApplyFonts,
+    inputSchema: ApplyFonts.extend({ page }),
   }),
   find_elements: tool({
     description:
@@ -143,13 +146,14 @@ Returns ids, errors, text sizes, issues.`,
   add_element: tool({
     description:
       "Place a find_elements shape by name in one colour. Returns its id and the page's design issues.",
-    inputSchema: AddElement,
+    inputSchema: AddElement.extend({ page }),
   }),
 };
 
 export const ReadDocResult = z.object({
   pageId: z.string(),
   page: z.object({ w: z.number(), h: z.number() }),
+  pages: z.array(z.object({ id: z.string(), about: z.string() })).optional(),
   items: z.array(z.record(z.string(), z.unknown())),
 });
 

@@ -76,6 +76,25 @@ test("creating the page sets up the open one, under the name it was given", () =
   expect(names()).toEqual(["a", "b"]);
 });
 
+test("the first page of a new design is the open one, the rest are added after it", () => {
+  const { engine, page, send, make } = setup();
+  const sheet = (id: string) => ({ op: "create", id, type: "page", props: {} });
+  const r = send([sheet("tmp_1"), sheet("tmp_2"), { ...make("rect", "b"), parentId: "tmp_2" }]);
+  expect(r).toMatchObject({ ok: true, ids: { tmp_1: page } });
+  const { ids } = send([sheet("tmp_3"), { ...make("rect", "a"), parentId: "tmp_1" }]);
+  const [first, second, third] = engine.store.pages().map((p) => p.id);
+  expect([first, second, third]).toEqual([page, r.ids.tmp_2, ids.tmp_3]);
+  expect(engine.store.childIds(first!)).toHaveLength(1);
+  expect(engine.store.childIds(second!)).toHaveLength(1);
+});
+
+test("an open page that was set up by its id is not taken for a new one", () => {
+  const { engine, page, send } = setup();
+  const sheet = (id: string) => ({ op: "create", id, type: "page", props: {} });
+  send([{ op: "update", id: page, props: { h: 700 } }, sheet("tmp_2"), sheet("tmp_3")]);
+  expect(engine.store.pages().map((p) => p.h)).toEqual([700, 700, 700]);
+});
+
 test("a name used again after a good batch is a new layer", () => {
   const { send, names, make } = setup();
   send([make("rect", "a")]);

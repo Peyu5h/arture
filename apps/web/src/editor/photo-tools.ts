@@ -66,14 +66,16 @@ export function closeLook(engine: Engine, pageId: string, id: string) {
 }
 
 // the agent's edit: the layer it named, or the one photo it can only have meant
-export async function agentEdit(engine: Engine, pageId: string, input: unknown) {
+export async function agentEdit(engine: Engine, open: string, input: unknown) {
   const q = EditPhoto.safeParse(input);
   if (!q.success) return no(q.error.message);
   const { id: named, ...edit } = q.data;
+  const layer = layerOf(engine, named);
+  const pageId = (layer && engine.store.absolute(layer).page?.id) || open;
   const photos = [...engine.store.all()].filter(
     (n) => n.type === "image" && isPhoto(n) && engine.store.absolute(n.id).page?.id === pageId,
   );
-  const id = layerOf(engine, named) ?? (photos.length === 1 ? photos[0]!.id : undefined);
+  const id = layer ?? (photos.length === 1 ? photos[0]!.id : undefined);
   if (!photos.length) return no("no photo on the page; place one from find_photos first");
   if (!id || !photos.some((n) => n.id === id))
     return no(`"${named}" is not a photo; the photos are ${photos.map((n) => n.id).join(", ")}`);
