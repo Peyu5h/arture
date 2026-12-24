@@ -131,14 +131,24 @@ test("a look measures type against the photo really behind it", async ({ page })
       props: { x, y: 480, w: 300, h: 60, size: 48, color: "#0a0a50" },
     });
     const back = { x: 0, y: 0, w: 1000, h: 1000, asset: photo };
+    // see-through, so nothing is covered, but the letters under it all but vanish
+    const veil = { x: 0, y: 760, w: 500, h: 140, fill: "#ffffffe6" };
     const ops = [
       { op: "create", id: "tmp_photo", type: "image", parentId: p, props: back },
       line("on red", 60),
       line("on blue", 620),
+      {
+        ...line("veiled", 60),
+        props: { x: 60, y: 800, w: 300, h: 60, size: 48, color: "#0a0a50" },
+      },
+      { op: "create", id: "tmp_veil", type: "rect", parentId: p, props: veil },
     ];
     await lab.tool("apply_ops", { label: "t", ops });
     const { issues } = (await lab.look()) as { issues: { severity: string; message: string }[] };
     return issues.filter((i) => i.severity === "error").map((i) => i.message);
   }, PHOTO);
-  expect(said).toEqual([expect.stringMatching(/^"on blue" is hard to read: \d+%/)]);
+  expect(said).toEqual([
+    expect.stringMatching(/^"on blue" is hard to read/),
+    expect.stringMatching(/^"veiled" is hard to read/),
+  ]);
 });

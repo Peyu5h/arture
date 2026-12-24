@@ -1,68 +1,97 @@
-import { contrast, type Engine, LINT, layoutText } from "@arture/engine";
+import { type Engine, LINT, layoutText } from "@arture/engine";
 import type { NodeOf } from "@arture/schema";
 import { drawThumbnail } from "./thumbnail";
 
-// small enough to be quick and to blur photo grain the eye ignores too
-const SIZE = 540;
-const COLUMNS = 24;
+const SIZE = 1100;
 const TOO_MUCH = 0.3;
+// points looked at across and down one letter
+const [ACROSS, DOWN] = [9, 12];
 
-const hex = (n: number) => n.toString(16).padStart(2, "0");
+const tone = (v: number) => {
+  const c = v / 255;
+  return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+};
+const LIGHT = Array.from({ length: 256 }, (_, v) => tone(v));
 
-// text that is hard to read on the picture really behind it: photos, blends and see-through
-// layers can only be judged by their pixels
+// how light every pixel of the page is
+function lightness(engine: Engine, pageId: string, hidden?: Iterable<string>) {
+  const canvas = document.createElement("canvas");
+  const preview = hidden && new Map([...hidden].map((id) => [id, { visible: false }]));
+  drawThumbnail(engine, pageId, canvas, SIZE, preview);
+  const { width, height } = canvas;
+  const { data } = canvas.getContext("2d")!.getImageData(0, 0, width, height);
+  return (x: number, y: number) => {
+    const [px, py] = [Math.floor(x), Math.floor(y)];
+    if (px < 0 || py < 0 || px >= width || py >= height) return null;
+    const i = (py * width + px) * 4;
+    return (
+      0.2126 * LIGHT[data[i]!]! + 0.7152 * LIGHT[data[i + 1]!]! + 0.0722 * LIGHT[data[i + 2]!]!
+    );
+  };
+}
+
+// text that does not stand out on the finished page. the page is drawn with and without its
+// words and compared letter by letter, so photos, veils and things in front all count
 export function hardToRead(engine: Engine, pageId: string, ctx: CanvasRenderingContext2D) {
   const page = engine.store.get(pageId);
   const texts = engine.store
     .descendants(pageId)
     .map((id) => engine.store.get(id)!)
-    .filter((n): n is NodeOf<"text"> => n.type === "text" && n.visible);
+    .filter(
+      (n): n is NodeOf<"text"> => n.type === "text" && n.visible && n.opacity >= LINT.decorative,
+    );
   if (!page || !texts.length) return [];
-  const canvas = document.createElement("canvas");
-  drawThumbnail(
+  const zoom = SIZE / Math.max(page.w, page.h);
+  const drawn = lightness(engine, pageId);
+  const bare = lightness(
     engine,
     pageId,
-    canvas,
-    SIZE,
-    new Map(texts.map((n) => [n.id, { visible: false }])),
+    texts.map((n) => n.id),
   );
-  const { width, height } = canvas;
-  const pixels = canvas.getContext("2d")!.getImageData(0, 0, width, height).data;
-  const zoom = SIZE / Math.max(page.w, page.h);
-  const at = (x: number, y: number) => {
-    const [px, py] = [Math.floor(x * zoom), Math.floor(y * zoom)];
-    if (px < 0 || py < 0 || px >= width || py >= height) return null;
-    const i = (py * width + px) * 4;
-    return `#${hex(pixels[i]!)}${hex(pixels[i + 1]!)}${hex(pixels[i + 2]!)}`;
-  };
   return texts.flatMap((n) => {
-    // outlines, shadows, faint decoration and see-through letters are drawn to be seen otherwise
-    if (n.strokes?.length || n.effects?.some((e) => e.t === "shadow") || n.blend) return [];
-    if (n.opacity < 0.7 || n.runs.some((r) => r.color.length > 7)) return [];
     const { x, y } = engine.store.absolute(n.id);
     const turn = (n.rotation * Math.PI) / 180;
+    const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+    // from a point in the text's own box to a pixel of the drawing
+    const pixel = (dx: number, dy: number) => {
+      const [u, v] = [dx - n.w / 2, dy - n.h / 2];
+      return [
+        (x + n.w / 2 + u * cos - v * sin) * zoom,
+        (y + n.h / 2 + u * sin + v * cos) * zoom,
+      ] as const;
+    };
+    const standsOut = (left: number, top: number, w: number, h: number) => {
+      let [best, seen] = [1, false];
+      for (let i = 0; i < ACROSS * DOWN; i++) {
+        const at = pixel(
+          left + (w * ((i % ACROSS) + 0.5)) / ACROSS,
+          top + (h * (Math.floor(i / ACROSS) + 0.5)) / DOWN,
+        );
+        const [a, b] = [drawn(...at), bare(...at)];
+        if (a === null || b === null) continue;
+        seen = true;
+        best = Math.max(best, (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05));
+      }
+      return seen ? best : null;
+    };
     const layout = layoutText(ctx, n);
     const free = n.h - layout.height;
     const down = n.valign === "middle" ? free / 2 : n.valign === "bottom" ? free : 0;
-    let [seen, lost] = [0, 0];
+    let [letters, lost] = [0, 0];
     for (const line of layout.lines)
-      for (const { run, x: left, w } of line.pieces)
-        for (let i = 0; i < COLUMNS; i++)
-          for (const up of [0.15, 0.35, 0.55]) {
-            const dx = left + (w * (i + 0.5)) / COLUMNS - n.w / 2;
-            const dy = down + line.baseline - run.size * up - n.h / 2;
-            const under = at(
-              x + n.w / 2 + dx * Math.cos(turn) - dy * Math.sin(turn),
-              y + n.h / 2 + dx * Math.sin(turn) + dy * Math.cos(turn),
-            );
-            if (!under) continue;
-            const large = run.size >= Math.min(page.w, page.h) * LINT.largeText;
-            seen++;
-            const ratio = contrast(run.color, under);
-            // letters that vanish are worse than letters that are faint
-            if (ratio < (large ? 2.6 : 3.6)) lost += ratio < 1.5 ? 2 : 1;
-          }
-    if (!seen || lost / seen < TOO_MUCH) return [];
+      for (const { text, run, x: left, w } of line.pieces) {
+        if (!text.trim()) continue;
+        const count = [...text].length;
+        const large = run.size >= Math.min(page.w, page.h) * LINT.largeText;
+        for (let i = 0; i < count; i++) {
+          const top = down + line.baseline - run.size * 0.75;
+          const k = standsOut(left + (w * i) / count, top, w / count, run.size * 0.8);
+          if (k === null) continue;
+          letters++;
+          if (k < (large ? 2.2 : 3)) lost++;
+        }
+      }
+    if (!letters || lost / letters < TOO_MUCH) return [];
     const words = n.runs
       .map((r) => r.text)
       .join("")
@@ -71,7 +100,7 @@ export function hardToRead(engine: Engine, pageId: string, ctx: CanvasRenderingC
       {
         id: n.id,
         severity: "error" as const,
-        message: `"${words}" is hard to read: ${Math.min(100, Math.round((lost / seen) * 100))}% of it is too close in tone to what is behind it. Change its colour, lay a gradient under it, or move it`,
+        message: `"${words}" is hard to read on the finished page: ${lost} of ${letters} letters hardly stand out. Change its colour, bring it in front, or calm what is behind it`,
       },
     ];
   });
