@@ -170,7 +170,7 @@ export const KINDS = {
       window: {
         photo: true,
         shape: "left",
-        how: "The photo takes the right 60% of the slide and runs off three edges. The title starts at the left margin, larger than the column, and crosses into the photo.",
+        how: "The photo takes the right 60% of the slide and runs off three edges. The title starts at the left margin and stays in its column, unless the photo beside it is dark or bright enough all over for its last word to stand on it.",
       },
       cutout: {
         photo: true,

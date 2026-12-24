@@ -48,6 +48,15 @@ describe("outline", () => {
     expect(p).toContain(`Exactly ${outline.slides.length} slides`);
   });
 
+  it("a single slide in other words does not become a cover", () => {
+    const now = { ...outline, slides: outline.slides.slice(2, 3) };
+    const p = outlinePrompt(
+      OutlineRequest.parse({ brief: "Bees", count: 1, now, change: "shorter" }),
+    );
+    expect(p).toContain("neither its cover nor its closing");
+    expect(p).not.toContain("cover and closing included");
+  });
+
   it("the scripted one has as many slides as asked and is a real outline", () => {
     for (const count of [1, 2, 8, 20]) {
       const o = Outline.parse(mockOutline({ brief: "Bees", count }));

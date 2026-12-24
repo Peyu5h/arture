@@ -19,6 +19,7 @@ const kinds = Object.entries(KINDS)
 
 export function outlinePrompt({ count, now, change }: z.infer<typeof OutlineRequest>) {
   const n = count ?? now?.slides.length;
+  const one = count === 1 && now?.slides[0];
   return `You write the outline of a talk that somebody has to stand up and give. Slides are drawn from it afterwards, so everything the audience will read is decided here.
 
 STORY. Find the one thing the audience should think or do at the end, and put the slides in the order in which each makes the next one necessary. Begin with a picture or a tension, never with an agenda or an introduction; then what is at stake, the turn, the proof, what it takes, what happens now. One idea a slide. No fact and no thought twice.
@@ -41,9 +42,11 @@ photo: for the ways horizon, scene, full, window and cutout, and wherever a real
 notes: what the speaker says while it stands there, as spoken: the story behind it, not the words on it.
 
 ${
-  n
-    ? `Exactly ${n} slide${n === 1 ? "" : "s"}, cover and closing included.`
-    : `8 to 10 slides, cover and closing included; never more than ${MAX_SLIDES}.`
+  one
+    ? `This is one slide from the middle of the talk, neither its cover nor its closing. Give back an outline with this slide alone: still a ${one.kind}, its title still its own conclusion and not the name of the deck, its figures and picture as they are unless they were asked about.`
+    : n
+      ? `Exactly ${n} slide${n === 1 ? "" : "s"}, cover and closing included.`
+      : `8 to 10 slides, cover and closing included; never more than ${MAX_SLIDES}.`
 } Write in the language of the brief.${
     now
       ? `\n\nTHE OUTLINE NOW: ${JSON.stringify(now)}\nThe client says: ${change || "Go over it once more."}\nGive back the whole outline with that done${count ? "" : ", with more or fewer slides only if they ask for it"}. What they did not mention stays word for word.`
@@ -65,7 +68,7 @@ export function lookPrompt({ slides, seen }: z.infer<typeof LookRequest>) {
 First think about the subject: what it is made of, where it happens, which light, tools, materials, papers, signs, maps and instruments belong to it. A deck about deep water is dark and has a depth gauge down its side; one about a bakery is the colour of crust and flour; one about a railway borrows its line maps and enamel signs. Pass over the look every tool gives such a deck.
 
 idea: one picture that runs through all slides.
-device: one real thing from that world that comes back on every slide and does something as the talk goes on: a diver's gauge whose pointer sinks, a thread that is being sewn, a tide that rises up the right edge, a candle that burns down, a zip that opens, a cut paper edge. Anybody must be able to say what it is. A plain line that gets longer is a progress bar, and no deck wants one. Designers draw it from your words alone, with rectangles, ellipses and paths, so say its parts, its size and place in pixels, its colour roles and what is different on slide 1, in the middle and on the last. It stands straight on the slide without a frame, strip or panel behind it, takes one edge or one corner, at most 160px deep, stays out of the words, has no words or figures of its own and is not decoration such as dots, waves, stars, corner marks or a grid.
+device: one real thing from that world that comes back on every slide and does something as the talk goes on: a diver's gauge whose pointer sinks, a thread that is being sewn, a tide that rises up the right edge, a candle that burns down, a zip that opens, a cut paper edge. Anybody must be able to say what it is. A plain line that gets longer is a progress bar, and no deck wants one. Designers draw it from your words alone, with rectangles, ellipses and paths, so say its parts, its size and place in pixels, its colour roles and what is different on slide 1, in the middle and on the last. It stands straight on the slide without a frame, strip or panel behind it, takes one edge or one corner, at most 160px deep, stays out of the words, has no words or figures of its own and is not decoration such as dots, waves, stars, corner marks or a grid. It either runs off the edge or keeps 60px from it.
 colours: five with strong differences. ground owns most slides. second is a ground as well, as far from the first as day from night or as one ink from another. accent is seen from the last row against both, support is the quiet partner in charts and drawings. Think of inks, enamel, cloth, soil, glazes. Cream with a serif and terracotta, navy with teal, violet, neon on black and grey on white are what every machine picks: avoid them unless the subject itself is that colour.
 display and text: a display face with a character that belongs to the trade and still reads in a title of eight words; a text face that is plain beside it. One family for both is fine when it has weights.
 photos: how all photos look, so that strangers' pictures sit together.
