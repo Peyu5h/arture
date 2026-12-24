@@ -162,6 +162,20 @@ test("an edit and its footage are still there after a reload", async ({ page }) 
   await expect.poll(() => seconds(page)).toBeCloseTo(4, 1);
 });
 
+test("opening a project never clears footage another project still uses", async ({ page }) => {
+  await start(page);
+  await expect(page.getByText("Saved on this device")).toBeVisible();
+  const first = page.url();
+  // a list this version cannot read must not look like an empty one
+  await page.evaluate(() => localStorage.setItem("arture:docs", '[{"kind":"unknown"}]'));
+  await open(page);
+  await page.waitForTimeout(1500);
+  await page.goto(first);
+  await expect(clips(page)).toHaveCount(1);
+  await page.waitForTimeout(500);
+  await expect(page.getByText("is not on this device")).toHaveCount(0);
+});
+
 test("a file that cannot be read says so and leaves the edit alone", async ({ page }) => {
   await open(page);
   await page.getByLabel("Choose media to import").setInputFiles({

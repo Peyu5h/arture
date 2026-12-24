@@ -56,22 +56,41 @@ export const media = {
   },
 };
 
-// removes files no project uses any more; runs when a project opens, before anything can be undone
-export async function sweep(openId: string, used: Iterable<string>) {
-  const keep = new Set(used);
-  for (const doc of localDocs.list()) {
-    if (doc.kind !== "video" || doc.id === openId) continue;
-    const ydoc = new Y.Doc();
-    const stored = new IndexeddbPersistence(`arture:doc:${doc.id}`, ydoc);
-    await stored.whenSynced;
-    for (const m of nodesMap(ydoc).values()) {
-      const a = Asset.safeParse(Object.fromEntries(m.entries()));
-      if (a.success) keep.add(a.data.id);
-    }
-    await stored.destroy();
-    ydoc.destroy();
+const DOC = "arture:doc:";
+
+async function assetsOf(name: string) {
+  const ydoc = new Y.Doc();
+  const stored = new IndexeddbPersistence(name, ydoc);
+  await stored.whenSynced;
+  const ids: string[] = [];
+  for (const m of nodesMap(ydoc).values()) {
+    const a = Asset.safeParse(Object.fromEntries(m.entries()));
+    if (a.success) ids.push(a.data.id);
   }
-  const ids = await run<IDBValidKey[]>("readonly", (s) => s.getAllKeys());
-  for (const id of ids)
-    if (!keep.has(String(id)) && !live.has(String(id))) await run("readwrite", (s) => s.delete(id));
+  await stored.destroy();
+  ydoc.destroy();
+  return ids;
+}
+
+// removes files no project uses any more; runs when a project opens, before anything can be undone.
+// what counts is the documents that exist, never the list of them, which can fail to load
+export async function sweep(openId: string, used: Iterable<string>) {
+  // listed before the documents are read, so a file added meanwhile is left alone
+  const left = new Set((await run("readonly", (s) => s.getAllKeys())).map(String));
+  const keep = (ids: Iterable<string>) => {
+    for (const id of ids) left.delete(id);
+  };
+  keep(used);
+  keep(live.keys());
+  if (!left.size || !indexedDB.databases) return;
+  const videos = new Set(localDocs.list().flatMap((d) => (d.kind === "video" ? DOC + d.id : [])));
+  const docs = (await indexedDB.databases())
+    .flatMap((d) => (d.name?.startsWith(DOC) && d.name !== DOC + openId ? d.name : []))
+    // the likely ones first, since most of the time nothing is left after them
+    .sort((a, b) => Number(videos.has(b)) - Number(videos.has(a)));
+  for (const name of docs) {
+    if (!left.size) return;
+    keep(await assetsOf(name));
+  }
+  for (const id of left) if (!live.has(id)) await run("readwrite", (s) => s.delete(id));
 }
