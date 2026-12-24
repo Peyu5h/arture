@@ -49,7 +49,7 @@ function Draft({
       onSelect={onShow}
       picture={<Live d={d} size={480} className="size-full" />}
       doing={doing ?? undefined}
-      note={stuck?.text}
+      note={stuck && drawn ? "Stopped before it was finished." : stuck?.text}
       actions={
         <>
           {!doing && drawn && (

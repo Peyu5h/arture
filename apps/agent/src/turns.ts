@@ -70,7 +70,7 @@ const IDLE = new Set(["read_doc", "show_plan", "load_skill", "ask_user"]);
 
 // an agent that reads its page again and again is sent to look at it, or to fix what it saw, and
 // one that saw something only a photo edit mends to that
-export function nextTool(messages: readonly UIMessage[]) {
+export function nextTool(messages: readonly UIMessage[], again = false) {
   if (!unfinished(messages)) return "auto";
   const seen = messages.at(-1)?.parts.filter(isToolUIPart).at(-1);
   const { ok, issues = [] } = (seen?.output ?? {}) as { ok?: boolean; issues?: { fix?: string }[] };
@@ -88,7 +88,8 @@ export function nextTool(messages: readonly UIMessage[]) {
   // nor does the page change by being looked at
   if (calls.at(-1) === "look" && calls.at(-2) === "look")
     return { type: "tool" as const, toolName: "apply_ops" as const };
-  if (!IDLE.has(calls.at(-1)!)) return "required";
+  // sure that it is done, a model answers a must with nothing at all; the next time it may stop
+  if (!IDLE.has(calls.at(-1)!)) return again ? "auto" : "required";
   const drew = calls.findLastIndex((name) => DRAWS.has(name));
   const toolName = drew > calls.lastIndexOf("look") ? ("look" as const) : ("apply_ops" as const);
   return { type: "tool" as const, toolName };

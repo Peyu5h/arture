@@ -53,12 +53,17 @@ export function designer(
   // one failure on the way is not worth bothering anyone with
   let spare = 1;
   let stopped = false;
+  let failed = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const chat: Chat<UIMessage> = new Chat<UIMessage>({
     transport: new DefaultChatTransport({
       api: "/draft",
       fetch: agentFetch(at),
-      prepareSendMessagesRequest: ({ messages }) => ({ body: { direction, doc, messages } }),
+      prepareSendMessagesRequest: ({ messages }) => {
+        const again = failed;
+        failed = false;
+        return { body: { direction, doc, messages, again } };
+      },
     }),
     sendAutomaticallyWhen: (o) => !stopped && lastAssistantMessageIsCompleteWithToolCalls(o),
     onToolCall: ({ toolCall: { toolName: tool, toolCallId, input } }) => {
@@ -71,6 +76,7 @@ export function designer(
       );
     },
     onError: () => {
+      failed = true;
       me.trying = !stopped && spare-- > 0;
       if (me.trying) timer = setTimeout(me.again, 1200);
     },

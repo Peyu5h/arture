@@ -23,7 +23,7 @@ Then find three answers the client would truly hesitate between, each winning fo
 - the idea: three different pictures, not one picture three times. Start from the words of the brief (what does the title show, literally or secretly?) and pass over the first idea everybody has, unless you can turn it into something unexpected. The picture is of what the client sells or what people will do, see or taste there, never of scenery that merely hints at it: a perfume is a bottle or its scents, a race is people running.
 - what carries it (hero), at least two kinds among the three.
   photo: a real thing, dish, place or person sells it. At least one of the three unless the brief rules photos out. Ask for a scene a stock library has plenty of, at its most beautiful; a rare moment comes back as a poor picture, a product with its maker's mark on it cannot be used.
-  type: a word, letter or number of the brief becomes the picture, and says something by how it stands: one letter as tall as the page with the facts inside its bowl, words placed as the thing they name (steps, lanes, a rising line), a name repeated down the page in shifting colours, letters straddling two or three flat fields of colour and changing colour with them. Big words on an empty ground are not an idea. Set type is solid; it cannot be bent, sheared, sliced or melted, and no letter is cut by the edge of the page, crossed by another word or backed by a shadow or copy of itself.
+  type: a word, letter or number of the brief becomes the picture, and says something by how it stands: one letter as tall as the page with the facts inside its bowl, words placed as the thing they name (steps, lanes, a rising line), a name repeated down the page in shifting colours, each line of the title on its own flat field of colour, sized by what it says. Big words on an empty ground are not an idea. Set type is solid; it cannot be bent, sheared, sliced or melted, and no letter is cut by the edge of the page, crossed by another word or backed by a shadow or copy of itself.
   drawn: an illustration that fills the page, its subject large, known at a glance and seen from its best side, with a front and a distance, lit from one side. The designers draw with paths, ellipses and gradients: bottles, food, plants, buildings, landscapes, weather, vehicles and objects come out well; faces, hands, animals and lone abstract shapes do not.
 - the composition. A photo fills the whole page with the title locked into its quiet part, or its subject is cut out and stands huge on a flat ground; never a picture with a caption band under it. Elsewhere the title may run from side to side, climb up the side, stand at the foot, cross the middle or hang in the sky of a drawing. It is always read first or second, at least half as wide as the page. No two pages hold it in the same place, and at most one in the top left.
 - the colours: three grounds of clearly different hue and lightness, one of them light, one deep or saturated, strong contrast between ground and ink. The colour everybody expects of the subject owns one page at most. Think of inks a printer mixes: tomato, oxblood, mustard, bottle green, cobalt, sky, coral, rose, bone, black. Indigo, violet, dusty teal and neon lime are what every machine picks: avoid them.
@@ -48,6 +48,8 @@ Write in the language of the brief.${
 export const DraftRequest = z.object({
   direction: Direction,
   doc: ReadDocResult,
+  // the step before this one failed
+  again: z.boolean().optional(),
   messages: z
     .array(
       z.custom<UIMessage>(

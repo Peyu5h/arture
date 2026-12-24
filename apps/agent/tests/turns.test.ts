@@ -111,6 +111,11 @@ test("a design cannot end before a clean look at its last change", () => {
   expect(next(did("apply_ops"), boxed, did("edit_photo"))).toBe("required");
   // a second look at the same page shows the same page
   expect(next(did("apply_ops"), broken, broken)).toMatchObject({ toolName: "apply_ops" });
+  // one that would not go on is not asked the same again
+  const stuck = [did("apply_ops"), broken];
+  expect(
+    nextTool([chat[0]!, { id: "a", role: "assistant", parts: stuck }] as UIMessage[], true),
+  ).toBe("auto");
   // it tried, and the user is waiting
   expect(after(did("apply_ops"), ...Array(5).fill(broken))).toBe(false);
 });

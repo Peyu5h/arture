@@ -67,7 +67,8 @@ export class ArtureAgent extends AIChatAgent<Env> {
     system: string,
     messages: UIMessage[],
     // photo: it starts by looking for one
-    work: { designing: boolean; photo: boolean; signal?: AbortSignal | undefined },
+    // again: the same step has just failed
+    work: { designing: boolean; photo: boolean; again?: boolean; signal?: AbortSignal | undefined },
   ) {
     const resolved = resolveModel(role, this.env);
     if (!resolved.ok) return new Response(resolved.error, { status: 503 });
@@ -85,7 +86,7 @@ export class ArtureAgent extends AIChatAgent<Env> {
           : needsPhoto(messages)
             ? { type: "tool", toolName: "find_photos" }
             : work.designing
-              ? nextTool(messages)
+              ? nextTool(messages, work.again)
               : "auto",
       stopWhen: isStepCount(8),
       reasoning: "low",
@@ -133,10 +134,11 @@ export class ArtureAgent extends AIChatAgent<Env> {
     if (!body.success) return new Response("bad draft request", { status: 400 });
     const limited = await this.spend("draftSteps");
     if (limited) return limited;
-    const { messages, direction } = body.data;
+    const { messages, direction, again = false } = body.data;
     return this.step(await this.designer(), draftPrompt(body.data), messages, {
       designing: true,
       photo: direction.hero === "photo",
+      again,
       signal: request.signal,
     });
   }
