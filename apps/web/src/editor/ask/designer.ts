@@ -8,6 +8,7 @@ import {
   lastAssistantMessageIsCompleteWithToolCalls,
   type UIMessage,
 } from "ai";
+import { doing } from "./run";
 import { agentTicket } from "./ticket";
 import { host, runSlow } from "./tools";
 
@@ -19,19 +20,6 @@ export type Designer = {
   chat: Chat<UIMessage>;
   start: () => void;
   stop: () => void;
-};
-
-const DOING: Record<string, string> = {
-  load_skill: "Finding the idea",
-  design_kit: "Choosing colours",
-  show_plan: "Planning",
-  find_photos: "Looking for a photo",
-  find_elements: "Looking for shapes",
-  add_element: "Drawing",
-  apply_ops: "Drawing",
-  apply_palette: "Colouring",
-  apply_fonts: "Setting type",
-  look: "Checking the page",
 };
 
 // one agent with its own page: the same tools as the dock, on a design nobody has yet
@@ -78,11 +66,11 @@ export function designer(
 }
 
 // what a designer is doing now, or null once it has finished
-export function doing(messages: UIMessage[], status: string) {
+export function status(messages: UIMessage[], state: string) {
   const last = messages.at(-1);
   if (!last || last.role === "user") return "Thinking";
   const tool = last.parts.findLast(isToolUIPart);
   const waiting = lastAssistantMessageIsCompleteWithToolCalls({ messages });
-  if (status === "ready" && !waiting && tool?.state === "output-available") return null;
-  return (tool && DOING[getToolName(tool)]) ?? "Thinking";
+  if (state === "ready" && !waiting && tool?.state === "output-available") return null;
+  return tool ? doing(getToolName(tool), tool.input) : "Thinking";
 }

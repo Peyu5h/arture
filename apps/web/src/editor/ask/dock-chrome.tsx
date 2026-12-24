@@ -1,11 +1,14 @@
 "use client";
 
-import { Mascot, type Mood, Shimmer } from "@arture/ui/agent";
+import { Tooltip } from "@arture/ui";
+import { Mascot, type Mood } from "@arture/ui/agent";
 import { Palette, X } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import { Component, type ReactNode } from "react";
 
-const icon = { size: 14, strokeWidth: 1.5, absoluteStrokeWidth: true };
+const icon = { size: 15, strokeWidth: 1.5, absoluteStrokeWidth: true };
+const btn =
+  "grid size-7 place-items-center rounded-[6px] text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring active:bg-surface-active";
 
 export function DockHeader({
   mood,
@@ -20,41 +23,29 @@ export function DockHeader({
   onStyles?: () => void;
 }) {
   return (
-    <header className="flex h-11 shrink-0 items-center gap-2 border-border border-b pr-1.5 pl-2.5">
-      <Mascot mood={mood} size={28} />
-      <div className="min-w-0 flex-1 leading-tight">
-        <h2 className="font-medium text-[13px]">Arture</h2>
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.p
-            key={status}
-            initial={{ opacity: 0, y: 3 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -3 }}
-            transition={{ duration: 0.15 }}
-            aria-live="polite"
-            className="truncate text-2xs text-fg-muted"
-          >
-            <Shimmer active={mood === "thinking" || mood === "working"}>{status}</Shimmer>
-          </motion.p>
-        </AnimatePresence>
-      </div>
-      {onStyles && (
-        <button
-          type="button"
-          aria-label="Try other styles"
-          title="Try other styles"
-          onClick={onStyles}
-          className="grid size-7 place-items-center rounded-sm text-fg-muted hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring active:bg-surface-active disabled:opacity-40"
+    // the same height and edge as the panel headers across the canvas
+    <header className="flex h-10 shrink-0 items-center gap-2 border-border border-b pr-1.5 pl-3">
+      <Mascot mood={mood} size={22} />
+      <h2 className="font-medium text-sm">Arture</h2>
+      <p aria-live="polite" className="min-w-0 flex-1 truncate text-fg-muted text-xs">
+        <motion.span
+          key={status}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.2 }}
+          className={status === "Ready" ? "sr-only" : undefined}
         >
-          <Palette {...icon} />
-        </button>
+          {status}
+        </motion.span>
+      </p>
+      {onStyles && (
+        <Tooltip label="Try other styles">
+          <button type="button" aria-label="Try other styles" onClick={onStyles} className={btn}>
+            <Palette {...icon} />
+          </button>
+        </Tooltip>
       )}
-      <button
-        type="button"
-        aria-label="Close Ask Arture"
-        onClick={onClose}
-        className="grid size-7 place-items-center rounded-sm text-fg-muted hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring active:bg-surface-active"
-      >
+      <button type="button" aria-label="Close Ask Arture" onClick={onClose} className={btn}>
         <X {...icon} />
       </button>
     </header>
@@ -72,8 +63,8 @@ export function Loading() {
 
 export function Notice({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div role="status" className="m-3 space-y-1 rounded-md border border-border p-3 text-xs">
-      <p className="font-medium text-fg">{title}</p>
+    <div role="status" className="space-y-1 rounded-[12px] border border-border p-3 text-xs">
+      <p className="font-medium text-fg text-sm">{title}</p>
       <p className="text-fg-muted leading-relaxed">{children}</p>
     </div>
   );
@@ -93,16 +84,18 @@ export class Guard extends Component<
     return (
       <>
         {this.props.header}
-        <Notice title="Cannot reach the agent">
-          Tried <code className="font-mono text-fg">{this.props.host}</code>.{" "}
-          <button
-            type="button"
-            onClick={() => this.setState({ failed: false })}
-            className="underline underline-offset-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            Try again
-          </button>
-        </Notice>
+        <div className="p-3">
+          <Notice title="Cannot reach the agent">
+            Tried <code className="font-mono text-fg">{this.props.host}</code>.{" "}
+            <button
+              type="button"
+              onClick={() => this.setState({ failed: false })}
+              className="underline underline-offset-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              Try again
+            </button>
+          </Notice>
+        </div>
       </>
     );
   }

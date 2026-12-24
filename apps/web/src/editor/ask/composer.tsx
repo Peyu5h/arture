@@ -60,25 +60,26 @@ export function Composer({
       onStop={onStop}
       running={busy && !quick}
       disabled={!draft.trim() || (offline && !quick)}
-      placeholder={scope ? "Ask for a change to the selection" : "Describe what to make or change"}
-      chips={
-        <ContextChip
-          icon={<Layers size={11} strokeWidth={1.5} />}
-          label={scope ?? "Whole page"}
-          title={scope ? `Arture edits ${scope}` : "Arture edits the whole page"}
-          onClear={scope ? () => engine.select([]) : undefined}
-        />
+      placeholder={
+        busy
+          ? "Add the next change, it runs after this one"
+          : scope
+            ? "Ask for a change to the selection"
+            : "Describe a design or a change"
       }
-      hint={
-        quick ? (
-          <span className="flex items-center gap-1">
-            <Zap size={11} strokeWidth={1.5} />
-            Runs instantly, no AI needed
-          </span>
-        ) : draft ? (
-          "Enter to send, Shift Enter for a new line"
-        ) : null
-      }
-    />
+    >
+      <ContextChip
+        icon={<Layers size={13} strokeWidth={1.5} className="shrink-0" />}
+        label={scope ?? "Whole page"}
+        title={scope ? `Arture edits ${scope}` : "Arture edits the whole page"}
+        onClear={scope ? () => engine.select([]) : undefined}
+      />
+      {quick && (
+        <span className="flex shrink-0 items-center gap-1 text-fg-subtle text-xs">
+          <Zap size={12} strokeWidth={1.5} />
+          Instant
+        </span>
+      )}
+    </PromptInput>
   );
 }

@@ -1,0 +1,119 @@
+import { DECLINED, liveBatch, needsApproval, runTool as run } from "@arture/ai-client";
+import { useAgentChat } from "@cloudflare/ai-chat/react";
+import { useAgent } from "agents/react";
+import { getToolName, isToolUIPart, type UIMessage } from "ai";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { Ctx } from "../commands";
+import { made, touched } from "./focus";
+import { WRITES } from "./run";
+import { agentTicket } from "./ticket";
+import { runSlow, runTool, host as tools } from "./tools";
+import { useTurn } from "./turn";
+
+type Live = ReturnType<typeof liveBatch>;
+
+// the conversation with the agent: its tools run here, on the open design
+export function useSession(host: string, ctx: Ctx, docId: string) {
+  const [down, setDown] = useState(false);
+  const c = useRef(ctx);
+  c.current = ctx;
+  const { engine } = ctx;
+  const lives = useRef(new Map<string, Live>());
+  const mine = useRef<ReadonlySet<string>>(new Set());
+  const agent = useAgent({
+    agent: "ArtureAgent",
+    name: docId,
+    host,
+    query: agentTicket,
+    // tickets live ten minutes; fetch a new one well before
+    cacheTtl: 5 * 60_000,
+    onOpen: () => setDown(false),
+    onClose: () => setDown(true),
+  });
+  const chat = useAgentChat({
+    agent,
+    onToolCall: ({ toolCall, addToolOutput }) => {
+      const { toolCallId, toolName, input } = toolCall;
+      const live = lives.current.get(toolCallId);
+      lives.current.delete(toolCallId);
+      // questions wait for the user's answers, deletes and bulk edits for a yes
+      if (toolName === "ask_user") return;
+      if (needsApproval(toolName, input, mine.current)) return live?.cancel();
+      const page = c.current.pageId;
+      const slow = runSlow(engine, page, toolName, input);
+      if (slow) {
+        const failed = (e: unknown) => ({ ok: false, error: String(e) });
+        void slow.catch(failed).then((output) => addToolOutput({ toolCallId, output }));
+        return;
+      }
+      const kit = tools(mine.current);
+      const output =
+        toolName === "apply_ops"
+          ? (live ?? liveBatch(engine, page, kit)).finish(input)
+          : run(engine, page, toolName, input, kit);
+      addToolOutput({ toolCallId, output });
+    },
+  });
+  const { messages, sendMessage, regenerate, error, addToolOutput } = chat;
+  const asks = (p: UIMessage["parts"][number]) =>
+    isToolUIPart(p) &&
+    p.state === "input-available" &&
+    (getToolName(p) === "ask_user" || !!needsApproval(getToolName(p), p.input, mine.current));
+  const turn = useTurn(chat, asks);
+  mine.current = useMemo(() => made(messages), [messages]);
+  const last = messages.at(-1)?.role === "assistant" ? messages.at(-1) : undefined;
+  const ask = last?.parts.filter(isToolUIPart).find(asks);
+
+  // edits land on the canvas while the model is still writing them
+  useEffect(() => {
+    for (const p of last?.parts ?? []) {
+      if (!isToolUIPart(p) || getToolName(p) !== "apply_ops" || p.state !== "input-streaming")
+        continue;
+      let live = lives.current.get(p.toolCallId);
+      if (!live) {
+        live = liveBatch(engine, c.current.pageId, tools(mine.current));
+        lives.current.set(p.toolCallId, live);
+      }
+      live.push(p.input);
+    }
+  }, [last, engine]);
+
+  // the design rides along so the agent can act without asking for it first
+  const body = () => ({ body: { doc: runTool(engine, c.current.pageId, "read_doc", {}) } });
+  const answer = (output: unknown) => {
+    if (ask) addToolOutput({ toolCallId: ask.toolCallId, output });
+  };
+  return {
+    down,
+    error,
+    messages,
+    last,
+    ask,
+    busy: turn.busy,
+    since: turn.since,
+    writing:
+      turn.busy &&
+      !!last?.parts.some(
+        (p) => isToolUIPart(p) && WRITES.has(getToolName(p)) && p.state !== "output-available",
+      ),
+    // the layers being worked on right now
+    layers: turn.busy
+      ? [
+          ...(last?.parts.flatMap(touched) ?? []),
+          ...[...lives.current.values()].flatMap((l) => Object.values(l.ids)),
+        ]
+      : [],
+    send(text: string) {
+      turn.begin();
+      void sendMessage({ role: "user", parts: [{ type: "text", text }] }, body());
+    },
+    retry() {
+      turn.begin();
+      void regenerate(body());
+    },
+    stop: turn.halt,
+    answer: (answers: { q: string; a: string | string[] }[]) => answer({ ok: true, answers }),
+    approve: () => ask && answer(runTool(engine, c.current.pageId, "apply_ops", ask.input)),
+    decline: () => answer(DECLINED),
+  };
+}

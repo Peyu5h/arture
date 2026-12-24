@@ -1,0 +1,264 @@
+"use client";
+
+import {
+  CardAction,
+  ChangeRow,
+  Conversation,
+  FollowUps,
+  type Mood,
+  QueueTray,
+  Thinking,
+  UserBubble,
+} from "@arture/ui/agent";
+import { TriangleAlert } from "lucide-react";
+import { Fragment, useEffect, useRef, useState } from "react";
+import type { Ctx } from "../commands";
+import { AskEmpty } from "./ask-empty";
+import { wantsOptions } from "./brief";
+import { Composer } from "./composer";
+import { DockHeader, Notice } from "./dock-chrome";
+import { DraftPicker } from "./drafts";
+import { explain } from "./explain";
+import { agentFocus } from "./focus";
+import { instant } from "./intents";
+import { Message } from "./message";
+import { describeBatch, drawBatch } from "./preview";
+import { useQueue } from "./queue";
+import { useRewind } from "./rewind";
+import { readRun } from "./run";
+import { useSession } from "./session";
+import { keepPhotos } from "./tools";
+import { Variants } from "./variants";
+import { YourTurn } from "./your-turn";
+
+export type ChatProps = { ctx: Ctx; docId: string; onClose: () => void };
+// something done from the chat without the agent: a typed command, a draft that was picked.
+// at is how many messages came before it, mark the design as it was
+type Local = { id: string; at: number; text: string; reply: string; ok: boolean; mark?: unknown };
+
+export function Chat({ host, ctx, docId, onClose }: { host: string } & ChatProps) {
+  const { engine, pageId } = ctx;
+  const s = useSession(host, ctx, docId);
+  const { messages, last, busy, ask, down, error } = s;
+  const rewind = useRewind(engine, messages);
+  const { undone } = rewind;
+  const [local, setLocal] = useState<Local[]>([]);
+  const [hover, setHover] = useState<string[] | null>(null);
+  const [cheer, setCheer] = useState(false);
+  const [typing, setTyping] = useState(false);
+  const [styles, setStyles] = useState(false);
+  const [draft, setDraft] = useState<string | null>(null);
+
+  const focus = (hover ?? s.layers).join();
+  useEffect(() => {
+    agentFocus.set(focus ? focus.split(",") : [], busy && !hover);
+  }, [focus, busy, hover]);
+  useEffect(() => () => agentFocus.set([], false), []);
+
+  const took = useRef(new Map<string, number>());
+  const was = useRef(busy);
+  const { since } = s;
+  useEffect(() => {
+    const finished = was.current && !busy && !error;
+    was.current = busy;
+    if (!finished || ask) return;
+    if (last) took.current.set(last.id, Date.now() - since);
+    void keepPhotos(engine);
+    setCheer(true);
+    const t = setTimeout(() => setCheer(false), 1600);
+    return () => clearTimeout(t);
+  }, [busy, error, engine, last, ask, since]);
+
+  const [mood, label]: [Mood, string] =
+    down || error
+      ? ["sad", down ? "Offline, reconnecting" : "Something went wrong"]
+      : ask
+        ? ["asking", "Waiting for you"]
+        : s.writing
+          ? ["working", "Editing the canvas"]
+          : busy
+            ? ["thinking", "Thinking"]
+            : cheer
+              ? ["happy", "Done"]
+              : [typing ? "typing" : "idle", "Ready"];
+
+  const note = (l: Omit<Local, "id" | "at">) =>
+    setLocal((all) => [...all, { ...l, id: `local_${all.length}`, at: messages.length }]);
+  const blank = engine.store.childIds(pageId).length === 0;
+  const start = (text: string) => {
+    const cmd = instant(text);
+    if (cmd) {
+      const ok = cmd.when?.(ctx) ?? true;
+      const mark = engine.history.mark();
+      if (ok) cmd.run(ctx);
+      const reply = ok ? cmd.label.replace("…", "") : "Select a layer first";
+      return note({ text, reply, ok, ...(ok && cmd.group !== "View" && { mark }) });
+    }
+    // asking for options on an empty page puts three designers on it instead of one
+    if (blank && wantsOptions(text)) return setDraft(text);
+    rewind.mark();
+    s.send(text);
+  };
+  const queue = useQueue({ idle: !busy && !ask && !down && !draft, failed: !!error }, start);
+  // returns whether the text was taken, so the message box can clear
+  const send = (text: string) => {
+    const t = text.trim();
+    if (!t) return false;
+    // typed commands need no agent; they only wait while an edit is being written
+    const wait = instant(t) ? s.writing : busy || queue.lined;
+    if (!wait && down && !instant(t)) return false;
+    if (wait) queue.add(t);
+    else start(t);
+    return true;
+  };
+
+  // going back to a request takes everything after it along
+  const after = (at: number, from: number) => [
+    ...messages.slice(at).map((m) => m.id),
+    ...local.slice(from).map((l) => l.id),
+  ];
+  const back = (mark: unknown, ids: string[], later: boolean, id: string) => {
+    if (undone.has(id)) return <span className="px-2 text-fg-subtle text-xs">Undone</span>;
+    const go = busy ? undefined : rewind.to(mark, ids);
+    return (
+      go && (
+        <CardAction
+          onClick={go}
+          title={later ? "Undo this and everything after it" : "Undo this change"}
+        >
+          {later ? "Rewind" : "Undo"}
+        </CardAction>
+      )
+    );
+  };
+  const locals = (at: number) =>
+    local.map((l, k) => {
+      if (l.at !== at) return null;
+      const later = messages.length > at || local.length > k + 1;
+      return (
+        <Fragment key={l.id}>
+          <UserBubble>{l.text}</UserBubble>
+          <ChangeRow
+            state={l.ok ? "instant" : "failed"}
+            label={l.reply}
+            action={"mark" in l && back(l.mark, after(at, k), later, l.id)}
+          />
+        </Fragment>
+      );
+    });
+
+  const story = last && !busy && !ask && !error ? readRun(last.parts, false) : null;
+  const more = story?.changed && !story.small && !undone.has(last!.id) && !queue.items.length;
+  const photo = [...engine.store.all()].some((n) => n.type === "image");
+  const failed = error ? explain(error) : null;
+  return (
+    <>
+      <DockHeader
+        mood={mood}
+        status={label}
+        onClose={onClose}
+        {...(!busy && !ask && !blank && { onStyles: () => setStyles((v) => !v) })}
+      />
+      <Conversation>
+        {down && (
+          <Notice title="Cannot reach the agent">
+            Tried <code className="font-mono text-fg">{host}</code>. It may still be starting; this
+            reconnects on its own.
+          </Notice>
+        )}
+        {messages.length + local.length === 0 && !down && !draft && !styles && (
+          <AskEmpty blank={blank} onPick={send} />
+        )}
+        {locals(0)}
+        {messages.map((m, i) => {
+          const later = i < messages.length - 1 || local.some((l) => l.at > i);
+          const from = local.findIndex((l) => l.at > i);
+          const asked = messages[i - 1]?.id ?? "";
+          return (
+            <Fragment key={m.id}>
+              <Message
+                m={m}
+                onHover={setHover}
+                running={m === last && (busy || !!ask)}
+                waiting={m === last && !!ask}
+                since={since}
+                took={took.current.get(m.id)}
+                back={
+                  m.role === "assistant" &&
+                  back(rewind.before(asked), after(i, from < 0 ? local.length : from), later, m.id)
+                }
+              />
+              {locals(i + 1)}
+            </Fragment>
+          );
+        })}
+        {busy && !last && <Thinking />}
+        {more && (
+          <FollowUps
+            items={[
+              { label: "Try other styles", onPick: () => setStyles(true) },
+              photo
+                ? { label: "Different photo", onPick: () => send("Use a different photo") }
+                : { label: "Add a photo", onPick: () => send("Add a fitting photo to this") },
+              { label: "Bolder", onPick: () => send("Bolder: larger type, stronger contrast") },
+            ]}
+          />
+        )}
+        {draft && (
+          <>
+            <UserBubble>{draft}</UserBubble>
+            <DraftPicker
+              engine={engine}
+              pageId={pageId}
+              host={host}
+              docId={docId}
+              brief={draft}
+              onUse={(name, mark) => {
+                note({ text: draft, reply: `Used the ${name} draft`, ok: true, mark });
+                setDraft(null);
+              }}
+              onClose={() => setDraft(null)}
+            />
+          </>
+        )}
+        {styles && <Variants engine={engine} pageId={pageId} onClose={() => setStyles(false)} />}
+        {failed && (
+          <div
+            role="alert"
+            title={error?.message}
+            className="flex min-h-9 items-center gap-2.5 rounded-[12px] border border-danger-border py-1 pr-1.5 pl-3 text-sm"
+          >
+            <TriangleAlert size={14} strokeWidth={1.5} className="shrink-0 text-danger-text" />
+            <span className="flex-1">{failed.text}</span>
+            {failed.retry && <CardAction onClick={s.retry}>Try again</CardAction>}
+          </div>
+        )}
+      </Conversation>
+      <QueueTray items={queue.items} onRemove={queue.remove} onSend={queue.resume} />
+      {ask ? (
+        <YourTurn
+          key={ask.toolCallId}
+          ask={ask}
+          describe={(input) => describeBatch(engine, input)}
+          draw={(canvas, input, after) => drawBatch(engine, pageId, canvas, input, after)}
+          onAnswer={s.answer}
+          onApprove={s.approve}
+          onReject={s.decline}
+        />
+      ) : (
+        <Composer
+          engine={engine}
+          busy={busy}
+          offline={down}
+          onSend={send}
+          onStop={() => {
+            queue.hold();
+            s.stop();
+          }}
+          onTyping={setTyping}
+          canInstant={(t) => !!instant(t)}
+        />
+      )}
+    </>
+  );
+}

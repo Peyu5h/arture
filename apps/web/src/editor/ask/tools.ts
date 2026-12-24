@@ -96,6 +96,7 @@ async function findPhotos(input: unknown) {
       by: p.author,
     })),
     image: jpeg(sheet(ok.map((t) => t.img))),
+    thumbs: ok.map(({ p }) => p.thumb),
   };
 }
 

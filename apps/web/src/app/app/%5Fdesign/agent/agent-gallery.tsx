@@ -1,166 +1,208 @@
 "use client";
 
 import {
+  Answered,
   AssistantTurn,
+  CardAction,
+  ChangeRow,
   ConfirmCard,
   ContextChip,
+  Conversation,
+  Elapsed,
+  FollowUps,
   Mascot,
   type Mood,
-  PlanCard,
   PromptInput,
   QuestionCard,
+  QueueTray,
   Response,
-  Shimmer,
+  RunCard,
+  type RunPhase,
   Starters,
-  Steps,
+  Thinking,
   UserBubble,
 } from "@arture/ui/agent";
-import { BookOpen, Brush, ImagePlus, Languages, Layers, PenLine, Plug, Type } from "lucide-react";
+import { Layers } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { DockHeader } from "@/editor/ask/dock-chrome";
 
 const MOODS: Mood[] = ["idle", "typing", "thinking", "working", "asking", "happy", "sad"];
-const i = { size: 14, strokeWidth: 1.5 };
+const none = () => {};
+const PICTURE = "/thumbs/night-shift.webp";
+const PLAN = ["Find a gritty gym photo", "Build around the free trial", "Check it reads from afar"];
+const plan = (at: number, doing?: string): RunPhase[] =>
+  PLAN.map((label, i) => ({
+    label,
+    state: i < at ? "done" : i === at ? "active" : "next",
+    ...(i === at && doing && { doing }),
+  }));
 
-function Panel({ title, children }: { title: string; children: ReactNode }) {
+function Dock({
+  mood,
+  status,
+  children,
+  foot,
+}: {
+  mood: Mood;
+  status: string;
+  children: ReactNode;
+  foot?: ReactNode;
+}) {
   return (
-    <section className="flex w-[360px] flex-col gap-3 rounded-[10px] border border-border bg-bg p-3">
-      <h2 className="text-2xs text-fg-subtle uppercase tracking-wide">{title}</h2>
-      {children}
+    <section className="flex h-[640px] w-[380px] flex-col border border-border bg-surface">
+      <DockHeader mood={mood} status={status} onClose={none} onStyles={none} />
+      <Conversation>{children}</Conversation>
+      {foot ?? <Box />}
     </section>
   );
 }
 
+function Box({ running, text = "" }: { running?: boolean; text?: string }) {
+  const [draft, setDraft] = useState(text);
+  return (
+    <PromptInput
+      value={draft}
+      onChange={setDraft}
+      onSubmit={none}
+      onStop={none}
+      running={!!running}
+      disabled={!draft.trim()}
+      placeholder={
+        running ? "Add the next change, it runs after this one" : "Describe a design or a change"
+      }
+    >
+      <ContextChip icon={<Layers size={13} strokeWidth={1.5} />} label="Whole page" />
+    </PromptInput>
+  );
+}
+
+const ASK = <UserBubble>Poster for a boxing gym's free trial week, 5 to 11 January</UserBubble>;
+
+// every state of the agent panel at its real size, for review and screenshots
 export function AgentGallery() {
-  const [draft, setDraft] = useState("");
-  const [running, setRunning] = useState(false);
-  const [done, setDone] = useState(2);
   return (
     <main className="flex min-h-dvh flex-wrap items-start gap-4 bg-canvas p-6 text-fg">
-      <Panel title="Mascot">
-        <div className="grid grid-cols-4 gap-3">
-          {MOODS.map((m) => (
-            <figure key={m} className="flex flex-col items-center gap-1">
-              <Mascot mood={m} size={44} />
-              <figcaption className="text-2xs text-fg-muted">{m}</figcaption>
-            </figure>
-          ))}
-        </div>
-      </Panel>
-      <Panel title="Empty">
+      <Dock mood="idle" status="Ready">
         <Starters
           greeting="What are we making?"
-          sub="It lands on the canvas as I work."
-          onPick={setDraft}
+          sub="Describe it and watch it take shape on the canvas."
+          onPick={none}
           starters={[
-            {
-              title: "Weekend sale poster",
-              prompt: "Make a weekend sale poster",
-              icon: <Brush {...i} />,
-            },
-            {
-              title: "Spanish headline",
-              prompt: "Translate the headline to Spanish",
-              icon: <Languages {...i} />,
-            },
-            { title: "Rewrite the copy", prompt: "Rewrite the copy", icon: <PenLine {...i} /> },
-            { title: "Add a photo", prompt: "Add a photo", icon: <ImagePlus {...i} /> },
+            { title: "A poster for a late-night jazz session", prompt: "" },
+            { title: "An Instagram post for a weekend bakery sale", prompt: "" },
+            { title: "Three options for a summer festival", prompt: "" },
           ]}
-          commands={["center", "dark mode", "undo"]}
         />
-        <PromptInput
-          value={draft}
-          onChange={setDraft}
-          onSubmit={() => setRunning(true)}
-          onStop={() => setRunning(false)}
-          running={running}
-          disabled={!draft.trim()}
-          placeholder="Describe what to make or change"
-          chips={
-            <ContextChip
-              icon={<Layers size={11} strokeWidth={1.5} />}
-              label="Heading +2"
-              onClear={() => {}}
+      </Dock>
+      <Dock
+        mood="working"
+        status="Editing the canvas"
+        foot={
+          <>
+            <QueueTray
+              items={[
+                { id: "1", text: "Then make a square version" },
+                { id: "2", text: "And translate it to Spanish" },
+              ]}
+              onRemove={none}
             />
-          }
-          hint={draft ? "Enter to send" : null}
-        />
-      </Panel>
-      <Panel title="Turn">
-        <UserBubble>Make a poster for a weekend sale at my bakery</UserBubble>
+            <Box running />
+          </>
+        }
+      >
+        {ASK}
         <AssistantTurn>
-          <Steps
-            active
-            summary="Working"
-            items={[
-              {
-                id: "1",
-                icon: BookOpen,
-                label: "Read the page",
-                detail: "3 layers",
-                status: "done",
-              },
-              {
-                id: "2",
-                icon: Plug,
-                label: "brand-kit · get_colors",
-                detail: "MCP",
-                status: "done",
-              },
-              {
-                id: "3",
-                icon: Type,
-                label: "Drawing headline",
-                detail: "2 of 5",
-                status: "active",
-              },
-            ]}
+          <RunCard
+            title="Southside Boxing Club poster"
+            running
+            meta={<Elapsed since={Date.now() - 12_000} />}
+            phases={plan(1, "Drawing, 8 layers so far")}
           />
-          <PlanCard
-            title="Weekend sale poster"
-            steps={["Background", "Headline", "Offer", "Shop name"]}
-            done={done}
+        </AssistantTurn>
+      </Dock>
+      <Dock mood="happy" status="Done">
+        {ASK}
+        <AssistantTurn>
+          <RunCard
+            title="Southside Boxing Club poster"
+            running={false}
+            meta="13 layers · 29s"
+            picture={PICTURE}
+            action={<CardAction onClick={none}>Undo</CardAction>}
+            phases={plan(3)}
           />
-          <button
-            type="button"
-            className="self-start text-2xs underline"
-            onClick={() => setDone((d) => (d + 1) % 5)}
-          >
-            advance plan
-          </button>
-          <Shimmer>Thinking</Shimmer>
-          <Response streaming>
-            I set a warm marigold background and a big Devanagari headline
+          <Response>
+            A bold poster for **Free Trial Week** with a dramatic portrait and a coral date band
+            that reads at a glance.
           </Response>
         </AssistantTurn>
-      </Panel>
-      <Panel title="Ask">
-        <QuestionCard
-          questions={[
-            { q: "When does the sale run?", kind: "date" },
-            {
-              q: "Which offer should lead?",
-              options: ["Flat 20% off", "Buy 1 get 1", "Free delivery"],
-              recommended: 0,
-            },
-            { q: "Accent colour", kind: "color" },
-          ]}
-          onAnswer={() => {}}
+        <FollowUps
+          items={["Try other styles", "Different photo", "Bolder"].map((label) => ({
+            label,
+            onPick: none,
+          }))}
         />
-        <QuestionCard
-          questions={[{ q: "Which offer should lead?" }, { q: "Sale date" }]}
-          answers={["Flat 20% off", "2026-11-01"]}
+        <UserBubble>make the heading 10% smaller</UserBubble>
+        <AssistantTurn>
+          <ChangeRow
+            state="done"
+            label="Smaller heading"
+            action={<CardAction onClick={none}>Undo</CardAction>}
+          />
+          <Response>Done, the heading is about 10% smaller now.</Response>
+        </AssistantTurn>
+      </Dock>
+      <Dock
+        mood="asking"
+        status="Waiting for you"
+        foot={
+          <QuestionCard
+            questions={[
+              {
+                q: "Which offer should lead the poster?",
+                options: ["20% off everything", "Buy one, get one", "Free delivery"],
+                recommended: 0,
+              },
+              { q: "When does it run?", kind: "date" },
+              { q: "Any colour you want in it?", kind: "color" },
+              { q: "What should we include?", kind: "many", options: ["Address", "Hours", "Logo"] },
+            ]}
+            onAnswer={none}
+          />
+        }
+      >
+        <UserBubble>Poster for the bakery sale</UserBubble>
+        <Answered
+          questions={[{ q: "Which offer should lead?" }, { q: "When does it run?" }]}
+          answers={["20% off everything", "2027-01-09"]}
         />
-      </Panel>
-      <Panel title="Approve">
-        <ConfirmCard
-          title="Delete 4 layers"
-          summary="Removes the old banner, two stickers and the footer."
-          before={<div className="size-full rounded-sm bg-surface-active" />}
-          after={<div className="size-full rounded-sm bg-surface" />}
-          onApprove={() => {}}
-          onReject={() => {}}
-        />
-      </Panel>
+        <Thinking />
+      </Dock>
+      <Dock
+        mood="asking"
+        status="Waiting for you"
+        foot={
+          <ConfirmCard
+            title="Clear the page?"
+            summary="Delete 4 layers: Banner, Sticker, Sticker 2, Footer"
+            // biome-ignore lint/performance/noImgElement: static preview
+            before={<img src={PICTURE} alt="" className="max-h-full" />}
+            after={<div className="h-full w-3/5 rounded-[2px] bg-white" />}
+            onApprove={none}
+            onReject={none}
+          />
+        }
+      >
+        <UserBubble>clear the page</UserBubble>
+      </Dock>
+      <section className="grid w-[380px] grid-cols-4 gap-4 border border-border bg-surface p-4">
+        {MOODS.map((m) => (
+          <figure key={m} className="flex flex-col items-center gap-1">
+            <Mascot mood={m} size={44} />
+            <figcaption className="text-2xs text-fg-muted">{m}</figcaption>
+          </figure>
+        ))}
+      </section>
     </main>
   );
 }

@@ -56,10 +56,10 @@ export function Variants({
   return (
     <section
       aria-label="Try other styles"
-      className="m-3 rounded-md border border-border bg-surface p-2.5"
+      className="rounded-[12px] border border-border bg-surface-raised p-3"
     >
       <header className="mb-2 flex items-center gap-1">
-        <h3 className="flex-1 font-medium text-xs">Try other styles</h3>
+        <h3 className="flex-1 font-medium text-sm">Try other styles</h3>
         <button
           type="button"
           onClick={() => setRound((r) => r + 1)}
