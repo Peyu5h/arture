@@ -198,4 +198,28 @@ describe("lint", () => {
     const [issue] = lint(p.engine.store, p.id, fakeCtx()).filter((i) => i.kind === "low_contrast");
     expect(issue?.message).toContain("part of");
   });
+
+  it("sends back a line that is on the page twice", () => {
+    const line = (y: number, text: string): Parameters<typeof page>[0][number] => [
+      "text",
+      { x: 100, y, w: 800, h: 60, runs: [run(text, 48)] },
+    ];
+    const twice = page([line(100, "Every Thursday at dusk"), line(700, "EVERY THURSDAY, AT DUSK")]);
+    expect(kinds(twice, fakeCtx())).toContain("repeated");
+    const pattern = page([1, 2, 3, 4].map((i) => line(i * 150, "all night long")));
+    expect(kinds(pattern, fakeCtx())).not.toContain("repeated");
+  });
+
+  it("minds what sits over small type more than over a huge headline", () => {
+    const over = (size: number) => {
+      const box = { x: 100, y: 100, w: 800, h: size * 1.2 };
+      const p = page([
+        ["text", { ...box, runs: [run("Every Thursday", size)] }],
+        ["ellipse", { ...box, w: 160, fills: dark }],
+      ]);
+      return lint(p.engine.store, p.id, fakeCtx()).find((i) => i.kind === "covered")?.severity;
+    };
+    expect(over(40)).toBe("error");
+    expect(over(110)).toBe("warn");
+  });
 });

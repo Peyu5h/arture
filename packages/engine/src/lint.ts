@@ -1,10 +1,8 @@
 import type { Node, NodeOf } from "@arture/schema";
 import type { DocStore } from "./doc-store";
+import { type Box, behind, type Ctx, covers, hex, local, mix, opaque, overlap } from "./ground";
 import { layoutText } from "./render/text";
 import { contrast } from "./resolve";
-
-type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
-type Box = { x: number; y: number; w: number; h: number };
 
 export type LintKind =
   | "off_page"
@@ -17,6 +15,7 @@ export type LintKind =
   | "tight_margin"
   | "text_overlap"
   | "covered"
+  | "repeated"
   | "too_many_fonts"
   | "weak_hierarchy"
   | "too_many_colours";
@@ -40,80 +39,6 @@ export const LINT = {
 } as const;
 
 const label = (n: Node) => n.name ?? n.type;
-const hex = (c: string) => c.slice(0, 7).toLowerCase();
-const inside = (b: Box, x: number, y: number) =>
-  x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
-const overlap = (a: Box, b: Box) =>
-  Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) *
-  Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
-
-function mix(fg: string, bg: string, a: number) {
-  const ch = (s: string, i: number) => Number.parseInt(s.slice(i, i + 2), 16);
-  return `#${[1, 3, 5]
-    .map((i) => Math.round(ch(fg, i) * a + ch(bg, i) * (1 - a)))
-    .map((v) => v.toString(16).padStart(2, "0"))
-    .join("")}`;
-}
-
-// a page point in the layer's own straightened frame, since layers turn about their centre
-function local(b: Box, degrees: number, x: number, y: number) {
-  if (!degrees) return { x, y };
-  const r = (-degrees * Math.PI) / 180;
-  const [cx, cy] = [b.x + b.w / 2, b.y + b.h / 2];
-  const [dx, dy] = [x - cx, y - cy];
-  return {
-    x: cx + dx * Math.cos(r) - dy * Math.sin(r),
-    y: cy + dx * Math.sin(r) + dy * Math.cos(r),
-  };
-}
-
-const average = (cs: string[]) => cs.reduce((a, c, i) => mix(c, a, 1 / (i + 1)));
-
-// the colour drawn under a point: the topmost filled shape before the text, else the page.
-// null when a photo or the ragged part of a path is there, since only looking can tell
-function behind(
-  store: DocStore,
-  order: string[],
-  upTo: number,
-  px: number,
-  py: number,
-  page: string,
-): string | null {
-  for (let i = upTo - 1; i >= 0; i--) {
-    const n = store.get(order[i]!)!;
-    if (!n.visible) continue;
-    const at = store.absolute(n.id);
-    const b = { x: at.x, y: at.y, w: n.w, h: n.h };
-    const { x, y } = local(b, n.rotation, px, py);
-    if (!inside(b, x, y)) continue;
-    if (n.type === "image") {
-      if (n.opacity > 0.2) return null;
-      continue;
-    }
-    if (n.opacity < 0.9 || n.blend) continue;
-    if (n.type !== "rect" && n.type !== "frame" && n.type !== "ellipse" && n.type !== "path")
-      continue;
-    const fill = n.fills[0];
-    const colours =
-      fill?.t === "solid"
-        ? [fill.color]
-        : fill?.t === "linear" || fill?.t === "radial"
-          ? fill.stops.map((s) => s.c)
-          : [];
-    // see-through paint lets whatever is under it decide
-    if (!colours.length || colours.some((c) => c.length > 7)) continue;
-    // any shape is likely filled near its middle
-    const middle = { x: b.x + b.w * 0.2, y: b.y + b.h * 0.2, w: b.w * 0.6, h: b.h * 0.6 };
-    if (n.type === "path" && !inside(middle, x, y)) return null;
-    if (n.type === "ellipse") {
-      const dx = (x - b.x - b.w / 2) / (b.w / 2);
-      const dy = (y - b.y - b.h / 2) / (b.h / 2);
-      if (dx * dx + dy * dy > 1) continue;
-    }
-    return average(colours.map(hex));
-  }
-  return hex(page);
-}
 
 // the box the words actually take, when a canvas can measure them
 function content(n: NodeOf<"text">, at: Box, ctx?: Ctx) {
@@ -143,7 +68,7 @@ export function lint(store: DocStore, pageId: string, ctx?: Ctx): LintIssue[] {
   const short = Math.min(page.w, page.h);
   const margin = short * LINT.margin;
   const order = store.descendants(pageId);
-  const texts: { id: string; box: Box; size: number }[] = [];
+  const texts: { id: string; box: Box; size: number; said: string }[] = [];
   const shapes: { id: string; box: Box; rule: boolean; z: number }[] = [];
   const fonts = new Set<string>();
   const colours = new Set<string>();
@@ -163,12 +88,7 @@ export function lint(store: DocStore, pageId: string, ctx?: Ctx): LintIssue[] {
       // near an edge without touching it reads as a mistake; touching it reads as a bleed
       const gaps = [at.x, at.y, page.w - at.x - at.w, page.h - at.y - at.h];
       const rule = n.type === "line" ? Math.abs(n.h) < 2 : n.h <= short * 0.008;
-      const solid =
-        n.type === "image" ||
-        ((n.type === "rect" || n.type === "ellipse") &&
-          n.fills[0]?.t === "solid" &&
-          n.fills[0].color.length < 8);
-      if (!n.rotation && !n.blend && n.opacity > 0.9 && (rule || solid))
+      if (!n.blend && n.opacity > 0.9 && (opaque(n) || (rule && !n.rotation)))
         shapes.push({ id, box: at, rule, z: i });
       const spans = at.w >= page.w * 0.9 || at.h >= page.h * 0.9;
       if (!decor && !spans && gaps.some((g) => g > 1 && g < margin / 2))
@@ -193,7 +113,13 @@ export function lint(store: DocStore, pageId: string, ctx?: Ctx): LintIssue[] {
     const c = content(n, at, ctx);
     if (decor) return;
     for (const r of n.runs) colours.add(hex(r.color));
-    texts.push({ id, box: c.box, size });
+    // the words alone, so capitals and dots do not make them different
+    const said =
+      text
+        .toLowerCase()
+        .match(/[\p{L}\p{M}\p{N}]+/gu)
+        ?.join(" ") ?? "";
+    texts.push({ id, box: c.box, size, said });
 
     const min = n.runs.reduce((m, r) => Math.min(m, r.size), Number.POSITIVE_INFINITY);
     if (min < Math.max(12, short * LINT.minText))
@@ -218,7 +144,7 @@ export function lint(store: DocStore, pageId: string, ctx?: Ctx): LintIssue[] {
         const x = c.box.x + c.box.w * at;
         const y = c.box.y + (c.box.h * (row + 0.5)) / rows;
         const p = local(c.box, -n.rotation, x, y);
-        return behind(store, order, i, p.x, p.y, page.background);
+        return behind(store, order, i, p.x, p.y, page.background, ctx);
       }),
     ).flat();
     for (const r of n.runs) {
@@ -289,19 +215,26 @@ export function lint(store: DocStore, pageId: string, ctx?: Ctx): LintIssue[] {
           `${label(store.get(b.id)!)} overlaps ${label(store.get(a.id)!)}`,
         );
     }
+  for (const said of new Set(texts.map((t) => t.said))) {
+    const [, again, third] = texts.filter((t) => t.said === said);
+    // three or more is a pattern somebody meant
+    if (again && !third && said.includes(" "))
+      add(again.id, "repeated", "error", `"${said.slice(0, 40)}" is on the page twice; keep one`);
+  }
   for (const t of texts)
     for (const s of shapes) {
       const { x, y, w, h } = t.box;
       const across = Math.min(x + w, s.box.x + s.box.w) - Math.max(x, s.box.x);
       const through =
         s.rule && across > w * 0.2 && s.box.y > y + h * 0.15 && s.box.y < y + h * 0.85;
-      const over = s.z > order.indexOf(t.id) ? overlap(t.box, s.box) / (w * h || 1) : 0;
+      const over = s.z > order.indexOf(t.id) ? covers(store.get(s.id)!, s.box, t.box, ctx) : 0;
       if (!through && over < 0.08) continue;
       const what = label(store.get(s.id)!);
       add(
         t.id,
         "covered",
-        over > 0.6 ? "error" : "warn",
+        // a shape in front of part of a huge headline can be the idea; over small type it never is
+        over > 0.6 || (over > 0.15 && t.size < short * 0.06) ? "error" : "warn",
         through
           ? `${what} runs through ${label(store.get(t.id)!)}`
           : `${what} covers ${Math.round(over * 100)}% of ${label(store.get(t.id)!)}`,

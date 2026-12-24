@@ -80,3 +80,40 @@ for (const [view, name] of [
     expect(px.pink).toBeGreaterThan(20);
     expect(px.pink).toBeLessThan(80);
   });
+
+test("the checker follows the outline of a drawn hill, not its box", async ({ page }) => {
+  const said = await page.evaluate(async () => {
+    const lab = window.lab!;
+    const p = lab.start(1000, 1000, "#ffffff");
+    const line = (id: string, x: number, text: string) => ({
+      op: "create",
+      id: `tmp_${id}`,
+      type: "text",
+      parentId: p,
+      text,
+      props: { name: id, x, y: 520, w: 320, h: 40, size: 28, color: "#111111" },
+    });
+    const hill = {
+      op: "create",
+      id: "tmp_hill",
+      type: "path",
+      parentId: p,
+      // a slope that is high on the right and nearly flat on the left
+      props: {
+        x: 0,
+        y: 400,
+        w: 1000,
+        h: 600,
+        d: "M0 95 L100 0 L100 100 L0 100 Z",
+        viewBox: [100, 100],
+        fill: "#224466",
+        name: "hill",
+      },
+    };
+    const ops = [line("left", 60, "Every Thursday"), line("right", 640, "Doors at dusk"), hill];
+    await lab.tool("apply_ops", { label: "t", ops });
+    const { issues } = (await lab.look()) as { issues: { severity: string; message: string }[] };
+    return issues.filter((i) => i.severity === "error").map((i) => i.message);
+  });
+  expect(said).toEqual([expect.stringMatching(/^hill covers \d+% of right$/)]);
+});
