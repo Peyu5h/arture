@@ -85,6 +85,11 @@ function whole(now: Node, { crop: c, ...props }: Props): Props {
   return { ...props, w: nw, h: nh, x: middle(x, w, nw), y: middle(y, h, nh) };
 }
 
+// a page has one colour, however it is wrapped; a gradient gives its first, so that a new size
+// sent along with it still counts
+const flat = (v: unknown): unknown =>
+  isObject(v) ? flat(v.fill ?? v.color ?? (Array.isArray(v.colors) ? v.colors[0] : null)) : v;
+
 // values that have one sensible meaning, brought into the range the document keeps
 export function tidy(type: Node["type"], props: Props, now?: Node): Props {
   // id and type are often repeated among the props
@@ -94,13 +99,11 @@ export function tidy(type: Node["type"], props: Props, now?: Node): Props {
   if (c !== undefined) out.crop = crop(c);
   if (out.blend === "normal") out.blend = undefined;
   if (a !== undefined) out.adjust = adjust(a);
-  // a page has one colour, however it is wrapped
-  if (type === "page" && isObject(out.background))
-    out.background = out.background.fill ?? out.background.color ?? out.background;
-  for (const k of type === "page" ? ["fill", "bg", "color"] : []) {
-    if (typeof out[k] !== "string") continue;
-    out.background ??= out[k];
+  for (const k of type === "page" ? ["background", "fill", "bg", "color"] : []) {
+    const tint = flat(out[k]);
+    if (typeof tint !== "string") continue;
     delete out[k];
+    out.background ??= tint;
   }
   if (type === "path") return now ? out : drawn(out);
   if (now?.type === "image" && isCutout(now) && !now.mask && !out.mask && !out.asset)

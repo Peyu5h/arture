@@ -32,13 +32,15 @@ describe("props the model naturally writes", () => {
   it.each([
     { background: { fill: "#ff6a00" } },
     { background: { color: "#ff6a00" } },
+    { background: { fill: { colors: ["#ff6a00", "#000000"], angle: 90 } } },
+    { fill: { colors: ["#ff6a00", "#000000"] } },
     { fill: "#ff6a00" },
-  ])("a page takes its colour from %j", (props) => {
+  ])("a page takes its size and its colour from %j", (props) => {
     const { engine, rect } = setup();
     const page = engine.store.get(rect)!.parentId!;
-    const r = applyOps(engine, { label: "p", ops: [{ op: "update", id: page, props }] });
-    expect(r.errors).toEqual([]);
-    expect(engine.store.get(page)).toMatchObject({ background: "#ff6a00" });
+    const ops = [{ op: "update" as const, id: page, props: { h: 1350, ...props } }];
+    expect(applyOps(engine, { label: "p", ops }).errors).toEqual([]);
+    expect(engine.store.get(page)).toMatchObject({ h: 1350, background: "#ff6a00" });
   });
   it("box sets x, y, w and h", () => {
     const { engine, rect } = setup();
