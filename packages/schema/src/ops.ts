@@ -9,7 +9,7 @@ const COLOR = /^(#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?|brand\.[a-z0-9_-]+|auto)$/;
 export const ColorRef = z
   .string()
   .refine((c) => COLOR.test(c), "not a colour")
-  .describe("#111111, a brand token like brand.primary, or auto for contrast-safe text");
+  .describe("#rrggbb, brand.primary, or auto to be readable");
 
 type Beside = { after: string } | { before: string };
 // one object with either key prints in half the space of two
@@ -91,9 +91,11 @@ export const Op = z.discriminatedUnion("op", [
 ]);
 
 const MIDDLE = new Set<unknown>(["center", "centre", "middle"]);
-// one layer under "id", or the other axis's word for the middle, must not fail a whole batch
+// one layer under "id", the other axis's word for the middle or a page without a parent must not
+// fail a whole batch
 function loosen(raw: unknown) {
   const { id, ...op } = (raw ?? {}) as Record<string, unknown>;
+  if (op.op === "create" && op.type === "page") return { ...op, id, parentId: "none" };
   if (op.op !== "align" && op.op !== "distribute") return raw;
   op.ids = [op.ids ?? id].flat();
   if (MIDDLE.has(op.x)) op.x = "center";

@@ -21,7 +21,7 @@ export const AddElement = z.object({
 });
 
 export const DesignKitInput = z.object({
-  query: z.string().describe("Mood, occasion or audience: diwali sweets, calm wellness"),
+  query: z.string().describe("Mood or occasion: calm wellness"),
   script: z
     .enum([
       "latin",

@@ -155,3 +155,34 @@ describe("applyOps", () => {
     expect(Object.values(r.ids).sort()).toEqual([...engine.store.childIds(page)].sort());
   });
 });
+
+it("pages are created, drawn on in the same batch and deleted, but never the last", () => {
+  const engine = new Engine();
+  const first = engine.addPage(1080, 1350, "#101418");
+  const next = (id: string, more = {}) => ({ op: "create", id, type: "page", props: {}, ...more });
+  const r = applyOps(engine, {
+    label: "Carousel",
+    ops: [
+      next("tmp_2"),
+      { op: "create", id: "tmp_dot", type: "ellipse", parentId: "tmp_2", props: { w: 9, h: 9 } },
+      next("tmp_mid", { props: { w: 500, x: 40 }, at: { after: first } }),
+      next("tmp_bad", { props: { w: -1 } }),
+    ],
+  });
+  expect(r.errors).toEqual([{ index: 3, message: expect.stringMatching(/^invalid page: w/) }]);
+  const [mid, two] = [r.ids.tmp_mid!, r.ids.tmp_2!];
+  expect(engine.store.pages().map((p) => p.id)).toEqual([first, mid, two]);
+  expect(engine.store.get(two)).toMatchObject({ w: 1080, h: 1350, background: "#101418" });
+  expect(engine.store.get(mid)).toMatchObject({ w: 500, h: 1350, x: 0 });
+  expect(engine.store.childIds(two)).toEqual([r.ids.tmp_dot]);
+
+  const gone = applyOps(engine, {
+    label: "Delete pages",
+    ops: [two, mid, first].map((id) => ({ op: "delete", id })),
+  });
+  expect(gone.errors).toEqual([{ index: 2, message: "a design keeps at least one page" }]);
+  expect([...engine.store.all()].map((n) => n.id)).toEqual([first]);
+  engine.history.undo();
+  engine.history.undo();
+  expect(engine.store.pages().map((p) => p.id)).toEqual([first]);
+});

@@ -66,16 +66,15 @@ function applyOne(
 ): Step {
   const store = engine.store;
   if (op.op === "create") {
-    if (op.type === "page")
-      return { ok: false, error: "a page cannot sit inside the design; update the open one" };
-    const parentId = resolveId(op.parentId);
-    const parent = parentId ? store.get(parentId) : undefined;
-    if (!parent || !CONTAINERS.has(parent.type))
-      return { ok: false, error: `parent ${op.parentId} is not an existing page, frame or group` };
     if (isTmpId(op.id) && ids[op.id])
       return { ok: false, error: `${op.id} already created in this batch` };
     if (!isTmpId(op.id) && store.has(op.id))
       return { ok: false, error: `id ${op.id} exists; use tmp_ ids for new nodes` };
+    if (op.type === "page") return createPage(engine, op, ids);
+    const parentId = resolveId(op.parentId);
+    const parent = parentId ? store.get(parentId) : undefined;
+    if (!parent || !CONTAINERS.has(parent.type))
+      return { ok: false, error: `parent ${op.parentId} is not an existing page, frame or group` };
     const id = isTmpId(op.id) ? engine.newId() : op.id;
     const { color: ink, fill, ...rest } = tidy(op.type, op.props);
     const props: Record<string, unknown> = { ...rest };
@@ -145,8 +144,9 @@ function applyOne(
       return { ok: true };
     }
     case "delete":
-      if (node.type === "page") return { ok: false, error: "pages cannot be deleted by ops" };
-      engine.removeNode(node.id);
+      if (node.type !== "page") engine.removeNode(node.id);
+      else if (!engine.removePage(node.id))
+        return { ok: false, error: "a design keeps at least one page" };
       return { ok: true };
     case "move": {
       const parentId = resolveId(op.parentId);
@@ -174,6 +174,25 @@ function applyOne(
       return { ok: true };
     }
   }
+}
+
+// a new page takes after the last one in whatever the op leaves out
+function createPage(
+  engine: Engine,
+  op: Extract<Op, { op: "create" }>,
+  ids: Record<string, string>,
+): Step {
+  const last = engine.store.pages().at(-1);
+  const id = engine.addPage(last?.w ?? 1080, last?.h ?? 1080, last?.background);
+  const { x: _, y: __, ...props } = op.props;
+  const r = withProps(engine.store.get(id)!, props);
+  if (!r.ok) {
+    engine.removeNode(id);
+    return { ok: false, error: `invalid page: ${r.error}` };
+  }
+  engine.patchNode(id, { ...r.props, ...(op.at && { index: engine.indexFor(null, op.at) }) });
+  ids[op.id] = id;
+  return { ok: true };
 }
 
 function reorderIndex(engine: Engine, node: Node, to: Extract<Op, { op: "reorder" }>["to"]) {
