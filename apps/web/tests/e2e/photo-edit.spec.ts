@@ -142,3 +142,104 @@ test("sliders show the change while they move and undo in one step", async ({ pa
   await inspector.getByRole("button", { name: "Reset" }).click();
   await expect(light).toHaveValue("0");
 });
+
+test("the agent looks at one layer closely, edits its photo and lines things up", async ({
+  page,
+}) => {
+  await page.goto("/app/_design/lab");
+  await page.locator("html[data-lab=ready]").waitFor({ state: "attached" });
+  const [whole, cut] = [await picture(page, "#00ff00"), await picture(page, null)];
+  const headers = { "access-control-allow-origin": "*" };
+  const png = (bytes: number[]) => ({
+    headers,
+    contentType: "image/png",
+    body: Buffer.from(bytes),
+  });
+  await page.route(KEPT, (r) => r.fulfill(png(whole)));
+  await page.route(MADE, (r) => r.fulfill(png(cut)));
+  await page.route("**/api/images/edit", (r) => r.fulfill({ json: { ok: true, url: MADE } }));
+
+  type Out = {
+    ok: boolean;
+    errors?: unknown[];
+    error?: string;
+    ids: Record<string, string>;
+    image: string;
+    layer?: string;
+    photo?: object;
+    subject?: object;
+    shown?: number[];
+  };
+  const r = await page.evaluate(async (asset) => {
+    const lab = window.lab!;
+    const pageId = lab.start(1000, 1000, "#ffffff");
+    const tool = (name: string, input: object) => lab.tool(name, input) as Promise<Out>;
+    const size = async (o: Out) => {
+      const img = new Image();
+      img.src = o.image;
+      await img.decode();
+      const c = document.createElement("canvas");
+      c.width = img.width;
+      c.height = img.height;
+      const g = c.getContext("2d")!;
+      g.drawImage(img, 0, 0);
+      return { w: c.width, h: c.height, corner: [...g.getImageData(4, 4, 1, 1).data].slice(0, 3) };
+    };
+    const at = { parentId: pageId };
+    const made = await tool("apply_ops", {
+      label: "t",
+      ops: [
+        // a square frame shows the middle two thirds of the photo
+        {
+          op: "create",
+          id: "tmp_p",
+          type: "image",
+          ...at,
+          props: { x: 100, y: 100, w: 400, h: 400, asset, fit: "crop" },
+        },
+        {
+          op: "create",
+          id: "tmp_t",
+          type: "text",
+          ...at,
+          props: { x: 40, y: 700, w: 600, h: 80, text: "NOISE", font: "Anton", size: 60 },
+        },
+        { op: "align", ids: ["tmp_t"], x: "right", margin: 50 },
+      ],
+    });
+    const photo = await tool("look", { id: "tmp_p" });
+    const text = await tool("look", { id: made.ids.tmp_t! });
+    const none = await tool("look", { id: "tmp_nothing" });
+    const edited = await tool("edit_photo", { id: "tmp_p", edit: "remove the background" });
+    const after = await tool("look", { id: "tmp_p" });
+    return {
+      errors: made.errors,
+      photo: { ...photo, size: await size(photo) },
+      text: { ...text, size: await size(text) },
+      none,
+      edited: { ...edited, size: await size(edited) },
+      after: { ...after, size: await size(after) },
+      layers: lab.layers() as { type: string; x: number; y: number; w: number; align?: string }[],
+    };
+  }, KEPT);
+
+  expect(r.errors).toEqual([]);
+  // the whole photo, cropped edges and all
+  expect(r.photo).toMatchObject({ ok: true, photo: { w: 300, h: 200 }, shown: [0.17, 0, 0.67, 1] });
+  expect(r.photo.size).toMatchObject({ w: 300, h: 200 });
+  expect(r.photo.size.corner[1]).toBeGreaterThan(230);
+  // a layer of the page, many times its size
+  expect(r.text.photo).toBeUndefined();
+  expect(r.text.size.w).toBeGreaterThan(1000);
+  expect(r.none).toMatchObject({ ok: false, error: expect.stringContaining("tmp_nothing") });
+  expect(r.edited).toMatchObject({ ok: true, layer: r.photo.layer });
+  // the cut-out is shown on grey, with its subject in the middle
+  expect(r.after.size.corner.every((v) => Math.abs(v - 128) < 8)).toBe(true);
+  expect(r.after.subject).toEqual({ x: 0.5, y: 0.5 });
+  const image = r.layers.find((n) => n.type === "image")!;
+  // the red square was drawn from 200 to 400
+  expect(Math.abs(image.x - 200)).toBeLessThan(6);
+  expect(Math.abs(image.w - 200)).toBeLessThan(12);
+  const words = r.layers.find((n) => n.type === "text")!;
+  expect(words).toMatchObject({ x: 350, align: "right" });
+});

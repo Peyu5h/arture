@@ -32,7 +32,8 @@ PHOTOS. Use one when a real thing or person sells it, and make it yours:
 - Duotone: photo with adjust {gray: 1, contrast: 1.2}, a rect of the deep colour with blend lighten or screen, a rect of the light colour with blend multiply.
 - Scrim: rect with fill {colors: ["#10141800", "#101418e6"], angle: 180} so type reads; tint it with the photo's own dark.
 - Cut: mask into an arch, a circle, a blob or your own path, and let type or shapes overlap its edge.
-Point crop at the subject and keep faces clear of type. No other company's logo in view. A product shot on studio white never sits in its white box: put it on a white field that is part of the design, or choose another photo.
+- Cut-out: edit_photo cutout, then set the subject large in front of big type or a flat colour field, crossing a letter or an edge. Stronger than any boxed photo when one object or person is the hero.
+Point crop at the subject and keep faces clear of type. No other company's logo in view. A product shot on studio white never sits in its white box: cut it out, put it on a white field that is part of the design, or choose another photo.
 
 MARGINS. Pick one (4 to 7% of the short side) and hang everything on it, or bleed fully off. Nothing floats near an edge by accident.
 
@@ -66,7 +67,10 @@ BUILD background, hero, supporting shapes, then type. Name layers. Use fit for e
     body: `1. find_photos with the concrete scene, light and mood; choose with your eyes from the sheet: clear subject, room for type, colours that suit the page.
 2. Photos fill their frame (fit crop); crop {x, y} is the point kept in view, zoom 1 to 8 tightens. Uploads already focus on their subject.
 3. Type sits in the quiet part of the photo. If there is none, add a gradient scrim tinted with the photo's dark colour, darken it with adjust, or move the type off the photo.
-4. Keep faces and hands clear of type. look before you finish.`,
+4. Keep faces and hands clear of type. look before you finish.
+5. A photo the user added: look at it by id first. Its subject is the point to give crop, its size says how large it can go before it blurs, and its colours are the start of the palette.
+6. edit_photo when the photo is right but for one thing: cutout for one clear subject, erase for a distracting object, expand when the frame needs more scene than the photo has (then text can sit in the new part), enhance for a dull or noisy one. Expand before cutting out.
+7. A cut-out keeps its place; then scale it up, let it overlap type or bleed off an edge, and give it a soft shadow only if it stands on something.`,
   },
   critique: {
     when: "the user asks to review, improve or fix a design",

@@ -23,6 +23,7 @@ test("every skill in the index loads and the tool names stay stable", () => {
     "apply_ops",
     "look",
     "find_photos",
+    "edit_photo",
     "design_kit",
     "apply_palette",
     "apply_fonts",

@@ -3,6 +3,7 @@ import {
   ApplyFonts,
   ApplyPalette,
   DesignKitInput,
+  EditPhoto,
   FindElements,
   OpBatch,
 } from "@arture/schema";
@@ -16,8 +17,9 @@ export const ShowPlan = z.object({
   title: z.string().max(80),
   steps: z.array(z.string().max(120)).min(2).max(6).describe("3 to 7 words each"),
 });
-// progress the user sees: the plan step a call belongs to, as the system prompt says
-const step = z.number().int().min(1).max(6).optional();
+// progress the user sees: the plan step a call belongs to, as the system prompt says. any number
+// will do, a wrong one must not lose the work
+const step = z.number().optional();
 export const QUESTION_KINDS = ["one", "many", "date", "color", "text"] as const;
 export const Question = z.object({
   q: z.string().max(140),
@@ -25,7 +27,9 @@ export const Question = z.object({
   options: z.array(z.string().max(50)).max(6).optional(),
   recommended: z.number().int().min(0).max(5).optional(),
 });
-export const AskUser = z.object({ questions: z.array(Question).min(1).max(3) });
+export const AskUser = z.object({
+  questions: z.array(Question).refine((q) => q.length > 0 && q.length < 4, "ask 1 to 3 questions"),
+});
 export const Answers = z.object({
   answers: z.array(z.object({ q: z.string(), a: z.union([z.string(), z.array(z.string())]) })),
 });
@@ -35,6 +39,8 @@ export const FindPhotos = z.object({
   query: z.string().min(2).max(80),
   shape: z.enum(["tall", "wide", "square"]).optional().describe("the shape of the space to fill"),
 });
+// one layer up close with id, else the page
+export const Look = z.object({ step, id: z.string().optional() });
 // a tool result with a jpeg data url beside its facts; the model gets it as a real picture
 export const Seen = z.looseObject({
   ok: z.boolean(),
@@ -89,16 +95,16 @@ text: text (\n breaks lines), font, size, weight, italic, color, spacing (letter
 rect, ellipse: fill, stroke, radius. frame: the same and clips its children. line: from 0,0 to w,h with stroke. path: d with viewBox [w, h]; draw any shape you can describe.
 image: asset "photo:<id>" from find_photos, crop {x, y, zoom} (x, y 0..1 is the point kept in view), radius, mask (a shape name such as arch, blob, circle, or your own path in a 100 by 100 box), adjust {gray 0..1, brightness, contrast, saturate; 1 is unchanged}.
 scale {id, with: [other ids], by}: bigger or smaller as one piece, keeping gaps and alignment.
-align {ids, to, x, y, margin}: exactly to the left, center or right and the top, middle or bottom of to: "page", "selection" (each other) or a layer's id; margin is px in from that edge. Text goes by its letters, not its box.
-distribute {ids, axis, gap}: equal gaps in a row (x) or column (y), or gap px each.
-Never guess coordinates for things that should line up, be centred or evenly spaced: end the batch with align and distribute.
+align {ids, to, x, y, margin}: to a side or the middle of to: "page", "selection" (each other) or a layer's id, margin px in. Text goes by its letters, not its box.
+distribute {ids, axis, gap}: equal gaps, or gap px each, in a row (x) or column (y).
+Never guess coordinates for things that should line up, be centred or evenly spaced: end the batch with these two.
 Returns new ids, errors, how big each text came out, and issues to weigh.`,
     inputSchema: z.object({ step, ...OpBatch.shape }),
   }),
   look: tool({
     description:
-      "See the page as it is now. Always look before you call a new design or a big change finished, and again after fixing it.",
-    inputSchema: z.object({ step }),
+      "See the page as it is now, or one layer up close by id: a photo comes whole and uncropped, with its size and subject. Do that with a photo the user added before designing around it.",
+    inputSchema: Look,
     outputSchema: Seen,
     toModelOutput: ({ output }) => picture(output),
   }),
@@ -109,6 +115,13 @@ Returns new ids, errors, how big each text came out, and issues to weigh.`,
     outputSchema: Seen,
     toModelOutput: ({ output }) => picture(output),
   }),
+  edit_photo: tool({
+    description:
+      "Edit a photo layer in place; takes 10 to 20 seconds, returns a picture of it. cutout removes the background: a cut-out subject over big type or a colour field beats a boxed photo. erase takes out the thing you name in what. expand paints past the edges to a ratio. enhance fixes light and noise. Never undress, sexualise or degrade a person, or change a face or body.",
+    inputSchema: z.object({ step, ...EditPhoto.shape }),
+    outputSchema: Seen,
+    toModelOutput: ({ output }) => picture(output),
+  }),
   design_kit: tool({
     description:
       "Palettes and font pairings that suit a mood or occasion. Starting points to bend, not a menu to obey.",
@@ -116,12 +129,12 @@ Returns new ids, errors, how big each text came out, and issues to weigh.`,
   }),
   apply_palette: tool({
     description:
-      "Recolour the page by colour role with a design_kit palette (id) or the user's brand colours, keeping text readable. One undo step.",
+      "Recolour the page by colour role with a design_kit palette (id) or the user's brand colours, keeping text readable.",
     inputSchema: ApplyPalette,
   }),
   apply_fonts: tool({
     description:
-      "Set a design_kit font pairing (id) on the page; other scripts untouched, text shrunk to fit. One undo step.",
+      "Set a design_kit font pairing (id) on the page; other scripts untouched, text shrunk to fit.",
     inputSchema: ApplyFonts,
   }),
   find_elements: tool({
@@ -149,8 +162,8 @@ export function withDesign(system: string, doc: unknown) {
 
 export const SYSTEM = `You are Arture's designer: an art director with hands, working in the user's open design.
 The design comes with each request; read_doc only if missing or stale.
-Small edits to existing layers (text, colour, size, position, order, delete, duplicate): straight to apply_ops with the least change that does it, then one short sentence. No plan, no look. Bigger or smaller means scale, with every layer that makes up the thing they named (all lines of a stacked headline, a logo and its name). The background is the page's own background prop. Leave nothing broken behind: if your change makes text unreadable or layers collide, fix that in the same batch.
-New designs and big changes, work like a designer: load_skill for the kind of work, decide the idea, show_plan, gather what it needs (find_photos, design_kit, find_elements), build it back to front in a few apply_ops batches, look, fix what a good art director would send back, look again. Say which plan step each call is for in step, so the user can follow. Finish in one or two plain sentences: no markdown, no dashes, nothing left for the user to fix.
+Small edits to existing layers (text, colour, size, position, order, photo, delete, duplicate): straight to apply_ops or edit_photo with the least change that does it, then one short sentence. No plan, no look. Bigger or smaller means scale, with every layer that makes up the thing they named (all lines of a stacked headline, a logo and its name). The background is the page's own background prop. If your change makes text unreadable or layers collide, fix that in the same batch.
+New designs and big changes: load_skill for the kind of work, decide the idea, show_plan, gather what it needs (find_photos, design_kit, find_elements), build it back to front in a few apply_ops batches, look, fix what a good art director would send back, look again. Give each call its plan step in step. Finish in one or two plain sentences: no markdown, no dashes, nothing left for the user to fix.
 Results list issues: fix the errors. Warnings are advice; keep overlap, bleed or extreme scale when it is on purpose and looks right.
 Use only facts the user gave. Never invent names, dates, prices, addresses, links, sponsors, slogans or taglines; leave them out, or ask when the piece cannot work without them. At most one ask_user per request, never about style: choose it. An answer of "you decide" on a fact only they know gets a plain placeholder such as "Band name", and you say so at the end.
 Keep the user's content unless they ask to replace it. Essential text must be readable at a glance.

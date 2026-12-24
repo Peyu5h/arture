@@ -54,6 +54,10 @@ function onPage(store: DocStore, n: Node, b: Box): Box {
   return around(points.map((p) => ({ ...p, w: 0, h: 0 })));
 }
 
+// where a layer lies on the page, whatever holds it
+export const pageBox = (store: DocStore, n: Node) =>
+  onPage(store, n, { x: 0, y: 0, w: n.w, h: n.h });
+
 // a move on the page, as a change of the layer's own x and y
 function moved(store: DocStore, n: Node, dx: number, dy: number) {
   let turn = 0;

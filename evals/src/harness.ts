@@ -25,8 +25,8 @@ export async function runBrief(brief: Brief, model: LanguageModel) {
   brief.setup?.(engine, pageId);
   const calls: Call[] = [];
   const live: Record<string, Tool> = {};
-  // no canvas or photo search here; the poster bench covers those in a real browser
-  const { look: _, find_photos: __, ...plain } = tools;
+  // no canvas, photo search or photo edits here; the poster bench covers those in a real browser
+  const { look: _, find_photos: __, edit_photo: ___, ...plain } = tools;
   for (const [name, t] of Object.entries(plain))
     live[name] = tool({
       description: t.description,

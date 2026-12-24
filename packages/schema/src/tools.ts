@@ -8,12 +8,13 @@ export const FindElements = z.object({
   limit: z.number().int().min(1).max(20).optional(),
 });
 
+const Size = z.number().refine((v) => v > 0, "a size is above 0");
 export const AddElement = z.object({
   name: z.string(),
   x: z.number(),
   y: z.number(),
-  w: z.number().positive(),
-  h: z.number().positive(),
+  w: Size,
+  h: Size,
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
   opacity: z.number().min(0).max(1).optional(),
   rotation: z.number().optional(),

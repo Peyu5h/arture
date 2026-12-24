@@ -1,4 +1,12 @@
-import { FindPhotos, type Host, issuesOf, liveBatch, runTool as run } from "@arture/ai-client";
+import {
+  FindPhotos,
+  type Host,
+  issuesOf,
+  Look,
+  layerOf,
+  liveBatch,
+  runTool as run,
+} from "@arture/ai-client";
 import { SHAPES } from "@arture/assets";
 import type { Engine } from "@arture/engine";
 import { FindElements } from "@arture/schema";
@@ -11,6 +19,7 @@ import { keepPhoto, searchPhotos } from "@/lib/stock";
 import type { Photo } from "@/server/photos-schema";
 import { collisions } from "../collide";
 import { measureContext } from "../design-check";
+import { agentEdit, closeLook } from "../photo-tools";
 import { hardToRead } from "../readable";
 import { drawThumbnail } from "../thumbnail";
 import { swapAsset } from "../upload";
@@ -42,7 +51,8 @@ export async function perform(
   { name, input }: Call,
   { live, mine }: Work = {},
 ) {
-  if (name === "look") return look(engine, pageId);
+  if (name === "look") return lookAt(engine, pageId, input);
+  if (name === "edit_photo") return agentEdit(engine, pageId, input);
   if (name === "find_elements") return findElements(input);
   if (name === "find_photos") {
     const found = await findPhotos(input);
@@ -79,9 +89,9 @@ const soon = <T>(p: Promise<T>, ms: number) =>
   Promise.race([p, new Promise<undefined>((r) => setTimeout(r, ms))]);
 const jpeg = (c: HTMLCanvasElement) => c.toDataURL("image/jpeg", 0.85);
 
-export async function look(engine: Engine, pageId: string) {
+function drawable(engine: Engine) {
   const runs = [...engine.store.all()].flatMap((n) => (n.type === "text" ? n.runs : []));
-  await soon(
+  return soon(
     Promise.all([
       images.ready(engine),
       ensureScripts(runs.map((r) => r.text)),
@@ -89,6 +99,20 @@ export async function look(engine: Engine, pageId: string) {
     ]),
     12_000,
   );
+}
+
+// one layer up close when it is named, else the page
+async function lookAt(engine: Engine, pageId: string, input: unknown) {
+  const { id } = Look.safeParse(input).data ?? {};
+  if (!id || engine.store.get(id)?.type === "page") return look(engine, pageId);
+  const layer = layerOf(engine, id);
+  if (!layer) return { ok: false as const, error: `no layer "${id}"; read_doc lists them` };
+  await drawable(engine);
+  return closeLook(engine, pageId, layer);
+}
+
+export async function look(engine: Engine, pageId: string) {
+  await drawable(engine);
   const canvas = document.createElement("canvas");
   if (!drawThumbnail(engine, pageId, canvas, LOOK))
     return { ok: false as const, error: "no page is open" };
