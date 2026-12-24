@@ -110,6 +110,7 @@ export function tidy(type: Node["type"], props: Props, now?: Node): Props {
   if (c !== undefined) out.crop = crop(c);
   if (out.blend === "normal") out.blend = undefined;
   if (String(out.flip) in FLIPS) out.flip = FLIPS[String(out.flip)];
+  if (out.curve !== undefined) out.curve = clamp(out.curve, -360, 360) || undefined;
   if (a !== undefined) out.adjust = adjust(a);
   for (const k of type === "page" ? ["background", "fill", "bg", "color"] : []) {
     const tint = ground(out[k]);

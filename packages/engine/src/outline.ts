@@ -18,6 +18,7 @@ export interface OutlineItem {
   // what paints a shape: its colour, the colours of its gradient, or else that of its line
   fill?: string | string[];
   stroke?: string | string[];
+  curve?: number;
   locked?: true;
   cutout?: true;
   flip?: string;
@@ -56,6 +57,7 @@ export function outline(store: DocStore, rootId: string | null = null, depth = 4
           weight: main.weight,
           color: main.color,
         });
+        if (n.curve) item.curve = n.curve;
       }
       out.push(item);
       walk(id, level + 1);

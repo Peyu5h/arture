@@ -4,7 +4,7 @@ import type { DocStore } from "./doc-store";
 type Patch = Record<string, unknown>;
 
 // everything about a layer that is a length
-function lengths(n: Node, k: number): Patch {
+export function lengths(n: Node, k: number): Patch {
   const out: Patch = { w: n.w * k, h: n.h * k };
   if (n.effects)
     out.effects = n.effects.map((e) =>

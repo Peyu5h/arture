@@ -56,6 +56,16 @@ describe("props the model naturally writes", () => {
       background: { t: "linear", angle: 90, stops: colors.map((c, o) => ({ c, o })) },
     });
   });
+  it("text bends by degrees, never more than once round, and 0 sets it straight", () => {
+    const { engine, text } = setup();
+    const bend = (curve: number) => {
+      const ops = [{ op: "update" as const, id: text, props: { curve } }];
+      expect(applyOps(engine, { label: "c", ops }).errors).toEqual([]);
+      return outline(engine.store).find((i) => i.id === text)?.curve;
+    };
+    expect([bend(150), bend(-900), bend(0)]).toEqual([150, -360, undefined]);
+    expect(engine.store.get(text)).not.toHaveProperty("curve");
+  });
   it("box sets x, y, w and h", () => {
     const { engine, rect } = setup();
     const r = applyOps(engine, {

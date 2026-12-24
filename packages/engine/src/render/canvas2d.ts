@@ -1,7 +1,7 @@
 import { isCutout, mirrored, type Node, type NodeOf, type Paint } from "@arture/schema";
 import type { DocStore } from "../doc-store";
+import { drawText } from "./draw-text";
 import { adjustFilter, drawWithEffects, fitRect, paintStyle, sourceSize } from "./paint";
-import { drawText } from "./text";
 
 export interface View {
   x: number;

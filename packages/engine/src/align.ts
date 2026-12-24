@@ -1,7 +1,8 @@
 import type { AlignOp, DistributeOp, Node } from "@arture/schema";
 import type { DocStore } from "./doc-store";
 import { type Box, type Ctx, local, overlap } from "./ground";
-import { layoutText, setFont } from "./render/text";
+import { boxOf, isBent } from "./render/bend";
+import { capHeight, layoutText, topOf } from "./render/text";
 
 type Patches = Map<string, Record<string, unknown>>;
 type Result = { ok: true; patches: Patches } | { ok: false; error: string };
@@ -20,18 +21,18 @@ function around(boxes: Box[]): Box {
 function shown(n: Node, ctx?: Ctx): Box {
   const box = { x: 0, y: 0, w: n.w, h: n.h };
   if (n.type !== "text" || !ctx) return box;
-  const { lines, height } = layoutText(ctx, n);
-  const free = n.h - height;
-  const down = n.valign === "middle" ? free / 2 : n.valign === "bottom" ? free : 0;
-  const rows = lines.flatMap(({ pieces, baseline }) => {
+  const layout = layoutText(ctx, n);
+  const down = topOf(n, layout);
+  const rows = layout.lines.flatMap(({ pieces, baseline }) => {
     const said = pieces.filter((p) => p.text.trim());
     const [first, last] = [said[0], said.at(-1)];
     if (!first || !last) return [];
-    const tops = said.map(({ run }) => {
-      setFont(ctx, run);
-      return ctx.measureText("H").actualBoundingBoxAscent ?? run.size * 0.72;
-    });
-    const h = Math.max(...tops);
+    if (isBent(n))
+      return said.map((p) => {
+        const b = boxOf(p, capHeight(ctx, p.run), 0);
+        return { ...b, y: down + b.y };
+      });
+    const h = Math.max(...said.map((p) => capHeight(ctx, p.run)));
     // letter spacing also follows the last letter, where nobody sees it
     const w = last.x + last.w - (last.run.spacing ?? 0) - first.x;
     return [{ x: first.x, y: down + baseline - h, w, h }];

@@ -157,6 +157,8 @@ export const TextNode = z.object({
   valign: z.enum(["top", "middle", "bottom"]).default("top"),
   lineHeight: z.number().positive().default(1.2),
   autoSize: z.enum(["fixed", "width", "height"]).default("height"),
+  // degrees of a circle one line of words runs round: over the top, below 0 under the bottom
+  curve: z.number().min(-360).max(360).optional(),
 });
 export const ImageNode = z.object({
   ...base,

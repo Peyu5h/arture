@@ -1,13 +1,14 @@
 import type { NodeOf, TextRun } from "@arture/schema";
+import type { Box } from "../ground";
+import { bend, boxOf, isBent, type Letter } from "./bend";
 
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 type Text = NodeOf<"text">;
 
-export interface Piece {
-  text: string;
-  run: TextRun;
-  x: number;
-  w: number;
+export interface Piece extends Letter {
+  // a letter of a bent line: how far below the line's baseline it starts, and its turn in radians
+  y?: number;
+  turn?: number;
 }
 export interface Line {
   pieces: Piece[];
@@ -20,6 +21,10 @@ export interface TextLayout {
   lines: Line[];
   height: number;
   width: number;
+  // where the words start from the left
+  left: number;
+  // of the circle a bent line runs round, outside its letters
+  across?: number;
 }
 
 // families tried per character after a run's own font, like css fallback (currency signs, indian scripts)
@@ -40,12 +45,14 @@ export function setFont(ctx: Ctx, r: TextRun) {
 
 const RTL = /[֐-ࣿיִ-﷿ﹰ-ﻼ]/;
 const LTR = /[A-Za-zÀ-ɏͰ-ϿЀ-ӿऀ-෿]/;
-const segmenter =
+const segmenter = (granularity: "word" | "grapheme") =>
   typeof Intl !== "undefined" && "Segmenter" in Intl
-    ? new Intl.Segmenter(undefined, { granularity: "word" })
+    ? new Intl.Segmenter(undefined, { granularity })
     : null;
+const [byWord, byLetter] = [segmenter("word"), segmenter("grapheme")];
 const words = (s: string) =>
-  segmenter ? [...segmenter.segment(s)].map((x) => x.segment) : s.split(/(\s+)/).filter(Boolean);
+  byWord ? [...byWord.segment(s)].map((x) => x.segment) : s.split(/(\s+)/).filter(Boolean);
+const signs = (s: string) => (byLetter ? [...byLetter.segment(s)].map((x) => x.segment) : [...s]);
 
 // a paragraph reads right to left when its first strong letter does
 function rtl(text: string) {
@@ -90,19 +97,62 @@ export function inkOf(ctx: Ctx, n: Text) {
   return layoutText(ctx, n).lines.flatMap(({ pieces, baseline }) =>
     pieces
       .filter((p) => p.text.trim())
-      .map(({ text, run, x, w }) => {
-        setFont(ctx, run);
-        const m = ctx.measureText(text);
-        const up = m.actualBoundingBoxAscent ?? run.size * 0.72;
-        const down = m.actualBoundingBoxDescent ?? 0;
-        return { x, y: baseline - up, w, h: up + down };
+      .map((p) => {
+        setFont(ctx, p.run);
+        const m = ctx.measureText(p.text);
+        const up = m.actualBoundingBoxAscent ?? p.run.size * 0.72;
+        const box = boxOf(p, up, m.actualBoundingBoxDescent ?? 0);
+        return { ...box, y: baseline + box.y };
       }),
   );
 }
 
+export function capHeight(ctx: Ctx, r: TextRun) {
+  setFont(ctx, r);
+  return ctx.measureText("H").actualBoundingBoxAscent ?? r.size * 0.72;
+}
+
+// one line, letter by letter with its kerning, laid round a circle
+function bentLayout(ctx: Ctx, n: Text): TextLayout {
+  const dir = rtl(n.runs.map((r) => r.text).join(""));
+  const letters: Letter[] = [];
+  let [end, spacing, cap, height] = [0, 0, 0, 0];
+  for (const run of dir ? [...n.runs].reverse() : n.runs) {
+    const m = metrics(ctx, run, n.lineHeight);
+    height = Math.max(height, m.above + m.below);
+    cap = Math.max(cap, capHeight(ctx, run));
+    spacing = run.spacing ?? 0;
+    ctx.letterSpacing = `${spacing}px`;
+    const wide = (s: string) => ctx.measureText(s).width;
+    // joined scripts keep whole words, since a letter alone changes its shape
+    const parts = dir ? words(run.text).reverse() : signs(run.text);
+    let said = "";
+    for (const text of parts) {
+      said += text;
+      const w = wide(text);
+      letters.push({ text, run, x: end + wide(said) - w, w: w - spacing });
+    }
+    end += wide(run.text);
+  }
+  const round = bend(letters, { width: end - spacing, curve: n.curve ?? 0, cap, height });
+  const free = n.w - round.width;
+  const left = n.align === "center" ? free / 2 : n.align === "right" ? free : 0;
+  const pieces = round.letters.map((p) => ({ ...p, x: p.x + left + round.width / 2 }));
+  const { width, height: tall, across } = round;
+  const line = { pieces, width, top: 0, baseline: 0, height: tall };
+  return { lines: [line], width, height: tall, left, across };
+}
+
 export function layoutText(ctx: Ctx, n: Text): TextLayout {
-  const hit = layouts.get(n);
-  if (hit) return hit;
+  let out = layouts.get(n);
+  if (!out) {
+    out = isBent(n) ? bentLayout(ctx, n) : straightLayout(ctx, n);
+    layouts.set(n, out);
+  }
+  return out;
+}
+
+function straightLayout(ctx: Ctx, n: Text): TextLayout {
   const wrap = n.autoSize !== "width";
   const lines: Line[] = [];
   let y = 0;
@@ -170,34 +220,30 @@ export function layoutText(ctx: Ctx, n: Text): TextLayout {
     }
     flush();
   }
-  const out = { lines, height: y, width: widest };
-  layouts.set(n, out);
-  return out;
+  const left = Math.min(...lines.map((l) => l.pieces[0]?.x ?? 0));
+  return { lines, height: y, width: widest, left };
 }
 
-export function drawText(ctx: Ctx, n: Text) {
-  const { lines, height } = layoutText(ctx, n);
-  const offset =
-    n.valign === "middle" ? (n.h - height) / 2 : n.valign === "bottom" ? n.h - height : 0;
-  ctx.textBaseline = "alphabetic";
-  for (const line of lines)
-    for (const p of line.pieces) {
-      if (/^\s+$/.test(p.text) && !p.run.underline) continue;
-      ctx.font = fontOf(p.run);
-      ctx.letterSpacing = `${p.run.spacing ?? 0}px`;
-      ctx.fillStyle = p.run.color;
-      const base = offset + line.baseline;
-      ctx.fillText(p.text, p.x, base);
-      for (const s of n.strokes ?? []) {
-        if (s.paint.t !== "solid" || s.width <= 0) continue;
-        ctx.strokeStyle = s.paint.color;
-        ctx.lineWidth = s.width;
-        ctx.lineJoin = "round";
-        ctx.strokeText(p.text, p.x, base);
-      }
-      if (p.run.underline) {
-        const t = Math.max(1, p.run.size / 16);
-        ctx.fillRect(p.x, base + p.run.size * 0.1, p.w, t);
-      }
-    }
+// how far down its box the words start
+export function topOf(n: Text, { height }: TextLayout) {
+  return n.valign === "middle" ? (n.h - height) / 2 : n.valign === "bottom" ? n.h - height : 0;
+}
+
+// the box that just holds the words, on one line and where they are now, turned layers included
+export function hugged(ctx: Ctx, n: Text): Box {
+  const free = { ...n, autoSize: "width" as const };
+  const l = layoutText(ctx, free);
+  const [w, h] = [Math.max(1, Math.ceil(l.width)), Math.max(1, Math.ceil(l.height))];
+  const side = n.align === "center" ? 0.5 : n.align === "right" ? 1 : 0;
+  // the middle of the new box, from the middle of the old one
+  const dx = (n.w - w) * side + (w - n.w) / 2;
+  const dy = topOf(n, { ...l, height: h }) + (h - n.h) / 2;
+  const a = (n.rotation * Math.PI) / 180;
+  const round = (v: number) => Math.round(v * 100) / 100;
+  return {
+    x: round(n.x + n.w / 2 + dx * Math.cos(a) - dy * Math.sin(a) - w / 2),
+    y: round(n.y + n.h / 2 + dx * Math.sin(a) + dy * Math.cos(a) - h / 2),
+    w,
+    h,
+  };
 }

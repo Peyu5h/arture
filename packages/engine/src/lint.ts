@@ -12,7 +12,8 @@ import {
   overlap,
   pageColour,
 } from "./ground";
-import { inkOf, layoutText } from "./render/text";
+import { isBent } from "./render/bend";
+import { inkOf, layoutText, topOf } from "./render/text";
 import { contrast } from "./resolve";
 import { bareEnd, emptyBoxes } from "./space";
 
@@ -55,20 +56,23 @@ export const LINT = {
 
 const label = (n: Node) => n.name ?? n.type;
 
-// the box the words actually take, when a canvas can measure them
+// where the words actually are, when a canvas can measure them: the box they take, and its parts,
+// which are the letters of a bent line since most of what is round those is empty
 function content(n: NodeOf<"text">, at: Box, ctx?: Ctx) {
-  if (!ctx) return { box: at, ink: [], lines: undefined, layout: undefined };
+  if (!ctx) return { box: at, parts: [at], ink: [], lines: undefined, layout: undefined };
   const l = layoutText(ctx, n);
-  const off =
-    n.valign === "middle" ? (n.h - l.height) / 2 : n.valign === "bottom" ? n.h - l.height : 0;
-  const left = Math.min(...l.lines.map((x) => x.pieces[0]?.x ?? 0));
+  const off = topOf(n, l);
+  const box = { x: at.x + l.left, y: at.y + off, w: l.width, h: l.height };
+  const letters = inkOf(ctx, n).map((b) => ({ ...b, x: at.x + b.x, y: at.y + off + b.y }));
+  const turned = (b: Box) => {
+    const mid = local(at, -n.rotation, b.x + b.w / 2, b.y + b.h / 2);
+    return { ...b, x: mid.x - b.w / 2, y: mid.y - b.h / 2 };
+  };
   return {
     // turned or blended type is laid over other type on purpose
-    ink:
-      n.rotation || n.blend || n.strokes?.length
-        ? []
-        : inkOf(ctx, n).map((b) => ({ ...b, x: at.x + b.x, y: at.y + off + b.y })),
-    box: { x: at.x + left, y: at.y + off, w: l.width, h: l.height },
+    ink: n.rotation || n.blend || n.strokes?.length ? [] : letters,
+    box,
+    parts: isBent(n) ? letters.map(turned) : [box],
     lines: l.lines.map((x) =>
       x.pieces
         .map((p) => p.text)
@@ -88,7 +92,8 @@ export function lint(store: DocStore, pageId: string, ctx?: Ctx): LintIssue[] {
   const short = Math.min(page.w, page.h);
   const margin = short * LINT.margin;
   const order = store.descendants(pageId);
-  const texts: { id: string; box: Box; ink: Box[]; size: number; said: string }[] = [];
+  type Said = { id: string; box: Box; parts: Box[]; ink: Box[]; size: number; said: string };
+  const texts: Said[] = [];
   const shapes: { id: string; box: Box; rule: boolean; straight: boolean; z: number }[] = [];
   const fonts = new Set<string>();
   const colours = new Set<string>();
@@ -141,7 +146,7 @@ export function lint(store: DocStore, pageId: string, ctx?: Ctx): LintIssue[] {
         .toLowerCase()
         .match(/[\p{L}\p{M}\p{N}]+/gu)
         ?.join(" ") ?? "";
-    texts.push({ id, box: c.box, ink: c.ink, size, said });
+    texts.push({ id, box: c.box, parts: c.parts, ink: c.ink, size, said });
 
     const min = n.runs.reduce((m, r) => Math.min(m, r.size), Number.POSITIVE_INFINITY);
     if (min < Math.max(12, short * LINT.minText))
@@ -161,14 +166,16 @@ export function lint(store: DocStore, pageId: string, ctx?: Ctx): LintIssue[] {
 
     // along every line, not only the middle: type often starts on one colour and ends on another
     const rows = Math.min(6, c.lines?.length ?? 1);
-    const grounds = Array.from({ length: rows }, (_, row) =>
-      [0.06, 0.28, 0.5, 0.72, 0.94].map((at) => {
-        const x = c.box.x + c.box.w * at;
-        const y = c.box.y + (c.box.h * (row + 0.5)) / rows;
-        const p = local(c.box, -n.rotation, x, y);
-        return behind(store, order, i, p.x, p.y, pageColour(page, p), ctx);
-      }),
-    ).flat();
+    const points = isBent(n)
+      ? c.parts.map((b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 }))
+      : Array.from({ length: rows }, (_, row) =>
+          [0.06, 0.28, 0.5, 0.72, 0.94].map((at) => {
+            const x = c.box.x + c.box.w * at;
+            const y = c.box.y + (c.box.h * (row + 0.5)) / rows;
+            return local(c.box, -n.rotation, x, y);
+          }),
+        ).flat();
+    const grounds = points.map((p) => behind(store, order, i, p.x, p.y, pageColour(page, p), ctx));
     for (const r of n.runs) {
       // outlined or see-through letters are not judged by their fill
       if (r.color.length > 7 || n.blend) break;
@@ -237,7 +244,9 @@ export function lint(store: DocStore, pageId: string, ctx?: Ctx): LintIssue[] {
       const area = (boxes: Box[]) => boxes.reduce((sum, x) => sum + x.w * x.h, 0);
       const shared = a.ink.reduce((sum, x) => b.ink.reduce((t, y) => t + overlap(x, y), sum), 0);
       const collide = shared > Math.min(area(a.ink), area(b.ink)) * 0.12;
-      if (collide || overlap(a.box, b.box) > smaller * 0.15)
+      // the room inside an arc is there to be used
+      const round = a.parts.length > 1 || b.parts.length > 1;
+      if (collide || (!round && overlap(a.box, b.box) > smaller * 0.15))
         add(
           b.id,
           "text_overlap",
@@ -260,16 +269,19 @@ export function lint(store: DocStore, pageId: string, ctx?: Ctx): LintIssue[] {
     );
   for (const t of texts)
     for (const s of shapes) {
-      const { x, y, w, h } = t.box;
-      const across = Math.min(x + w, s.box.x + s.box.w) - Math.max(x, s.box.x);
-      const down = Math.min(y + h, s.box.y + s.box.h) - Math.max(y, s.box.y);
       const upright = s.box.h > s.box.w;
       const through =
         s.rule &&
-        (upright
-          ? down > h * 0.2 && across > t.size * 0.02
-          : across > w * 0.2 && s.box.y > y + h * 0.15 && s.box.y < y + h * 0.85);
-      const over = s.z > order.indexOf(t.id) ? covers(store.get(s.id)!, s.box, t.box, ctx) : 0;
+        t.parts.some(({ x, y, w, h }) => {
+          const across = Math.min(x + w, s.box.x + s.box.w) - Math.max(x, s.box.x);
+          const down = Math.min(y + h, s.box.y + s.box.h) - Math.max(y, s.box.y);
+          return upright
+            ? down > h * 0.2 && across > t.size * 0.02
+            : across > w * 0.2 && s.box.y > y + h * 0.15 && s.box.y < y + h * 0.85;
+        });
+      const hides = (part: Box) => covers(store.get(s.id)!, s.box, part, ctx) / t.parts.length;
+      const over =
+        s.z > order.indexOf(t.id) ? t.parts.reduce((sum, part) => sum + hides(part), 0) : 0;
       if (!through && over < 0.08) continue;
       const what = label(store.get(s.id)!);
       add(
