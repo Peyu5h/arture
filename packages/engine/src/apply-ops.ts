@@ -65,12 +65,17 @@ function applyOne(
   measure?: Ctx,
 ): Step {
   const store = engine.store;
+  // a place beside a layer made earlier in the same batch
+  const beside = <T>(at: T) =>
+    (at && typeof at === "object"
+      ? Object.fromEntries(Object.entries(at).map(([k, x]) => [k, resolveId(x) ?? x]))
+      : at) as T;
   if (op.op === "create") {
     if (isTmpId(op.id) && ids[op.id])
       return { ok: false, error: `${op.id} already created in this batch` };
     if (!isTmpId(op.id) && store.has(op.id))
       return { ok: false, error: `id ${op.id} exists; use tmp_ ids for new nodes` };
-    if (op.type === "page") return createPage(engine, op, ids);
+    if (op.type === "page") return createPage(engine, { ...op, at: beside(op.at) }, ids);
     const parentId = resolveId(op.parentId);
     const parent = parentId ? store.get(parentId) : undefined;
     if (!parent || !CONTAINERS.has(parent.type))
@@ -87,7 +92,7 @@ function applyOne(
       id,
       type: op.type,
       parentId: parent.id,
-      index: engine.indexFor(parent.id, op.at),
+      index: engine.indexFor(parent.id, beside(op.at)),
     };
     if (op.type === "text") {
       // text colour may be a role or "auto", so it is settled here rather than by expandProps
@@ -155,11 +160,14 @@ function applyOne(
         return { ok: false, error: `parent ${op.parentId} is not a container` };
       if (parent.id === node.id || store.isAncestor(node.id, parent.id))
         return { ok: false, error: "move would create a cycle" };
-      engine.patchNode(node.id, { parentId: parent.id, index: engine.indexFor(parent.id, op.at) });
+      engine.patchNode(node.id, {
+        parentId: parent.id,
+        index: engine.indexFor(parent.id, beside(op.at)),
+      });
       return { ok: true };
     }
     case "reorder":
-      engine.patchNode(node.id, { index: reorderIndex(engine, node, op.to) });
+      engine.patchNode(node.id, { index: reorderIndex(engine, node, beside(op.to)) });
       return { ok: true };
     case "text": {
       if (node.type !== "text") return { ok: false, error: `${op.id} is ${node.type}, not text` };

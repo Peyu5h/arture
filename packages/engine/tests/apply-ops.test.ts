@@ -39,6 +39,24 @@ describe("applyOps", () => {
     expect(engine.store.childIds(r.ids.tmp_card!)).toEqual([r.ids.tmp_title]);
   });
 
+  it("puts a layer beside one made in the same batch", () => {
+    const { engine, page } = setup();
+    const rect = { op: "create", type: "rect", parentId: page };
+    const { ids } = applyOps(engine, {
+      label: "stack",
+      ops: [
+        { ...rect, id: "tmp_a" },
+        { ...rect, id: "tmp_b" },
+        { ...rect, id: "tmp_under", at: { before: "tmp_a" } },
+        { ...rect, id: "tmp_c" },
+        { op: "reorder", id: "tmp_c", to: { after: "tmp_a" } },
+        { op: "move", id: "tmp_b", parentId: page, at: { before: "tmp_under" } },
+      ],
+    });
+    const { tmp_a: a, tmp_b: b, tmp_c: c, tmp_under: under } = ids;
+    expect(engine.store.childIds(page)).toEqual([b, under, a, c]);
+  });
+
   it("keeps the look of words that change, whatever else is sent along", () => {
     const { engine, page } = setup();
     const look = { font: "Outfit", weight: 800, size: 40, color: "#ffeedd" };
