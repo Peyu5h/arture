@@ -1,4 +1,4 @@
-import { backdrop, contrast, type DocStore } from "@arture/engine";
+import { backdrop, contrast, type DocStore, pageColour } from "@arture/engine";
 import type { Op, Paint } from "@arture/schema";
 import type { Palette } from "./palettes";
 
@@ -45,7 +45,7 @@ function textRole(c: string, bg: string, main: boolean): Role {
 export function restyle(store: DocStore, pageId: string, p: Palette): Op[] {
   const page = store.get(pageId);
   if (page?.type !== "page") return [];
-  const oldBg = hex(page.background);
+  const oldBg = hex(pageColour(page));
   const short = Math.min(page.w, page.h);
   const ids = store.descendants(pageId);
   const area = new Map<string, number>();

@@ -2,13 +2,15 @@ import { z } from "zod";
 
 export const Color = z.string().regex(/^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/);
 
+export const Gradient = z.object({
+  t: z.enum(["linear", "radial"]),
+  stops: z.array(z.object({ o: z.number().min(0).max(1), c: Color })).min(2),
+  angle: z.number().optional(),
+});
+
 export const Paint = z.discriminatedUnion("t", [
   z.object({ t: z.literal("solid"), color: Color }),
-  z.object({
-    t: z.enum(["linear", "radial"]),
-    stops: z.array(z.object({ o: z.number().min(0).max(1), c: Color })).min(2),
-    angle: z.number().optional(),
-  }),
+  Gradient,
   z.object({
     t: z.literal("image"),
     asset: z.string(),
@@ -113,7 +115,7 @@ const shape = { fills: z.array(Paint).default([]), strokes: z.array(Stroke).defa
 export const PageNode = z.object({
   ...base,
   type: z.literal("page"),
-  background: Color.default("#ffffff"),
+  background: z.union([Color, Gradient]).default("#ffffff"),
 });
 export const FrameNode = z.object({
   ...base,
@@ -189,6 +191,7 @@ export const Node = z.discriminatedUnion("type", [
   GroupNode,
 ]);
 
+export type Gradient = z.infer<typeof Gradient>;
 export type Paint = z.infer<typeof Paint>;
 export type Stroke = z.infer<typeof Stroke>;
 export type Effect = z.infer<typeof Effect>;

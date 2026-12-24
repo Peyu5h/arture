@@ -1,26 +1,31 @@
-import type { Effect, NodeOf, Paint } from "@arture/schema";
+import type { Effect, Gradient, NodeOf, Paint } from "@arture/schema";
 
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
 // solid and gradient paints over a w by h box; image paints are drawn by image nodes
-export function paintStyle(ctx: Ctx, p: Paint, w: number, h: number) {
+export function paintStyle(ctx: Ctx, p: Paint | string, w: number, h: number) {
+  if (typeof p === "string") return p;
   if (p.t === "solid") return p.color;
   if (p.t === "image") return null;
   const g =
     p.t === "linear"
-      ? linear(ctx, p.angle ?? 90, w, h)
+      ? linear(ctx, p, w, h)
       : ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.max(w, h) / 2);
   for (const s of p.stops) g.addColorStop(s.o, s.c);
   return g;
 }
 
 // css angle convention: 90 runs left to right, 180 top to bottom
-function linear(ctx: Ctx, angle: number, w: number, h: number) {
-  const a = ((angle - 90) * Math.PI) / 180;
+export function gradientLine(p: Gradient, w: number, h: number) {
+  const a = (((p.angle ?? 90) - 90) * Math.PI) / 180;
   const half = (Math.abs(w * Math.cos(a)) + Math.abs(h * Math.sin(a))) / 2;
   const dx = Math.cos(a) * half;
   const dy = Math.sin(a) * half;
-  return ctx.createLinearGradient(w / 2 - dx, h / 2 - dy, w / 2 + dx, h / 2 + dy);
+  return { x1: w / 2 - dx, y1: h / 2 - dy, x2: w / 2 + dx, y2: h / 2 + dy };
+}
+function linear(ctx: Ctx, p: Gradient, w: number, h: number) {
+  const { x1, y1, x2, y2 } = gradientLine(p, w, h);
+  return ctx.createLinearGradient(x1, y1, x2, y2);
 }
 
 // shadow and filter values are in device pixels, so they follow the current zoom by hand

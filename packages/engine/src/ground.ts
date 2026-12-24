@@ -1,5 +1,6 @@
-import { isCutout, mirrored, type Node } from "@arture/schema";
+import { isCutout, mirrored, type Node, type NodeOf } from "@arture/schema";
 import type { DocStore } from "./doc-store";
+import { gradientLine } from "./render/paint";
 
 export type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 export type Box = { x: number; y: number; w: number; h: number };
@@ -19,6 +20,26 @@ export function mix(fg: string, bg: string, a: number) {
     .join("")}`;
 }
 const average = (cs: string[]) => cs.reduce((a, c, i) => mix(c, a, 1 / (i + 1)));
+
+// what a page is painted in at a point of it; without one, its one colour: a gradient's average
+export function pageColour(
+  { background: bg, w, h }: NodeOf<"page">,
+  at?: { x: number; y: number },
+) {
+  if (typeof bg === "string") return bg;
+  const stops = bg.stops.map(({ o, c }) => ({ o, c: hex(c) })).sort((a, b) => a.o - b.o);
+  if (!at) return average(stops.map((s) => s.c));
+  const l = gradientLine(bg, w, h);
+  const [dx, dy] = [l.x2 - l.x1, l.y2 - l.y1];
+  const along =
+    bg.t === "linear"
+      ? ((at.x - l.x1) * dx + (at.y - l.y1) * dy) / (dx * dx + dy * dy)
+      : Math.hypot(at.x - w / 2, at.y - h / 2) / (Math.max(w, h) / 2);
+  const next = stops.findIndex((s) => s.o >= along);
+  const [a, b] = [stops[next - 1], stops[next]];
+  if (!a || !b) return (b ?? stops.at(-1)!).c;
+  return mix(b.c, a.c, (along - a.o) / (b.o - a.o));
+}
 
 // a page point in the layer's own straightened frame, since layers turn about their centre
 export function local(b: Box, degrees: number, x: number, y: number) {

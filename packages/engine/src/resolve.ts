@@ -1,4 +1,5 @@
 import type { Node, TextRole, TextRun } from "@arture/schema";
+import { pageColour } from "./ground";
 
 export interface StyleContext {
   brand: Record<string, string>;
@@ -58,7 +59,7 @@ export function contrast(a: string, b: string) {
 
 export function backgroundOf(node: Node | undefined) {
   if (!node) return "#ffffff";
-  if (node.type === "page") return node.background;
+  if (node.type === "page") return pageColour(node);
   if ((node.type === "frame" || node.type === "rect") && node.fills[0]?.t === "solid")
     return node.fills[0].color;
   return undefined;

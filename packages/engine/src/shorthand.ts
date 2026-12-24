@@ -94,10 +94,12 @@ const FLIPS: Record<string, string | undefined> = {
   none: undefined,
 };
 
-// a page has one colour, however it is wrapped; a gradient gives its first, so that a new size
-// sent along with it still counts
-const flat = (v: unknown): unknown =>
-  isObject(v) ? flat(v.fill ?? v.color ?? (Array.isArray(v.colors) ? v.colors[0] : null)) : v;
+// a page's colour or gradient, however it is wrapped
+const ground = (v: unknown): unknown => {
+  if (!isObject(v) || Array.isArray(v.stops)) return v;
+  if (Array.isArray(v.colors)) return v.colors.length > 1 ? paint(v) : v.colors[0];
+  return ground(v.fill ?? v.color);
+};
 
 // values that have one sensible meaning, brought into the range the document keeps
 export function tidy(type: Node["type"], props: Props, now?: Node): Props {
@@ -110,8 +112,8 @@ export function tidy(type: Node["type"], props: Props, now?: Node): Props {
   if (String(out.flip) in FLIPS) out.flip = FLIPS[String(out.flip)];
   if (a !== undefined) out.adjust = adjust(a);
   for (const k of type === "page" ? ["background", "fill", "bg", "color"] : []) {
-    const tint = flat(out[k]);
-    if (typeof tint !== "string") continue;
+    const tint = ground(out[k]);
+    if (tint === undefined) continue;
     delete out[k];
     out.background ??= tint;
   }

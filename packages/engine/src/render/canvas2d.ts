@@ -40,7 +40,7 @@ export function renderPage(
     -view.x * view.zoom * view.dpr,
     -view.y * view.zoom * view.dpr,
   );
-  ctx.fillStyle = page.background;
+  ctx.fillStyle = paintStyle(ctx, page.background, page.w, page.h) ?? "#ffffff";
   ctx.fillRect(0, 0, page.w, page.h);
   ctx.save();
   ctx.beginPath();

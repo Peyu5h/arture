@@ -1,4 +1,4 @@
-import { indexBetween, type Node, newId, type Position } from "@arture/schema";
+import { indexBetween, type Node, type NodeOf, newId, type Position } from "@arture/schema";
 import * as Y from "yjs";
 import { DocStore, nodesMap } from "./doc-store";
 import { History, LOCAL } from "./history";
@@ -78,7 +78,12 @@ export class Engine {
     for (const child of gone) this.store.refresh(child);
   }
 
-  addPage(w: number, h: number, background = "#ffffff", after?: string) {
+  addPage(
+    w: number,
+    h: number,
+    background: NodeOf<"page">["background"] = "#ffffff",
+    after?: string,
+  ) {
     const id = this.newId();
     this.transact(() =>
       this.writeNode({

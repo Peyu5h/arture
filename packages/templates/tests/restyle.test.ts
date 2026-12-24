@@ -54,4 +54,29 @@ describe("restyle", () => {
     expect(at("tmp_s")).toMatchObject({ fills: [{ color: expect.stringMatching(/80$/) }] });
     expect(at("tmp_t")).toMatchObject({ runs: [{ color: "#fafafa" }] });
   });
+
+  it("gives a page with a gradient the palette's colour, and its words read on it", () => {
+    const engine = new Engine();
+    const page = engine.addPage(1000, 1000, {
+      t: "linear",
+      angle: 180,
+      stops: [
+        { o: 0, c: "#0b1f3a" },
+        { o: 1, c: "#2f5d8c" },
+      ],
+    });
+    const props = { x: 100, y: 450, w: 800, h: 100, size: 80, color: "#ffffff" };
+    const { ids } = applyOps(engine, {
+      label: "t",
+      ops: [{ op: "create", id: "tmp_t", type: "text", parentId: page, text: "Late set", props }],
+    });
+    for (const p of PALETTES) {
+      const r = applyOps(engine, { label: "r", ops: restyle(engine.store, page, p) });
+      expect(r.errors).toEqual([]);
+      expect(engine.store.get(page)).toMatchObject({ background: p.bg });
+      expect(engine.store.get(ids.tmp_t!)).toMatchObject({ runs: [{ color: p.ink }] });
+      expect(lint(engine.store, page).map((i) => i.kind)).not.toContain("low_contrast");
+      engine.history.undo();
+    }
+  });
 });

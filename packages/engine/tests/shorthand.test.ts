@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyOps, Engine } from "../src";
+import { applyOps, Engine, outline } from "../src";
 
 function setup() {
   const engine = new Engine();
@@ -32,8 +32,7 @@ describe("props the model naturally writes", () => {
   it.each([
     { background: { fill: "#ff6a00" } },
     { background: { color: "#ff6a00" } },
-    { background: { fill: { colors: ["#ff6a00", "#000000"], angle: 90 } } },
-    { fill: { colors: ["#ff6a00", "#000000"] } },
+    { background: { colors: ["#ff6a00"] } },
     { fill: "#ff6a00" },
   ])("a page takes its size and its colour from %j", (props) => {
     const { engine, rect } = setup();
@@ -41,6 +40,21 @@ describe("props the model naturally writes", () => {
     const ops = [{ op: "update" as const, id: page, props: { h: 1350, ...props } }];
     expect(applyOps(engine, { label: "p", ops }).errors).toEqual([]);
     expect(engine.store.get(page)).toMatchObject({ h: 1350, background: "#ff6a00" });
+  });
+  const colors = ["#ff6a00", "#000000"];
+  it.each([
+    { background: { colors, angle: 90 } },
+    { background: { fill: { colors, angle: 90 } } },
+    { background: { t: "linear", angle: 90, stops: colors.map((c, o) => ({ c, o })) } },
+    { fill: { colors, angle: 90 } },
+  ])("a page takes a gradient from %j", (props) => {
+    const { engine, rect } = setup();
+    const page = engine.store.get(rect)!.parentId!;
+    const ops = [{ op: "update" as const, id: page, props }];
+    expect(applyOps(engine, { label: "p", ops }).errors).toEqual([]);
+    expect(engine.store.get(page)).toMatchObject({
+      background: { t: "linear", angle: 90, stops: colors.map((c, o) => ({ c, o })) },
+    });
   });
   it("box sets x, y, w and h", () => {
     const { engine, rect } = setup();
@@ -82,8 +96,7 @@ describe("props the model naturally writes", () => {
 });
 
 describe("the outline the agent reads", () => {
-  it("gives text layers their font size", async () => {
-    const { outline } = await import("../src");
+  it("gives text layers their font size", () => {
     const { engine, text } = setup();
     const item = outline(engine.store).find((i) => i.id === text);
     expect(item?.size).toBe(64);

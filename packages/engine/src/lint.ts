@@ -1,6 +1,17 @@
 import type { Node, NodeOf } from "@arture/schema";
 import type { DocStore } from "./doc-store";
-import { type Box, behind, type Ctx, covers, hex, local, mix, opaque, overlap } from "./ground";
+import {
+  type Box,
+  behind,
+  type Ctx,
+  covers,
+  hex,
+  local,
+  mix,
+  opaque,
+  overlap,
+  pageColour,
+} from "./ground";
 import { inkOf, layoutText } from "./render/text";
 import { contrast } from "./resolve";
 import { bareEnd, emptyBoxes } from "./space";
@@ -155,7 +166,7 @@ export function lint(store: DocStore, pageId: string, ctx?: Ctx): LintIssue[] {
         const x = c.box.x + c.box.w * at;
         const y = c.box.y + (c.box.h * (row + 0.5)) / rows;
         const p = local(c.box, -n.rotation, x, y);
-        return behind(store, order, i, p.x, p.y, page.background, ctx);
+        return behind(store, order, i, p.x, p.y, pageColour(page, p), ctx);
       }),
     ).flat();
     for (const r of n.runs) {
@@ -305,7 +316,8 @@ export function lint(store: DocStore, pageId: string, ctx?: Ctx): LintIssue[] {
       "warn",
       "the largest text is not clearly bigger than the rest; make the headline at least 1.6 times the body",
     );
-  colours.delete(hex(page.background));
+  const bg = page.background;
+  for (const c of typeof bg === "string" ? [bg] : bg.stops.map((s) => s.c)) colours.delete(hex(c));
   if (colours.size > LINT.maxColours)
     add(
       pageId,
@@ -323,5 +335,6 @@ export function backdrop(store: DocStore, pageId: string, id: string) {
   if (page?.type !== "page" || !n) return "#ffffff";
   const order = store.descendants(pageId);
   const a = store.absolute(id);
-  return behind(store, order, order.indexOf(id), a.x + n.w / 2, a.y + n.h / 2, page.background);
+  const [x, y] = [a.x + n.w / 2, a.y + n.h / 2];
+  return behind(store, order, order.indexOf(id), x, y, pageColour(page));
 }

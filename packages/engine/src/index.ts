@@ -3,6 +3,7 @@ export * from "./apply-ops";
 export * from "./copy";
 export * from "./doc-store";
 export * from "./engine";
+export { pageColour } from "./ground";
 export * from "./history";
 export * from "./lint";
 export * from "./outline";

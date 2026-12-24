@@ -1,6 +1,6 @@
 import type { NodeOf } from "@arture/schema";
 import type { DocStore } from "./doc-store";
-import { behind, type Ctx, hex, mix, overlap } from "./ground";
+import { behind, type Ctx, hex, mix, overlap, pageColour } from "./ground";
 import { contrast } from "./resolve";
 
 // pale panels floating on the page with nothing in them or against them: places kept for
@@ -13,7 +13,8 @@ export function emptyBoxes(store: DocStore, page: NodeOf<"page">, order: string[
     const part = (n.w * n.h) / (page.w * page.h);
     if (fill?.t !== "solid" || part < 0.02 || part > 0.5) return [];
     if (x <= 1 || y <= 1 || x + n.w >= page.w - 1 || y + n.h >= page.h - 1) return [];
-    const under = behind(store, order, z, x + n.w / 2, y + n.h / 2, page.background, ctx);
+    const mid = { x: x + n.w / 2, y: y + n.h / 2 };
+    const under = behind(store, order, z, mid.x, mid.y, pageColour(page, mid), ctx);
     const alpha = (Number.parseInt(fill.color.slice(7) || "ff", 16) / 255) * n.opacity;
     if (!under || contrast(mix(hex(fill.color), under, alpha), under) > 1.35) return [];
     const box = { x: x - 2, y: y - 2, w: n.w + 4, h: n.h + 4 };
