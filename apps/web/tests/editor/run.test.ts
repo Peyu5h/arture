@@ -35,7 +35,8 @@ it("the stepper follows the step the agent says it is on", () => {
   const first = tool("find_photos", { step: 1, query: "boxer" });
   expect(states([plan, first])).toEqual(["active", "next", "next"]);
   expect(readRun([plan, first], true)?.phases[0]?.doing).toBe("Looking for photos of boxer");
-  const second = tool("apply_ops", { step: 2, label: "Build", ops: [{}, {}, {}] });
+  const op = { op: "create" };
+  const second = tool("apply_ops", { step: 2, label: "Build", ops: [op, op, op] });
   expect(states([plan, first, second])).toEqual(["done", "active", "next"]);
   expect(readRun([plan, second], true)?.phases[1]?.doing).toBe("Drawing, 2 layers so far");
   // a fix after the check stays on the check

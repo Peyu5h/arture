@@ -37,10 +37,14 @@ const failed = (p: Tool) => {
   return p.state === "output-error" || (o.ok === false && !o.applied);
 };
 
+const isCreate = (o: unknown) => (o as { op?: string } | null)?.op === "create";
+
 // what a tool is doing, in the words a person would use
 export function doing(name: string, input: unknown) {
   const { query, ops } = read(In, input);
-  const n = Math.max(0, (ops?.length ?? 0) - 1);
+  // the last one is still being written
+  const n = (ops ?? []).slice(0, -1).filter(isCreate).length;
+  const changes = !!ops?.length && !ops.some(isCreate);
   switch (name) {
     case "read_doc":
       return "Reading the page";
@@ -59,7 +63,11 @@ export function doing(name: string, input: unknown) {
     case "look":
       return "Checking how it looks";
     case "apply_ops":
-      return n ? `Drawing, ${n} layer${n === 1 ? "" : "s"} so far` : "Drawing";
+      return changes
+        ? "Adjusting"
+        : n
+          ? `Drawing, ${n} layer${n === 1 ? "" : "s"} so far`
+          : "Drawing";
     default:
       return "Thinking";
   }
@@ -134,6 +142,7 @@ export function readRun(parts: readonly Part[], running: boolean, waiting = fals
   const live = tools.at(-1);
   const now = live && !over(live) ? doing(getToolName(live), live.input) : "Thinking";
   const spoke = last?.type === "text";
+  const write = writes.at(-1);
   const pics = photosOf(tools);
   const make = (label: string, state: Phase["state"], own: Tool[]): Phase => ({
     label,
@@ -161,7 +170,7 @@ export function readRun(parts: readonly Part[], running: boolean, waiting = fals
   const outs = tools.map((p) => read(Out, p.state === "output-available" ? p.output : null));
   return {
     small: !names.length && work.every((p) => WRITES.has(getToolName(p))) && writes.length < 3,
-    title: plan.title ?? read(In, writes.at(-1)?.input).label ?? "Working on it",
+    title: plan.title ?? (write ? did(getToolName(write), write.input) : "Working on it"),
     phases,
     made: new Set(outs.flatMap((o) => Object.values(o.ids ?? {}))).size,
     changed: writes.some((p) => over(p) && !failed(p)),

@@ -21,7 +21,9 @@ export const agentFocus = {
   },
 };
 
-const Ops = z.object({ ops: z.array(z.object({ id: z.string() })) });
+const Ops = z.object({
+  ops: z.array(z.object({ id: z.string(), with: z.array(z.string()).default([]) })),
+});
 const Created = z.object({ ids: z.record(z.string(), z.string()) });
 
 // layers the agent made for the current request: its own draft, so it may redo them without
@@ -44,7 +46,9 @@ export function touched(p: ToolUIPart | UIMessage["parts"][number]): string[] {
   const out = p.state === "output-available" ? Created.safeParse(p.output) : null;
   const made = out?.success ? out.data.ids : {};
   const ids = [
-    ...(ops.success ? ops.data.ops.map((o) => made[o.id] ?? o.id) : []),
+    ...(ops.success
+      ? ops.data.ops.flatMap((o) => [o.id, ...o.with]).map((id) => made[id] ?? id)
+      : []),
     ...Object.values(made),
   ];
   return [...new Set(ids)].filter((id) => !id.startsWith("tmp_"));

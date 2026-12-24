@@ -105,9 +105,10 @@ export function DraftPicker(p: {
 
   const use = (d: Designer) => {
     const from = d.engine.store.get(d.page);
-    const background = from?.type === "page" ? from.background : "#ffffff";
+    if (from?.type !== "page") return;
+    const { background, w, h } = from;
     const ops = [
-      { op: "update", id: pageId, props: { background } },
+      { op: "update", id: pageId, props: { background, w, h } },
       ...copyOps(d.engine.store, d.page, pageId),
     ];
     // a batch holds 60 ops, so a rich design lands in several, grouped into one undo step

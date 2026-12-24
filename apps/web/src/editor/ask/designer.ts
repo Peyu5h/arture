@@ -10,7 +10,7 @@ import {
 } from "ai";
 import { doing } from "./run";
 import { agentTicket } from "./ticket";
-import { host, runSlow } from "./tools";
+import { inOrder, perform } from "./tools";
 
 export type Designer = {
   approach: Approach;
@@ -32,6 +32,7 @@ export function designer(
   const engine = new Engine();
   const page = engine.addPage(size.w, size.h, "#ffffff");
   const doc = run(engine, page, "read_doc", {});
+  const line = inOrder();
   const scheme = at.host.startsWith("localhost") ? "http" : "https";
   const api = `${scheme}://${at.host}/agents/arture-agent/${encodeURIComponent(at.docId)}/draft`;
   const chat: Chat<UIMessage> = new Chat<UIMessage>({
@@ -46,12 +47,10 @@ export function designer(
     }),
     sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithToolCalls,
     onToolCall: ({ toolCall: { toolName: tool, toolCallId, input } }) => {
-      const work = async () =>
-        (await runSlow(engine, page, tool, input)) ?? run(engine, page, tool, input, host());
       // not awaited: the chat waits for this callback before it takes the result
-      void work()
-        .catch((e) => ({ ok: false, error: String(e) }))
-        .then((output) => chat.addToolOutput({ tool, toolCallId, output }));
+      void line(() => perform(engine, page, { name: tool, input })).then((output) =>
+        chat.addToolOutput({ tool, toolCallId, output }),
+      );
     },
   });
   return {

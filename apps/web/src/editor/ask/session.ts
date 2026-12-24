@@ -1,4 +1,4 @@
-import { DECLINED, liveBatch, needsApproval, runTool as run } from "@arture/ai-client";
+import { DECLINED, liveBatch, needsApproval } from "@arture/ai-client";
 import { useAgentChat } from "@cloudflare/ai-chat/react";
 import { useAgent } from "agents/react";
 import { getToolName, isToolUIPart, type UIMessage } from "ai";
@@ -7,7 +7,7 @@ import type { Ctx } from "../commands";
 import { made, touched } from "./focus";
 import { WRITES } from "./run";
 import { agentTicket } from "./ticket";
-import { runSlow, runTool, host as tools } from "./tools";
+import { inOrder, perform, runTool, host as tools } from "./tools";
 import { useTurn } from "./turn";
 
 type Live = ReturnType<typeof liveBatch>;
@@ -18,6 +18,7 @@ export function useSession(host: string, ctx: Ctx, docId: string) {
   const c = useRef(ctx);
   c.current = ctx;
   const { engine } = ctx;
+  const [line] = useState(inOrder);
   const lives = useRef(new Map<string, Live>());
   const mine = useRef<ReadonlySet<string>>(new Set());
   const agent = useAgent({
@@ -39,19 +40,10 @@ export function useSession(host: string, ctx: Ctx, docId: string) {
       // questions wait for the user's answers, deletes and bulk edits for a yes
       if (toolName === "ask_user") return;
       if (needsApproval(toolName, input, mine.current)) return live?.cancel();
-      const page = c.current.pageId;
-      const slow = runSlow(engine, page, toolName, input);
-      if (slow) {
-        const failed = (e: unknown) => ({ ok: false, error: String(e) });
-        void slow.catch(failed).then((output) => addToolOutput({ toolCallId, output }));
-        return;
-      }
-      const kit = tools(mine.current);
-      const output =
-        toolName === "apply_ops"
-          ? (live ?? liveBatch(engine, page, kit)).finish(input)
-          : run(engine, page, toolName, input, kit);
-      addToolOutput({ toolCallId, output });
+      const work = { live, mine: mine.current };
+      void line(() => perform(engine, c.current.pageId, { name: toolName, input }, work)).then(
+        (output) => addToolOutput({ toolCallId, output }),
+      );
     },
   });
   const { messages, sendMessage, regenerate, error, addToolOutput } = chat;

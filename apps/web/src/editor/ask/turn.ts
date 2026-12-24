@@ -17,11 +17,21 @@ export function midTurn(
 
 // whether the agent is working, from the request until its last word
 export function useTurn(
-  chat: { messages: UIMessage[]; status: string; error?: unknown; stop: () => unknown },
+  chat: {
+    messages: UIMessage[];
+    status: string;
+    // the server going on by itself after a tool result, or picking a dropped turn up again
+    isStreaming: boolean;
+    isToolContinuation: boolean;
+    isRecovering: boolean;
+    error?: unknown;
+    stop: () => unknown;
+  },
   waitsForUser: (p: UIMessage["parts"][number]) => boolean,
 ) {
   const { messages, status, error, stop } = chat;
-  const streaming = status === "submitted" || status === "streaming";
+  const streaming =
+    status === "submitted" || chat.isStreaming || chat.isToolContinuation || chat.isRecovering;
   // set at once on sending, before the chat reports it, so nothing else goes out in between
   const [sent, setSent] = useState(false);
   const since = useRef(0);

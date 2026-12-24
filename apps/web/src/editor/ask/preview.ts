@@ -1,4 +1,4 @@
-import type { Engine } from "@arture/engine";
+import { type Engine, scalePatches } from "@arture/engine";
 import { type Node, OpBatch } from "@arture/schema";
 import { drawThumbnail } from "../thumbnail";
 
@@ -16,6 +16,9 @@ export function drawBatch(
     for (const o of b.data.ops) {
       if (o.op === "delete") preview.set(o.id, { visible: false });
       if (o.op === "update") preview.set(o.id, o.props as Partial<Node>);
+      if (o.op === "scale")
+        for (const [id, p] of scalePatches(engine.store, [o.id, ...o.with], o.by))
+          preview.set(id, p as Partial<Node>);
     }
   drawThumbnail(engine, pageId, canvas, 240, preview);
 }

@@ -1,5 +1,7 @@
-import { FindPhotos, type Host, issuesOf, runTool as run } from "@arture/ai-client";
+import { FindPhotos, type Host, issuesOf, liveBatch, runTool as run } from "@arture/ai-client";
 import type { Engine } from "@arture/engine";
+import { PAIRINGS } from "@arture/templates";
+import { z } from "zod";
 import { ensureFont, ensureScripts } from "@/lib/font-catalogue";
 import { images } from "@/lib/images";
 import { keepPhoto, searchPhotos } from "@/lib/stock";
@@ -22,11 +24,43 @@ export function runTool(engine: Engine, pageId: string, name: string, input: unk
   return run(engine, pageId, name, input, host());
 }
 
-// tools that wait for pictures or the network
-export function runSlow(engine: Engine, pageId: string, name: string, input: unknown) {
+type Call = { name: string; input: unknown };
+type Work = { live?: ReturnType<typeof liveBatch> | undefined; mine?: ReadonlySet<string> };
+
+// one call of the agent, start to finish: waits for pictures, the network, and the typefaces it
+// is about to measure
+export async function perform(
+  engine: Engine,
+  pageId: string,
+  { name, input }: Call,
+  { live, mine }: Work = {},
+) {
   if (name === "look") return look(engine, pageId);
   if (name === "find_photos") return findPhotos(input);
-  return null;
+  await soon(Promise.all(fontsIn(name, input).map(ensureFont)), 6000);
+  const at = host(mine);
+  if (name === "apply_ops") return (live ?? liveBatch(engine, pageId, at)).finish(input);
+  return run(engine, pageId, name, input, at);
+}
+
+const Font = z.object({ props: z.object({ font: z.string() }) });
+function fontsIn(name: string, input: unknown): string[] {
+  const { id, ops } = (input ?? {}) as { id?: unknown; ops?: unknown };
+  const pair = name === "apply_fonts" && PAIRINGS.find((p) => p.id === id);
+  if (pair) return [pair.display.family, pair.text.family];
+  if (!Array.isArray(ops)) return [];
+  const asked = ops.flatMap((o) => Font.safeParse(o).data?.props.font ?? []);
+  return [...new Set(asked)];
+}
+
+// one call at a time, in the order the agent made them, so a look sees the edit before it
+export function inOrder() {
+  let last: Promise<unknown> = Promise.resolve();
+  return <T>(work: () => Promise<T>) => {
+    const next = last.then(work).catch((e: unknown) => ({ ok: false as const, error: String(e) }));
+    last = next;
+    return next;
+  };
 }
 
 const soon = <T>(p: Promise<T>, ms: number) =>

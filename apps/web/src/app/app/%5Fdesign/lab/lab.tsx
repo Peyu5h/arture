@@ -1,9 +1,8 @@
 "use client";
 
-import { runTool } from "@arture/ai-client";
 import { Engine } from "@arture/engine";
 import { useEffect, useState } from "react";
-import { host, look, runSlow } from "@/editor/ask/tools";
+import { look, perform } from "@/editor/ask/tools";
 import { dataUrl } from "@/editor/export/files";
 import { pdfPages } from "@/editor/export/pdf";
 import { svgPage } from "@/editor/export/svg";
@@ -40,8 +39,7 @@ export function Lab() {
           return page;
         },
         // headless runs take the recommended answer, everything else is what the dock does
-        tool: async (name, input) =>
-          (await runSlow(engine, page, name, input)) ?? runTool(engine, page, name, input, host()),
+        tool: (name, input) => perform(engine, page, { name, input }),
         look: show,
         // what Export would download, as a data url
         async file(format) {

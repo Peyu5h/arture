@@ -74,7 +74,7 @@ export function Message({
   const hover = (ids: string[]) => (on: boolean) => onHover(on && ids.length ? ids : null);
   const text = (p: { text: string; state?: string }, i: number) => (
     <Response key={`${i}`} streaming={running && p.state === "streaming"}>
-      {p.text}
+      {p.text.replace(/\s*—\s*/g, ", ")}
     </Response>
   );
   return (
@@ -125,8 +125,9 @@ export function Message({
             running ? (
               <Elapsed since={since} />
             ) : (
-              [run.made > 0 && `${run.made} layers`, ms && took(ms)].filter(Boolean).join(" · ") ||
-              "Finished"
+              [run.made > 0 && `${run.made} layer${run.made === 1 ? "" : "s"}`, ms && took(ms)]
+                .filter(Boolean)
+                .join(" · ") || "Finished"
             )
           }
           action={run.changed ? back : undefined}

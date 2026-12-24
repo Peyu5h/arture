@@ -31,6 +31,7 @@ export class Viewport {
   view = { x: 0, y: 0, zoom: 1, dpr: 1 };
   // stays fitted through layout changes until the user zooms or pans
   fitted = true;
+  private shape = "";
   drag: Drag | null = null;
   private hover: string | null = null;
   space = false;
@@ -125,6 +126,7 @@ export class Viewport {
     const { clientWidth: cw, clientHeight: ch } = this.canvas;
     if (!page || !cw || !ch) return;
     this.fitted = true;
+    this.shape = `${page.w}x${page.h}`;
     this.emit({ zoom: fitView(this.view, page.w, page.h, cw, ch) });
   }
 
@@ -231,6 +233,8 @@ export class Viewport {
       if (first) return this.setPage(first.id);
     }
     this.emit({ selection: this.engine.selected, version: this.engine.store.version });
+    const page = this.engine.store.get(this.pageId);
+    if (this.fitted && page && this.shape !== `${page.w}x${page.h}`) this.fit();
   }
 
   invalidate() {
