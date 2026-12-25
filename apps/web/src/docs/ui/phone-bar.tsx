@@ -6,14 +6,14 @@ import { currentBlock } from "../edit/block-ops";
 import { addBelow } from "../edit/slash";
 import { BlockActions } from "./block-actions";
 import { MarkButtons, TurnMenu } from "./marks";
-import { chip, ic, useEditorValue } from "./use-editor";
+import { chip, ic, useNear } from "./use-editor";
 
 const tap = `${chip} size-10`;
 
 // on a phone the tools sit on top of the keyboard, where a hovering bar and handles cannot
 export function PhoneBar({ editor, onLink }: { editor: Editor; onLink: () => void }) {
   const [menu, setMenu] = useState(false);
-  const focused = useEditorValue(editor, (e) => e.isFocused);
+  const near = useNear();
   const [lift, setLift] = useState(0);
   useEffect(() => {
     const v = window.visualViewport;
@@ -27,7 +27,7 @@ export function PhoneBar({ editor, onLink }: { editor: Editor; onLink: () => voi
       v.removeEventListener("scroll", place);
     };
   }, []);
-  if (!focused && !menu) return null;
+  if (!near && !menu) return null;
   return (
     <div
       role="toolbar"

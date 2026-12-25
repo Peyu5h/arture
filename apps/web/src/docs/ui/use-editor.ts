@@ -1,5 +1,5 @@
 import type { Editor } from "@tiptap/core";
-import { useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 // a small value read from the editor; the caller draws again only when it changes
 export function useEditorValue<T>(editor: Editor, read: (e: Editor) => T): T {
@@ -22,6 +22,33 @@ export function useEditorValue<T>(editor: Editor, read: (e: Editor) => T): T {
       return last.current.value;
     },
   );
+}
+
+const ELSEWHERE = ".doc-title, header, search, [role=dialog]";
+
+// whether the person is in the text, or in one of the bars and menus that belong to it. looked at
+// a moment later, since the focus passes through nowhere on its way into a menu
+export function useNear() {
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    let timer = 0;
+    const look = () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        const at = document.activeElement;
+        setNear(!!at && at !== document.body && !at.closest(ELSEWHERE));
+      }, 20);
+    };
+    look();
+    document.addEventListener("focusin", look);
+    document.addEventListener("focusout", look);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("focusin", look);
+      document.removeEventListener("focusout", look);
+    };
+  }, []);
+  return near;
 }
 
 // a spot on the screen in the coordinates of the page, so it scrolls along with the text

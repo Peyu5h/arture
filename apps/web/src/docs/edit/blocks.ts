@@ -18,7 +18,7 @@ import {
   Table,
   Type,
 } from "lucide-react";
-import { isList } from "./block-ops";
+import { isItem, isList } from "./block-ops";
 import { undoStep } from "./replace";
 
 export type BlockId =
@@ -130,8 +130,17 @@ export function blockAt(e: Editor): BlockId {
 }
 
 export function turnInto(editor: Editor, id: BlockId) {
+  if (editor.state.selection.empty && blockAt(editor) === id) return true;
   // out of whatever it was first, so any block can become any other
   let c = editor.chain().focus();
+  // an item climbs out of its lists step by step, so the ones around it stay nested as they were
+  for (let i = 0; i < 4; i++)
+    c = c.command(({ tr, commands }) => {
+      const { $from } = tr.selection;
+      let d = $from.depth;
+      while (d && !isItem($from.node(d))) d--;
+      return !d || commands.liftListItem($from.node(d).type.name);
+    });
   for (let i = 0; i < 4; i++) c = c.clearNodes();
   const kinds: Partial<Record<BlockId, () => typeof c>> = {
     h1: () => c.setNode("heading", { level: 1 }),

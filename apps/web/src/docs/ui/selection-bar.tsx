@@ -1,12 +1,12 @@
 import { cn, Tooltip } from "@arture/ui";
 import type { Editor } from "@tiptap/core";
-import { TextSelection } from "@tiptap/pm/state";
+import { NodeSelection } from "@tiptap/pm/state";
 import { ExternalLink, Link as LinkIcon, Pencil } from "lucide-react";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { keyLabel } from "@/editor/key-label";
 import { LinkField } from "./link-field";
 import { MarkButtons, TurnMenu } from "./marks";
-import { chip, ic, useEditorValue, within } from "./use-editor";
+import { chip, ic, useEditorValue, useNear, within } from "./use-editor";
 
 type Look = { from: number; to: number; text: boolean; href: string | null };
 
@@ -16,7 +16,7 @@ const look = (e: Editor): Look => {
   return {
     from: selection.from,
     to: selection.to,
-    text: selection instanceof TextSelection && !selection.empty && !code,
+    text: !(selection instanceof NodeSelection) && !selection.empty && !code,
     href: (e.getAttributes("link").href as string | undefined) ?? null,
   };
 };
@@ -34,7 +34,7 @@ export function SelectionBar({
   onLinking: (on: boolean) => void;
 }) {
   const at = useEditorValue(editor, look);
-  const focused = useEditorValue(editor, (e) => e.isFocused);
+  const near = useNear();
   const [held, setHeld] = useState(false);
   const bar = useRef<HTMLDivElement>(null);
 
@@ -55,9 +55,8 @@ export function SelectionBar({
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new selection closes the field
   useEffect(() => onLinking(false), [at.from, at.to]);
 
-  const inside = bar.current?.contains(document.activeElement);
   const kind = linking ? "field" : at.text ? "marks" : at.href ? "link" : null;
-  const open = kind && (linking || (!held && (focused || inside)));
+  const open = kind && (linking || (!held && near));
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: each kind of bar has its own width
   useLayoutEffect(() => {
@@ -87,6 +86,7 @@ export function SelectionBar({
       aria-label="Selected text"
       // the selection stays while a button is pressed
       onMouseDown={(e) => !(e.target instanceof HTMLInputElement) && e.preventDefault()}
+      onKeyDown={(e) => e.key === "Escape" && editor.view.focus()}
       className={cn(
         "absolute z-(--z-float) flex items-center gap-0.5 rounded-lg bg-surface-raised p-0.5 shadow-md",
         kind === "marks" && "max-md:hidden",

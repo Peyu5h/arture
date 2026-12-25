@@ -1,44 +1,9 @@
 import { cn, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@arture/ui";
-import type { ChainedCommands, Editor } from "@tiptap/core";
-import {
-  ArrowDown,
-  ArrowLeft,
-  ArrowRight,
-  ArrowUp,
-  Ellipsis,
-  EllipsisVertical,
-  type LucideIcon,
-  PanelTop,
-  Table,
-  Trash2,
-} from "lucide-react";
+import type { Editor } from "@tiptap/core";
+import { Ellipsis, EllipsisVertical } from "lucide-react";
 import { useEffect, useState } from "react";
+import { COLUMN, ROW, WHOLE } from "../edit/table";
 import { useEditorValue, within } from "./use-editor";
-
-type Entry = {
-  label: string;
-  Icon: LucideIcon;
-  run: (c: ChainedCommands) => ChainedCommands;
-  danger?: true;
-};
-
-const COLUMN: Entry[] = [
-  { label: "Insert left", Icon: ArrowLeft, run: (c) => c.addColumnBefore() },
-  { label: "Insert right", Icon: ArrowRight, run: (c) => c.addColumnAfter() },
-  { label: "Delete column", Icon: Trash2, run: (c) => c.deleteColumn(), danger: true },
-];
-const ROW: Entry[] = [
-  { label: "Insert above", Icon: ArrowUp, run: (c) => c.addRowBefore() },
-  { label: "Insert below", Icon: ArrowDown, run: (c) => c.addRowAfter() },
-  { label: "Header row", Icon: PanelTop, run: (c) => c.toggleHeaderRow() },
-  { label: "Delete row", Icon: Trash2, run: (c) => c.deleteRow(), danger: true },
-];
-const WHOLE: Entry = {
-  label: "Delete table",
-  Icon: Table,
-  run: (c) => c.deleteTable(),
-  danger: true,
-};
 
 // where the cell with the caret is, for the two grips on its edges
 function cellAt(editor: Editor, root: HTMLElement) {

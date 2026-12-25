@@ -129,7 +129,8 @@ export function watchPage(id: string, editor: Editor, open: OpenDocument) {
   let title = localDocs.get(id)?.title;
   const run = async () => {
     timer = 0;
-    if (editor.isDestroyed) return;
+    // deleted a moment ago
+    if (editor.isDestroyed || !localDocs.get(id)) return;
     const { doc } = editor.state;
     const blank = editor.isEmpty && !open.page.cover();
     const name = localDocs.get(id)?.title ?? UNTITLED_DOC;

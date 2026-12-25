@@ -5,6 +5,7 @@ import type { ComponentProps } from "react";
 import { keyLabel } from "@/editor/key-label";
 import { currentBlock, duplicateBlock, removeBlock, shiftBlock } from "../edit/block-ops";
 import { blockAt, TURN, turnInto } from "../edit/blocks";
+import { COLUMN, ROW } from "../edit/table";
 
 const i = { strokeWidth: 1.5, absoluteStrokeWidth: true, "aria-hidden": true } as const;
 const FIXED = new Set(["table", "picture", "design", "horizontalRule"]);
@@ -48,6 +49,20 @@ export function BlockActions({
               </MenuItem>
             ))}
           </div>
+          <MenuSeparator />
+        </>
+      )}
+      {editor.can().addRowAfter() && (
+        <>
+          {[...ROW, ...COLUMN].map((t) => (
+            <MenuItem
+              key={t.label}
+              variant={t.danger ? "danger" : "default"}
+              onSelect={() => t.run(editor.chain().focus()).run()}
+            >
+              <t.Icon {...i} /> {t.label}
+            </MenuItem>
+          ))}
           <MenuSeparator />
         </>
       )}
