@@ -19,7 +19,7 @@ export function StageCaption({
 }: {
   session: Session;
   fit: Fit;
-  onGuides: (g: Guides) => void;
+  onGuides: (g: Guides | null) => void;
 }) {
   const cut = session.cut();
   const { player, tl } = session;
@@ -65,7 +65,7 @@ export function StageCaption({
         session.show(own ? { clips: new Map([[clip.id, to]]) } : { captions: to });
       },
       end(ok) {
-        onGuides({});
+        onGuides(null);
         if (!ok || !to) return session.show(null);
         session.apply("Move captions", [
           own ? { op: "update", id: clip.id, props: to } : { op: "caption_style", props: to },

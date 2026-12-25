@@ -1,3 +1,4 @@
+import { cn } from "@arture/ui";
 import { type ReactNode, useEffect, useId, useRef } from "react";
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -80,15 +81,24 @@ export function ColorRow({
   value,
   onLive,
   onCommit,
+  bare,
 }: {
   label: string;
   value: string;
   onLive: (c: string) => void;
   onCommit: (c: string) => void;
+  // only the colour, for a toolbar
+  bare?: boolean;
 }) {
   const ref = useRelease(onCommit);
   return (
-    <label className="relative flex h-7 items-center gap-2 rounded-sm px-2 focus-within:ring-1 focus-within:ring-ring hover:bg-surface-hover">
+    <label
+      title={bare ? label : undefined}
+      className={cn(
+        "relative flex h-7 items-center gap-2 rounded-sm focus-within:ring-1 focus-within:ring-ring hover:bg-surface-hover",
+        bare ? "w-7 shrink-0 justify-center" : "px-2",
+      )}
+    >
       <span
         aria-hidden
         className="size-4 rounded-xs border border-border-strong"
@@ -102,7 +112,9 @@ export function ColorRow({
         className="absolute inset-0 size-full cursor-default opacity-0"
         aria-label={label}
       />
-      <span className="font-mono text-fg-muted text-xs uppercase">{value.slice(0, 7)}</span>
+      {!bare && (
+        <span className="font-mono text-fg-muted text-xs uppercase">{value.slice(0, 7)}</span>
+      )}
     </label>
   );
 }

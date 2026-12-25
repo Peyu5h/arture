@@ -15,7 +15,8 @@ export interface Board {
   // the frame's corner on the page
   left: number;
   top: number;
-  guides: (g: Guides) => void;
+  // null once nothing is being moved
+  guides: (g: Guides | null) => void;
 }
 type Press = { clientX: number; clientY: number };
 type Change = Map<string, Partial<Clip>>;
@@ -32,11 +33,12 @@ export function follow(
   drag(e, {
     ...(click && { click }),
     move(ev) {
+      guides({});
       now = step(ev);
       session.show({ clips: now });
     },
     end(ok) {
-      guides({});
+      guides(null);
       if (!ok) return session.show(null);
       session.apply(
         label,

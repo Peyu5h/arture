@@ -2,6 +2,7 @@
 
 import {
   Button,
+  cn,
   ResizableGroup,
   ResizableHandle,
   ResizablePanel,
@@ -43,7 +44,11 @@ const TITLES: Record<Shelf, string> = {
   adjust: "Adjust",
 };
 const SIDE =
-  "z-20 flex min-h-0 flex-col bg-surface max-md:absolute max-md:inset-0 md:w-[300px] md:shrink-0 md:border-border md:border-r";
+  "z-20 flex min-h-0 flex-col bg-surface md:w-[300px] md:shrink-0 md:border-border md:border-r";
+const OVER = "max-md:absolute max-md:inset-0";
+// on a phone the settings lie over the timeline, so the picture they change stays in sight
+const BELOW =
+  "max-md:fixed max-md:inset-x-0 max-md:bottom-[calc(57px+env(safe-area-inset-bottom))] max-md:h-[48dvh] max-md:border-t max-md:border-border";
 // comes with the first look at it, or with a conversation to go on with
 const AskPanel = dynamic(() => import("./ask/panel").then((m) => m.AskPanel), {
   ssr: false,
@@ -169,7 +174,7 @@ export function VideoEditor({ id }: { id: string }) {
                 <Rail panel={panel} met={agent.current} onPanel={open} />
               </div>
               {agent.current && (
-                <div className={SIDE} hidden={panel !== "ask"}>
+                <div className={cn(SIDE, OVER)} hidden={panel !== "ask"}>
                   {ctx ? (
                     <AskPanel ctx={ctx} focus={asks} onClose={() => setPanel(null)} />
                   ) : (
@@ -178,7 +183,10 @@ export function VideoEditor({ id }: { id: string }) {
                 </div>
               )}
               {panel && panel !== "ask" && (
-                <aside aria-label={TITLES[panel]} className={SIDE}>
+                <aside
+                  aria-label={TITLES[panel]}
+                  className={cn(SIDE, panel === "adjust" ? BELOW : OVER)}
+                >
                   <div className="flex h-10 shrink-0 items-center justify-between pr-1 pl-3">
                     <h2 className="font-medium text-sm">{TITLES[panel]}</h2>
                     <button
@@ -203,11 +211,11 @@ export function VideoEditor({ id }: { id: string }) {
                   )}
                 </aside>
               )}
-              <main className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-canvas">
+              <main className="relative isolate min-h-0 min-w-0 flex-1 overflow-hidden bg-canvas">
                 {error ? (
                   <Failed error={error} />
                 ) : session ? (
-                  <Stage session={session} onImport={pick} />
+                  <Stage session={session} onImport={pick} onMore={() => setPanel("adjust")} />
                 ) : (
                   <StageSkeleton />
                 )}
@@ -260,7 +268,7 @@ function Split({ top, bottom }: { top: ReactNode; bottom: ReactNode }) {
         defaultSize={300}
         minSize={150}
         groupResizeBehavior="preserve-pixel-size"
-        className="flex flex-col"
+        className="isolate flex flex-col"
       >
         {bottom}
       </ResizablePanel>

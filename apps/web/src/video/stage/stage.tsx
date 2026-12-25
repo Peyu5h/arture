@@ -6,7 +6,16 @@ import { useSession } from "../use-session";
 import type { Fit } from "./geometry";
 import { Overlay } from "./overlay";
 
-export function Stage({ session, onImport }: { session: Session; onImport: () => void }) {
+export function Stage({
+  session,
+  onImport,
+  onMore,
+}: {
+  session: Session;
+  onImport: () => void;
+  // opens every setting of what is chosen
+  onMore: () => void;
+}) {
   const room = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [space, setSpace] = useState({ w: 0, h: 0, pad: 0 });
@@ -49,7 +58,7 @@ export function Stage({ session, onImport }: { session: Session; onImport: () =>
         </div>
       </div>
       {!empty && fit.w > 0 && (
-        <Overlay session={session} fit={fit} space={space} onImport={onImport} />
+        <Overlay session={session} fit={fit} space={space} onImport={onImport} onMore={onMore} />
       )}
     </div>
   );

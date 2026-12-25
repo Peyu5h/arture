@@ -8,6 +8,7 @@ import type { Session } from "../session";
 import { StageCaption } from "../stage-caption";
 import { drag } from "../timeline/drag";
 import { usePlaying } from "../use-session";
+import { Bar } from "./bar";
 import { boundsOf, covers, type Fit, inside, type Spot, spotOf } from "./geometry";
 import { type Area, Handles } from "./handles";
 import { type Board, carry, type Guides, nudge, settle } from "./press";
@@ -27,14 +28,16 @@ export function Overlay({
   fit,
   space,
   onImport,
+  onMore,
 }: {
   session: Session;
   fit: Fit;
   // room around the frame, and the padding around that
   space: { w: number; h: number; pad: number };
   onImport: () => void;
+  onMore: () => void;
 }) {
-  const [guides, setGuides] = useState<Guides>({});
+  const [guides, setGuides] = useState<Guides | null>(null);
   const [marquee, setMarquee] = useState<Box | null>(null);
   const [over, setOver] = useState<string | null>(null);
   const surface = useRef<HTMLDivElement>(null);
@@ -202,10 +205,19 @@ export function Overlay({
           />
         )}
         {only && !playing && <Handles clip={only} spot={spot(only)} area={area} board={board} />}
-        {guides.x !== undefined && (
+        {only && !playing && !guides && !lost && (
+          <Bar
+            session={session}
+            clip={only}
+            box={boundsOf(spot(only))}
+            area={area}
+            onMore={onMore}
+          />
+        )}
+        {guides?.x !== undefined && (
           <span className={cn(line, "inset-y-0 w-px")} style={{ left: guides.x }} />
         )}
-        {guides.y !== undefined && (
+        {guides?.y !== undefined && (
           <span className={cn(line, "inset-x-0 h-px")} style={{ top: guides.y }} />
         )}
         {marquee && (
