@@ -40,7 +40,7 @@ test("the agents scene opens each kind of work from the keyboard", async ({ page
   await page.goto("/");
   const scene = page.locator("#agents");
   const picture = scene.getByRole("img").first();
-  await expect(picture).toHaveAccessibleName(/photo/i);
+  await expect(picture).toHaveAccessibleName(/invitation/i);
   const slides = scene.getByRole("button", { name: "Slides" });
   await slides.focus();
   await page.keyboard.press("Enter");

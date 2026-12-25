@@ -23,7 +23,7 @@ import { photo } from "./photo";
 import { slides } from "./slides";
 import { video } from "./video";
 
-const FLOWS: Flow[] = [photo, invite, slides, video];
+const FLOWS: Flow[] = [invite, photo, slides, video];
 const finished = (f: Flow): Status => ({ step: f.steps.length, mood: "happy", say: f.done });
 const begun = (f: Flow): Status => ({ step: 0, mood: "looking", say: f.steps[0]! });
 
@@ -87,7 +87,7 @@ export function AgentsScene() {
   const still = useStill();
   const [[at, way], setAt] = useState([0, 1]);
   const flow = FLOWS[at]!;
-  const [status, setStatus] = useState<Status>(() => finished(photo));
+  const [status, setStatus] = useState<Status>(() => finished(invite));
   const show = useCallback((v: Partial<Status>) => setStatus((was) => ({ ...was, ...v })), []);
   const { scrollYProgress } = useScroll({ target: pin, offset: ["start start", "end end"] });
   useMotionValueEvent(scrollYProgress, "change", (p) => {

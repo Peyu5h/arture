@@ -10,6 +10,8 @@ const LOCAL =
   /\b(india|indian|hindi|tamil|mumbai|bandra|jaipur|bengaluru|delhi|pune|diwali|pongal|holi|eid|onam|biryani|tiffin|chai|rupee|lakh|crore)\b|₹/i;
 const SCRIPT = /[\u0900-\u0DFF]/;
 const LAKH = /\d,\d\d,\d{3}/;
+// the one invitation that is meant to be local, in hindi from top to bottom
+const PUJA = ["agents/invite.tsx", "agents/puja.tsx"];
 const dir = join(__dirname, "../../src/marketing");
 
 describe("landing showcase", () => {
@@ -26,8 +28,10 @@ describe("landing showcase", () => {
       /\.tsx?$/.test(f),
     )) {
       const src = readFileSync(join(dir, f), "utf8");
-      expect(src, f).not.toMatch(LOCAL);
-      expect(src, f).not.toMatch(SCRIPT);
+      if (!PUJA.includes(f)) {
+        expect(src, f).not.toMatch(LOCAL);
+        expect(src, f).not.toMatch(SCRIPT);
+      }
       expect(src, f).not.toMatch(LAKH);
       if (f !== "showcase.ts")
         expect(src, `${f} must pick templates through showcase.ts`).not.toMatch(/getTemplate\(/);
