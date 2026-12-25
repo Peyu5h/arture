@@ -8,6 +8,7 @@ export {
   Thinking,
   UserBubble,
 } from "./conversation";
+export { Face } from "./face";
 export { DrawnCheck, Spinner } from "./marks";
 export { Mascot, type Mood } from "./mascot";
 export { Option, OptionSkeleton, Options } from "./options";

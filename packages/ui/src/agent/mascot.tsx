@@ -9,6 +9,7 @@ import {
   useSpring,
 } from "motion/react";
 import { useEffect, useRef, useState } from "react";
+import { BERET, INK, STALK } from "./face";
 
 export type Mood = "idle" | "typing" | "thinking" | "working" | "asking" | "happy" | "sad";
 
@@ -157,20 +158,14 @@ export function Mascot({
         style={{ originX: 0.5, originY: 1 }}
         animate={still ? undefined : seen ? BODY[mood] : REST}
       >
-        <path
-          d="M20 11.2c8.3 0 14.6 6.3 14.6 13.9S28.6 37.2 20 37.2 5.4 32.7 5.4 25.1 11.7 11.2 20 11.2Z"
-          fill="var(--fg)"
-        />
+        <path d={INK} fill="var(--fg)" />
         <motion.g
           style={{ originX: 0.5, originY: 1 }}
           animate={still ? undefined : seen ? TIP[mood] : REST}
         >
+          <path d={BERET} fill="var(--accent)" />
           <path
-            d="M9.6 13.4c0-3.9 4.9-6.6 11-6.6s11 2.5 11 5.6c0 1.5-1.5 2.4-3.4 2.4H12.4c-1.8 0-2.8-.5-2.8-1.4Z"
-            fill="var(--accent)"
-          />
-          <path
-            d="M20.6 6.9c0-1.5.6-2.5 1.7-2.9"
+            d={STALK}
             stroke="var(--accent)"
             strokeWidth="1.6"
             strokeLinecap="round"
