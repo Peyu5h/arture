@@ -1,0 +1,80 @@
+import type { JSONContent } from "@tiptap/core";
+import { Packer } from "docx";
+import { strFromU8, unzipSync } from "fflate";
+import mammoth from "mammoth";
+import { describe, expect, test } from "vitest";
+import { toDocx } from "@/docs/convert/docx-out";
+import { fromMarkdown } from "@/docs/convert/markdown";
+
+const PIXEL = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+async function file(doc: JSONContent, shots = new Map()) {
+  const bytes = await Packer.toBuffer(toDocx("The plan", doc, shots));
+  const parts = unzipSync(new Uint8Array(bytes));
+  return {
+    parts,
+    xml: strFromU8(parts["word/document.xml"]!),
+    html: (await mammoth.convertToHtml({ buffer: bytes })).value,
+  };
+}
+const from = (md: string) => file({ type: "doc", content: fromMarkdown(md) });
+
+describe("word file", () => {
+  test("headings, marks and links are real ones", async () => {
+    const { html, xml } = await from(
+      "## Why\n\nSome **bold** and *slanted* words, [a link](https://example.com/a).",
+    );
+    expect(xml).toContain('<w:pStyle w:val="Title"/>');
+    expect(html).toContain("<h2>Why</h2>");
+    expect(html).toContain("<strong>bold</strong> and <em>slanted</em>");
+    expect(html).toContain('<a href="https://example.com/a">a link</a>');
+  });
+
+  test("lists nest and count, each from its own start", async () => {
+    const { html } = await from("- a\n  - b\n\n1. x\n2. y\n\nBetween\n\n1. again");
+    expect(html).toContain("<ul><li>a<ul><li>b</li></ul></li></ul>");
+    expect(html).toContain("<ol><li>x</li><li>y</li></ol>");
+    expect(html).toContain("<ol><li>again</li></ol>");
+  });
+
+  test("tasks are boxes that can be ticked", async () => {
+    const { xml } = await from("- [ ] open\n- [x] done");
+    expect(xml.match(/<w14:checked w14:val="(\d)"/g)).toEqual([
+      '<w14:checked w14:val="0"',
+      '<w14:checked w14:val="1"',
+    ]);
+  });
+
+  test("only the first row of a table is its header", async () => {
+    const { html, xml } = await from("| a | b |\n| - | - |\n| 1 | 2 |\n| 3 | 4 |");
+    expect(xml.match(/<w:tblHeader/g)).toHaveLength(1);
+    expect(html.match(/<tr>/g)).toHaveLength(3);
+    expect(html).toContain("<td><p>1</p></td>");
+  });
+
+  test("a picture goes in with its words and its caption", async () => {
+    const picture = {
+      type: "picture",
+      attrs: { src: "local:x", alt: "A dot", width: 50 },
+      content: [{ type: "text", text: "Seen from above" }],
+    };
+    const { parts, xml, html } = await file(
+      { type: "doc", content: [picture] },
+      new Map([[picture, { data: new Uint8Array(PIXEL), type: "png", w: 400, h: 200 }]]),
+    );
+    expect(Object.keys(parts).some((n) => /^word\/media\/.+\.png$/.test(n))).toBe(true);
+    expect(xml).toContain('descr="A dot"');
+    expect(html).toContain("Seen from above");
+    const [, cx, cy] = xml.match(/<wp:extent cx="(\d+)" cy="(\d+)"/)!;
+    expect(Number(cx) / Number(cy)).toBeCloseTo(2, 1);
+  });
+
+  test("callouts and code keep styles of their own", async () => {
+    const { xml } = await from("> [!TIP]\n> Try it\n\n```js\nlet a;\n\nlet b;\n```");
+    expect(xml).toContain('<w:pStyle w:val="CalloutTip"/>');
+    expect(xml).toContain('<w:pStyle w:val="Code"/>');
+  });
+});
