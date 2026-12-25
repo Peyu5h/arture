@@ -218,11 +218,10 @@
                 "y": 1136,
                 "w": 980,
                 "h": 130,
-                "size": 110,
+                "size": 108,
                 "color": "#FFEBE0",
                 "font": "Outfit",
                 "weight": 800,
-                "fit": true,
                 "lineHeight": 1
               }
             },

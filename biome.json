@@ -10,6 +10,7 @@
       "!**/.wrangler",
       "!**/drizzle",
       "!**/*.gen.ts",
+      "!**/templates/src/made",
       "!**/worker-configuration.d.ts",
       "!**/*.md"
     ]

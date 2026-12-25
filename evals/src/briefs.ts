@@ -1,5 +1,5 @@
 import { applyOps, type Engine } from "@arture/engine";
-import { getTemplate, templateBatch } from "@arture/templates";
+import { drawing, getTemplate } from "@arture/templates";
 
 export type Brief = {
   id: string;
@@ -8,7 +8,7 @@ export type Brief = {
   // patterns the finished design's text must contain
   expect?: RegExp[];
   // starts from a template, optionally broken on purpose, instead of an empty page
-  setup?: (engine: Engine, pageId: string) => void;
+  setup?: (engine: Engine, pageId: string) => Promise<void>;
   // an outcome text patterns cannot see; returns what is wrong, or null
   verify?: (engine: Engine, pageId: string) => string | null;
 };
@@ -48,15 +48,15 @@ const DEVANAGARI = /[ऀ-ॿ]/;
 function pageOf(slug: string) {
   const t = getTemplate(slug);
   if (!t) throw new Error(`no template ${slug}`);
-  return { w: t.w, h: t.h, bg: t.background };
+  return { w: t.w, h: t.h, bg: t.background ?? "#ffffff" };
 }
 
 function fromTemplate(slug: string, breakIt?: (engine: Engine, ids: string[]) => void) {
-  return (engine: Engine, pageId: string) => {
+  return async (engine: Engine, pageId: string) => {
     const t = getTemplate(slug);
     if (!t) throw new Error(`no template ${slug}`);
-    const r = applyOps(engine, templateBatch(t, pageId));
-    breakIt?.(engine, Object.values(r.ids));
+    (await drawing(t))(engine, pageId);
+    breakIt?.(engine, engine.store.descendants(pageId));
   };
 }
 

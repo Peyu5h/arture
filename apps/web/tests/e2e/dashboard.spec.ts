@@ -77,7 +77,7 @@ test("landing cta opens the app and a prompt link prefills", async ({ page }) =>
 
 test("what is asked for on the dashboard is made, once", async ({ page }) => {
   await page.goto("/app");
-  await page.getByRole("button", { name: "Shoe launch" }).click();
+  await page.getByRole("button", { name: "Shoe launch", exact: true }).click();
   await expect(page.getByLabel("Describe what to make")).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/app\/d\/[\w-]+$/);
@@ -110,6 +110,21 @@ test("a landing template link opens that template once", async ({ page }) => {
   await expect(page.getByLabel("Design title")).toHaveValue("Weekend sale");
   await page.goto("/app");
   await expect(page.locator("#recent").getByRole("link", { name: /^Weekend sale/ })).toHaveCount(1);
+});
+
+test("a finished deck opens with all its slides and notes, and comes back after a reload", async ({
+  page,
+}) => {
+  await page.goto("/app");
+  const rail = page.getByRole("region", { name: "Templates" });
+  await rail.getByRole("button", { name: "Slides", exact: true }).click();
+  await rail.getByRole("button", { name: "Lighthouse story Slides · 5 pages" }).click();
+  await expect(page).toHaveURL(/\/app\/d\//);
+  const slides = page.locator("[data-slide]");
+  await expect(slides).toHaveCount(5);
+  await expect(page.getByLabel(/notes/i).first()).not.toBeEmpty();
+  await page.reload();
+  await expect(slides).toHaveCount(5);
 });
 
 test("template filters narrow the rail", async ({ page }) => {

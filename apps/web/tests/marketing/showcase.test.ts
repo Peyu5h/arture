@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { Engine } from "@arture/engine";
+import { drawing } from "@arture/templates";
 import { describe, expect, it } from "vitest";
-import { kit } from "../../../../packages/templates/src/kit";
 import { SHOWCASE, shown } from "../../src/marketing/showcase";
 
 // the landing speaks to everyone: no local places, currency or non-latin copy in what it shows
@@ -12,10 +13,10 @@ const LAKH = /\d,\d\d,\d{3}/;
 const dir = join(__dirname, "../../src/marketing");
 
 describe("landing showcase", () => {
-  it.each(SHOWCASE)("%s has neutral copy", (slug) => {
-    const k = kit("p");
-    shown(slug).draw(k);
-    const text = JSON.stringify(k.ops);
+  it.each(SHOWCASE)("%s has neutral copy", async (slug) => {
+    const engine = new Engine();
+    (await drawing(shown(slug)))(engine, engine.addPage(1, 1));
+    const text = JSON.stringify([...engine.store.all()]);
     expect(text).not.toMatch(LOCAL);
     expect(text).not.toMatch(SCRIPT);
   });

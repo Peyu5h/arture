@@ -32,18 +32,20 @@ export function renderThumb(slug: string) {
         import("@arture/engine"),
         import("@arture/templates"),
         import("@/lib/font-catalogue"),
+        import("@/lib/images"),
       ]),
     )
-    .then(async ([{ applyOps, Engine, renderPage }, { getTemplate, templateBatch }, fonts]) => {
+    .then(async ([{ Engine, renderPage }, { drawing, getTemplate }, fonts, { images }]) => {
       const t = getTemplate(slug)!;
       const engine = new Engine();
       const page = engine.addPage(t.w, t.h, t.background);
-      applyOps(engine, templateBatch(t, page));
+      (await drawing(t))(engine, page);
       const runs = [...engine.store.all()].flatMap((n) => (n.type === "text" ? n.runs : []));
       const ok = await Promise.all([
         ...[...new Set(runs.map((r) => r.font))].map(fonts.ensureFont),
         fonts.ensureScripts(runs.map((r) => r.text)),
       ]);
+      await images.ready(engine);
       // a thumbnail drawn with fallback fonts is shown but not kept
       if (ok.includes(false)) cache.delete(slug);
       const { width, height } = sized(t);
@@ -53,7 +55,7 @@ export function renderThumb(slug: string) {
       canvas.height = height;
       const ctx = canvas.getContext("2d");
       if (!ctx) return null;
-      renderPage(ctx, engine.store, page, { x: 0, y: 0, zoom, dpr: 1 });
+      renderPage(ctx, engine.store, page, { x: 0, y: 0, zoom, dpr: 1 }, undefined, images.get);
       return canvas.toDataURL("image/webp", 0.85);
     })
     .catch(() => {

@@ -4,13 +4,13 @@ import {
   applyBrand,
   applyPairing,
   brandPalette,
+  drawing,
   PAIRINGS,
   pairingsFor,
   refont,
   restyle,
   scriptOf,
   TEMPLATES,
-  templateBatch,
 } from "../src";
 
 const brands: [string, string[]][] = [
@@ -38,13 +38,13 @@ describe("brand kit", () => {
     expect(brandPalette(["#1d4ed8"]).accent).toBe("#1d4ed8");
   });
 
-  it.each(brands)("%s restyles every template without contrast errors", (_, cs) => {
+  it.each(brands)("%s restyles every template without contrast errors", async (_, cs) => {
     const p = brandPalette(cs);
     const failures: string[] = [];
     for (const t of TEMPLATES) {
       const engine = new Engine();
       const page = engine.addPage(t.w, t.h, t.background);
-      applyOps(engine, templateBatch(t, page));
+      (await drawing(t))(engine, page);
       applyOps(engine, { label: "Brand", ops: restyle(engine.store, page, p) });
       for (const i of lint(engine.store, page))
         if (i.kind === "low_contrast") failures.push(`${t.slug}: ${i.message}`);
@@ -52,11 +52,11 @@ describe("brand kit", () => {
     expect(failures).toEqual([]);
   });
 
-  it("refonts latin text only, headings by size", () => {
+  it("refonts latin text only, headings by size", async () => {
     const t = TEMPLATES.find((x) => x.slug === "blood-donation-camp")!;
     const engine = new Engine();
     const page = engine.addPage(t.w, t.h, t.background);
-    applyOps(engine, templateBatch(t, page));
+    (await drawing(t))(engine, page);
     const h = { family: "Playfair Display", weight: 700 };
     const b = { family: "DM Sans", weight: 400 };
     applyOps(engine, { label: "Fonts", ops: refont(engine.store, page, { heading: h, body: b }) });
@@ -71,11 +71,11 @@ describe("brand kit", () => {
 });
 
 describe("applyBrand", () => {
-  it("recolours and refonts in one batch", () => {
+  it("recolours and refonts in one batch", async () => {
     const t = TEMPLATES.find((x) => x.slug === "architect-card")!;
     const engine = new Engine();
     const page = engine.addPage(t.w, t.h, t.background);
-    applyOps(engine, templateBatch(t, page));
+    (await drawing(t))(engine, page);
     const h = { family: "Playfair Display", weight: 700 };
     const b = { family: "DM Sans", weight: 400 };
     const r = applyOps(engine, {
@@ -97,22 +97,22 @@ describe("pairingsFor", () => {
   it.each([
     ["quote-card", ["latin"]],
     ["health-camp-malayalam", ["latin", "malayalam"]],
-  ])("%s gets pairings for its own scripts", (slug, scripts) => {
+  ])("%s gets pairings for its own scripts", async (slug, scripts) => {
     const t = TEMPLATES.find((x) => x.slug === slug)!;
     const engine = new Engine();
     const page = engine.addPage(t.w, t.h, t.background);
-    applyOps(engine, templateBatch(t, page));
+    (await drawing(t))(engine, page);
     const got = new Set(pairingsFor(engine.store, page).map((p) => p.script));
     expect([...got].sort()).toEqual(scripts);
   });
 });
 
 describe("applyPairing", () => {
-  it("sets the pairing's script and its latin face, leaving other scripts alone", () => {
+  it("sets the pairing's script and its latin face, leaving other scripts alone", async () => {
     const t = TEMPLATES.find((x) => x.slug === "health-camp-malayalam")!;
     const engine = new Engine();
     const page = engine.addPage(t.w, t.h, t.background);
-    applyOps(engine, templateBatch(t, page));
+    (await drawing(t))(engine, page);
     const p = PAIRINGS.find((x) => x.script === "malayalam")!;
     applyOps(engine, { label: "Fonts", ops: applyPairing(engine.store, page, p) });
     const runs = engine.store.descendants(page).flatMap((id) => {
@@ -124,7 +124,7 @@ describe("applyPairing", () => {
     const devanagari = TEMPLATES.find((x) => x.slug === "blood-donation-camp")!;
     const e2 = new Engine();
     const p2 = e2.addPage(devanagari.w, devanagari.h, devanagari.background);
-    applyOps(e2, templateBatch(devanagari, p2));
+    (await drawing(devanagari))(e2, p2);
     const before = e2.store.descendants(p2).map((id) => e2.store.get(id));
     applyOps(e2, { label: "Fonts", ops: applyPairing(e2.store, p2, p) });
     for (const n of before)

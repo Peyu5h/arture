@@ -1,4 +1,5 @@
 import { applyOps, Engine } from "@arture/engine";
+import type { drawing, Template } from "@arture/templates";
 import { IndexeddbPersistence } from "y-indexeddb";
 import * as Y from "yjs";
 import { localRef } from "@/lib/blobs";
@@ -31,12 +32,15 @@ export async function openDoc(
   // all the templates are one download, so only a design that starts from one waits for them
   const lib =
     seed.template && !engine.store.pages().length ? await import("@arture/templates") : null;
+  const t = lib?.getTemplate(seed.template ?? "");
+  // nothing is waited for between the check for a cancel and the first page
+  const first = t && { t, draw: await lib!.drawing(t) };
   if (signal?.aborted) {
     void persistence.destroy();
     ydoc.destroy();
     throw signal.reason;
   }
-  const pageId = engine.store.pages()[0]?.id ?? firstPage(engine, seed, lib);
+  const pageId = engine.store.pages()[0]?.id ?? firstPage(engine, seed, first);
   engine.history.manager.clear();
   let timer = 0;
   let closed = false;
@@ -67,12 +71,13 @@ export async function openDoc(
 }
 
 // a fresh doc starts blank or from its template; history is cleared after either
-function firstPage(engine: Engine, seed: Seed, lib: typeof import("@arture/templates") | null) {
+type First = { t: Template; draw: Awaited<ReturnType<typeof drawing>> };
+function firstPage(engine: Engine, seed: Seed, first: First | undefined) {
   if (seed.images?.length) return imagePages(engine, seed.images);
-  const t = lib?.getTemplate(seed.template ?? "");
-  if (!lib || !t) return engine.addPage(seed.w, seed.h);
+  if (!first) return engine.addPage(seed.w, seed.h);
+  const { t, draw } = first;
   const pageId = engine.addPage(t.w, t.h, t.background);
-  applyOps(engine, lib.templateBatch(t, pageId));
+  draw(engine, pageId);
   return pageId;
 }
 

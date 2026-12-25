@@ -1,5 +1,5 @@
 import { applyOps, Engine } from "@arture/engine";
-import { PAIRINGS, TEMPLATES, templateBatch } from "@arture/templates";
+import { drawing, PAIRINGS, TEMPLATES } from "@arture/templates";
 import { expect, test } from "vitest";
 import { ReadDocResult, runTool } from "../src";
 
@@ -124,9 +124,9 @@ test("apply palette recolours the page and rejects unknown ids", () => {
   expect(run("apply_palette", {})).toMatchObject({ ok: false, error: /palette id/ });
 });
 
-test("apply fonts sets a pairing and rejects unknown ids", () => {
+test("apply fonts sets a pairing and rejects unknown ids", async () => {
   const { engine, page, run } = setup();
-  applyOps(engine, templateBatch(TEMPLATES.find((t) => t.slug === "quote-card")!, page));
+  (await drawing(TEMPLATES.find((t) => t.slug === "quote-card")!))(engine, page);
   expect(run("apply_fonts", { id: "luxe" })).toMatchObject({ ok: true });
   const fonts = engine.store.descendants(page).flatMap((id) => {
     const n = engine.store.get(id);

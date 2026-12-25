@@ -28,17 +28,18 @@ export const LOOKS = [
 ] as const;
 export type Look = (typeof LOOKS)[number];
 
-export interface TemplateDef {
+interface About {
   slug: string;
   title: string;
   format: Format;
   w: number;
   h: number;
-  background: string;
+  background?: string;
   tags: readonly string[];
-  draw: (k: Kit) => void;
+  // one when left out
+  pages?: number;
 }
-
-export interface Template extends TemplateDef {
-  look: Look;
-}
+// written as code, or a finished design kept as data (made.ts)
+export type TemplateDef = About &
+  ({ background: string; draw: (k: Kit) => void } | { load: () => Promise<{ default: unknown }> });
+export type Template = TemplateDef & { look: Look };

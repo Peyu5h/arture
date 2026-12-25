@@ -15,7 +15,7 @@ export const SHOWCASES: Entry[] = [
     note: "Poster",
     prompt:
       "A loud launch poster for our new running shoe, Loop. Less shoe, more go. Out 14 March.",
-    load: () => import("./runner.json"),
+    load: () => import("@arture/templates/made/runner"),
   },
   {
     id: "deck",
@@ -24,7 +24,7 @@ export const SHOWCASES: Entry[] = [
     prompt:
       "A five slide pitch deck for Unsalted, a start-up that turns sea water into drinking water.",
     wide: true,
-    load: () => import("./deck.json"),
+    load: () => import("@arture/templates/made/deck"),
   },
   {
     id: "festival",
@@ -32,14 +32,14 @@ export const SHOWCASES: Entry[] = [
     note: "Poster",
     prompt:
       "Poster for Golden Hour, an open air music festival at sunset, 14 to 16 August at Saltmere Bay, from 4 pm until sundown",
-    load: () => import("./festival.json"),
+    load: () => import("@arture/templates/made/festival"),
   },
   {
     id: "coffee",
     title: "Coffee at home",
     note: "Instagram carousel",
     prompt: "An Instagram carousel, four pages, on four steps to a better cup of coffee at home.",
-    load: () => import("./coffee.json"),
+    load: () => import("@arture/templates/made/coffee"),
   },
   {
     id: "wedding",
@@ -47,7 +47,7 @@ export const SHOWCASES: Entry[] = [
     note: "Front and back",
     prompt:
       "Wedding invitation for Iris and Rowan, front and back, Saturday 19 June at half past two in the walled garden at Alder House",
-    load: () => import("./wedding.json"),
+    load: () => import("@arture/templates/made/wedding"),
   },
   {
     id: "magazine",
@@ -55,7 +55,7 @@ export const SHOWCASES: Entry[] = [
     note: "Cover",
     prompt:
       "Cover for Tare, an independent magazine about objects and how they are made. Issue 14, the balance issue. A sculptural still life, title behind it",
-    load: () => import("./magazine.json"),
+    load: () => import("@arture/templates/made/magazine"),
   },
 ];
 

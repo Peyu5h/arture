@@ -22,7 +22,7 @@ export async function runBrief(brief: Brief, model: LanguageModel) {
   let n = 0;
   engine.newId = () => `ev${String(++n).padStart(10, "0")}`;
   const pageId = engine.addPage(brief.page.w, brief.page.h, brief.page.bg);
-  brief.setup?.(engine, pageId);
+  await brief.setup?.(engine, pageId);
   const calls: Call[] = [];
   const live: Record<string, Tool> = {};
   // no canvas, photo search or photo edits here; the poster bench covers those in a real browser
