@@ -33,7 +33,7 @@ export const Line = memo(function Line({
   const { player, tl } = session;
   const { fps } = tl.store.project;
   const text = captionText(clip);
-  const at = clock(clip.start / fps);
+  const at = clock(Math.floor(clip.start / fps));
   // the browser edits this text itself, so react only puts it there
   useLayoutEffect(() => {
     if (ref.current && ref.current.textContent !== text) ref.current.textContent = text;
@@ -164,7 +164,7 @@ export const Line = memo(function Line({
         type="button"
         aria-label={`Delete the caption at ${at}`}
         onClick={() => session.apply("Delete caption", [{ op: "delete", id: clip.id }])}
-        className="absolute top-1 right-1 grid size-[22px] place-items-center rounded-xs text-fg-muted opacity-0 hover:bg-surface-active hover:text-fg focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ring group-hover:opacity-100 max-md:opacity-100"
+        className="absolute top-[3px] right-1 grid size-6 place-items-center rounded-xs text-fg-muted opacity-0 hover:bg-surface-active hover:text-fg focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ring group-hover:opacity-100 max-md:opacity-100"
       >
         <X size={13} strokeWidth={1.5} aria-hidden />
       </button>

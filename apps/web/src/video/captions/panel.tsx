@@ -12,7 +12,7 @@ export function CaptionsPanel({ session }: { session: Session }) {
   useSession(session);
   const [again, setAgain] = useState(false);
   const lines = captionsOf(session.tl);
-  if (!lines.length || again)
+  if (!lines.length || again || session.listening)
     return (
       <Start
         session={session}

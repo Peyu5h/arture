@@ -131,7 +131,7 @@ function Shift({ session, run }: { session: Session; run: Run }) {
     });
   return (
     <>
-      <div className="flex items-center justify-between text-xs">
+      <div className="flex items-center gap-2 text-xs">
         <NumberField label="Frames" glyph="F" value={by} min={1} max={100_000} onCommit={setBy} />
         <span className="shrink-0 text-fg-muted tabular-nums">{(by / fps).toFixed(2)} s</span>
       </div>

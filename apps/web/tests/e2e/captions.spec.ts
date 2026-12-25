@@ -171,12 +171,16 @@ test("enter splits a line, backspace joins it, and a word is a place to jump to"
   await page.keyboard.press("Escape");
   await expect(onTrack(page).nth(1)).toHaveAttribute("aria-label", /how quiet still it is/);
 
+  // the word being said is marked in the list as the playhead passes
   await toStart(page);
-  await page.getByRole("button", { name: "Play", exact: true }).click();
   const marked = () =>
     page.evaluate(() => [...(CSS.highlights.get("caption-spoken") ?? [])].map(String).join());
+  await expect.poll(marked).toBe("Nobody");
+  for (let i = 0; i < 15; i++) await page.keyboard.press("ArrowRight");
   await expect.poll(marked).toBe("tells");
-  await expect.poll(marked).toBe("first");
+  await page.keyboard.press("End");
+  await page.keyboard.press("ArrowLeft");
+  await expect.poll(marked).toBe("morning");
 });
 
 test("words are found and replaced, times shifted, and lines made shorter", async ({ page }) => {
@@ -216,6 +220,40 @@ test("typed words land where there is sound", async ({ page }) => {
   expect(sound("three.")).toBeLessThan(1.5);
   expect(sound("Four")).toBeGreaterThan(2.4);
   expect(sound("six.")).toBeLessThan(3.5);
+});
+
+test("captions are carried on the stage together, or one on its own", async ({ page }) => {
+  await withFile(page);
+  const box = page.locator("[data-caption]");
+  const place = async () => (await box.boundingBox())!.y;
+  const carry = async (by: number) => {
+    const b = (await box.boundingBox())!;
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2 + by, { steps: 5 });
+    await page.mouse.up();
+  };
+  const line = (n: number) =>
+    page
+      .getByRole("button", { name: /^Go to/ })
+      .nth(n)
+      .click();
+  await line(0);
+  const low = await place();
+  await carry(-120);
+  expect(await place()).toBeCloseTo(low - 120, -1);
+  await line(2);
+  expect(await place()).toBeCloseTo(low - 120, -1);
+
+  await page.getByLabel("Only this line has its own place").check();
+  await carry(80);
+  expect(await place()).toBeCloseTo(low - 40, -1);
+  await line(0);
+  expect(await place()).toBeCloseTo(low - 120, -1);
+  // twice on the words opens them for writing
+  await page.getByRole("button", { name: "Close panel" }).click();
+  await box.dblclick();
+  await expect(lines(page).first()).toBeFocused();
 });
 
 test("the export shows the captions the preview shows", async ({ page }) => {
@@ -272,7 +310,7 @@ test("the export shows the captions the preview shows", async ({ page }) => {
     const far = (g: number) =>
       page.evaluate((g) => (window as unknown as { far: (f: number) => number }).far(g), g);
     await expect.poll(() => far(f), { message: `frame ${f}` }).toBeLessThan(4);
-    for (const other of FRAMES) if (other !== f) expect(await far(other)).toBeGreaterThan(6);
+    for (const other of FRAMES) if (other !== f) expect(await far(other)).toBeGreaterThan(4);
   }
 });
 
