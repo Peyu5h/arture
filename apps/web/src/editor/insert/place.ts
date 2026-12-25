@@ -2,7 +2,7 @@ import type { Entry } from "@arture/assets";
 import type { Engine } from "@arture/engine";
 import type { Viewport } from "../viewport";
 import { loadChunk, loadLibrary } from "./library";
-import { insertOps } from "./ops";
+import { boxFor, insertOps } from "./ops";
 
 // adds one library item centred on a point (the visible centre by default) and selects it
 export async function place(
@@ -16,9 +16,7 @@ export async function place(
   const set = sets.get(e.set);
   const mono = e.chunk >= 0 && set ? (await loadChunk(e.set, e.chunk))[e.name] : undefined;
   const page = engine.store.get(pageId)!;
-  const size = Math.round(Math.min(page.w, page.h) * (e.kind === "icon" ? 0.18 : 0.3));
-  const c = vp.toWorld(at);
-  const box = { x: Math.round(c.x - size / 2), y: Math.round(c.y - size / 2), w: size, h: size };
+  const box = boxFor(e, page, vp.toWorld(at), Boolean(at));
   // repeated clicks cascade instead of stacking exactly on top of each other
   const taken = new Set(
     engine.store.childIds(pageId).map((id) => {

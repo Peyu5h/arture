@@ -96,13 +96,7 @@ export function Browse({
       style={{ gridTemplateColumns: `repeat(${cfg.cols}, minmax(0, 1fr))` }}
     >
       {list.map((e) => (
-        <Tile
-          key={e.id}
-          e={e}
-          vb={lib?.sets.get(e.set)?.vb ?? 100}
-          big={cfg.cols < 5}
-          onPick={onPick}
-        />
+        <Tile key={e.id} e={e} set={lib?.sets.get(e.set)} big={cfg.cols < 5} onPick={onPick} />
       ))}
       {[...Array(waiting).keys()].map((i) => (
         <span key={i} className="aspect-square animate-pulse rounded-sm bg-a-3" />
@@ -174,12 +168,7 @@ export function Browse({
           grid([], cfg.cols * 6)
         ) : !q ? (
           tab === "elements" ? (
-            <ShapeGroups
-              hits={hits}
-              shown={shown}
-              vb={(e) => lib.sets.get(e.set)?.vb ?? 100}
-              onPick={onPick}
-            />
+            <ShapeGroups hits={hits} shown={shown} sets={lib.sets} onPick={onPick} />
           ) : (
             <>
               <Heading side={filters}>{filtered ? "All" : "Popular"}</Heading>

@@ -1,6 +1,6 @@
 "use client";
 
-import { type Chunk, type Entry, SHAPES } from "@arture/assets";
+import { type Chunk, type Entry, type SetInfo, SHAPES } from "@arture/assets";
 import { cn } from "@arture/ui";
 import { useEffect, useState } from "react";
 import { DRAG_TYPE } from "./drag";
@@ -22,7 +22,7 @@ function useChunk(e: Entry) {
   return chunk?.[e.name];
 }
 
-function Preview({ e, vb }: { e: Entry; vb: number }) {
+function Preview({ e, vb, cover }: { e: Entry; vb: number; cover: boolean }) {
   const mono = useChunk(e);
   if (e.kind === "shape") {
     const s = SHAPES.find((x) => x.name === e.name)!;
@@ -49,13 +49,13 @@ function Preview({ e, vb }: { e: Entry; vb: number }) {
         loading="lazy"
         decoding="async"
         draggable={false}
-        className="size-full"
+        className={cn("size-full", cover ? "rounded-xs object-cover" : "object-contain")}
       />
     );
   if (!mono) return <span className="block size-full animate-pulse rounded-xs bg-surface-hover" />;
-  const [mode, d, width, evenodd] = mono;
+  const [mode, d, width, evenodd, w = vb, h = vb] = mono;
   return (
-    <svg viewBox={`0 0 ${vb} ${vb}`} className="size-full" aria-hidden>
+    <svg viewBox={`0 0 ${w} ${h}`} className="size-full" aria-hidden>
       <path
         d={d}
         fillRule={evenodd ? "evenodd" : "nonzero"}
@@ -71,20 +71,21 @@ function Preview({ e, vb }: { e: Entry; vb: number }) {
 
 export function Tile({
   e,
-  vb,
+  set,
   big,
   onPick,
 }: {
   e: Entry;
-  vb: number;
+  set: SetInfo | undefined;
   big?: boolean;
   onPick: (e: Entry) => void;
 }) {
   const label = e.name.replaceAll("-", " ");
+  const cover = e.set === "arture" && e.use.startsWith("background");
   return (
     <button
       type="button"
-      title={label}
+      title={set?.credit ? `${label}, from ${set.credit}, ${set.licence}` : label}
       aria-label={`Add ${label}`}
       draggable
       onDragStart={(ev) => {
@@ -94,12 +95,12 @@ export function Tile({
       onClick={() => onPick(e)}
       className={cn(
         "grid aspect-square min-h-0 grid-cols-1 grid-rows-1 place-items-center rounded-[8px] text-fg/85 transition-colors duration-(--duration-fast) hover:bg-a-4 hover:text-fg focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2 active:bg-a-5",
-        big ? "p-2.5" : "p-3",
+        cover ? "p-1" : big ? "p-2.5" : "p-3",
         // black line work needs paper under it in the dark theme
         e.set === "doodles" && "p-1 dark:bg-fg/85 dark:hover:bg-fg/95",
       )}
     >
-      <Preview e={e} vb={vb} />
+      <Preview e={e} vb={set?.vb ?? 100} cover={cover} />
     </button>
   );
 }

@@ -1,13 +1,47 @@
-import { type Entry, type SetInfo, SHAPES } from "@arture/assets";
+import { type Chunk, type Entry, type SetInfo, SHAPES } from "@arture/assets";
 import { svgUrl } from "./library";
 
 export const INK = "#1f1d1a";
+type Mono = Chunk[string];
 type Box = { x: number; y: number; w: number; h: number };
-type Mono = readonly ["f" | "s", string, number, number];
+
+// drawn to fill a page, not to sit on it
+const behind = (e: Entry) => e.kind !== "shape" && e.use.startsWith("background");
+
+// how wide a thing goes in
+function widthOf(e: Entry, page: { w: number; h: number }) {
+  if (behind(e)) return Math.max(page.w, page.h * e.ratio);
+  const longest = Math.min(page.w, page.h) * Math.min(1, e.ratio);
+  if (e.set !== "arture") return longest * (e.kind === "icon" ? 0.18 : 0.3);
+  if (e.use.startsWith("border")) return page.w;
+  if (e.use === "frame") return 0.92 * Math.min(page.w, page.h * e.ratio);
+  return longest * (e.use.startsWith("spot") ? 0.35 : 0.5);
+}
+
+// backgrounds cover the page, frames sit in its middle, garlands run along the top, corners
+// start in one, and the rest lands on a point: where it was dropped, or what is in view
+export function boxFor(
+  e: Entry,
+  page: { w: number; h: number },
+  at: { x: number; y: number },
+  dropped = false,
+): Box {
+  const wide = widthOf(e, page);
+  const [w, h] = [Math.round(wide), Math.round(wide / e.ratio)];
+  if (!dropped && e.set === "arture" && /^(border|corner)/.test(e.use)) return { x: 0, y: 0, w, h };
+  const middle = behind(e) || (!dropped && e.set === "arture" && e.use === "frame");
+  const c = middle ? { x: page.w / 2, y: page.h / 2 } : at;
+  return { x: Math.round(c.x - w / 2), y: Math.round(c.y - h / 2), w, h };
+}
 
 // one create op for a library item, sized into box
 export function insertOps(e: Entry, box: Box, pageId: string, set?: SetInfo, mono?: Mono) {
-  const base = { id: "tmp_1", parentId: pageId, op: "create" as const };
+  const base = {
+    id: "tmp_1",
+    parentId: pageId,
+    op: "create" as const,
+    ...(behind(e) && { at: "first" as const }),
+  };
   const n = e.name.replaceAll("-", " ");
   const props = { name: n[0]?.toUpperCase() + n.slice(1), ...box };
   if (e.kind === "shape") {
@@ -30,7 +64,7 @@ export function insertOps(e: Entry, box: Box, pageId: string, set?: SetInfo, mon
   if (e.style === "color")
     return [{ ...base, type: "image", props: { ...props, asset: svgUrl(e), fit: "fit" } }];
   if (!mono || !set) return [];
-  const [mode, d, width, evenodd] = mono;
+  const [mode, d, width, evenodd, w = set.vb, h = set.vb] = mono;
   const paint = { t: "solid", color: INK };
   return [
     {
@@ -39,10 +73,12 @@ export function insertOps(e: Entry, box: Box, pageId: string, set?: SetInfo, mon
       props: {
         ...props,
         d,
-        viewBox: [set.vb, set.vb],
+        viewBox: [w, h],
         fillRule: evenodd ? "evenodd" : "nonzero",
         fills: mode === "f" ? [paint] : [],
         strokes: mode === "s" ? [{ paint, width }] : [],
+        // ink at full strength would drown the words over it
+        ...(behind(e) && { opacity: 0.12 }),
       },
     },
   ];
