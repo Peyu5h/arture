@@ -85,7 +85,7 @@ export function Starts({
       aria-label="Start from"
       data-chrome
       // over the empty page, so choosing one moves nothing
-      className="absolute inset-x-0 top-13"
+      className="doc-starts absolute inset-x-0"
     >
       <ul className="border-border border-t">
         {ROWS.map((r) => (
@@ -93,13 +93,13 @@ export function Starts({
             <button
               type="button"
               onClick={() => void start(r.id)}
-              className="group -mx-2 flex w-[calc(100%+1rem)] items-center gap-4 rounded-sm px-2 py-3 text-left transition-colors duration-(--duration-fast) hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-ring"
+              className="group flex w-full items-center gap-4 rounded-sm px-2 py-3 text-left transition-colors duration-(--duration-fast) hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-ring"
             >
               <svg
                 viewBox="0 0 48 52"
                 fill="currentColor"
                 aria-hidden="true"
-                className="h-13 w-12 shrink-0 rounded-[2px] border border-border-strong bg-surface-raised text-fg-muted group-hover:text-fg"
+                className="w-12 shrink-0 rounded-[2px] border border-border-strong bg-surface-raised text-fg-muted group-hover:text-fg"
               >
                 {ART[r.id]}
               </svg>
@@ -116,7 +116,7 @@ export function Starts({
         <button
           type="button"
           onClick={onImport}
-          className="rounded-xs text-fg underline decoration-border-control underline-offset-3 hover:decoration-fg focus-visible:outline-2 focus-visible:outline-ring"
+          className="rounded-xs text-fg underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
         >
           open a Word or Markdown file
         </button>

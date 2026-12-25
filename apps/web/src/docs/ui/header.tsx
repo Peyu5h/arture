@@ -31,7 +31,7 @@ export function Header({
   return (
     <header
       data-chrome
-      className="z-(--z-float) grid h-12 shrink-0 grid-cols-[1fr_auto] items-center gap-2 border-border border-b bg-surface px-2"
+      className="z-(--z-panel) grid h-12 shrink-0 grid-cols-[1fr_auto] items-center gap-2 border-border border-b bg-surface px-2"
     >
       <div className="flex min-w-0 items-center gap-1">
         <Tooltip label="All designs">
@@ -45,7 +45,7 @@ export function Header({
           aria-hidden
           className={cn(
             "truncate px-1.5 font-medium text-sm transition-opacity duration-(--duration-base)",
-            named ? "opacity-100" : "w-0 px-0 opacity-0",
+            named ? "opacity-100" : "doc-unnamed opacity-0",
           )}
         >
           {title}

@@ -42,7 +42,7 @@ export function LinkField({ editor, onDone }: { editor: Editor; onDone: () => vo
           editor.view.focus();
         }}
         placeholder="Paste or type an address"
-        className="h-7 w-60 bg-transparent px-2 text-sm outline-none placeholder:text-fg-subtle max-sm:w-44"
+        className="doc-address h-7 bg-transparent px-2 text-sm outline-none placeholder:text-fg-subtle"
       />
       <Tooltip label="Save link" side="top">
         <button type="submit" aria-label="Save link" className={chip}>

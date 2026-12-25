@@ -42,14 +42,8 @@ export function Outline({ editor, scroller }: { editor: Editor; scroller: HTMLEl
     editor.commands.setTextSelection(h.pos + 1);
   };
   return (
-    <div
-      data-chrome
-      className="doc-outline pointer-events-none absolute inset-y-0 right-6 hidden w-52 pt-18 min-[1240px]:block"
-    >
-      <nav
-        aria-label="Outline"
-        className="pointer-events-auto sticky top-20 max-h-[60vh] overflow-y-auto"
-      >
+    <div data-chrome className="doc-outline pointer-events-none absolute inset-y-0">
+      <nav aria-label="Outline" className="pointer-events-auto sticky overflow-y-auto">
         <ul className="border-border border-l">
           {list.map((h, i) => (
             <li key={h.pos}>

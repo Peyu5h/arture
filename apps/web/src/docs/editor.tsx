@@ -1,10 +1,10 @@
 "use client";
 
-import { Button, Tooltip, toast } from "@arture/ui";
+import { Tooltip, toast } from "@arture/ui";
 import type { Editor } from "@tiptap/core";
 import { NodeSelection } from "@tiptap/pm/state";
 import { Search } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { keyLabel } from "@/editor/key-label";
 import { iconBtn } from "@/editor/toolbar";
 import { type LocalDoc, localDocs } from "@/lib/local-docs";
@@ -12,23 +12,24 @@ import { UPLOAD_MIME } from "@/server/uploads-schema";
 import { isWriting, takeOver } from "@/video/handoff";
 import { openFile } from "./convert/files";
 import "./docs.css";
+import "./text.css";
+import "./blocks.css";
 import "./print.css";
 import { type Block, emptyTable, insertBlock, turnInto } from "./edit/blocks";
 import { addPictures } from "./edit/files";
 import { makeEditor } from "./edit/make";
 import { backUp, storePicture } from "./pictures";
-import { type OpenDocument, openDocument, type Page } from "./session";
+import { type OpenDocument, openDocument } from "./session";
 import { watchPage } from "./thumbnail";
 import { AddCover, Cover } from "./ui/cover";
 import { DesignPicker } from "./ui/design-picker";
 import { FindBar } from "./ui/find-bar";
 import { Floating } from "./ui/floating";
+import { Failed, Menus, Scroller, Skeleton } from "./ui/frame";
 import { Header } from "./ui/header";
 import { Outline } from "./ui/outline";
-import { PageMenu } from "./ui/page-menu";
 import { Starts } from "./ui/starts";
 import { Title } from "./ui/title";
-import { useWords } from "./ui/words";
 
 // what the file window was opened for
 type Want = "picture" | "replace" | "cover" | "file";
@@ -210,9 +211,9 @@ export function DocEditor({ id }: { id: string }) {
         {editor && finding && <FindBar editor={editor} onClose={() => setFinding(false)} />}
         <Scroller page={open?.page ?? null} onRef={setScroller}>
           {open && <Cover page={open.page} onChange={() => ask("cover")} />}
-          <div ref={setRoot} className="relative min-h-full pt-10 max-md:pt-4">
+          <div ref={setRoot} className="doc-sheet relative min-h-full">
             <article className="doc-column">
-              <div ref={head} className="group/head">
+              <div ref={head} className="doc-head">
                 {open && <AddCover page={open.page} onAdd={() => ask("cover")} />}
                 <Title key={id} id={id} editor={editor} />
               </div>
@@ -242,69 +243,3 @@ export function DocEditor({ id }: { id: string }) {
     </div>
   );
 }
-
-function Scroller({
-  page,
-  onRef,
-  children,
-}: {
-  page: Page | null;
-  onRef: (el: HTMLElement | null) => void;
-  children: React.ReactNode;
-}) {
-  const none = useCallback(() => () => {}, []);
-  const wide = useSyncExternalStore(
-    page?.subscribe ?? none,
-    page?.wide ?? (() => false),
-    () => false,
-  );
-  return (
-    <main
-      ref={onRef}
-      data-wide={wide || undefined}
-      className="doc-scroll h-full overflow-y-auto overflow-x-hidden"
-    >
-      {children}
-    </main>
-  );
-}
-
-function Menus(props: {
-  id: string;
-  editor: Editor;
-  page: Page;
-  onCover: () => void;
-  onImport: () => void;
-}) {
-  const words = useWords(props.editor);
-  return (
-    <>
-      <span className="px-1 text-fg-subtle text-xs tabular-nums max-md:hidden">{words}</span>
-      <PageMenu {...props} words={words} />
-    </>
-  );
-}
-
-function Failed({ error }: { error: string }) {
-  return (
-    <div role="alert" className="rounded-md border border-border p-4">
-      <p className="text-sm">This document could not be opened.</p>
-      <p className="mt-1 text-fg-muted text-xs">{error}</p>
-      <Button className="mt-3" onClick={() => location.reload()}>
-        Try again
-      </Button>
-    </div>
-  );
-}
-
-const Skeleton = () => (
-  <div aria-busy className="space-y-3">
-    {[92, 100, 64].map((w) => (
-      <div
-        key={w}
-        className="h-4 animate-pulse rounded-xs bg-surface-hover"
-        style={{ width: `${w}%` }}
-      />
-    ))}
-  </div>
-);

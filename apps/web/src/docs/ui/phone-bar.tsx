@@ -35,7 +35,7 @@ export function PhoneBar({ editor, onLink }: { editor: Editor; onLink: () => voi
       data-chrome
       onMouseDown={(e) => e.preventDefault()}
       style={{ bottom: lift }}
-      className="fixed inset-x-0 z-(--z-float) flex h-11 items-center gap-0.5 overflow-x-auto border-border border-t bg-surface px-1.5 md:hidden [&_button]:h-10 [&_button]:min-w-10"
+      className="doc-tools fixed inset-x-0 z-(--z-panel) flex h-11 items-center gap-0.5 overflow-x-auto border-border border-t bg-surface px-1.5 md:hidden"
     >
       <button
         type="button"

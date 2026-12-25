@@ -60,7 +60,7 @@ export function PictureBar({
       aria-label={now.type === "picture" ? "Picture" : "Design"}
       onMouseDown={(e) => !(e.target instanceof HTMLInputElement) && e.preventDefault()}
       onKeyDown={(e) => e.key === "Escape" && editor.view.focus()}
-      className="absolute z-(--z-float) flex items-center gap-0.5 rounded-lg bg-surface-raised p-0.5 shadow-md"
+      className="absolute z-(--z-panel) flex items-center gap-0.5 rounded-lg bg-surface-raised p-0.5 shadow-md"
     >
       {SIZES.map((s) => (
         <button

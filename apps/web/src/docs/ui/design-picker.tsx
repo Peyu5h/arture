@@ -31,7 +31,7 @@ function Designs({ onPick }: { onPick: (d: LocalDoc) => void }) {
   const shown = designs.filter((d) => d.title.toLowerCase().includes(query.trim().toLowerCase()));
   if (!designs.length)
     return (
-      <div className="flex flex-col items-center rounded-md border border-border border-dashed px-6 py-12 text-center">
+      <div className="flex flex-col items-center rounded-md border border-border border-dashed px-6 py-10 text-center">
         <p className="font-medium">No designs on this device yet</p>
         <p className="mt-1 text-fg-muted">Make one, then come back to place it here.</p>
         <Button asChild className="mt-4">
@@ -49,7 +49,7 @@ function Designs({ onPick }: { onPick: (d: LocalDoc) => void }) {
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
-      <ul className="-m-1 grid max-h-[50vh] grid-cols-2 gap-x-3 gap-y-4 overflow-y-auto p-1 sm:grid-cols-4">
+      <ul className="doc-designs grid grid-cols-2 gap-3 overflow-y-auto sm:grid-cols-4">
         {shown.map((d) => {
           const thumb = localDocs.thumb(d.id);
           return (
@@ -60,7 +60,7 @@ function Designs({ onPick }: { onPick: (d: LocalDoc) => void }) {
                 className="group block w-full rounded-md text-left focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
               >
                 <span className="relative block aspect-4/3 rounded-md border border-border bg-canvas group-hover:border-border-control">
-                  <span className="absolute inset-3 flex items-center justify-center">
+                  <span className="absolute inset-4 flex items-center justify-center">
                     {thumb && (
                       // biome-ignore lint/performance/noImgElement: local data url thumbnail
                       <img src={thumb} alt="" className="max-h-full max-w-full" />

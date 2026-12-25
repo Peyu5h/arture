@@ -52,8 +52,8 @@ export function TableTools({ editor, root }: { editor: Editor; root: HTMLElement
         onMouseDown={(e) => e.preventDefault()}
         style={{ left: at[kind].x, top: at[kind].y }}
         className={cn(
-          "absolute z-(--z-panel) grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-sm border border-border-strong bg-surface-raised text-fg-muted hover:border-border-control hover:text-fg focus-visible:outline-2 focus-visible:outline-ring data-[state=open]:border-ring data-[state=open]:text-fg",
-          kind === "column" ? "h-4 w-7" : "h-7 w-4",
+          "absolute z-(--z-panel) grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-sm border border-border-strong bg-surface-raised text-fg-muted hover:border-border-control hover:text-fg focus-visible:outline-2 focus-visible:outline-ring data-[state=open]:text-fg",
+          kind === "column" ? "h-4 w-7" : "doc-row-grip h-7",
         )}
       >
         {kind === "column" ? (

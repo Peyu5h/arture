@@ -1,4 +1,4 @@
-import { Button, cn } from "@arture/ui";
+import { Button } from "@arture/ui";
 import { ImagePlus } from "lucide-react";
 import { type PointerEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { pictureUrl } from "../pictures";
@@ -45,7 +45,7 @@ export function Cover({ page, onChange }: { page: Page; onChange: () => void }) 
     window.addEventListener("pointerup", up);
   };
   return (
-    <div className="doc-cover group relative h-[clamp(9rem,26vh,17rem)] bg-canvas">
+    <div className="doc-cover group relative bg-canvas">
       {at && (
         // biome-ignore lint/performance/noImgElement: a file kept in this browser
         <img
@@ -55,12 +55,12 @@ export function Cover({ page, onChange }: { page: Page; onChange: () => void }) 
           draggable={false}
           onPointerDown={drag}
           style={{ objectPosition: `50% ${shown * 100}%` }}
-          className="size-full cursor-ns-resize touch-pan-y object-cover"
+          className="size-full object-cover"
         />
       )}
       <div
         data-chrome
-        className="absolute right-3 bottom-3 flex gap-1.5 opacity-0 transition-opacity duration-(--duration-fast) focus-within:opacity-100 group-hover:opacity-100"
+        className="absolute right-2 bottom-2 flex gap-1.5 opacity-0 transition-opacity duration-(--duration-fast) focus-within:opacity-100 group-hover:opacity-100"
       >
         <Button onClick={onChange}>Change cover</Button>
         <Button onClick={() => page.setCover(null)}>Remove</Button>
@@ -74,13 +74,7 @@ export function AddCover({ page, onAdd }: { page: Page; onAdd: () => void }) {
   return (
     <div data-chrome className="flex h-8 items-end">
       {!cover && (
-        <Button
-          variant="ghost"
-          onClick={onAdd}
-          className={cn(
-            "-ml-2.5 text-fg-subtle opacity-0 transition-opacity duration-(--duration-fast) focus-visible:opacity-100 group-hover/head:opacity-100",
-          )}
-        >
+        <Button variant="ghost" onClick={onAdd} className="doc-add-cover -ml-2 text-fg-subtle">
           <ImagePlus strokeWidth={1.5} absoluteStrokeWidth aria-hidden />
           Add cover
         </Button>

@@ -140,7 +140,7 @@ export function BlockHandle({
             select();
             onMenu(true);
           }}
-          className={cn(chip, "w-6 cursor-grab active:cursor-grabbing")}
+          className={cn(chip, "doc-grip w-6 cursor-grab")}
         >
           <GripVertical {...ic} />
         </button>
@@ -150,7 +150,7 @@ export function BlockHandle({
           <span
             aria-hidden
             tabIndex={-1}
-            className="pointer-events-none absolute size-px"
+            className="pointer-events-none absolute"
             style={{ left: Math.max(8, at.x - 28), top: at.y + 14 }}
           />
         </MenuTrigger>
@@ -159,7 +159,7 @@ export function BlockHandle({
       {line && (
         <div
           aria-hidden
-          className="pointer-events-none absolute z-(--z-panel) h-0.5 bg-ring"
+          className="pointer-events-none doc-drop absolute z-(--z-panel)"
           style={{ left: line.x, top: line.y, width: line.w }}
         />
       )}

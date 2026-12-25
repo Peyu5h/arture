@@ -95,7 +95,7 @@ export function SlashMenu({
       }}
       className={cn(
         "absolute z-(--z-menu) rounded-md bg-surface-raised text-sm shadow-md",
-        !room && "-translate-y-full",
+        !room && "doc-above",
       )}
     >
       <div

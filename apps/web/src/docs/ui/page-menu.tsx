@@ -179,7 +179,7 @@ const KEYS: Record<string, [string, string][]> = {
 };
 
 const Shortcuts = () => (
-  <DialogContent title="Keyboard shortcuts" size="lg" className="max-h-[85vh] overflow-y-auto">
+  <DialogContent title="Keyboard shortcuts" size="lg" className="doc-keys overflow-y-auto">
     <div className="columns-2 gap-8 max-sm:columns-1">
       {Object.entries(KEYS).map(([name, rows]) => (
         <section key={name} className="mb-4 break-inside-avoid">

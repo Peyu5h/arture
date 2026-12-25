@@ -34,7 +34,7 @@ export function FindBar({ editor, onClose }: { editor: Editor; onClose: () => vo
   return (
     <search
       data-chrome
-      className="absolute top-2 right-3 z-(--z-float) flex items-center gap-0.5 rounded-lg bg-surface-raised p-1 shadow-md max-sm:left-3"
+      className="doc-find absolute top-2 right-2 z-(--z-panel) flex items-center gap-0.5 rounded-lg bg-surface-raised p-1 shadow-md"
     >
       <input
         ref={input}
@@ -48,9 +48,9 @@ export function FindBar({ editor, onClose }: { editor: Editor; onClose: () => vo
           e.preventDefault();
         }}
         placeholder="Find in this document"
-        className="h-7 w-48 min-w-0 bg-transparent px-2 text-sm outline-none placeholder:text-fg-subtle max-sm:flex-1"
+        className="h-7 w-48 min-w-0 bg-transparent px-2 text-sm outline-none placeholder:text-fg-subtle"
       />
-      <output className="min-w-12 px-1 text-right text-fg-muted text-xs tabular-nums">
+      <output className="px-1 text-right text-fg-muted text-xs tabular-nums">
         {now.query && (now.count ? `${now.at + 1} of ${now.count}` : "None")}
       </output>
       <button
