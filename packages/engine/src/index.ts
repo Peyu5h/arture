@@ -8,6 +8,7 @@ export * from "./history";
 export * from "./lint";
 export * from "./outline";
 export { boxOf, isBent } from "./render/bend";
+export { rtl } from "./render/bidi";
 export * from "./render/canvas2d";
 export * from "./render/draw-text";
 export * from "./render/focus";

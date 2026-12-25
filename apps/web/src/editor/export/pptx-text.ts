@@ -1,4 +1,4 @@
-import { type Line, type TextLayout, topOf } from "@arture/engine";
+import { type Line, read, rtl, type TextLayout, topOf } from "@arture/engine";
 import type { NodeOf, TextRun } from "@arture/schema";
 import { INDIC, SCRIPT_FALLBACK, scriptsIn } from "@/lib/indic-fonts";
 import { type Box, fill, line } from "./pptx-shape";
@@ -37,13 +37,6 @@ export function named(family: string, weight: number, range: Weights) {
   return { typeface: `${family} ${NAMES[w]}`, bold: false };
 }
 
-const RTL = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/;
-const LTR = /[A-Za-z\u00c0-\u024f\u0370-\u03ff\u0400-\u04ff\u0900-\u0dff]/;
-const rtl = (s: string) => {
-  const first = [...s].find((c) => RTL.test(c) || LTR.test(c));
-  return !!first && RTL.test(first);
-};
-
 function paragraphs(runs: readonly TextRun[]) {
   const out: Bit[][] = [[]];
   for (const run of runs)
@@ -63,7 +56,7 @@ function linesOf(paras: Bit[][], lines: Line[]) {
     const from = at++;
     let left = plain(bits.map((b) => b.text).join(""));
     const take = (l: Line | undefined) => {
-      left -= plain((l?.pieces ?? []).map((p) => p.text).join(""));
+      left -= plain((l?.pieces ?? []).map((p) => p.said ?? p.text).join(""));
     };
     take(lines[from]);
     while (left > 0 && at < lines.length) take(lines[at++]);
@@ -71,9 +64,9 @@ function linesOf(paras: Bit[][], lines: Line[]) {
   });
 }
 
-function bitsOf(l: Line, back: boolean): Bit[] {
+function bitsOf(l: Line): Bit[] {
   const out: Bit[] = [];
-  for (const { text, run } of back ? [...l.pieces].reverse() : l.pieces) {
+  for (const { text: drawn, said: text = drawn, run } of read(l)) {
     const last = out[out.length - 1];
     if (last?.run === run) last.text += text;
     else out.push({ text, run });
@@ -131,7 +124,7 @@ function blocks(n: Text, layout: TextLayout, tools: TextTools, k: number) {
     const pitch = steps[0] ?? lines[0]!.height;
     const even = steps.every((s) => Math.abs(s - pitch) < 0.5);
     if (even && add(bits, lines, back, pitch, lines.length === 1)) continue;
-    for (const l of lines) add(bitsOf(l, back), [l], back, l.height, true);
+    for (const l of lines) add(bitsOf(l), [l], back, l.height, true);
   }
   return { out, top, height: (bottom ?? 0) - top };
 }
@@ -143,8 +136,9 @@ function widthOf(all: Block[], n: Text) {
   let next = Number.POSITIVE_INFINITY;
   for (const { lines } of all)
     for (const [i, l] of lines.entries()) {
-      const after = lines[i + 1]?.pieces;
-      if (!after) continue;
+      const below = lines[i + 1];
+      if (!below) continue;
+      const after = read(below);
       const gap = after.findIndex((p) => /^\s+$/.test(p.text));
       const word = after.slice(0, gap < 0 ? undefined : gap).reduce((s, p) => s + p.w, 0);
       next = Math.min(next, l.width + word);

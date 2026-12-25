@@ -1,4 +1,4 @@
-import { drawText, layoutText, setFont } from "@arture/engine";
+import { drawText, layoutText, read, rtl, setFont } from "@arture/engine";
 import type { NodeOf } from "@arture/schema";
 import { textMotionAt } from "../model/motion";
 import type { ClipOf } from "../model/schema";
@@ -51,7 +51,6 @@ export function plate(
   ctx.fill();
 }
 
-const RTL = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/;
 const letters = (s: string) =>
   typeof Intl !== "undefined" && "Segmenter" in Intl
     ? [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(s)].map(
@@ -62,17 +61,16 @@ const letters = (s: string) =>
 // every piece of a text in the order it is read, with the number of the word it is part of
 function* reading(ctx: Ctx, node: NodeOf<"text">) {
   let word = -1;
-  for (const { pieces, baseline } of layoutText(ctx, node).lines) {
-    const back = RTL.test(pieces.map((p) => p.text).join(""));
+  for (const line of layoutText(ctx, node).lines) {
     let gap = true;
-    for (const p of back ? [...pieces].reverse() : pieces) {
+    for (const p of read(line)) {
       if (!p.text.trim()) {
         gap = true;
         continue;
       }
       if (gap) word++;
       gap = false;
-      yield { ...p, baseline, word, back };
+      yield { ...p, baseline: line.baseline, word };
     }
   }
 }
@@ -87,7 +85,7 @@ function typed(ctx: Ctx, node: NodeOf<"text">, p: number) {
     room -= w.letters.length;
     setFont(ctx, w.run);
     ctx.fillStyle = w.run.color;
-    ctx.fillText(text, w.back ? w.x + w.w - ctx.measureText(text).width : w.x, w.baseline);
+    ctx.fillText(text, rtl(w.text) ? w.x + w.w - ctx.measureText(text).width : w.x, w.baseline);
   }
 }
 

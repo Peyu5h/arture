@@ -42,6 +42,20 @@ describe("text", () => {
     expect(w).toBeLessThan(630);
   });
 
+  it("writes mixed rows as they are read, brackets and all", async () => {
+    // the step between the rows differs, so they go in one by one
+    const { slide } = await text([
+      run("سوق Night Market (اليوم) كل Friday و Sunday مساء "),
+      run("في iPhone 15 Pro (جديد)", { size: 60 }),
+    ]);
+    const said = [...slide.matchAll(/<a:t>(.*?)<\/a:t>/g)].map((m) => m[1]).join("");
+    // the space where a row breaks is dropped
+    expect(said.replaceAll(" ", "")).toBe(
+      "سوقNightMarket(اليوم)كلFridayوSundayمساءفيiPhone15Pro(جديد)",
+    );
+    expect(slide.match(/<a:p>/g)!.length).toBeGreaterThan(1);
+  });
+
   it("keeps the steps between paragraphs of different sizes", async () => {
     const { slide } = await text([run("Big\n", { size: 100 }), run("small")], { lineHeight: 2 });
     const spaces = [

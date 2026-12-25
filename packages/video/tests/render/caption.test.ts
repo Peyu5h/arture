@@ -80,6 +80,24 @@ test("right to left words are found from the right", () => {
   expect(first.x).toBe(Math.max(...drawn.map((d) => d.x)));
 });
 
+test("latin words among right to left ones are read from the left", () => {
+  const c = clip("شاهد Night Market (اليوم)");
+  const { drawn } = frame(c, { look: "highlight" }, 15);
+  const row = drawn.slice(0, 6).toSorted((a, b) => a.x - b.x);
+  // brackets face the words they hold
+  expect(row.map((d) => d.text)).toEqual(["(", "اليوم", ")", "Night", "Market", "شاهد"]);
+  const box = (t: number) => frame(c, { look: "highlight" }, t).boxes[0]!;
+  for (const [t, word] of [
+    [19.5, "Night"],
+    [29.5, "Market"],
+  ] as const) {
+    const { x } = drawn.find((d) => d.text === word)!;
+    expect(box(t).x).toBeLessThan(x);
+    expect(box(t).x + box(t).w).toBeGreaterThan(x + word.length * 10);
+    expect(box(t).w).toBeLessThan(word.length * 10 + 10);
+  }
+});
+
 test("the words stay between the safe margins whatever they are", () => {
   const { ctx } = paper();
   const box = (text: string, style: Partial<CaptionStyle>, over: Partial<CaptionClip> = {}) =>

@@ -13,7 +13,7 @@ import {
   pageColour,
 } from "./ground";
 import { isBent } from "./render/bend";
-import { inkOf, layoutText, topOf } from "./render/text";
+import { inkOf, layoutText, read, topOf } from "./render/text";
 import { contrast } from "./resolve";
 import { bareEnd, emptyBoxes } from "./space";
 
@@ -74,8 +74,8 @@ function content(n: NodeOf<"text">, at: Box, ctx?: Ctx) {
     box,
     parts: isBent(n) ? letters.map(turned) : [box],
     lines: l.lines.map((x) =>
-      x.pieces
-        .map((p) => p.text)
+      read(x)
+        .map((p) => p.said ?? p.text)
         .join("")
         .trim(),
     ),

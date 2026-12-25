@@ -1,4 +1,4 @@
-import { contrast, layoutText, setFont } from "@arture/engine";
+import { contrast, layoutText, read, setFont } from "@arture/engine";
 import { scaleOf } from "../captions/lines";
 import { type CaptionStyle, usualStyle } from "../captions/style";
 import { shown, spokenAt, textOf } from "../captions/words";
@@ -120,18 +120,15 @@ export function drawCaption(ctx: Ctx, p: Frame, s: CaptionStyle, c: CaptionClip,
 const inkOn = (color: string) =>
   contrast(color, "#111111") >= contrast(color, "#ffffff") ? "#111111" : "#ffffff";
 
-const RTL = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/;
-
 // every piece of the layout with the number of the word it is part of. a word and a piece need
 // not match, so letters are counted in the order they are read
 function piecesOf(ctx: Ctx, node: Node, texts: readonly string[]) {
-  const rows = node.runs[0]!.text.split("\n");
   const ends: number[] = [];
   for (const t of texts) ends.push((ends.at(-1) ?? 0) + t.replace(/\s/g, "").length);
   let [word, seen] = [0, 0];
-  return layoutText(ctx, node).lines.flatMap(({ pieces, baseline, top, height }, i) => {
-    const back = RTL.test(rows[i]!.match(/\p{L}/u)?.[0] ?? "");
-    return (back ? [...pieces].reverse() : pieces)
+  return layoutText(ctx, node).lines.flatMap((line) => {
+    const { baseline, top, height } = line;
+    return read(line)
       .filter((p) => p.text.trim())
       .map((p) => {
         while (word < texts.length - 1 && seen >= ends[word]!) word++;
@@ -166,9 +163,8 @@ function nodeOf(type: Type) {
   return node;
 }
 
-// broken into as many rows as it takes, about as long as each other so no word is left alone, and
-// only between words: the engine also breaks before a comma. kept by layout, which is made again
-// when a typeface arrives
+// broken into as many rows as it takes, about as long as each other so no word is left alone. kept
+// by layout, which is made again when a typeface arrives
 const even = new WeakMap<object, Node>();
 function evenOf(ctx: Ctx, texts: readonly string[], type: Omit<Type, "text">): Node {
   const plain = nodeOf({ ...type, text: textOf(texts.map((text) => ({ text }))) });

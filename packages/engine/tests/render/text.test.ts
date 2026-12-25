@@ -1,6 +1,6 @@
 import type { NodeOf } from "@arture/schema";
 import { describe, expect, it } from "vitest";
-import { fontOf, layoutText, setFontFallbacks } from "../../src";
+import { fontOf, type Line, layoutText, read, setFontFallbacks } from "../../src";
 
 // monospace stand-in: every glyph is 10px, plus letter spacing when set
 function fakeCtx() {
@@ -38,6 +38,10 @@ function text(t: string, w: number, spacing?: number): NodeOf<"text"> {
 
 const lines = (n: NodeOf<"text">) =>
   layoutText(fakeCtx(), n).lines.map((l) => l.pieces.map((p) => p.text).join(""));
+const written = (l: Line) =>
+  read(l)
+    .map((p) => p.said ?? p.text)
+    .join("");
 const run = (t: string, size = 10) => ({
   text: t,
   font: "Geist",
@@ -66,7 +70,9 @@ describe("layoutText", () => {
 
   // ten pixels a letter: every width up to the whole text, so each place it can break is tried
   const rows = (t: string) =>
-    Array.from({ length: t.length }, (_, i) => lines(text(t, 10 * i + 10))).flat();
+    Array.from({ length: t.length }, (_, i) =>
+      layoutText(fakeCtx(), text(t, 10 * i + 10)).lines.map(written),
+    ).flat();
 
   it.each([
     ["Sunday, 4 October: tea (or coffee), cake & more!?", /^[,:)!?]|\($/],
@@ -76,8 +82,7 @@ describe("layoutText", () => {
     ["«\u00a0Bonjour\u00a0!\u00a0» dit « elle » [enfin]", /^[!»\]]|[«[]$/],
     ["¿Qué tal? ¡Muy bien!", /^[?!]|[¿¡]$/],
     ["他说“你好”，她在「東京」、（大阪）。", /^[”，」、）。]|[“「（]$/],
-    // a row is read from its left here
-    ["مرحبا، كيف (حالك)؟ جيد؛ شكرا.", /[،؟؛).]$|^\(/],
+    ["مرحبا، كيف (حالك)؟ جيد؛ شكرا.", /^[،؟؛).]|\($/],
     ["नमस्ते, आप कैसे हैं? ठीक है।", /^[,?।]/],
     ["สวัสดี (ครับ) ทุกคน!", /^[)!]|\($/],
   ])("closing marks never start a row and opening ones never end it: %s", (t, wrong) => {

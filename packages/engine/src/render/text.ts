@@ -1,12 +1,17 @@
 import type { NodeOf, TextRun } from "@arture/schema";
 import type { Box } from "../ground";
 import { bend, boxOf, isBent, type Letter } from "./bend";
+import { arranged, levels, mirrored, rtl } from "./bidi";
 import { held } from "./breaks";
 
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 type Text = NodeOf<"text">;
 
 export interface Piece extends Letter {
+  // its place among the pieces of its line as they are read
+  at: number;
+  // what is written there, where another sign is drawn for it
+  said?: string;
   // a letter of a bent line: how far below the line's baseline it starts, and its turn in radians
   y?: number;
   turn?: number;
@@ -44,8 +49,6 @@ export function setFont(ctx: Ctx, r: TextRun) {
   ctx.textBaseline = "alphabetic";
 }
 
-const RTL = /[֐-ࣿיִ-﷿ﹰ-ﻼ]/;
-const LTR = /[A-Za-zÀ-ɏͰ-ϿЀ-ӿऀ-෿]/;
 const segmenter = (granularity: "word" | "grapheme") =>
   typeof Intl !== "undefined" && "Segmenter" in Intl
     ? new Intl.Segmenter(undefined, { granularity })
@@ -62,15 +65,6 @@ const signs = (s: string) => {
   return byLetter ? [...byLetter.segment(s)].map((x) => x.segment) : [...s];
 };
 
-// a paragraph reads right to left when its first strong letter does
-function rtl(text: string) {
-  for (const ch of text) {
-    if (RTL.test(ch)) return true;
-    if (LTR.test(ch)) return false;
-  }
-  return false;
-}
-
 // css-like line boxes: each run brings half-leading around its own ascent and descent, and
 // the line is as tall as the tallest of them, so the dom overlay and the canvas agree
 function metrics(ctx: Ctx, run: TextRun, lineHeight: number) {
@@ -82,7 +76,16 @@ function metrics(ctx: Ctx, run: TextRun, lineHeight: number) {
   return { above: a + half, below: d + half };
 }
 
-type Token = { text: string; run: TextRun; w: number; space: boolean; glue: boolean };
+type Token = {
+  text: string;
+  run: TextRun;
+  w: number;
+  space: boolean;
+  glue: boolean;
+  level: number;
+};
+
+export const read = (line: Line) => line.pieces.toSorted((a, b) => a.at - b.at);
 
 function paragraphs(runs: readonly TextRun[]) {
   const out: { text: string; run: TextRun }[][] = [[]];
@@ -145,7 +148,9 @@ function bentLayout(ctx: Ctx, n: Text): TextLayout {
   const round = bend(letters, { width: end - spacing, curve: n.curve ?? 0, cap, height });
   const free = n.w - round.width;
   const left = n.align === "center" ? free / 2 : n.align === "right" ? free : 0;
-  const pieces = round.letters.map((p) => ({ ...p, x: p.x + left + round.width / 2 }));
+  const pieces = round.letters.map((p, i) => {
+    return { ...p, at: dir ? -i : i, x: p.x + left + round.width / 2 };
+  });
   const { width, height: tall, across } = round;
   const line = { pieces, width, top: 0, baseline: 0, height: tall };
   return { lines: [line], width, height: tall, left, across };
@@ -175,14 +180,19 @@ function straightLayout(ctx: Ctx, n: Text): TextLayout {
         const prev = tokens[tokens.length - 1];
         // a style change inside a word must not become a line break
         const glue = i === 0 && !!prev && !prev.space && !space;
-        tokens.push({ text, run: seg.run, w: ctx.measureText(text).width, space, glue });
+        const w = ctx.measureText(text).width;
+        tokens.push({ text, run: seg.run, w, space, glue, level: 0 });
       });
     }
-    held(tokens.map((t) => t.text)).forEach((yes, i) => {
-      if (yes) tokens[i]!.glue = true;
-    });
     const start = para[0]?.run ?? n.runs[n.runs.length - 1]!;
     const dir = rtl(para.map((s) => s.text).join(""));
+    const said = tokens.map((t) => t.text);
+    const depth = levels(said, dir);
+    held(said).forEach((yes, i) => {
+      const t = tokens[i]!;
+      t.glue ||= yes;
+      t.level = depth[i]!;
+    });
     let row: Token[] = [];
     let rowW = 0;
     let broke = false;
@@ -200,9 +210,11 @@ function straightLayout(ctx: Ctx, n: Text): TextLayout {
       const align = n.align === "justify" ? (dir ? "right" : "left") : n.align;
       let x = align === "center" ? free / 2 : align === "right" ? free : 0;
       if (dir && n.align === "left") x = free;
-      const pieces = (dir ? [...row].reverse() : row).map((t) => {
-        const p = { text: t.text, run: t.run, x, w: t.w };
-        x += t.w;
+      const pieces = arranged(row.map((t, at) => ({ ...t, at }))).map((t) => {
+        const text = t.level === 1 ? mirrored(t.text) : t.text;
+        const { run, w, at } = t;
+        const p: Piece = { text, run, x, w, at, ...(text !== t.text && { said: t.text }) };
+        x += w;
         return p;
       });
       lines.push({ pieces, width: rowW, top: y, baseline: y + above, height: above + below });
