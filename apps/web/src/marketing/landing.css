@@ -375,8 +375,9 @@ main img {
   .kind-playhead {
     animation: none;
   }
-  /* there from the first paint, over the inline style of a fade */
+  /* there from the first paint */
   .enter {
+    /* biome-ignore lint/complexity/noImportantStyles: beats the inline style of the fade */
     opacity: 1 !important;
   }
 }
