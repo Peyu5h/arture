@@ -52,7 +52,7 @@ SIZES. Three and no more: title {title}, set with fit so that its longest line r
 AXIS. Everything centred on one axis, or everything from one left edge. Decide once. Use align and distribute at the end of the batch.
 FACES. {faces} A script or a caps face never sets addresses.
 MARGIN. {margin}px on every side for words, and the piece fills its page: first words on the top margin, last ones on the foot margin, unless the picture stands there. Pictures bleed off or keep the same margin.
-PICTURE. One, with a job, at least a third of the page, chosen to sit with the colours. No sign, name or brand in it. Never a photo as a band between two bands of colour, never words in a box laid on a photo, never dots between facts to string them on one line. An ornament belongs to a word or an edge, or it goes.
+PICTURE. One, with a job, at least a third of the page, chosen to sit with the colours. No sign, name or brand in it, no face cut in half. Never a photo as a band between two bands of colour, never words in a box laid on a photo, never facts strung on one line with dots, slashes or bars. An ornament belongs to a word or an edge, or it goes.
 WORDS. Every fact once and exactly as given; you may set capitals and break lines. Besides facts only what such a piece always says ("You're invited", "RSVP", "Please join us", "We are hiring", "Open", section heads), in the language of the request. No slogans.`;
 
 type Page = { w: number; h: number };

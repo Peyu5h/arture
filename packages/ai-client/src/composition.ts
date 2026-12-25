@@ -1,5 +1,5 @@
 import { type Engine, inkOf, isBent, LINT, layoutText, topOf } from "@arture/engine";
-import type { Node, NodeOf } from "@arture/schema";
+import { isCutout, type Node, type NodeOf } from "@arture/schema";
 import type { Measure } from "./prepare";
 
 type Box = { x: number; y: number; w: number; h: number };
@@ -128,6 +128,18 @@ function adrift(engine: Engine, page: NodeOf<"page">, words: Words[]): Finding[]
   });
 }
 
+// a photo from side to side with plain colour above and below cuts a page in three
+function banded(engine: Engine, page: NodeOf<"page">): Finding[] {
+  return engine.store.childIds(page.id).flatMap((id) => {
+    const n = engine.store.get(id)!;
+    const wide = n.type === "image" && n.visible && !n.rotation && !n.blend && n.w >= page.w * 0.96;
+    if (!wide || n.y < page.h * 0.08 || n.y + n.h > page.h * 0.92) return [];
+    if (n.type === "image" && isCutout(n)) return [];
+    const message = `${name(n)} lies as a band between two bands of colour; run it off the top or the foot, or let it fill the page`;
+    return [{ id, severity: "warn" as const, message }];
+  });
+}
+
 // the largest stretch of plain ground, on a grid
 function hollow(engine: Engine, page: NodeOf<"page">, words: Words[]) {
   const boxes: Box[] = [...words];
@@ -168,7 +180,11 @@ export function composition(engine: Engine, pageId: string, ctx: NonNullable<Mea
   const page = engine.store.get(pageId);
   if (page?.type !== "page") return [];
   const words = wordsOf(engine, pageId, ctx);
-  const out = [...clipped(engine, words, ctx), ...adrift(engine, page, words)];
+  const out = [
+    ...clipped(engine, words, ctx),
+    ...adrift(engine, page, words),
+    ...banded(engine, page),
+  ];
   const add = (id: string, severity: Finding["severity"], message: string) =>
     out.push({ id, severity, message });
   if (words.length < 3) return out;

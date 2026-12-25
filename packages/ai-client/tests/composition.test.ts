@@ -17,6 +17,7 @@ const ctx = {
   },
 } as unknown as CanvasRenderingContext2D;
 
+const host = { photo: () => "https://img.test/1.jpg" };
 type Op = { type?: string; parentId?: string; id?: string; text?: string; props: object };
 function judge(ops: Op[]) {
   const engine = new Engine();
@@ -29,7 +30,7 @@ function judge(ops: Op[]) {
     ...o,
     ...(o.text && { runs: [{ text: o.text, font: "Inter", size: 32, color: "#111111" }] }),
   }));
-  const out = runTool(engine, page, "apply_ops", { label: "t", ops: made }, {}) as {
+  const out = runTool(engine, page, "apply_ops", { label: "t", ops: made }, host) as {
     errors: unknown[];
   };
   expect(out.errors).toEqual([]);
@@ -75,6 +76,16 @@ test("a small title, a lone mark and an empty half are named", () => {
   expect(found.join("\n")).toMatch(/floats on its own/);
   expect(found.join("\n")).toMatch(/title "Party" takes 15% of the width/);
   expect(found.join("\n")).toMatch(/nothing stands between/);
+});
+
+test("a photo laid across the middle like a band is named", () => {
+  const photo = (y: number, h: number): Op => ({
+    type: "image",
+    props: { asset: "photo:a", x: 0, y, w: 1000, h },
+  });
+  const judged = (y: number, h: number) => judge([...good.slice(0, 5), photo(y, h)]).join();
+  expect(judged(600, 500)).toMatch(/band between two bands/);
+  expect(judged(560, 840)).not.toMatch(/band between/);
 });
 
 test("a frame that cuts the tail off a comma is named", () => {
