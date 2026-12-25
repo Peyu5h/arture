@@ -44,6 +44,11 @@ test("a plain page takes the shape of the piece, a chosen size stays", () => {
   const page = engine.addPage(1080, 1080);
   shapePage(engine, page, "Wedding invite", { kind: "wedding", look: "botanical" });
   expect(engine.store.get(page)).toMatchObject({ ...sizeOf("wedding", ""), type: "page" });
+  // the next page starts in the shape of the one before it
+  const { w, h } = sizeOf("wedding", "");
+  const next = engine.addPage(w, h);
+  shapePage(engine, next, "Business card for the same couple", { kind: "card" });
+  expect(engine.store.get(next)).toMatchObject(sizeOf("card", ""));
   const own = engine.addPage(800, 600, "#ffffff");
   shapePage(engine, own, "Wedding invite", { kind: "wedding" });
   expect(engine.store.get(own)).toMatchObject({ w: 800, h: 600 });

@@ -325,6 +325,10 @@ const SIZES: Record<PieceKind, Size> = {
   certificate: { w: 1754, h: 1240 },
 };
 
+// a size nobody chose: the one every design starts with, or one that a piece was given here
+export const isOurs = ({ w, h }: Size) =>
+  [{ w: 1080, h: 1080 }, ...Object.values(SIZES)].some((s) => s.w === w && s.h === h);
+
 // the shape a piece has in the world, unless the words name another
 export function sizeOf(kind: PieceKind, text: string): Size {
   if (/\b(?:story|stories|reel)\b/i.test(text)) return { w: 1080, h: 1920 };
