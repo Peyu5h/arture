@@ -13,6 +13,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { takeFirst } from "@/lib/first-ask";
 import { slideWork } from "./ask/deck/slide-work";
 import type { AskLive } from "./ask-live";
 import { AskShell, type Early } from "./ask-shell";
@@ -117,13 +118,21 @@ export function Editor({ docId }: { docId: string }) {
     return () => window.removeEventListener("keydown", onK);
   }, []);
 
-  const onOpen = useCallback((s: Session) => {
-    // the page is drawn; the tools around it come in steps that a tap can go between
-    startTransition(() => {
-      setSession(s);
-      if (!s.engine.store.childIds(s.pageId).length) setPanel((p) => p ?? "ask");
-    });
-  }, []);
+  const onOpen = useCallback(
+    (s: Session) => {
+      const job = takeFirst(docId);
+      if (job) void import("./first-job").then((m) => m.firstJob(s, job));
+      // the page is drawn; the tools around it come in steps that a tap can go between
+      startTransition(() => {
+        setSession(s);
+        if (job) {
+          setSettings(true);
+          if (!roomy()) setPanel(null);
+        } else if (!s.engine.store.childIds(s.pageId).length) setPanel((p) => p ?? "ask");
+      });
+    },
+    [docId],
+  );
   const live = useCallback(async () => {
     const { AskLive } = await import("./ask-live");
     await early.current.held;

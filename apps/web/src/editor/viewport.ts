@@ -51,6 +51,8 @@ export class Viewport {
     readonly canvas: HTMLCanvasElement,
     readonly engine: Engine,
     public pageId: string,
+    // shown one page at a time whatever its shape
+    private deck = false,
   ) {
     this.ctx = canvas.getContext("2d")!;
     this.state = {
@@ -175,7 +177,7 @@ export class Viewport {
   // designs stack their pages down the canvas; decks show one page at a time
   get stacked() {
     const p = this.engine.store.get(this.pageId);
-    return !!p && !isDeck(p);
+    return !!p && !this.deck && !isDeck(p);
   }
 
   // where the add page button goes, under the last page

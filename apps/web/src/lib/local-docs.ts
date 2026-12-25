@@ -1,6 +1,13 @@
 // the small build of zod: this runs before anything can be shown
 import * as z from "zod/mini";
 
+// margin is the part of the page left free round a picture that lies whole on it
+const Picture = z.object({
+  sha: z.string(),
+  w: z.number(),
+  h: z.number(),
+  margin: z.optional(z.number()),
+});
 // on-device document index until the workspace api lands; replaced by server data later
 const Entry = z.object({
   id: z.string(),
@@ -25,7 +32,9 @@ const Entry = z.object({
     }),
   ),
   // imported images waiting to become the first pages on first open
-  images: z.optional(z.array(z.object({ sha: z.string(), w: z.number(), h: z.number() }))),
+  images: z.optional(z.array(Picture)),
+  // upright slides, which would otherwise be a story with pages one under another
+  deck: z.optional(z.literal(true)),
 });
 export type LocalDoc = z.infer<typeof Entry>;
 export const docHref = (d: Pick<LocalDoc, "id" | "kind">) =>

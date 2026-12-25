@@ -12,11 +12,12 @@ export interface OpenDoc {
   close: () => void;
 }
 
+type Picture = { sha: string; w: number; h: number; margin?: number | undefined };
 interface Seed {
   w: number;
   h: number;
   template?: string | undefined;
-  images?: { sha: string; w: number; h: number }[] | undefined;
+  images?: Picture[] | undefined;
 }
 
 // a cancelled open must not seed: a second open of the same doc may already be on its way
@@ -73,7 +74,7 @@ export async function openDoc(
 // a fresh doc starts blank or from its template; history is cleared after either
 type First = { t: Template; draw: Awaited<ReturnType<typeof drawing>> };
 function firstPage(engine: Engine, seed: Seed, first: First | undefined) {
-  if (seed.images?.length) return imagePages(engine, seed.images);
+  if (seed.images?.length) return imagePages(engine, seed as Seed & { images: Picture[] });
   if (!first) return engine.addPage(seed.w, seed.h);
   const { t, draw } = first;
   const pageId = engine.addPage(t.w, t.h, t.background);
@@ -81,13 +82,20 @@ function firstPage(engine: Engine, seed: Seed, first: First | undefined) {
   return pageId;
 }
 
-// an imported image fills a page of its own size, long side capped like the dashboard sizes
-function imagePages(engine: Engine, images: NonNullable<Seed["images"]>) {
-  const ids = images.map((img) => {
+// an imported image fills a page of its own size, long side capped like the dashboard sizes. a
+// photo brought for another size fills that one, or lies whole on it where a margin is given
+function imagePages(engine: Engine, seed: Seed & { images: Picture[] }) {
+  const ids = seed.images.map((img) => {
+    const own = seed.images.length > 1 || (seed.w === img.w && seed.h === img.h);
     const k = Math.min(1, 4000 / Math.max(img.w, img.h));
-    const w = Math.round(img.w * k);
-    const h = Math.round(img.h * k);
+    const w = own ? Math.round(img.w * k) : seed.w;
+    const h = own ? Math.round(img.h * k) : seed.h;
     const pageId = engine.addPage(w, h, "#ffffff");
+    const room = 1 - 2 * (img.margin ?? 0);
+    const fit = Math.min((w * room) / img.w, (h * room) / img.h);
+    const whole = { w: Math.round(img.w * fit), h: Math.round(img.h * fit) };
+    const box = img.margin === undefined ? { w, h } : whole;
+    const at = { x: Math.round((w - box.w) / 2), y: Math.round((h - box.h) / 2) };
     applyOps(engine, {
       label: "Import",
       ops: [
@@ -96,7 +104,7 @@ function imagePages(engine: Engine, images: NonNullable<Seed["images"]>) {
           id: "tmp_1",
           type: "image",
           parentId: pageId,
-          props: { name: "Image", x: 0, y: 0, w, h, asset: localRef(img.sha), fit: "crop" },
+          props: { name: "Image", ...at, ...box, asset: localRef(img.sha), fit: "crop" },
         },
       ],
     });
