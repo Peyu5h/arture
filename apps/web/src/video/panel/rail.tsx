@@ -1,6 +1,7 @@
 import { cn } from "@arture/ui";
-import { Mascot } from "@arture/ui/agent";
+import { Face } from "@arture/ui/agent";
 import { Captions, CaseSensitive, Clapperboard, SlidersHorizontal } from "lucide-react";
+import dynamic from "next/dynamic";
 import { type ReactNode, useSyncExternalStore } from "react";
 import { agentFocus } from "@/editor/ask/focus-store";
 
@@ -16,12 +17,20 @@ const ITEMS: { id: Shelf; label: string; Icon: typeof Clapperboard }[] = [
 ];
 
 const mood = () => agentFocus.get().mood;
+// it only moves once somebody has met it, so looking at a video costs no animation code
+const Mascot = dynamic(() => import("@arture/ui/agent").then((m) => m.Mascot), {
+  ssr: false,
+  loading: () => <Face />,
+});
 
 export function Rail({
   panel,
+  met,
   onPanel,
 }: {
   panel: Panel | null;
+  // the agent has been opened
+  met: boolean;
   onPanel: (p: Panel | null) => void;
 }) {
   const feels = useSyncExternalStore(agentFocus.subscribe, mood, () => "idle" as const);
@@ -48,7 +57,7 @@ export function Rail({
       aria-label="Insert"
       className="flex gap-0.5 border-border bg-surface max-md:order-last max-md:justify-around max-md:border-t max-md:px-1 max-md:pb-[env(safe-area-inset-bottom)] md:flex-col md:border-r md:px-1.5 md:py-2"
     >
-      {item("ask", "Arture", <Mascot mood={feels} size={24} />, "Ask Arture")}
+      {item("ask", "Arture", met ? <Mascot mood={feels} size={24} /> : <Face />, "Ask Arture")}
       <span aria-hidden className="mx-2 my-1 h-px bg-border max-md:hidden" />
       {ITEMS.map(({ id, label, Icon }) =>
         item(

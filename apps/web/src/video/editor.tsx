@@ -160,7 +160,7 @@ export function VideoEditor({ id }: { id: string }) {
           top={
             <div className="relative flex min-h-0 flex-1 max-md:flex-col">
               <div className="flex max-md:hidden">
-                <Rail panel={panel} onPanel={open} />
+                <Rail panel={panel} met={agent.current} onPanel={open} />
               </div>
               {agent.current && (
                 <div className={SIDE} hidden={panel !== "ask"}>
@@ -234,7 +234,7 @@ export function VideoEditor({ id }: { id: string }) {
           }
         />
         <div className="md:hidden">
-          <Rail panel={panel} onPanel={open} />
+          <Rail panel={panel} met={agent.current} onPanel={open} />
         </div>
       </div>
     </TooltipProvider>
