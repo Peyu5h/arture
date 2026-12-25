@@ -109,6 +109,24 @@ test("the rows of a caption are about as long as each other", () => {
   expect(box.h).toBeCloseTo(2 * 20 * 1.2, -1);
 });
 
+test("a comma never begins a row", () => {
+  const style = { size: 20, margin: 0.4 };
+  for (const text of [
+    "Come in October, bring a coat,",
+    "aaaaaaaaaaaaaaaa, bb",
+    "one, two, three, four",
+  ]) {
+    const { said } = frame(clip(text), style, 5);
+    const rows = new Map<number, string>();
+    const p = paper();
+    p.ctx.fillText = (t: string, _x: number, y: number) => rows.set(y, (rows.get(y) ?? "") + t);
+    drawCaption(p.ctx, FRAME, CaptionStyle.parse(style), clip(text), 5);
+    expect(said.replace(/ /g, "")).toBe(text.replace(/ /g, ""));
+    expect(rows.size).toBeGreaterThan(1);
+    for (const row of rows.values()) expect(row).toMatch(/^\w/);
+  }
+});
+
 test("a caption is on show from its first frame to its last, unless its track is hidden", () => {
   const { tl } = project();
   const run = (...ops: TimelineOpInput[]) => applyOps(tl, { label: "t", ops });

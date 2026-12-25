@@ -37,8 +37,8 @@ function blockAt(ctx: Ctx, p: Frame, s: CaptionStyle, c: CaptionClip, at: number
   const safe = { w: p.w * (1 - s.margin * 2), h: p.h * (1 - s.margin * 2) };
   const [sx, sy] = [c.x ?? s.x, c.y ?? s.y];
   const caps = (t: string) => (s.look === "big" ? t.toLocaleUpperCase() : t);
-  const node = evenOf(ctx, {
-    text: caps(textOf(on)),
+  const texts = on.map((x) => caps(x.text));
+  const node = evenOf(ctx, texts, {
     font: s.font,
     weight: s.weight,
     size,
@@ -52,7 +52,7 @@ function blockAt(ctx: Ctx, p: Frame, s: CaptionStyle, c: CaptionClip, at: number
   const k = Math.min(1, safe.w / w, safe.h / h);
   return {
     node,
-    texts: on.map((x) => caps(x.text)),
+    texts,
     word: one ? 0 : said,
     // of the whole block; w and h are before k
     x: p.w * s.margin + (safe.w - w * k) * sx,
@@ -124,20 +124,21 @@ const RTL = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/;
 
 // every piece of the layout with the number of the word it is part of. a word and a piece need
 // not match, so letters are counted in the order they are read
-function piecesOf(ctx: Ctx, node: ReturnType<typeof textNode>, texts: readonly string[]) {
-  const back = RTL.test(texts.join("").match(/\p{L}/u)?.[0] ?? "");
+function piecesOf(ctx: Ctx, node: Node, texts: readonly string[]) {
+  const rows = node.runs[0]!.text.split("\n");
   const ends: number[] = [];
   for (const t of texts) ends.push((ends.at(-1) ?? 0) + t.replace(/\s/g, "").length);
   let [word, seen] = [0, 0];
-  return layoutText(ctx, node).lines.flatMap(({ pieces, baseline, top, height }) =>
-    (back ? [...pieces].reverse() : pieces)
+  return layoutText(ctx, node).lines.flatMap(({ pieces, baseline, top, height }, i) => {
+    const back = RTL.test(rows[i]!.match(/\p{L}/u)?.[0] ?? "");
+    return (back ? [...pieces].reverse() : pieces)
       .filter((p) => p.text.trim())
       .map((p) => {
         while (word < texts.length - 1 && seen >= ends[word]!) word++;
         seen += p.text.length;
         return { ...p, baseline, top, height, word };
-      }),
-  );
+      });
+  });
 }
 
 function rectOf(pieces: ReturnType<typeof piecesOf>, word: number, size: number) {
@@ -151,8 +152,10 @@ function rectOf(pieces: ReturnType<typeof piecesOf>, word: number, size: number)
 }
 
 // the same line is drawn frame after frame, so its layout is kept
-const nodes = new Map<string, ReturnType<typeof textNode>>();
-function nodeOf(type: Parameters<typeof textNode>[0]) {
+const nodes = new Map<string, Node>();
+type Type = Parameters<typeof textNode>[0];
+type Node = ReturnType<typeof textNode>;
+function nodeOf(type: Type) {
   const key = JSON.stringify(type);
   let node = nodes.get(key);
   if (!node) {
@@ -163,23 +166,34 @@ function nodeOf(type: Parameters<typeof textNode>[0]) {
   return node;
 }
 
-// as many rows as the frame asks for and about as long as each other, so no word is left alone.
-// kept by layout, which is made again when a typeface arrives
-const even = new WeakMap<object, ReturnType<typeof textNode>>();
-function evenOf(ctx: Ctx, type: Parameters<typeof textNode>[0]) {
-  const full = nodeOf(type);
-  const layout = layoutText(ctx, full);
+// broken into as many rows as it takes, about as long as each other so no word is left alone, and
+// only between words: the engine also breaks before a comma. kept by layout, which is made again
+// when a typeface arrives
+const even = new WeakMap<object, Node>();
+function evenOf(ctx: Ctx, texts: readonly string[], type: Omit<Type, "text">): Node {
+  const plain = nodeOf({ ...type, text: textOf(texts.map((text) => ({ text }))) });
+  const layout = layoutText(ctx, plain);
   const known = even.get(layout);
   if (known) return known;
-  const rows = layout.lines.length;
-  let best = full;
-  let [low, high] = [0, layout.width];
-  while (rows > 1 && high - low > type.size / 4) {
-    const w = (low + high) / 2;
-    const node = textNode({ ...type, w });
-    if (layoutText(ctx, node).lines.length > rows) low = w;
-    else [high, best] = [w, node];
+  setFont(ctx, plain.runs[0]!);
+  ctx.letterSpacing = "0px";
+  const packed = (width: number) => {
+    const rows: string[] = [];
+    for (const text of texts) {
+      const longer = rows.length ? textOf([{ text: rows.at(-1)! }, { text }]) : text;
+      if (rows.length && ctx.measureText(longer).width > width) rows.push(text);
+      else rows[Math.max(0, rows.length - 1)] = longer;
+    }
+    return rows;
+  };
+  let rows = packed(type.w);
+  for (let [low, high] = [0, type.w]; rows.length > 1 && high - low > type.size / 4; ) {
+    const width = (low + high) / 2;
+    const tighter = packed(width);
+    if (tighter.length > rows.length) low = width;
+    else [high, rows] = [width, tighter];
   }
-  even.set(layout, best);
-  return best;
+  const node: Node = { ...textNode({ ...type, text: rows.join("\n") }), autoSize: "width" };
+  even.set(layout, node);
+  return node;
 }
