@@ -134,7 +134,7 @@ function Export({ id, editor, page }: { id: string; editor: Editor; page: Page }
         <ExportButton busy={busy} disabled={busy} />
       </MenuTrigger>
       <MenuContent align="end" className="w-64">
-        <MenuItem className={row} onSelect={() => void save(() => saveWord(id, editor, page))}>
+        <MenuItem className={row} onSelect={() => void save(() => saveWord(id, editor, page.ydoc))}>
           <FileText strokeWidth={1.5} aria-hidden />
           <Words title="Word" note="Opens in Word, Pages and Google Docs" />
         </MenuItem>

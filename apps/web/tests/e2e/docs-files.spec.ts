@@ -101,7 +101,9 @@ test("a design stands in a document and follows its changes", async ({ page, con
 
   const [tab] = await Promise.all([
     context.waitForEvent("page"),
-    text(page).getByRole("link", { name: /^Open the design/ }).click(),
+    text(page)
+      .getByRole("link", { name: /^Open the design/ })
+      .click(),
   ]);
   await tab.waitForURL(design);
   await tab.getByLabel("Design canvas").waitFor();

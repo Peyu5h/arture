@@ -160,7 +160,9 @@ test("blocks move by their handle, and undo puts them back", async ({ page }) =>
 
 test("the bar over a selection sets marks, a link and the kind of block", async ({ page }) => {
   await open(page, "Read the guide first");
-  await text(page).locator("p").dblclick({ position: { x: 90, y: 12 } });
+  await text(page)
+    .locator("p")
+    .dblclick({ position: { x: 90, y: 12 } });
   const bar = page.getByRole("toolbar", { name: "Selected text" });
   await bar.getByRole("button", { name: "Bold" }).click();
   await expect(bar.getByRole("button", { name: "Bold" })).toHaveAttribute("aria-pressed", "true");
@@ -224,7 +226,9 @@ for (const scheme of ["light", "dark"] as const)
     await title(page).click();
     const look = async () =>
       (
-        await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze()
+        await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+          .analyze()
       ).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`);
     expect(await look()).toEqual([]);
     await page.getByRole("button", { name: /^Project brief/ }).click();

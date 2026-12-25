@@ -1,25 +1,18 @@
 import type { Editor, JSONContent } from "@tiptap/core";
+import type { Doc } from "yjs";
 import { download, safeName } from "@/editor/export/files";
 import { localDocs, UNTITLED_DOC } from "@/lib/local-docs";
 import { replaceAll } from "../edit/replace";
-import type { Page } from "../session";
 
 type Result = { ok: true; name: string } | { ok: false; error: string };
 
 const titleOf = (id: string) => localDocs.get(id)?.title ?? UNTITLED_DOC;
 
-export async function saveWord(id: string, editor: Editor, page: Page): Promise<Result> {
-  const [{ toDocx }, { shotsFor, coverShot }, { Packer }] = await Promise.all([
-    import("./docx-out"),
-    import("./shots"),
-    import("docx"),
-  ]);
-  const doc = editor.getJSON();
-  const [shots, cover] = await Promise.all([shotsFor(doc), coverShot(page.cover())]);
-  const letter = /-(US|CA|MX|PH)$/i.test(navigator.language);
-  const name = `${safeName(titleOf(id))}.docx`;
-  const file = await Packer.toBlob(toDocx(titleOf(id), doc, shots, { letter, cover }));
-  await download([{ name, blob: file }], name);
+export async function saveWord(id: string, editor: Editor, ydoc: Doc): Promise<Result> {
+  const { wordFile } = await import("./word");
+  const title = titleOf(id);
+  const name = `${safeName(title)}.docx`;
+  await download([{ name, blob: await wordFile(title, editor.getJSON(), ydoc) }], name);
   return { ok: true, name };
 }
 
