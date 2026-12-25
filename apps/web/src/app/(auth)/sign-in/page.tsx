@@ -20,7 +20,7 @@ export default function SignInPage() {
         </Link>
         <h1 className="mt-8 font-semibold text-2xl">Sign in</h1>
         <p className="mt-1 text-fg-muted text-sm">
-          Pick a method. Guests can save to an account later.
+          You can start right away. Your work is kept in this browser.
         </p>
         <SignInForm google={google} github={github} />
       </div>

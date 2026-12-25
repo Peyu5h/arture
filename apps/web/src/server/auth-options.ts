@@ -1,7 +1,7 @@
 import { passkey } from "@better-auth/passkey";
 import { type BetterAuthOptions, betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { anonymous, magicLink, organization } from "better-auth/plugins";
+import { anonymous, organization } from "better-auth/plugins";
 
 type Env = Record<string, string | undefined>;
 
@@ -35,17 +35,7 @@ export function buildAuth(
     advanced: { useSecureCookies: baseURL?.startsWith("https://") },
     // guests are minted on demand, often many behind one nat
     rateLimit: { customRules: { "/sign-in/anonymous": { window: 60, max: 30 } } },
-    plugins: [
-      anonymous(),
-      magicLink({
-        // no email provider until phase 10: the link goes to the server log
-        sendMagicLink: async ({ email, url }) => {
-          console.info(`[auth] magic link for ${email}: ${url}`);
-        },
-      }),
-      organization(),
-      passkey({ rpName: "Arture" }),
-    ],
+    plugins: [anonymous(), organization(), passkey({ rpName: "Arture" })],
   });
 }
 
