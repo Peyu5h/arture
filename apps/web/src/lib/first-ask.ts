@@ -1,12 +1,24 @@
-// what was asked for on the dashboard, until the design made for it opens
-const KEY = "arture:ask:";
+import type { StartId } from "@/docs/starts";
+
+// what was asked for or chosen on the dashboard, until the editor it opens in takes it
+const ASK = "arture:ask:";
+const FIRST = "arture:first:";
+export type DocStart = StartId;
+export type PhotoJob = "cutout" | "adjust" | `expand ${string}`;
 
 export function leaveAsk(id: string, text: string) {
-  sessionStorage.setItem(KEY + id, text);
+  sessionStorage.setItem(ASK + id, text);
 }
+export const asked = (id: string) => sessionStorage.getItem(ASK + id) !== null;
 
-export function takeAsk(id: string) {
-  const text = sessionStorage.getItem(KEY + id);
-  sessionStorage.removeItem(KEY + id);
+function take(key: string) {
+  const text = sessionStorage.getItem(key);
+  sessionStorage.removeItem(key);
   return text;
 }
+export const takeAsk = (id: string) => take(ASK + id);
+
+export function leaveFirst(id: string, what: DocStart | PhotoJob | `template ${string}`) {
+  sessionStorage.setItem(FIRST + id, what);
+}
+export const takeFirst = (id: string) => take(FIRST + id);

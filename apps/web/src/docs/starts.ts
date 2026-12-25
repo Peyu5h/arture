@@ -33,7 +33,7 @@ const table = (head: string[], ...rows: string[][]): JSONContent => ({
   content: [row("tableHeader", head), ...rows.map((r) => row("tableCell", r))],
 });
 
-export type StartId = "meeting" | "brief";
+export type StartId = "meeting" | "brief" | "letter" | "proposal" | "resume";
 
 // made up on purpose: a filled page shows what goes where better than empty headings do
 export const STARTS: Record<StartId, { title: string; blocks: JSONContent[] }> = {
@@ -102,6 +102,87 @@ export const STARTS: Record<StartId, { title: string; blocks: JSONContent[] }> =
       ),
       h(2, "Open questions"),
       todo("Who answers when a reminder bounces?", "Do we keep the old page for a month?"),
+    ],
+  },
+  letter: {
+    title: "Letter to a supplier",
+    blocks: [
+      p(b("Mira Holt")),
+      p("Holt Paper Goods, 12 Orchard Lane"),
+      p("3 March"),
+      p("Dear Mr Lind,"),
+      p(
+        "Thank you for the sample boxes you sent last week. The heavier board is exactly what we were looking for, and the print came out clean on both sides.",
+      ),
+      p(
+        "We would like to order 400 of them, in the same size and colour, to arrive before the first of April. Could you tell me whether that date works, and what the order would cost with delivery?",
+      ),
+      p(
+        "If a smaller first batch is easier for you, 200 now and 200 in May would suit us as well.",
+      ),
+      p("Kind regards,"),
+      p("Mira Holt"),
+    ],
+  },
+  proposal: {
+    title: "Proposal: a new sign for the reading room",
+    blocks: [
+      p(
+        "The reading room is easy to miss from the street. We propose one lit sign over the door and a small one at the corner, so that people who look for it find it the first time.",
+      ),
+      h(2, "What you get"),
+      ul(
+        "Two signs, designed to match the front of the building",
+        "Drawings for the permit, and the permit itself",
+        "Fitting, wiring and a check after three months",
+      ),
+      h(2, "Dates"),
+      table(
+        ["When", "What"],
+        ["Week 1", "Measuring and two designs to choose from"],
+        ["Weeks 2 to 4", "Permit"],
+        ["Weeks 5 and 6", "Making and fitting"],
+      ),
+      h(2, "Price"),
+      table(
+        ["Item", "Price"],
+        ["Design and drawings", "600"],
+        ["Two signs", "1,450"],
+        ["Fitting and wiring", "480"],
+        ["Total", "2,530"],
+      ),
+      callout(
+        "note",
+        p("The price holds for 30 days. Half is due at the start, half when it hangs."),
+      ),
+      h(2, "Next step"),
+      p("Reply with a yes and a day that suits you for measuring."),
+    ],
+  },
+  resume: {
+    title: "Nora Velden",
+    blocks: [
+      p(b("Product designer"), " · Port Alder · 555 0142 · free to start in March"),
+      p(
+        "I design tools for people who are busy with something else: ward staff, shop owners, teachers. Nine years, four of them leading a small team.",
+      ),
+      h(2, "Work"),
+      h(3, "Lead designer, Tidewater Clinics"),
+      p("2021 to now"),
+      ul(
+        "Took booking a visit from nine steps to three; calls to the desk fell by half",
+        "Built the shared set of parts that five teams work with today",
+      ),
+      h(3, "Designer, Fold and Post"),
+      p("2017 to 2021"),
+      ul(
+        "Designed the first online shop, from drawing to launch in four months",
+        "Ran a test with customers every second week",
+      ),
+      h(2, "Skills"),
+      p("Interface design, research with people, prototypes, writing for screens"),
+      h(2, "Education"),
+      p("Graphic design, Harbour School of Art, 2017"),
     ],
   },
 };

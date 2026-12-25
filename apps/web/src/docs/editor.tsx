@@ -7,6 +7,7 @@ import { Search } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { keyLabel } from "@/editor/key-label";
 import { iconBtn } from "@/editor/toolbar";
+import { takeFirst } from "@/lib/first-ask";
 import { type LocalDoc, localDocs } from "@/lib/local-docs";
 import { UPLOAD_MIME } from "@/server/uploads-schema";
 import { isWriting, takeOver } from "@/video/handoff";
@@ -17,6 +18,7 @@ import "./blocks.css";
 import "./print.css";
 import { type Block, emptyTable, insertBlock, turnInto } from "./edit/blocks";
 import { addPictures } from "./edit/files";
+import { fill } from "./edit/fill";
 import { makeEditor } from "./edit/make";
 import { backUp, storePicture } from "./pictures";
 import { type OpenDocument, openDocument } from "./session";
@@ -84,7 +86,9 @@ export function DocEditor({ id }: { id: string }) {
     const unwatch = watchPage(id, e, open);
     setEditor(e);
     const [file] = takeOver(id);
+    const first = takeFirst(id);
     if (file) void openFile(id, e, file).then((r) => !r.ok && toast.error(r.error));
+    else if (first) void fill(id, e, first);
     else if (matchMedia("(pointer: fine)").matches && e.isEmpty)
       document.querySelector<HTMLElement>(".doc-title")?.focus();
     return () => {
