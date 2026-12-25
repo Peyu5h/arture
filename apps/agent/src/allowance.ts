@@ -11,4 +11,14 @@ export class Allowance extends DurableObject {
     await this.ctx.storage.put("used", { day, n: n + 1 });
     return true;
   }
+
+  // for a count of one person: at most so many in any hour
+  async takeHourly(max: number) {
+    const now = Date.now();
+    const all = (await this.ctx.storage.get<number[]>("hour")) ?? [];
+    const recent = all.filter((t) => t > now - 3_600_000);
+    if (recent.length >= max) return false;
+    await this.ctx.storage.put("hour", [...recent, now]);
+    return true;
+  }
 }

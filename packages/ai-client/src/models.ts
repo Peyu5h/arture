@@ -11,6 +11,9 @@ export type ModelEnv = Partial<Record<`AI_ROLE_${Uppercase<Role>}`, string>> & {
   GEMINI_API_KEY?: string;
   AZURE_OPENAI_ENDPOINT?: string;
   AZURE_OPENAI_API_KEY?: string;
+  // speech to text is no language model, so it is not one of the roles above
+  AI_ROLE_SPEECH?: string;
+  GROQ_API_KEY?: string;
 };
 export type Live = { ok: true; model: LanguageModel; id: string } | { ok: false; error: string };
 
