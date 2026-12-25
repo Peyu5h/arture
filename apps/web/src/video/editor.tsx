@@ -24,13 +24,12 @@ import { ExportButton, ExportMenu } from "./export/menu";
 import { takeOver } from "./handoff";
 import { Header } from "./header";
 import { Inspector } from "./inspector";
-import { TEXT_ID } from "./inspector/words";
 import { bindKeys } from "./keys";
 import { MediaPanel } from "./panel/media";
 import { type Panel, Rail, type Shelf } from "./panel/rail";
 import { TextPanel } from "./panel/text";
 import { openSession, type Session } from "./session";
-import { Stage } from "./stage";
+import { Stage } from "./stage/stage";
 import { watchThumbnail } from "./thumbnail";
 import { Timeline } from "./timeline/timeline";
 import { TimelineView } from "./timeline/view";
@@ -102,15 +101,21 @@ export function VideoEditor({ id }: { id: string }) {
   useEffect(() => bindKeys(() => ctx), [ctx]);
 
   const pick = useCallback(() => picker.current?.click(), []);
-  const editText = () => {
-    // the inspector has no column of its own on small screens
-    if (!wide(1024)) setPanel("adjust");
-    requestAnimationFrame(() => {
-      const el = document.querySelector<HTMLTextAreaElement>(`#${TEXT_ID}`);
-      el?.focus();
-      el?.select();
-    });
-  };
+  useEffect(
+    () =>
+      session?.subscribe(() => {
+        const { tool } = session;
+        if (tool?.name !== "type") return;
+        // captions are typed in their list, where their times are kept
+        if (session.tl.store.clip(tool.id)?.type === "caption") {
+          session.use(null);
+          setPanel("captions");
+          focusLine(tool.id);
+          // a panel covers the picture on a phone
+        } else if (!wide(768)) setPanel(null);
+      }),
+    [session],
+  );
 
   return (
     <TooltipProvider>
@@ -202,15 +207,7 @@ export function VideoEditor({ id }: { id: string }) {
                 {error ? (
                   <Failed error={error} />
                 ) : session ? (
-                  <Stage
-                    session={session}
-                    onImport={pick}
-                    onEditText={editText}
-                    onEditCaption={(line) => {
-                      setPanel("captions");
-                      focusLine(line);
-                    }}
-                  />
+                  <Stage session={session} onImport={pick} />
                 ) : (
                   <StageSkeleton />
                 )}

@@ -5,6 +5,14 @@ import { COMMANDS } from "./commands";
 import { keyLabel } from "./keys";
 
 const GROUPS = ["Playback", "Edit", "View"] as const;
+// what the picture does with keys once something on it has been pressed
+const PICTURE = [
+  ["Edit the text", "Enter"],
+  ["Move by a pixel", "←↑↓→"],
+  ["Move by ten", "Shift ←↑↓→"],
+  ["Choose several", "Shift click"],
+  ["Move without snapping", "Mod drag"],
+] as const;
 
 export function ShortcutsButton() {
   return (
@@ -17,22 +25,33 @@ export function ShortcutsButton() {
       <DialogContent title="Keyboard shortcuts" size="lg">
         <div className="columns-2 gap-8 max-sm:columns-1">
           {GROUPS.map((g) => (
-            <section key={g} className="mb-4 break-inside-avoid">
-              <h3 className="mb-1 text-fg-muted text-xs">{g}</h3>
-              <dl>
-                {COMMANDS.filter((c) => c.group === g && c.keys).map((c) => (
-                  <div key={c.id} className="flex h-7 items-center justify-between gap-4">
-                    <dt>{c.label}</dt>
-                    <dd>
-                      <Kbd>{keyLabel(c.keys)}</Kbd>
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
+            <Keys
+              key={g}
+              title={g}
+              rows={COMMANDS.flatMap((c) =>
+                c.group === g && c.keys ? [[c.label, c.keys] as const] : [],
+              )}
+            />
           ))}
+          <Keys title="On the picture" rows={PICTURE} />
         </div>
       </DialogContent>
     </Dialog>
   );
 }
+
+const Keys = ({ title, rows }: { title: string; rows: readonly (readonly [string, string])[] }) => (
+  <section className="mb-4 break-inside-avoid">
+    <h3 className="mb-1 text-fg-muted text-xs">{title}</h3>
+    <dl>
+      {rows.map(([label, keys]) => (
+        <div key={label} className="flex h-7 items-center justify-between gap-4">
+          <dt>{label}</dt>
+          <dd>
+            <Kbd>{keyLabel(keys)}</Kbd>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  </section>
+);

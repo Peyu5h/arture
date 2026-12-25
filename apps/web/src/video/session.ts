@@ -6,6 +6,7 @@ import {
   type Cut,
   type Project,
   patched,
+  STILL,
   Timeline,
   type TimelineOpInput,
   type TrackKind,
@@ -35,6 +36,12 @@ export interface Gesture {
   insert?: { trackId: string; at: number };
 }
 
+// something being done to one clip right on the picture
+export interface Tool {
+  name: "type";
+  id: string;
+}
+
 // one open project: its document, its files and the player, with nothing from react
 export class Session {
   readonly tl: Timeline;
@@ -43,13 +50,14 @@ export class Session {
   readonly thumbs: Thumbs;
   readonly peaks: Peaks;
   gesture: Gesture | null = null;
+  tool: Tool | null = null;
   // files being read right now, by name
   readonly importing = new Set<string>();
   readonly missing = new Set<string>();
   // captions being made from the sound right now, 0 to 1
   listening: { part: number; stop: () => void } | null = null;
   private listeners = new Set<() => void>();
-  private live: { base: Cut; gesture: Gesture; cut: Cut } | null = null;
+  private live: { base: Cut; gesture: Gesture | null; tool: Tool | null; cut: Cut } | null = null;
   private off: (() => void)[] = [];
   private version = 0;
 
@@ -68,7 +76,10 @@ export class Session {
         this.changed();
         this.player.refresh();
       }),
-      this.tl.onSelect(() => this.changed()),
+      this.tl.onSelect(() => {
+        if (this.tool && !this.tl.selected.includes(this.tool.id)) this.tool = null;
+        this.changed();
+      }),
       onFontLoad(() => this.player.refresh()),
     );
   }
@@ -89,21 +100,29 @@ export class Session {
   // the edit as it looks now, including a drag that is still going
   cut(): Cut {
     const base = this.tl.store.cut();
-    const { gesture } = this;
-    if (!gesture) return base;
-    if (this.live?.base !== base || this.live.gesture !== gesture) {
-      const cut = patched(base, gesture.clips ?? new Map(), gesture.newTrack);
-      const { captions } = gesture;
-      const tracks = captions
-        ? cut.tracks.map((t) => (t.style ? { ...t, style: { ...t.style, ...captions } } : t))
-        : cut.tracks;
-      this.live = {
-        base,
-        gesture,
-        cut: { ...cut, tracks, project: { ...cut.project, ...gesture.project } },
-      };
-    }
+    const { gesture, tool } = this;
+    if (!gesture && !tool) return base;
+    const { live } = this;
+    if (live?.base === base && live.gesture === gesture && live.tool === tool) return live.cut;
+    const clips = new Map(gesture?.clips);
+    // words are typed as they stand, not on their way in
+    if (tool && this.tl.store.clip(tool.id))
+      clips.set(tool.id, { ...STILL, ...clips.get(tool.id) });
+    const cut = patched(base, clips, gesture?.newTrack);
+    const captions = gesture?.captions;
+    const tracks = captions
+      ? cut.tracks.map((t) => (t.style ? { ...t, style: { ...t.style, ...captions } } : t))
+      : cut.tracks;
+    const project = { ...cut.project, ...gesture?.project };
+    this.live = { base, gesture, tool, cut: { ...cut, tracks, project } };
     return this.live.cut;
+  }
+
+  use(tool: Tool | null) {
+    if (this.tool === tool) return;
+    this.tool = tool;
+    this.changed();
+    this.player.refresh();
   }
 
   show(gesture: Gesture | null) {

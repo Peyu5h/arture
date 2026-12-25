@@ -2,9 +2,11 @@ import { cn } from "@arture/ui";
 import { shown, spokenAt } from "@arture/video";
 import { captionBox, captionsAt } from "@arture/video/media";
 import { useSyncExternalStore } from "react";
+import { choose, typeInto } from "./choose";
 import { measure } from "./measure";
 import type { Session } from "./session";
-import type { Fit } from "./stage";
+import type { Fit } from "./stage/geometry";
+import type { Guides } from "./stage/press";
 import { drag } from "./timeline/drag";
 
 const NEAR = 6;
@@ -14,12 +16,10 @@ export function StageCaption({
   session,
   fit,
   onGuides,
-  onEdit,
 }: {
   session: Session;
   fit: Fit;
-  onGuides: (g: { x: boolean; y: boolean }) => void;
-  onEdit: (id: string) => void;
+  onGuides: (g: Guides) => void;
 }) {
   const cut = session.cut();
   const { player, tl } = session;
@@ -58,11 +58,14 @@ export function StageCaption({
           x: held(part(box.x + (ev.clientX - clientX) / fit.k, box.w, w)),
           y: held(part(box.y + (ev.clientY - clientY) / fit.k, box.h, h)),
         };
-        onGuides({ x: to.x === 0.5, y: to.y === 0.5 });
+        onGuides({
+          x: to.x === 0.5 ? fit.w / 2 : undefined,
+          y: to.y === 0.5 ? fit.h / 2 : undefined,
+        });
         session.show(own ? { clips: new Map([[clip.id, to]]) } : { captions: to });
       },
       end(ok) {
-        onGuides({ x: false, y: false });
+        onGuides({});
         if (!ok || !to) return session.show(null);
         session.apply("Move captions", [
           own ? { op: "update", id: clip.id, props: to } : { op: "caption_style", props: to },
@@ -78,14 +81,17 @@ export function StageCaption({
       onPointerDown={(e) => {
         if (e.button) return;
         e.stopPropagation();
-        tl.select([clip.id]);
+        choose(session, clip.id);
         carry(e);
       }}
       onDoubleClick={(e) => {
         e.stopPropagation();
-        onEdit(clip.id);
+        typeInto(session, clip.id);
       }}
-      className={cn("absolute", tl.selected.includes(clip.id) && "outline-1 outline-selection")}
+      className={cn(
+        "pointer-events-auto absolute cursor-move",
+        tl.selected.includes(clip.id) && "outline-1 outline-selection",
+      )}
       style={{
         left: box.x * fit.k,
         top: box.y * fit.k,

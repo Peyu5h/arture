@@ -1,0 +1,80 @@
+import { Button, cn } from "@arture/ui";
+import { Import } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import type { Session } from "../session";
+import { useSession } from "../use-session";
+import type { Fit } from "./geometry";
+import { Overlay } from "./overlay";
+
+export function Stage({ session, onImport }: { session: Session; onImport: () => void }) {
+  const room = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [space, setSpace] = useState({ w: 0, h: 0, pad: 0 });
+  useSession(session);
+  const { project } = session.tl.store;
+  const k = Math.min(space.w / project.w, space.h / project.h);
+  const w = Math.floor(project.w * k);
+  const fit: Fit = { w, h: Math.floor(project.h * k), k: w / project.w };
+
+  useEffect(() => {
+    const ro = new ResizeObserver(([e]) => {
+      const { width: w, height: h } = e!.contentRect;
+      setSpace({ w, h, pad: room.current!.offsetLeft });
+    });
+    ro.observe(room.current!);
+    return () => ro.disconnect();
+  }, []);
+  useEffect(() => session.player.attach(canvas.current!), [session]);
+  // sharp on dense screens, but never more pixels than the project itself has
+  useEffect(() => {
+    if (!fit.w) return;
+    const w = Math.min(project.w, Math.round(fit.w * devicePixelRatio));
+    session.player.resize(w, Math.round((w * project.h) / project.w));
+  }, [session, fit.w, project.w, project.h]);
+
+  const empty = session.tl.store.end === 0;
+  return (
+    <div className="absolute inset-0 p-4 max-md:p-2">
+      <div ref={room} className="grid size-full place-items-center">
+        <div
+          className="relative"
+          style={{ width: fit.w, height: fit.h, visibility: fit.w ? "visible" : "hidden" }}
+        >
+          <canvas
+            ref={canvas}
+            aria-label="Preview"
+            className={cn("block size-full rounded-[2px]", empty && "opacity-0")}
+          />
+          {empty && <Empty session={session} onImport={onImport} />}
+        </div>
+      </div>
+      {!empty && fit.w > 0 && (
+        <Overlay session={session} fit={fit} space={space} onImport={onImport} />
+      )}
+    </div>
+  );
+}
+
+function Empty({ session, onImport }: { session: Session; onImport: () => void }) {
+  const busy = session.importing.size > 0;
+  return (
+    <div className="absolute inset-0 grid place-items-center rounded-md border border-border-control border-dashed text-center">
+      {busy ? (
+        <p role="status" className="animate-pulse text-fg-muted text-sm">
+          Reading your file
+        </p>
+      ) : (
+        <div className="px-6">
+          <p className="font-medium text-base">Start with a clip</p>
+          <p className="mt-1 text-fg-muted text-sm">
+            Drop video, photos or music here. Files stay on this device.
+          </p>
+          <Button variant="primary" size="md" className="mt-4" onClick={onImport}>
+            <Import strokeWidth={1.5} absoluteStrokeWidth aria-hidden />
+            Import media
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}

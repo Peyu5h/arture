@@ -13,6 +13,7 @@ import {
   type TrackKind,
   trimmed,
 } from "@arture/video";
+import { choose } from "../choose";
 import type { Session } from "../session";
 import { drag } from "./drag";
 import type { TimelineView } from "./view";
@@ -109,7 +110,7 @@ export function dragClip(
   if (!was.includes(id)) tl.select([id]);
   const clips = tl.selected.flatMap((x) => tl.store.clip(x) ?? []);
   const grabbed = view.frameAt(e.clientX);
-  const click = () => tl.select([id]);
+  const click = () => choose(session, id);
   if (clips.length > 1) return dragMany(e, session, view, clips, grabbed, click);
 
   const clip = clips[0];

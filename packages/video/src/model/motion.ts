@@ -21,3 +21,19 @@ export function textMotionAt(c: Pick<ClipOf<"text">, "dur" | "enter" | "exit">, 
   if (c.exit && left < 1) return { type: c.exit.type, p: left, leaving: true };
   return null;
 }
+
+const sides = (c: Clip) => {
+  const [enter, exit] = c.type === "text" ? [c.enter?.dur ?? 0, c.exit?.dur ?? 0] : [0, 0];
+  return [Math.max(c.fadeIn, enter), Math.max(c.fadeOut, exit)] as const;
+};
+// the first frame a clip is all there, past its entrance; its middle when it never is
+export function restAt(c: Clip) {
+  const [into, away] = sides(c);
+  return into + away < c.dur ? into : Math.floor(c.dur / 2);
+}
+export const atRest = (c: Clip, at: number) => {
+  const [into, away] = sides(c);
+  return at === restAt(c) || (at >= into && at < c.dur - away);
+};
+// what takes a clip's comings and goings away, for working on it as it stands
+export const STILL = { fadeIn: 0, fadeOut: 0, enter: undefined, exit: undefined } as const;

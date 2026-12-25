@@ -1,6 +1,7 @@
 import { toast } from "@arture/ui";
 import { type Asset, sourceFrames, type TimelineOpInput, type TrackKind } from "@arture/video";
 import { fingerprint, probe } from "@arture/video/media";
+import { typeInto } from "./choose";
 import { media } from "./media-store";
 import type { Session } from "./session";
 
@@ -127,5 +128,6 @@ export function addText(
       props: { ...props, w: Math.round(w * 0.86) },
     },
   ]);
-  reveal(session, Object.values(r.ids));
+  // ready to be typed over
+  if (r.ids.tmp_text) typeInto(session, r.ids.tmp_text);
 }

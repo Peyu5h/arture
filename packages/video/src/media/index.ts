@@ -2,6 +2,7 @@ export { captionBox, captionsAt } from "../render/caption";
 export * from "../render/compose";
 export * from "../render/player";
 export * from "../render/scene";
+export { block } from "../render/text";
 export * from "./frames";
 export * from "./listen";
 export * from "./mix";

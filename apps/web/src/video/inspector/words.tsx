@@ -6,7 +6,6 @@ import { ColorRow, Section } from "../controls";
 import type { Edit } from "./edit";
 import { Typeface } from "./typeface";
 
-export const TEXT_ID = "video-text";
 const ic = { size: 14, strokeWidth: 1.5, absoluteStrokeWidth: true, "aria-hidden": true } as const;
 
 export function Words({ clip, live, set }: Edit & { clip: ClipOf<"text"> }) {
@@ -18,7 +17,6 @@ export function Words({ clip, live, set }: Edit & { clip: ClipOf<"text"> }) {
   return (
     <Section title="Text">
       <textarea
-        id={TEXT_ID}
         aria-label="Text content"
         value={clip.text}
         maxLength={2000}

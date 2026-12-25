@@ -3,6 +3,7 @@ import { type Asset, type Clip, captionText, clock } from "@arture/video";
 import { CaseSensitive, FileWarning, Image, Music, VolumeX } from "lucide-react";
 import { memo, useSyncExternalStore } from "react";
 import { agentFocus } from "@/editor/ask/focus-store";
+import { choose, typeInto } from "../choose";
 import type { Session } from "../session";
 import { Fades } from "./fades";
 import { dragClip, dragEdge } from "./gestures";
@@ -84,14 +85,17 @@ export const ClipBox = memo(function ClipBox({
         dragClip(e, session, view, clip.id);
       }}
       onClick={() => {
-        if (!session.tl.selected.includes(clip.id) && !session.gesture)
-          session.tl.select([clip.id]);
+        if (!session.tl.selected.includes(clip.id) && !session.gesture) choose(session, clip.id);
       }}
       onContextMenu={() => {
         if (!session.tl.selected.includes(clip.id)) session.tl.select([clip.id]);
       }}
+      onDoubleClick={() => words && typeInto(session, clip.id)}
       onKeyDown={(e) => {
-        if (e.key === "Enter") session.tl.select([clip.id]);
+        if (e.key !== "Enter") return;
+        e.preventDefault();
+        if (selected && words) typeInto(session, clip.id);
+        else choose(session, clip.id);
       }}
       className={cn(
         "group absolute top-0 cursor-default overflow-hidden rounded-[5px] border border-border-strong bg-surface-active outline-none focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-1",

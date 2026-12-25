@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fadeAt } from "../../src";
+import { atRest, fadeAt, restAt } from "../../src";
 import { mix, segments } from "../../src/media/mix";
 import type { Stereo } from "../../src/media/pcm";
 import { project } from "./fixture";
@@ -49,5 +49,30 @@ describe("fades", () => {
       parts.set((await mix(list, i, n, ones))[0], i);
     }
     expect(parts).toEqual(whole);
+  });
+});
+
+describe("a clip at rest", () => {
+  const text = (props: object) => {
+    const { tl, add } = project();
+    return tl.store.clip(add({ type: "text", dur: 60, props: { text: "Hi", ...props } }))!;
+  };
+  it("is past the longer of its fade and its entrance, and before it goes", () => {
+    const c = text({ fadeIn: 5, enter: { type: "rise", dur: 12 }, fadeOut: 10 });
+    expect(restAt(c)).toBe(12);
+    expect([0, 11, 12, 49, 50, 80].map((at) => atRest(c, at))).toEqual([
+      false,
+      false,
+      true,
+      true,
+      false,
+      false,
+    ]);
+  });
+  it("is the middle of one that is always coming or going", () => {
+    const c = text({ enter: { type: "rise", dur: 40 }, exit: { type: "fade", dur: 40 } });
+    expect(restAt(c)).toBe(30);
+    expect(atRest(c, 30)).toBe(true);
+    expect(atRest(c, 31)).toBe(false);
   });
 });
