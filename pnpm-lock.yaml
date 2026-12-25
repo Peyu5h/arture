@@ -348,6 +348,9 @@ importers:
       '@arture/templates':
         specifier: workspace:*
         version: link:../templates
+      '@arture/video':
+        specifier: workspace:*
+        version: link:../video
       ai:
         specifier: 7.1.0
         version: 7.1.0(zod@4.6.7)

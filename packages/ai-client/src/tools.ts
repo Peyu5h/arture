@@ -9,7 +9,9 @@ import {
 } from "@arture/schema";
 import { tool } from "ai";
 import { z } from "zod";
+import { AskUser } from "./ask";
 import { FACES } from "./faces";
+import { picture, Seen } from "./seen";
 import { SKILL_IDS, SKILL_INDEX } from "./skills";
 
 export const LoadSkill = z.object({ id: z.enum(SKILL_IDS) });
@@ -22,19 +24,6 @@ export const ShowPlan = z.object({
 const step = z.number().optional();
 // the open page when left out
 const page = z.string().optional();
-export const QUESTION_KINDS = ["one", "many", "date", "color", "text"] as const;
-export const Question = z.object({
-  q: z.string().max(140),
-  kind: z.enum(QUESTION_KINDS).optional(),
-  options: z.array(z.string().max(50)).max(6).optional(),
-  recommended: z.number().int().min(0).max(5).optional(),
-});
-export const AskUser = z.object({
-  questions: z.array(Question).refine((q) => q.length > 0 && q.length < 4, "ask 1 to 3 questions"),
-});
-export const Answers = z.object({
-  answers: z.array(z.object({ q: z.string(), a: z.union([z.string(), z.array(z.string())]) })),
-});
 
 export const FindPhotos = z.object({
   step,
@@ -43,30 +32,6 @@ export const FindPhotos = z.object({
 });
 // one layer up close or one page with id, else every page being worked on
 export const Look = z.object({ step, id: z.string().optional() });
-// a tool result with a jpeg data url beside its facts; the model gets it as a real picture
-export const Seen = z.looseObject({
-  ok: z.boolean(),
-  image: z.string().optional(),
-  thumbs: z.array(z.string()).optional(),
-});
-function picture({ image, thumbs: _, ...facts }: z.infer<typeof Seen>) {
-  const data = image?.split(",")[1];
-  return {
-    type: "content" as const,
-    value: [
-      { type: "text" as const, text: JSON.stringify(facts) },
-      ...(data
-        ? [
-            {
-              type: "file" as const,
-              mediaType: "image/jpeg",
-              data: { type: "data" as const, data },
-            },
-          ]
-        : []),
-    ],
-  };
-}
 
 // all run in the browser, where the document lives; the agent only sees their results
 export const tools = {

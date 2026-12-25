@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./approaches": "./src/approaches.ts",
+    "./ask": "./src/ask.ts",
     "./deck": "./src/deck.ts",
     "./deck-kinds": "./src/deck-kinds.ts",
     "./deck-house": "./src/deck-house.ts",
@@ -13,7 +14,9 @@
     "./tools": "./src/tools.ts",
     "./models": "./src/models.ts",
     "./skills": "./src/skills.ts",
-    "./ticket": "./src/ticket.ts"
+    "./ticket": "./src/ticket.ts",
+    "./video": "./src/video/index.ts",
+    "./video-tools": "./src/video/tools.ts"
   },
   "scripts": {
     "typecheck": "tsc -p .",
@@ -27,6 +30,7 @@
     "@arture/engine": "workspace:*",
     "@arture/schema": "workspace:*",
     "@arture/templates": "workspace:*",
+    "@arture/video": "workspace:*",
     "ai": "7.1.0",
     "zod": "4.6.7"
   },

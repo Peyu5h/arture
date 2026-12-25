@@ -36,6 +36,13 @@ export class Timeline {
     }, "migration");
   }
 
+  // the same edit on its own, to try something out on
+  copy() {
+    const ydoc = new Y.Doc();
+    Y.applyUpdate(ydoc, Y.encodeStateAsUpdate(this.ydoc));
+    return new Timeline(ydoc);
+  }
+
   transact(fn: () => void, origin: Origin = LOCAL) {
     this.ydoc.transact(fn, origin);
   }

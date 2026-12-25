@@ -1,5 +1,6 @@
 import type { LanguageModelV4Prompt, LanguageModelV4StreamPart } from "@ai-sdk/provider";
-import { Answers, ReadDocResult } from "@arture/ai-client/tools";
+import { Answers } from "@arture/ai-client/ask";
+import { ReadDocResult } from "@arture/ai-client/tools";
 import { simulateReadableStream } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { z } from "zod";
