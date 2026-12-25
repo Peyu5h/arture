@@ -6,6 +6,12 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 
+// using arture makes a guest by itself, and the server refuses to make one twice
+async function guest() {
+  const { data } = await authClient.getSession();
+  return data ? { error: null } : authClient.signIn.anonymous();
+}
+
 type State = { kind: "idle" } | { kind: "busy" } | { kind: "error"; message: string };
 
 export function SignInForm({ google, github }: { google: boolean; github: boolean }) {
@@ -61,12 +67,7 @@ export function SignInForm({ google, github }: { google: boolean; github: boolea
         size="md"
         className="w-full"
         disabled={busy}
-        onClick={() =>
-          run(
-            () => authClient.signIn.anonymous(),
-            () => router.push("/app"),
-          )
-        }
+        onClick={() => run(guest, () => router.push("/app"))}
       >
         Continue as guest
         <ArrowRight />

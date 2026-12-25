@@ -13,6 +13,15 @@ test("guest sign-in lands on the dashboard and can sign out", async ({ page }) =
   await expect(page.getByRole("menuitem", { name: "Sign in to sync" })).toBeVisible();
 });
 
+test("someone who is a guest already just goes on", async ({ page }) => {
+  await page.goto("/sign-in");
+  await page.getByRole("button", { name: "Continue as guest" }).click();
+  await expect(page).toHaveURL(/\/app$/);
+  await page.goto("/sign-in");
+  await page.getByRole("button", { name: "Continue as guest" }).click();
+  await expect(page).toHaveURL(/\/app$/);
+});
+
 test("offers only the ways in that work", async ({ page }) => {
   await page.goto("/sign-in");
   await expect(page.getByRole("button", { name: "Continue as guest" })).toBeVisible();
