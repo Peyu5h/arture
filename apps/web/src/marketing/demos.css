@@ -60,9 +60,30 @@
   background: var(--brand);
   offset-rotate: 0deg;
 }
-.wave {
-  background-image: repeating-linear-gradient(90deg, var(--fg-subtle) 0 2px, transparent 2px 4px);
-  mask-image: linear-gradient(transparent 20%, black 20% 80%, transparent 80%);
+.cut-player {
+  position: relative;
+  container-type: size;
+  width: min(100%, 220px);
+  margin-inline: auto;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: 4px;
+}
+.cut-title {
+  position: absolute;
+  inset: 9% 7% auto;
+  padding: 2cqw;
+  color: #fff;
+  font-family: var(--font-poster);
+  font-size: 15.5cqw;
+  line-height: 1.15;
+  text-align: center;
+  white-space: nowrap;
+}
+.cut-pick {
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid var(--selection);
 }
 .crop-dim {
   box-shadow: 0 0 0 999px oklch(0.17 0.01 85 / 0.45);
@@ -141,4 +162,7 @@
   --fg-subtle: oklch(0.52 0.007 85);
   --border: oklch(0.89 0.007 85);
   --border-strong: oklch(0.855 0.007 85);
+  --surface: #fff;
+  --surface-raised: #fff;
+  --surface-hover: #f3efe6;
 }

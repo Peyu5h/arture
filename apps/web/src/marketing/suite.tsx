@@ -1,64 +1,58 @@
 import { cn } from "@arture/ui";
 import type { ReactNode } from "react";
-import { AssistantDemo, FlowDemo } from "./demos-agent";
+import { FlowDemo } from "./demos-agent";
 import { DocDemo } from "./demos-doc";
 import { PhotoDemo, VideoDemo } from "./demos-media";
+import { SlidesDemo } from "./demos-slides";
 import { Caption, Word } from "./scene";
-import { showcase } from "./showcase";
 
 const CELLS: {
-  n: string;
   name: string;
   line: string;
-  tag: string;
-  span: string;
+  soon?: boolean;
+  className: string;
+  room: string;
   demo: ReactNode;
 }[] = [
   {
-    n: "05.1",
-    name: "Assistant",
-    line: "Ask in plain words. It shows each step and hands you the result to accept.",
-    tag: "Agent in preview",
-    span: "md:col-span-7",
-    demo: <AssistantDemo />,
+    name: "Slides",
+    line: "Present with your notes and the clock beside you, or take the PowerPoint file.",
+    className: "md:col-span-7",
+    room: "md:h-100",
+    demo: <SlidesDemo />,
   },
   {
-    n: "05.2",
-    name: "Photo",
-    line: "Crop, adjust and clean up images without leaving the canvas.",
-    tag: "Planned",
-    span: "md:col-span-5",
-    demo: <PhotoDemo photo={showcase("night-shift")} />,
+    name: "Photos",
+    line: "Crop, light, cut out and retouch without leaving the page.",
+    className: "md:col-span-5",
+    room: "h-84 md:h-100",
+    demo: <PhotoDemo />,
   },
   {
-    n: "05.3",
     name: "Video",
-    line: "Trim short reels, caption them automatically, export for every feed.",
-    tag: "Planned",
-    span: "md:col-span-12",
-    demo: (
-      <VideoDemo frames={(["night-shift", "pulse", "late-night-jazz"] as const).map(showcase)} />
-    ),
+    line: "Press anything on the picture to change it. Trim, split, caption, add music, export.",
+    className: "md:col-span-12",
+    room: "md:h-84",
+    demo: <VideoDemo />,
   },
   {
-    n: "05.4",
     name: "Docs",
-    line: "Briefs and pages with slash commands, tables and your brand type.",
-    tag: "Planned",
-    span: "md:col-span-5",
+    line: "Notes and briefs with slash commands, tables and your brand type.",
+    className: "md:col-span-5",
+    room: "h-84",
     demo: <DocDemo />,
   },
   {
-    n: "05.5",
     name: "Flows",
     line: "Chain steps once: a new row becomes a post in three sizes, saved where it belongs.",
-    tag: "Planned",
-    span: "md:col-span-7",
+    soon: true,
+    className: "md:col-span-7",
+    room: "h-84",
     demo: <FlowDemo />,
   },
 ];
 
-const NEXT = ["Slides", "Sheets", "Whiteboard", "Sites"];
+const NEXT = ["Sheets", "Whiteboard", "Sites"];
 
 // every format as a live tile on a hairline grid, not a row of cards
 export function SuiteScene() {
@@ -66,27 +60,27 @@ export function SuiteScene() {
     <section id="suite" aria-label="Suite" className="mx-auto max-w-360 px-6 py-28 md:px-10">
       <div className="flex flex-wrap items-end justify-between gap-8">
         <Word text="Everything" />
-        <Caption n="05" word="Suite" tag="Roadmap">
-          One canvas and one agent across every format. Each tile is the interface we are building.
+        <Caption n="05" word="Suite">
+          Take over at any point. Whatever Arture makes opens in a proper editor, and you can start
+          there without it.
         </Caption>
       </div>
       <div className="mt-14 grid grid-cols-1 gap-px border border-border bg-border md:grid-cols-12">
         {CELLS.map((c) => (
           <article
             key={c.name}
-            className={cn("flex min-w-0 flex-col overflow-hidden bg-bg", c.span)}
+            className={cn("flex min-w-0 flex-col overflow-hidden bg-bg", c.className)}
           >
             <header className="flex items-baseline gap-3 px-5 pt-5">
-              <span className="font-mono text-2xs text-fg-subtle">{c.n}</span>
               <h3 className="font-display text-3xl">{c.name}</h3>
-              <span className="ml-auto font-mono text-2xs text-fg-subtle uppercase tracking-wide">
-                {c.tag}
-              </span>
+              {c.soon && (
+                <span className="ml-auto font-mono text-2xs text-fg-subtle uppercase tracking-wide">
+                  Next
+                </span>
+              )}
             </header>
             <p className="px-5 pt-1 pb-4 text-fg-muted">{c.line}</p>
-            <div className={cn("border-border border-t", c.name === "Video" ? "md:h-72" : "h-80")}>
-              {c.demo}
-            </div>
+            <div className={cn("border-border border-t", c.room)}>{c.demo}</div>
           </article>
         ))}
       </div>
