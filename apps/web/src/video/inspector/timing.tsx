@@ -19,6 +19,7 @@ export function Timing({ session, clip, fps }: { session: Session; clip: Clip; f
   const joined =
     clip.trackId === store.tracks("visual")[0]?.id &&
     store.clips(clip.trackId).some((c) => c.start === endOf(clip));
+  const speed = `Speed, 1 is as ${clip.type === "caption" ? "timed" : "filmed"}`;
   return (
     <div className="grid grid-cols-2 gap-1">
       <div title="Starts at, in seconds">
@@ -63,10 +64,10 @@ export function Timing({ session, clip, fps }: { session: Session; clip: Clip; f
           </div>
         );
       })}
-      {clip.type === "video" && (
-        <div title="Speed, 1 is as filmed">
+      {"speed" in clip && (
+        <div title={speed}>
           <NumberField
-            label="Speed, 1 is as filmed"
+            label={speed}
             glyph={<Gauge {...ic} size={12} />}
             value={clip.speed}
             step={0.25}

@@ -1,4 +1,4 @@
-import { type Clip, joinInto, type TransitionType, touching } from "@arture/video";
+import { type Clip, isVisual, joinInto, type TransitionType, touching } from "@arture/video";
 import type { Session } from "./session";
 
 export const TRANSITIONS: { value: TransitionType; label: string }[] = [
@@ -14,7 +14,7 @@ export const TRANSITIONS: { value: TransitionType; label: string }[] = [
 export function cutOf(session: Session, clip: Clip) {
   const clips = session.cut().tracks.find((t) => t.id === clip.trackId)?.clips ?? [];
   const i = clips.findIndex((c) => c.id === clip.id);
-  const before = clip.type === "audio" ? null : touching(clips, i);
+  const before = isVisual(clip) ? touching(clips, i) : null;
   return before && { before, join: joinInto(clips, i), most: Math.min(before.dur, clip.dur) };
 }
 

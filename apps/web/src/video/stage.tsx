@@ -3,19 +3,15 @@ import { type ClipOf, isVisual, keyed, type VisualClip, valueAt } from "@arture/
 import { clipSize, layersAt } from "@arture/video/media";
 import { Import } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { measure } from "./measure";
 import { headIn } from "./playhead";
 import type { Session } from "./session";
+import { StageCaption } from "./stage-caption";
 import { drag } from "./timeline/drag";
 import { usePlaying, useSession } from "./use-session";
 
 const NEAR = 6;
-let probe: CanvasRenderingContext2D | null = null;
-const measure = () => {
-  probe ??= document.createElement("canvas").getContext("2d")!;
-  return probe;
-};
-
-interface Fit {
+export interface Fit {
   w: number;
   h: number;
   // css pixels for one project pixel
@@ -26,10 +22,12 @@ export function Stage({
   session,
   onImport,
   onEditText,
+  onEditCaption,
 }: {
   session: Session;
   onImport: () => void;
   onEditText: () => void;
+  onEditCaption: (id: string) => void;
 }) {
   const room = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -71,7 +69,13 @@ export function Stage({
           {empty ? (
             <Empty session={session} onImport={onImport} />
           ) : (
-            <Overlay session={session} fit={fit} onEditText={onEditText} onImport={onImport} />
+            <Overlay
+              session={session}
+              fit={fit}
+              onEditText={onEditText}
+              onEditCaption={onEditCaption}
+              onImport={onImport}
+            />
           )}
         </div>
       </div>
@@ -107,11 +111,13 @@ function Overlay({
   session,
   fit,
   onEditText,
+  onEditCaption,
   onImport,
 }: {
   session: Session;
   fit: Fit;
   onEditText: () => void;
+  onEditCaption: (id: string) => void;
   onImport: () => void;
 }) {
   const [guides, setGuides] = useState<{ x: boolean; y: boolean }>({ x: false, y: false });
@@ -262,6 +268,7 @@ function Overlay({
           </div>
         );
       })}
+      <StageCaption session={session} fit={fit} onGuides={setGuides} onEdit={onEditCaption} />
       {guides.x && (
         <span className="pointer-events-none absolute inset-y-0 left-1/2 w-px bg-selection" />
       )}

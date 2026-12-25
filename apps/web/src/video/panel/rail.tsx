@@ -1,10 +1,11 @@
 import { cn } from "@arture/ui";
-import { CaseSensitive, Clapperboard, SlidersHorizontal } from "lucide-react";
+import { Captions, CaseSensitive, Clapperboard, SlidersHorizontal } from "lucide-react";
 
-export type Panel = "media" | "text" | "adjust";
+export type Panel = "media" | "text" | "captions" | "adjust";
 const ITEMS: { id: Panel; label: string; Icon: typeof Clapperboard }[] = [
   { id: "media", label: "Media", Icon: Clapperboard },
   { id: "text", label: "Text", Icon: CaseSensitive },
+  { id: "captions", label: "Captions", Icon: Captions },
   // the inspector has its own column on wide screens
   { id: "adjust", label: "Adjust", Icon: SlidersHorizontal },
 ];

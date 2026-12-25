@@ -1,6 +1,7 @@
 import { LOCAL } from "@arture/engine";
 import {
   applyOps,
+  type CaptionStyle,
   type Clip,
   type Cut,
   type Project,
@@ -14,6 +15,7 @@ import { IndexeddbPersistence } from "y-indexeddb";
 import * as Y from "yjs";
 import { ensureFont, ensureScripts, onFontLoad } from "@/lib/font-catalogue";
 import { media, sweep } from "./media-store";
+import { typeIn } from "./type-in";
 
 // decoded pictures held right now; it must stay flat however long an edit is played
 if (process.env.NODE_ENV === "development" && typeof window !== "undefined")
@@ -23,6 +25,7 @@ if (process.env.NODE_ENV === "development" && typeof window !== "undefined")
 export interface Gesture {
   clips?: ReadonlyMap<string, Partial<Clip>>;
   project?: Partial<Project>;
+  captions?: Partial<CaptionStyle>;
   // where something from the panel would land
   ghost?: { trackId: string; start: number; dur: number };
   // a track that would be made on drop, shown as an empty row
@@ -43,6 +46,8 @@ export class Session {
   // files being read right now, by name
   readonly importing = new Set<string>();
   readonly missing = new Set<string>();
+  // captions being made from the sound right now, 0 to 1
+  listening: { part: number; stop: () => void } | null = null;
   private listeners = new Set<() => void>();
   private live: { base: Cut; gesture: Gesture; cut: Cut } | null = null;
   private off: (() => void)[] = [];
@@ -88,10 +93,14 @@ export class Session {
     if (!gesture) return base;
     if (this.live?.base !== base || this.live.gesture !== gesture) {
       const cut = patched(base, gesture.clips ?? new Map(), gesture.newTrack);
+      const { captions } = gesture;
+      const tracks = captions
+        ? cut.tracks.map((t) => (t.style ? { ...t, style: { ...t.style, ...captions } } : t))
+        : cut.tracks;
       this.live = {
         base,
         gesture,
-        cut: { ...cut, project: { ...cut.project, ...gesture.project } },
+        cut: { ...cut, tracks, project: { ...cut.project, ...gesture.project } },
       };
     }
     return this.live.cut;
@@ -114,10 +123,10 @@ export class Session {
   }
 
   fonts() {
-    const texts = [...this.tl.store.allClips()].filter((c) => c.type === "text");
+    const type = typeIn(this.tl.store.cut());
     return Promise.all([
-      ...texts.map((c) => ensureFont(c.font)),
-      ensureScripts(texts.map((c) => c.text)),
+      ...type.map((t) => ensureFont(t.font)),
+      ensureScripts(type.map((t) => t.text)),
     ]);
   }
 
@@ -137,6 +146,7 @@ export class Session {
   }
 
   close() {
+    this.listening?.stop();
     for (const off of this.off) off();
     this.listeners.clear();
     this.player.destroy();

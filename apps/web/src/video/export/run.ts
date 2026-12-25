@@ -3,6 +3,7 @@ import type { ExportSize } from "@arture/video/export";
 import { fallbackFiles, fontFiles } from "@/lib/font-catalogue";
 import { FALLBACK_FAMILIES } from "@/lib/indic-fonts";
 import { media } from "../media-store";
+import { typeIn } from "../type-in";
 import { type ExportFont, FromWorker, type ToWorker } from "./protocol";
 
 export type Exported =
@@ -84,8 +85,7 @@ async function filesFor(cut: Cut) {
 
 function fontsFor(cut: Cut): ExportFont[] {
   const out = new Map<string, ExportFont>();
-  for (const c of cut.tracks.flatMap((t) => t.clips)) {
-    if (c.type !== "text") continue;
+  for (const c of typeIn(cut)) {
     const own = fontFiles(c.font, c.weight).map((f) => ({ ...f, family: c.font }));
     // the worker may be served from another address, so it is given whole urls
     for (const f of [...own, ...fallbackFiles(c.text)])

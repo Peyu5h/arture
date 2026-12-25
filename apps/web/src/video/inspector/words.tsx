@@ -1,17 +1,15 @@
-import { cn, NumberField, SegmentedControl } from "@arture/ui";
+import { NumberField, SegmentedControl } from "@arture/ui";
 import type { ClipOf } from "@arture/video";
-import { AlignCenter, AlignLeft, AlignRight, Bold } from "lucide-react";
+import { AlignCenter, AlignLeft, AlignRight } from "lucide-react";
 import type { ReactNode } from "react";
-import { FontPicker } from "@/editor/font-picker";
-import { iconBtn } from "@/editor/toolbar";
 import { ColorRow, Section } from "../controls";
 import type { Edit } from "./edit";
+import { Typeface } from "./typeface";
 
 export const TEXT_ID = "video-text";
 const ic = { size: 14, strokeWidth: 1.5, absoluteStrokeWidth: true, "aria-hidden": true } as const;
 
 export function Words({ clip, live, set }: Edit & { clip: ClipOf<"text"> }) {
-  const flag = (on: boolean): string => cn(iconBtn, "size-7", on && "bg-surface-active");
   const aligns: { value: ClipOf<"text">["align"]; label: string; icon: ReactNode }[] = [
     { value: "left", label: "Align left", icon: <AlignLeft {...ic} /> },
     { value: "center", label: "Align centre", icon: <AlignCenter {...ic} /> },
@@ -31,21 +29,7 @@ export function Words({ clip, live, set }: Edit & { clip: ClipOf<"text"> }) {
         }}
         className="min-h-16 w-full resize-y rounded-sm border border-border-strong bg-surface px-2 py-1.5 text-xs outline-none hover:border-border-control focus:border-ring"
       />
-      <div className="flex items-center gap-1 [&>button:first-child]:w-full [&>button:first-child]:flex-1">
-        <FontPicker
-          value={clip.font}
-          onPick={(f) => set("Font", { font: f.family, weight: f.weight })}
-        />
-        <button
-          type="button"
-          aria-label="Bold"
-          aria-pressed={clip.weight >= 600}
-          onClick={() => set("Bold", { weight: clip.weight >= 600 ? 400 : 700 })}
-          className={flag(clip.weight >= 600)}
-        >
-          <Bold {...ic} />
-        </button>
-      </div>
+      <Typeface font={clip.font} weight={clip.weight} onSet={set} />
       <div className="flex items-center justify-between gap-1">
         <NumberField
           label="Text size"

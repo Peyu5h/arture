@@ -1,5 +1,5 @@
 import { cn } from "@arture/ui";
-import { type Asset, type Clip, clock } from "@arture/video";
+import { type Asset, type Clip, captionText, clock } from "@arture/video";
 import { CaseSensitive, FileWarning, Image, Music, VolumeX } from "lucide-react";
 import { memo } from "react";
 import type { Session } from "../session";
@@ -17,7 +17,11 @@ const ic = {
 } as const;
 
 export const nameOf = (c: Clip, asset: Asset | undefined) =>
-  c.type === "text" ? c.text.split("\n")[0] || "Text" : (asset?.name ?? "Media");
+  c.type === "text"
+    ? c.text.split("\n")[0] || "Text"
+    : c.type === "caption"
+      ? captionText(c)
+      : (asset?.name ?? "Media");
 
 export const ClipBox = memo(function ClipBox({
   clip,
@@ -53,7 +57,10 @@ export const ClipBox = memo(function ClipBox({
   if (left > to || left + width < from) return null;
   const name = nameOf(clip, asset);
   const silent = "volume" in clip && clip.volume === 0 && asset?.sound;
+  const words = clip.type === "text" || clip.type === "caption";
   const Icon = clip.type === "text" ? CaseSensitive : clip.type === "audio" ? Music : Image;
+  // a row of captions is all the same kind, so only the words are worth the room
+  const icon = clip.type !== "video" && clip.type !== "caption";
   const onPicture = clip.type === "video" || clip.type === "image";
   return (
     // biome-ignore lint/a11y/useSemanticElements: a button may not hold the drag handles
@@ -101,28 +108,31 @@ export const ClipBox = memo(function ClipBox({
           theme={theme}
         />
       )}
-      {width > 48 && (
+      {width > (clip.type === "caption" ? 20 : 48) && (
         <span
           className={cn(
             "pointer-events-none absolute left-2.5 flex max-w-[calc(100%-20px)] items-center gap-1 rounded-[3px] px-1 text-[11px] leading-4",
             onPicture ? "top-0.5 bg-black/55 text-white" : "top-0.5 text-fg",
             clip.type === "audio" && "left-1.5 max-w-[calc(100%-12px)]",
-            clip.type === "text" && "inset-y-0 top-0",
+            words && "inset-y-0 top-0",
+            clip.type === "caption" && "left-1 max-w-[calc(100%-8px)]",
           )}
         >
-          {missing ? <FileWarning {...ic} /> : clip.type !== "video" && <Icon {...ic} />}
+          {missing ? <FileWarning {...ic} /> : icon && <Icon {...ic} />}
           {silent && <VolumeX {...ic} />}
           <span className="truncate">{name}</span>
         </span>
       )}
-      <Fades
-        session={session}
-        view={view}
-        clip={clip}
-        scale={scale}
-        selected={selected}
-        room={width > 40}
-      />
+      {clip.type !== "caption" && (
+        <Fades
+          session={session}
+          view={view}
+          clip={clip}
+          scale={scale}
+          selected={selected}
+          room={width > 40}
+        />
+      )}
       {(["start", "end"] as const).map((edge) => (
         <span
           key={edge}

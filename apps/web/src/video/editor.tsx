@@ -13,6 +13,9 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import { iconBtn } from "@/editor/toolbar";
 import { localDocs } from "@/lib/local-docs";
 import { ACCEPT, addFiles } from "./add-media";
+import { isSubtitles, openSubtitles } from "./captions/files";
+import { focusLine } from "./captions/focus";
+import { CaptionsPanel } from "./captions/panel";
 import type { Ctx } from "./commands";
 import { ExportButton, ExportMenu } from "./export/menu";
 import { takeOver } from "./handoff";
@@ -31,7 +34,12 @@ import { TimelineView } from "./timeline/view";
 import { Transport } from "./transport";
 
 const wide = (px: number) => matchMedia(`(min-width: ${px}px)`).matches;
-const TITLES: Record<Panel, string> = { media: "Media", text: "Text", adjust: "Adjust" };
+const TITLES: Record<Panel, string> = {
+  media: "Media",
+  text: "Text",
+  captions: "Captions",
+  adjust: "Adjust",
+};
 
 export function VideoEditor({ id }: { id: string }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -96,7 +104,11 @@ export function VideoEditor({ id }: { id: string }) {
           const files = [...e.dataTransfer.files];
           if (!files.length) return;
           e.preventDefault();
-          if (session) void addFiles(session, files);
+          if (!session) return;
+          const said = files.find(isSubtitles);
+          if (said) void openSubtitles(session, said).then((ok) => ok && setPanel("captions"));
+          const rest = files.filter((f) => !isSubtitles(f));
+          if (rest.length) void addFiles(session, rest);
         }}
       >
         <Header id={id} session={session}>
@@ -148,6 +160,8 @@ export function VideoEditor({ id }: { id: string }) {
                     <MediaPanel session={session} onImport={pick} />
                   ) : panel === "text" ? (
                     <TextPanel session={session} />
+                  ) : panel === "captions" ? (
+                    <CaptionsPanel session={session} />
                   ) : (
                     <div className="min-h-0 overflow-y-auto">{ctx && <Inspector ctx={ctx} />}</div>
                   )}
@@ -157,7 +171,15 @@ export function VideoEditor({ id }: { id: string }) {
                 {error ? (
                   <Failed error={error} />
                 ) : session ? (
-                  <Stage session={session} onImport={pick} onEditText={editText} />
+                  <Stage
+                    session={session}
+                    onImport={pick}
+                    onEditText={editText}
+                    onEditCaption={(line) => {
+                      setPanel("captions");
+                      focusLine(line);
+                    }}
+                  />
                 ) : (
                   <StageSkeleton />
                 )}

@@ -1,6 +1,6 @@
 import { cn } from "@arture/ui";
 import { type Cut, NEW_TRACK } from "@arture/video";
-import { CaseSensitive, Eye, EyeOff, Film, Music, Volume2, VolumeX } from "lucide-react";
+import { Captions, CaseSensitive, Eye, EyeOff, Film, Music, Volume2, VolumeX } from "lucide-react";
 import type { Session } from "../session";
 import { ClipBox, nameOf } from "./clip";
 import { CutHandle } from "./cut";
@@ -15,6 +15,7 @@ const btn =
 // words need less room than pictures
 export const heightOf = (t: Row) => {
   if (t.kind === "audio") return 44;
+  if (t.kind === "caption") return 28;
   return t.clips.length && t.clips.every((c) => c.type === "text") ? 28 : 60;
 };
 
@@ -36,8 +37,8 @@ export function TrackRow({
   theme: string | undefined;
 }) {
   const height = heightOf(track);
-  const words = track.kind === "visual" && height === 28;
-  const Kind = track.kind === "audio" ? Music : words ? CaseSensitive : Film;
+  const words = height === 28 ? CaseSensitive : Film;
+  const Kind = track.kind === "audio" ? Music : track.kind === "caption" ? Captions : words;
   const fresh = track.id === NEW_TRACK;
   const sound = track.clips.some((c) => "asset" in c && cut.assets[c.asset]?.sound);
   const { gesture, tl } = session;
@@ -54,7 +55,7 @@ export function TrackRow({
         style={{ width: HEAD, height: height + 6, marginBlock: -3 }}
       >
         <Kind {...ic} className="mr-auto text-fg-subtle" />
-        {!fresh && track.kind === "visual" && (
+        {!fresh && track.kind !== "audio" && (
           <button
             type="button"
             aria-label={`Hide ${name}`}

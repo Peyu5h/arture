@@ -1,4 +1,4 @@
-import { NEW_TRACK, type TrackKind } from "@arture/video";
+import { type Cut, endOf, NEW_TRACK, type TrackKind } from "@arture/video";
 import { useTheme } from "next-themes";
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { addFiles, lengthOf, place } from "../add-media";
@@ -60,7 +60,15 @@ export function Timeline({ ctx }: { ctx: Ctx }) {
   const drop = useDrop(session, view);
   const rows = [...cut.tracks].reverse().filter((t) => t.kind === "visual");
   const sounds = cut.tracks.filter((t) => t.kind === "audio");
-  const width = Math.max(state.width, (end + fps * 4) * state.scale, state.to - 1024);
+  const said = cut.tracks.filter((t) => t.kind === "caption");
+  const nameOf = (t: Cut["tracks"][number]) => {
+    if (t.kind === "caption") return "captions";
+    const [name, all] = t.kind === "audio" ? ["sound", sounds] : ["picture", rows];
+    return `${name} track ${all.indexOf(t) + 1}`;
+  };
+  // captions may run on past the end of the film
+  const last = Math.max(end, ...said.flatMap((t) => t.clips.slice(-1).map(endOf)));
+  const width = Math.max(state.width, (last + fps * 4) * state.scale, state.to - 1024);
 
   return (
     <TimelineMenu ctx={ctx}>
@@ -115,11 +123,11 @@ export function Timeline({ ctx }: { ctx: Ctx }) {
           </div>
 
           <div className="flex-1 pt-2 pb-6">
-            {[...rows, ...sounds].map((t) => (
+            {[...said, ...rows, ...sounds].map((t) => (
               <TrackRow
                 key={t.id}
                 track={t}
-                name={`${t.kind === "audio" ? "sound" : "picture"} track ${(t.kind === "audio" ? sounds : rows).indexOf(t) + 1}`}
+                name={nameOf(t)}
                 cut={cut}
                 session={session}
                 view={view}

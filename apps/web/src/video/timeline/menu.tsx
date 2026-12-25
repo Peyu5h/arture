@@ -37,7 +37,9 @@ export function TimelineMenu({ ctx, children }: { ctx: Ctx; children: ReactNode 
     const at = Math.floor(view.frameAt(e.clientX));
     const clips = session.tl.store.clips(trackId);
     gap.current = { trackId, at };
-    setOn(!clipAt(clips, at) && clips.some((c) => c.start > at) ? "gap" : "empty");
+    const next = clips.find((c) => c.start > at);
+    // the silence between two captions is meant to be there
+    setOn(next && next.type !== "caption" && !clipAt(clips, at) ? "gap" : "empty");
   };
 
   return (
