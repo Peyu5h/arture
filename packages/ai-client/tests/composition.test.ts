@@ -7,8 +7,8 @@ import { composition } from "../src/composition";
 const ctx = {
   font: "",
   letterSpacing: "0px",
-  measureText(s: string) {
-    const size = Number.parseFloat(/([\d.]+)px/.exec(this.font)![1]!);
+  measureText: (s: string) => {
+    const size = Number.parseFloat(/([\d.]+)px/.exec(ctx.font)![1]!);
     return {
       width: s.length * size * 0.5,
       actualBoundingBoxAscent: size * 0.72,

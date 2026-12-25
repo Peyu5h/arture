@@ -38,7 +38,7 @@ const INVITE: Look[] = [
     face: "Playfair Display",
     text: "DM Sans",
     shape: "arch",
-    at: [24, 10, 52, 58],
+    at: [24, 8, 52, 54],
     title: 84,
     photo: true,
   },
@@ -289,12 +289,15 @@ const BARE =
   /\b(?:only (?:type|text|words)|(?:type|text|words) only|typographic|no (?:photo|image|picture)s?|illustrat\w*|draw(?:n|ing)|hand.?drawn)\b/i;
 const PHOTO = /\b(?:photo|photograph|picture|cut.?out)s?\b/i;
 
+// real food, tools and rooms sell better than drawn ones, so a poster is drawn only when asked
+const REAL = new Set<PieceKind>(["shop", "job", "property", "product"]);
+
 // one of them when nobody picked: what the words ask for, else each request gets its own
 export function lookFor(kind: PieceKind, text: string): Look {
   const all = LOOKS[kind];
   const fit = BARE.test(text)
     ? all.filter((l) => !l.photo)
-    : PHOTO.test(text)
+    : PHOTO.test(text) || REAL.has(kind)
       ? all.filter((l) => l.photo)
       : all;
   const from = fit.length ? fit : all;

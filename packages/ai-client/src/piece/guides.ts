@@ -20,7 +20,7 @@ const KINDS: Record<PieceKind, string> = {
 
 // one way to lay each look out: where the picture is and how the words hang on it
 const WAYS: Record<string, string> = {
-  botanical: `The page is paper. Real leaves or blossoms come in from the top corner and run off two edges; the same picture, flipped both ways and smaller, answers from the opposite bottom corner. Search for sprigs or flowers "on white background" and lay them on with blend multiply, which removes the white; or cut them out. They take a third of the page and stay clear of every word. All words centred on one axis in the bare middle.`,
+  botanical: `The page is paper. Real leaves or blossoms come in from the top corner and run off two edges; the same picture, flipped both ways and smaller, answers from the opposite bottom corner. Search for sprigs or flowers "on white background" and lay them on with blend multiply, which removes the white; or cut them out. Each picture is so large that its own straight sides fall outside the page and only leaf tips point inward. They take a third of the page and stay clear of every word. All words centred on one axis in the bare middle.`,
   arch: `One tall window with a round top (image with mask arch), centred, about 56% of the width and 44% of the height, with real flowers, a table or the place in it, its foot at the middle of the page. A second, thin arch line may follow it 20px outside. All words centred under it, the title just below, at most a word of it crossing the foot of the window.`,
   evening: `A dark, quiet photo (night garden, candles, leaves in low light) to every edge, darkened until pale words are easy to read all over it. Words centred, title in the upper third or the middle, generous space round every group, a hairline ornament at most.`,
   letters: `The words are the picture. The title set flush left, two or three lines from margin to margin, as large as it goes; one drawn flower, sun, key or other thing that belongs to the occasion, a third of the page, cropped by an edge or standing in for a gap between lines. Facts in one flush-left block at the foot, two columns at most.`,
@@ -51,7 +51,7 @@ DATE UNIT. Do not write the date as a plain sentence. Make it a small piece of d
 SIZES. Three and no more: title {title}, set with fit so that its longest line runs from margin to margin or nearly; date and other seconds {second}; small text {small}. Nothing between them, nothing smaller.
 AXIS. Everything centred on one axis, or everything from one left edge. Decide once. Use align and distribute at the end of the batch.
 FACES. {faces} A script or a caps face never sets addresses.
-MARGIN. {margin}px on every side for words; pictures bleed off or keep the same margin.
+MARGIN. {margin}px on every side for words, and the piece fills its page: first words on the top margin, last ones on the foot margin, unless the picture stands there. Pictures bleed off or keep the same margin.
 PICTURE. One, with a job, at least a third of the page, chosen to sit with the colours. No sign, name or brand in it. Never a photo as a band between two bands of colour, never words in a box laid on a photo, never dots between facts to string them on one line. An ornament belongs to a word or an edge, or it goes.
 WORDS. Every fact once and exactly as given; you may set capitals and break lines. Besides facts only what such a piece always says ("You're invited", "RSVP", "Please join us", "We are hiring", "Open", section heads), in the language of the request. No slogans.`;
 
