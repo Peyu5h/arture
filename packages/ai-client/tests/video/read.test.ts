@@ -47,7 +47,7 @@ it("shows a part of a long edit, and says how much more there is", () => {
     at: 19.8 - i * 0.24,
   }));
   editTimeline(tl, { label: "x", ops }, host);
-  expect(outline(tl, host)).toMatch(/22 more clips; read_timeline with from and to/);
+  expect(outline(tl, host)).toMatch(/21 more clips; read_timeline with from and to/);
   const part = runVideoTool(tl, "read_timeline", { from: 5, to: 6 }, host);
   expect("timeline" in part && part.timeline?.match(/ video /g)).toHaveLength(6);
 });

@@ -1,5 +1,5 @@
 import { runVideoTool } from "@arture/ai-client/video";
-import { type Clip, endOf, isVisual } from "@arture/video";
+import { type Clip, captionsOf, endOf, isVisual } from "@arture/video";
 import { z } from "zod";
 import { ensureFont, ensureScripts } from "@/lib/font-catalogue";
 import type { Session } from "../session";
@@ -27,6 +27,7 @@ async function lettering(input: unknown) {
     await soon(Promise.all([...fonts.map(ensureFont), ensureScripts(texts)]), 6000);
 }
 
+const CAPTIONS = new Set(["caption_style", "edit_caption", "replace_in_captions"]);
 const PLAIN = new Set(["volume", "in", "speed", "fadeIn", "fadeOut"]);
 // the frames that show what an edit did to words and pictures; none for a cut or a fade.
 // had are the clips there were before it
@@ -38,6 +39,13 @@ function shows({ tl }: Session, input: unknown, had: ReadonlySet<string>) {
       o.op === "update" && Object.keys({ ...o.props }).some((k) => !PLAIN.has(k)) ? o.id : [],
     ),
   );
+  const captions = ops.filter((o) => CAPTIONS.has(o.op)).map((o) => o.id);
+  if (captions.length) {
+    // a look they share is judged by the first few
+    const all = captionsOf(tl);
+    const own = all.filter((c) => captions.includes(c.id));
+    return momentsOf((own.length ? own : all).slice(0, 3));
+  }
   const added = ops.some((o) => o.op === "add");
   const clips = [...tl.store.allClips()].filter(isVisual);
   return momentsOf(
@@ -49,7 +57,9 @@ function shows({ tl }: Session, input: unknown, had: ReadonlySet<string>) {
 const there = (c: Clip) => c.start + (c.type === "text" && c.enter ? c.enter.dur : 0);
 // brings the first thing that changed under the playhead, unless somebody is watching
 function show({ tl, player }: Session, changed: readonly string[]) {
-  const pictures = changed.flatMap((id) => tl.store.clip(id) ?? []).filter(isVisual);
+  const pictures = changed
+    .flatMap((id) => tl.store.clip(id) ?? [])
+    .filter((c) => c.type !== "audio");
   // words are what people look for first
   const words = pictures.filter((c) => c.type === "text");
   const those = (words.length ? words : pictures).sort((a, b) => a.start - b.start);

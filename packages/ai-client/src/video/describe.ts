@@ -14,7 +14,13 @@ type Json = {
   default?: unknown;
 };
 
-type Way = { skip?: readonly string[]; times?: boolean };
+type Way = {
+  skip?: readonly string[];
+  times?: boolean;
+  // what has been explained already, and under which name
+  told?: Map<string, string>;
+};
+const LONG = 30;
 
 function kind(j: Json, key: string, way: Way): string {
   if (j.const !== undefined) return JSON.stringify(j.const);
@@ -26,17 +32,23 @@ function kind(j: Json, key: string, way: Way): string {
   if (j.type === "object") return "{}";
   if (j.type === "boolean") return "true";
   if (j.type === "string") return "";
-  return isTime(key) && way.times !== false ? "s" : "number";
+  // a plain number is what is left when nothing is said
+  return isTime(key) && way.times !== false ? "s" : "";
 }
 
 // how ids are written is said once
-const REF = /^(existing id|tmp_<name>)/;
+const REF = /^(existing id|tmp_<name>|id of a caption)/;
 // "name type (what it is)", with a ? behind what may be left out
-function fields(j: Json, { skip = [], ...way }: Way): string {
+function fields(j: Json, way: Way): string {
+  const { skip = [], told } = way;
   const all = Object.entries(j.properties ?? {}).filter(([k]) => !skip.includes(k));
   const parts = all.map(([key, p]) => {
-    const type = kind(p, key, way);
-    const said = p.description && !REF.test(p.description) ? ` (${spoken(p.description)})` : "";
+    const full = kind(p, key, way);
+    const type = told?.has(full) ? `as ${told.get(full)}` : full;
+    if (full.length > LONG) told?.set(full, key);
+    const note = p.description ?? "";
+    const said = note && !REF.test(note) && !told?.has(note) ? ` (${spoken(note)})` : "";
+    if (note) told?.set(note, key);
     const may = j.required?.includes(key) ? "" : "?";
     return `${key}${may}${type && ` ${type}`}${said}`;
   });
@@ -47,15 +59,17 @@ function fields(j: Json, { skip = [], ...way }: Way): string {
 export const describe = (schema: z.ZodType, way: Way = {}) =>
   fields(z.toJSONSchema(schema, { io: "input", unrepresentable: "any" }) as Json, way);
 
-const PLACED = new Set(["id", "type", "trackId", "start", "dur"]);
+// the words of a caption have an op of their own, which keeps their times
+const PLACED = new Set(["id", "type", "trackId", "start", "dur", "words"]);
 // what can be set on each kind of clip, said once for the kinds that share it
 export function describeClips(options: readonly z.ZodObject[]) {
   const by = new Map<string, string[]>();
   for (const o of options) {
     const type = String((o.shape.type as z.ZodLiteral).value);
+    const told = new Map<string, string>();
     for (const key of Object.keys(o.shape)) {
-      if (PLACED.has(key) || key === "keys") continue;
-      const said = describe(z.object({ [key]: o.shape[key]! })).slice(1, -1);
+      if (PLACED.has(key) || key === "keys" || (type === "caption" && key === "speed")) continue;
+      const said = describe(z.object({ [key]: o.shape[key]! }), { told }).slice(1, -1);
       by.set(said, [...(by.get(said) ?? []), type]);
     }
   }

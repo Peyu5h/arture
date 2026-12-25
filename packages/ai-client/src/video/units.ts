@@ -30,7 +30,10 @@ export const inSeconds = (message: string, fps: number) => {
     .replace(/\bframes? (\d+)(?: to (\d+))?/g, (_, a, b) => (b ? `${s(a)} to ${s(b)}` : s(a)))
     .replace(/\((\d+) to (\d+)\)/g, (_, a, b) => `(${s(a)} to ${s(b)})`)
     .replace(/(\d+) frames\b/g, (_, a) => s(a))
-    .replace(/asks for (\d+)/g, (_, a) => `asks for ${s(a)}`);
+    .replace(
+      /\b(asks for|at most, not|line at|lines start at) (\d+)/g,
+      (_, a, b) => `${a} ${s(b)}`,
+    );
 };
 
 // the same for what the schema says about itself; a lone "frame" is the picture's

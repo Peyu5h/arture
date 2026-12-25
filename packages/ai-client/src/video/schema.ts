@@ -1,13 +1,21 @@
 import { TimelineOp } from "@arture/video/ops";
 import { z } from "zod";
 
-// files come from the person, never from the agent
-const FILES = new Set(["add_asset", "delete_asset"]);
+// files come from the person, never from the agent. captions are made from the sound, by the
+// panel that can hear it, and it breaks their lines as well
+const NOT_ITS = new Set([
+  "add_asset",
+  "delete_asset",
+  "add_captions",
+  "split_caption",
+  "join_caption",
+  "remake_captions",
+]);
 // every op of the document the agent may use, by name
 export const OPS: ReadonlyMap<string, z.ZodObject> = new Map(
   TimelineOp.options.flatMap((o) => {
     const name = o.shape.op.value;
-    return FILES.has(name) ? [] : [[name as string, o as unknown as z.ZodObject]];
+    return NOT_ITS.has(name) ? [] : [[name as string, o as unknown as z.ZodObject]];
   }),
 );
 
@@ -44,14 +52,9 @@ export const ReadTimeline = z.object({
   to: z.number().optional(),
 });
 export const FindSilences = z.object({
-  id: z.string().optional().describe("a clip; every clip with sound when left out"),
-  shortest: z.number().min(0.1).max(10).optional().describe("seconds, 0.5 when left out"),
-  level: z
-    .number()
-    .min(-60)
-    .max(-3)
-    .optional()
-    .describe("dB; quieter counts as silent. Left out, it is judged against the voice"),
+  id: z.string().optional().describe("a clip, else all with sound"),
+  shortest: z.number().min(0.1).max(10).optional().describe("seconds, else 0.5"),
+  level: z.number().min(-60).max(-3).optional().describe("dB, else judged against the voice"),
 });
 export const SHEET = 12;
 export const LookAt = z.object({

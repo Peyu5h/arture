@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { z } from "zod";
-import { VIDEO_SYSTEM, videoTools } from "../../src/video/tools";
+import { FACES } from "../../src/faces";
+import { FONTS, VIDEO_SYSTEM, videoTools } from "../../src/video/tools";
 
 // paid on every step, and apart from the design agent's
 test("the video prompt and its tools stay under their ceiling", () => {
@@ -17,4 +18,9 @@ test("the video prompt and its tools stay under their ceiling", () => {
     videoTools.edit_timeline.description,
   );
   expect(chars).toBeLessThan(9_000);
+});
+
+test("the fonts it is told of are there", () => {
+  const known = new Set<string>(FACES.map((f) => f.family));
+  expect(FONTS.filter((f) => !known.has(f))).toEqual([]);
 });

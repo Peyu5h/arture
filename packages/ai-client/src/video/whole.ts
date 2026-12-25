@@ -1,4 +1,5 @@
 import {
+  type CaptionClip,
   type Clip,
   endOf,
   framesFrom,
@@ -8,6 +9,7 @@ import {
   type Project,
   sourceFrames,
   type Timeline,
+  usualStyle,
   type VisualClip,
 } from "@arture/video";
 import type { Host } from "./host";
@@ -46,7 +48,11 @@ function cut(tl: Timeline, asked: readonly Span[], sound: ReadonlySet<string>) {
   let n = 0;
   for (const track of tl.store.tracks()) {
     for (const c of tl.store.clips(track.id)) {
-      const taken = "words" in c || ("in" in c && (c.type !== "audio" || sound.has(track.id)));
+      if (c.type === "caption") {
+        ops.push(...respoken(c, now, ranges));
+        continue;
+      }
+      const taken = "in" in c && (c.type !== "audio" || sound.has(track.id));
       if (!taken) {
         ops.push(...follow(c, now(c.start), now(endOf(c))));
         continue;
@@ -72,6 +78,20 @@ function cut(tl: Timeline, asked: readonly Span[], sound: ReadonlySet<string>) {
     }
   }
   return ops;
+}
+
+// a caption stays one line: its words go where the sound of them went
+function respoken(c: CaptionClip, now: (t: number) => number, ranges: readonly Span[]): Op[] {
+  const start = now(c.start);
+  const words = c.words.flatMap((w) => {
+    const middle = c.start + (w.from + w.to) / 2;
+    if (ranges.some(([a, b]) => middle >= a && middle < b)) return [];
+    return [{ ...w, from: now(c.start + w.from) - start, to: now(c.start + w.to) - start }];
+  });
+  const [move, ...rest] = follow(c, words.length ? start : 0, words.length ? now(endOf(c)) : 0);
+  if (!move || move.op === "delete" || JSON.stringify(words) === JSON.stringify(c.words))
+    return move ? [move, ...rest] : [];
+  return [{ op: "update", id: c.id, props: { words } }, move, ...rest];
 }
 
 // one clip in its new place, longer or shorter at its end
@@ -101,9 +121,10 @@ function pace(tl: Timeline, by: number) {
       }
       const speed = c.speed * by;
       const asset = "asset" in c ? store.asset(c.asset) : undefined;
-      const most = asset
-        ? framesFrom(sourceFrames(asset, store.project.fps), { in: c.in, speed })
-        : c.dur * 4;
+      const most =
+        asset && "in" in c
+          ? framesFrom(sourceFrames(asset, store.project.fps), { in: c.in, speed })
+          : Number.POSITIVE_INFINITY;
       end = start + Math.max(1, Math.min(Math.round(c.dur / by), most));
       const move: Op = { op: "move", id: c.id, start };
       const faster: Op = { op: "speed", id: c.id, speed };
@@ -126,6 +147,13 @@ function resize(tl: Timeline, { w, h }: { w: number; h: number }, host: Host) {
   const ops: Op[] = [{ op: "project", props: { w, h } }];
   for (const c of store.allClips())
     if (isVisual(c)) ops.push({ op: "update", id: c.id, props: refit(c, project, { w, h }, host) });
+  const said = store.tracks("caption").find((t) => t.style)?.style;
+  if (said) {
+    // captions keep how they differ from the usual ones, which every shape has its own of
+    const [was, usual] = [usualStyle(project), usualStyle({ w, h })];
+    const size = Math.round((said.size / was.size) * usual.size);
+    ops.push({ op: "caption_style", props: { size, y: said.y === was.y ? usual.y : said.y } });
+  }
   return ops;
 
   function refit(c: VisualClip, was: Project, to: { w: number; h: number }, { size }: Host) {

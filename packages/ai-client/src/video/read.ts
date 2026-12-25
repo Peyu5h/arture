@@ -1,4 +1,11 @@
-import { type Asset, type Clip, endOf, type Timeline } from "@arture/video";
+import {
+  type Asset,
+  CaptionStyle,
+  type Clip,
+  captionText,
+  endOf,
+  type Timeline,
+} from "@arture/video";
 import { Clip as ClipSchema } from "@arture/video/schema";
 import { z } from "zod";
 import type { Host } from "./host";
@@ -7,6 +14,8 @@ import { inSecondsDeep, secs } from "./units";
 import { fillOf } from "./whole";
 
 const MOST_CLIPS = 60;
+// they are short and there are many; read alone they say what is spoken
+const MOST_CAPTIONS = 120;
 const MOST_PAUSES = 60;
 
 // the plain value of every property, so only what somebody set is told
@@ -20,12 +29,15 @@ const plain = new Map(
     return [o.shape.type.value as string, Object.fromEntries(known) as Record<string, unknown>];
   }),
 );
+const STYLE = CaptionStyle.parse({}) as Record<string, unknown>;
+const differs = (o: object, from: Record<string, unknown> = {}) =>
+  Object.fromEntries(Object.entries(o).filter(([k, v]) => v !== undefined && v !== from[k]));
 const SAID = new Set(["id", "type", "trackId", "start", "dur", "asset", "in", "words", "text"]);
 
 const short = (t: string) => JSON.stringify(t.length > 120 ? `${t.slice(0, 117)}...` : t);
 export function wordsOf(c: Clip): string | null {
   if (c.type === "text") return c.text;
-  if ("words" in c) return (c.words as { text: string }[]).map((w) => w.text).join(" ");
+  if (c.type === "caption") return captionText(c);
   return null;
 }
 
@@ -33,9 +45,7 @@ function line(c: Clip, asset: Asset | undefined, tl: Timeline, host: Host, withS
   const { project } = tl.store;
   const { fps } = project;
   const s = (f: number) => secs(f, fps);
-  const set = Object.entries(c).filter(
-    ([k, v]) => !SAID.has(k) && v !== undefined && v !== plain.get(c.type)?.[k],
-  );
+  const set = Object.entries(differs(c, plain.get(c.type))).filter(([k]) => !SAID.has(k));
   const parts = [
     `${c.id} ${c.type} ${short(wordsOf(c) ?? asset?.name ?? "")} ${s(c.start)} to ${s(endOf(c))}`,
   ];
@@ -81,14 +91,15 @@ export function outline(
   if (host.playhead !== undefined) out.push(`playhead at ${secs(host.playhead, fps)}`);
   if (tl.selected.length) out.push(`selected: ${tl.selected.join(", ")}`);
   out.push("tracks, back to front:");
-  let left = MOST_CLIPS;
   const used = new Set<string>();
   for (const t of store.tracks()) {
-    const flags = `${t.muted ? ", muted" : ""}${t.hidden ? ", hidden" : ""}`;
+    const look = t.style ? `; ${JSON.stringify(differs(t.style, STYLE))}` : "";
+    const flags = `${t.muted ? ", muted" : ""}${t.hidden ? ", hidden" : ""}${look}`;
     const clips = store.clips(t.id);
     out.push(`${t.id} (${t.kind}${flags})${clips.length ? "" : " empty"}`);
     let end = 0;
     let skipped = 0;
+    let left = t.kind === "caption" ? MOST_CAPTIONS : MOST_CLIPS;
     for (const c of clips) {
       if ("asset" in c) used.add(c.asset);
       const gap = c.start - end;
