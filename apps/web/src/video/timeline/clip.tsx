@@ -1,7 +1,8 @@
 import { cn } from "@arture/ui";
 import { type Asset, type Clip, captionText, clock } from "@arture/video";
 import { CaseSensitive, FileWarning, Image, Music, VolumeX } from "lucide-react";
-import { memo } from "react";
+import { memo, useSyncExternalStore } from "react";
+import { agentFocus } from "@/editor/ask/focus-store";
 import type { Session } from "../session";
 import { Fades } from "./fades";
 import { dragClip, dragEdge } from "./gestures";
@@ -51,6 +52,9 @@ export const ClipBox = memo(function ClipBox({
   missing: boolean;
   theme: string | undefined;
 }) {
+  const touched = useSyncExternalStore(agentFocus.subscribe, () =>
+    agentFocus.get().ids.includes(clip.id),
+  );
   const { fps } = session.tl.store.project;
   const left = clip.start * scale;
   const width = Math.max(2, clip.dur * scale - 1);
@@ -69,6 +73,7 @@ export const ClipBox = memo(function ClipBox({
       tabIndex={0}
       data-clip={clip.id}
       data-type={clip.type}
+      data-touched={touched || undefined}
       aria-pressed={selected}
       aria-label={`${name}, at ${clock(clip.start / fps)}, ${clock(clip.dur / fps)} long`}
       onPointerDown={(e) => {
@@ -92,6 +97,8 @@ export const ClipBox = memo(function ClipBox({
         "group absolute top-0 cursor-default overflow-hidden rounded-[5px] border border-border-strong bg-surface-active outline-none focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-1",
         selected && "touch-none border-selection ring-1 ring-selection",
         floating && "z-10 opacity-85",
+        // what the agent is working on
+        touched && "outline-1 outline-selection outline-offset-1 outline-dashed",
       )}
       style={{ left, width, height }}
     >

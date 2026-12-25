@@ -50,7 +50,9 @@ export function pausesOf(
   if (!l) return null;
   const at = (i: number) =>
     Math.max(c.start, Math.min(endOf(c), timelineAt(c, (stretch(c, fps)[0] + i / PER) * fps)));
-  return quiet(l, shortest, level).map(([a, b]) => {
+  // a clip without any sound in it is a picture, not one long pause
+  const pauses = quiet(l, shortest, level).filter(([a, b]) => a || b < l.length);
+  return pauses.map(([a, b]) => {
     const from = a ? a + AFTER * PER : a;
     const to = b < l.length ? b - BEFORE * PER : b;
     return [secs(at(from), fps), secs(at(to), fps)] as const;

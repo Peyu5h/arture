@@ -23,6 +23,7 @@ export class Peaks {
   private listeners = new Set<() => void>();
   private busy = false;
   private closed = false;
+  private work: Promise<void> = Promise.resolve();
 
   constructor(private media: MediaPool) {}
 
@@ -48,18 +49,38 @@ export class Peaks {
     return best === null ? null : best / 255;
   }
 
+  // every hundredth between two times, or null while some of it is being measured
+  stretch(asset: string, from: number, to: number) {
+    const out = new Uint8Array(Math.max(0, Math.round((to - from) * PEAKS_PER_SECOND)));
+    const first = Math.round(from * PEAKS_PER_SECOND);
+    let all = true;
+    for (let tile = Math.floor(first / COUNT); tile * COUNT < first + out.length; tile++) {
+      const peaks = this.tile(asset, tile);
+      if (!peaks) all = false;
+      else if (all) {
+        const at = tile * COUNT - first;
+        out.set(peaks.subarray(Math.max(0, -at), out.length - at), Math.max(0, at));
+      }
+    }
+    return all ? out : null;
+  }
+
+  // when all that was asked for so far is measured
+  measured() {
+    return this.work;
+  }
+
   private tile(asset: string, tile: number) {
     const key = `${asset}:${tile}`;
     const hit = this.tiles.get(key);
     if (hit !== undefined) return hit;
     this.tiles.set(key, null);
     this.waiting.push({ key, asset, tile });
-    void this.work();
+    if (!this.busy) this.work = this.measure();
     return null;
   }
 
-  private async work() {
-    if (this.busy) return;
+  private async measure() {
     this.busy = true;
     while (this.waiting.length && !this.closed) {
       const { key, asset, tile } = this.waiting.shift()!;

@@ -10,9 +10,10 @@ import {
 } from "ai";
 import { ensureFont } from "@/lib/font-catalogue";
 import { agentFetch, type Line } from "./draft-line";
+import { inOrder } from "./in-order";
 import type { Work } from "./look";
 import { doing } from "./run";
-import { inOrder, perform, host as tools } from "./tools";
+import { perform, host as tools } from "./tools";
 
 export type Designer = {
   engine: Engine;

@@ -36,6 +36,12 @@ it("gives pauses in seconds of the timeline, with a breath on both sides", () =>
   ]);
 });
 
+it("takes footage without a sound in it for a picture, not for a pause", () => {
+  const { tl, host, talk } = edit();
+  const mute = { ...host, sound: () => new Uint8Array(2000) };
+  expect(pausesOf(tl.store.clip(talk) as ClipOf<"video">, 30, mute)).toEqual([]);
+});
+
 it("answers the tool for one clip or all, and says what it cannot do", () => {
   const { tl, host, talk, song } = edit();
   const find = (input: object, h = host) => runVideoTool(tl, "find_silences", input, h);

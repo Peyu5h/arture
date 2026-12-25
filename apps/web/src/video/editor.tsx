@@ -9,6 +9,7 @@ import {
   useDefaultLayout,
 } from "@arture/ui";
 import { X } from "lucide-react";
+import dynamic from "next/dynamic";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { typing } from "@/editor/on";
 import { iconBtn } from "@/editor/toolbar";
@@ -25,7 +26,7 @@ import { Inspector } from "./inspector";
 import { TEXT_ID } from "./inspector/words";
 import { bindKeys } from "./keys";
 import { MediaPanel } from "./panel/media";
-import { type Panel, Rail } from "./panel/rail";
+import { type Panel, Rail, type Shelf } from "./panel/rail";
 import { TextPanel } from "./panel/text";
 import { openSession, type Session } from "./session";
 import { Stage } from "./stage";
@@ -35,17 +36,34 @@ import { TimelineView } from "./timeline/view";
 import { Transport } from "./transport";
 
 const wide = (px: number) => matchMedia(`(min-width: ${px}px)`).matches;
-const TITLES: Record<Panel, string> = {
+const TITLES: Record<Shelf, string> = {
   media: "Media",
   text: "Text",
   captions: "Captions",
   adjust: "Adjust",
 };
+const SIDE =
+  "z-20 flex min-h-0 flex-col bg-surface max-md:absolute max-md:inset-0 md:w-[300px] md:shrink-0 md:border-border md:border-r";
+// comes with the first look at it, or with a conversation to go on with
+const AskPanel = dynamic(() => import("./ask/panel").then((m) => m.AskPanel), {
+  ssr: false,
+  loading: () => <PanelSkeleton />,
+});
 
 export function VideoEditor({ id }: { id: string }) {
   const [session, setSession] = useState<Session | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [panel, setPanel] = useState<Panel | null>(() => (wide(768) ? "media" : null));
+  const [panel, setPanel] = useState<Panel | null>(() =>
+    wide(768) ? (localDocs.get(id)?.chat ? "ask" : "media") : null,
+  );
+  const [asks, setAsks] = useState(0);
+  // once open the agent stays, so its work goes on behind another panel
+  const agent = useRef(false);
+  agent.current ||= panel === "ask";
+  const open = (p: Panel | null) => {
+    setPanel(p);
+    if (p === "ask") setAsks((n) => n + 1);
+  };
   const [exporting, setExporting] = useState(false);
   const view = useMemo(() => new TimelineView(), []);
   const picker = useRef<HTMLInputElement>(null);
@@ -55,16 +73,16 @@ export function VideoEditor({ id }: { id: string }) {
     const abort = new AbortController();
     const meta = localDocs.get(id) ?? localDocs.createVideo({ id });
     openSession(id, meta, abort.signal)
-      .then((open) => {
-        if (abort.signal.aborted) return open.close();
-        const unwatch = watchThumbnail(open.session);
+      .then((made) => {
+        if (abort.signal.aborted) return made.close();
+        const unwatch = watchThumbnail(made.session);
         close = () => {
           unwatch();
-          open.close();
+          made.close();
         };
-        setSession(open.session);
+        setSession(made.session);
         const files = takeOver(id);
-        if (files.length) void addFiles(open.session, files);
+        if (files.length) void addFiles(made.session, files);
       })
       .catch((e: unknown) => {
         if (!abort.signal.aborted) setError(e instanceof Error ? e.message : String(e));
@@ -142,13 +160,19 @@ export function VideoEditor({ id }: { id: string }) {
           top={
             <div className="relative flex min-h-0 flex-1 max-md:flex-col">
               <div className="flex max-md:hidden">
-                <Rail panel={panel} onPanel={setPanel} />
+                <Rail panel={panel} onPanel={open} />
               </div>
-              {panel && (
-                <aside
-                  aria-label={TITLES[panel]}
-                  className="z-20 flex min-h-0 flex-col bg-surface max-md:absolute max-md:inset-0 md:w-[300px] md:shrink-0 md:border-border md:border-r"
-                >
+              {agent.current && (
+                <div className={SIDE} hidden={panel !== "ask"}>
+                  {ctx ? (
+                    <AskPanel ctx={ctx} focus={asks} onClose={() => setPanel(null)} />
+                  ) : (
+                    <PanelSkeleton />
+                  )}
+                </div>
+              )}
+              {panel && panel !== "ask" && (
+                <aside aria-label={TITLES[panel]} className={SIDE}>
                   <div className="flex h-10 shrink-0 items-center justify-between pr-1 pl-3">
                     <h2 className="font-medium text-sm">{TITLES[panel]}</h2>
                     <button
@@ -210,7 +234,7 @@ export function VideoEditor({ id }: { id: string }) {
           }
         />
         <div className="md:hidden">
-          <Rail panel={panel} onPanel={setPanel} />
+          <Rail panel={panel} onPanel={open} />
         </div>
       </div>
     </TooltipProvider>

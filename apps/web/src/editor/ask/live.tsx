@@ -1,19 +1,10 @@
 "use client";
 
-import { memo, useEffect, useLayoutEffect } from "react";
+import { memo } from "react";
 import type { Ctx } from "../commands";
+import { useHandUp } from "./hand-up";
 import type { LineProps } from "./link";
-import { type Session, useSession } from "./session";
-
-export function useHandUp(s: Session, { take, onChange }: LineProps) {
-  useLayoutEffect(() => onChange(s));
-  // what was typed before the line was up goes out as soon as it is
-  // biome-ignore lint/correctness/useExhaustiveDependencies: send is made anew on every render
-  useEffect(() => {
-    const text = s.up && take();
-    if (text) s.send(text);
-  }, [s.up, take]);
-}
+import { useSession } from "./session";
 
 // holds the connection and hands its state up. it draws nothing, so the panel around it stays as
 // it is while this loads; memo, or handing up a change would start it all over

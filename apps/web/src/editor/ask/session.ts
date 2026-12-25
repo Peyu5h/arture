@@ -5,9 +5,10 @@ import type { Ctx } from "../commands";
 import { photoJobs } from "../edit-image";
 import { saysEnough } from "./brief";
 import { made, touched } from "./focus";
+import { inOrder } from "./in-order";
 import { WRITES } from "./run";
 import { useTalk } from "./talk";
-import { inOrder, perform, runTool, host as tools } from "./tools";
+import { perform, runTool, host as tools } from "./tools";
 
 const NOT_NEEDED = {
   ok: false,

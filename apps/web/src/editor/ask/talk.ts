@@ -14,6 +14,8 @@ export function useTalk(
   // runs a tool here, where the document is
   onCall: (call: Call, done: (output: unknown) => void) => void,
   asks: (p: UIMessage["parts"][number]) => boolean,
+  // rides along with every request
+  body?: () => Promise<Record<string, unknown>>,
 ) {
   const [down, setDown] = useState(false);
   const [up, setUp] = useState(false);
@@ -35,6 +37,7 @@ export function useTalk(
   });
   const chat = useAgentChat({
     agent,
+    ...(body && { body }),
     onToolCall: ({ toolCall, addToolOutput }) =>
       onCall(toolCall, (output) => addToolOutput({ toolCallId: toolCall.toolCallId, output })),
   });
