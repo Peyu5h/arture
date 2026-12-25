@@ -8,8 +8,9 @@ const PX = 24;
 const [W, H] = [520, 32];
 // nothing is nearer to the end of a page
 const EDGE = 52;
+const PAD = 14;
 const SAMPLE = "Example figures";
-const hex = (n: number) => Math.round(n).toString(16).padStart(2, "0");
+const hex = (n: number) => n.toString(16).padStart(2, "0");
 
 // the box of the page number and of what stands beside it, in the margin of the deck
 function place({ look }: SlideBrief) {
@@ -25,20 +26,25 @@ function place({ look }: SlideBrief) {
   };
 }
 
-// the colour the page has there, without what we put on it
+// the colours the page has there, without what we put on it
 function behind(engine: Engine, page: string, side: "left" | "right", y: number, x: number) {
   const canvas = document.createElement("canvas");
-  if (!drawThumbnail(engine, page, canvas, 480)) return "#ffffff";
+  if (!drawThumbnail(engine, page, canvas, 480)) return ["#ffffff"];
   const k = 480 / SIZE.w;
   const from = side === "right" ? x + W - 60 : x;
   const [w, h] = [Math.ceil(60 * k), Math.ceil(H * k)];
   const { data } = canvas.getContext("2d")!.getImageData(from * k, y * k, w, h);
-  const mean = [0, 1, 2].map((c) => {
-    let sum = 0;
-    for (let i = c; i < data.length; i += 4) sum += data[i]!;
-    return sum / (data.length / 4);
-  });
-  return `#${mean.map(hex).join("")}`;
+  return Array.from(
+    { length: data.length / 4 },
+    (_, i) => `#${hex(data[i * 4]!)}${hex(data[i * 4 + 1]!)}${hex(data[i * 4 + 2]!)}`,
+  );
+}
+
+// how well a colour reads where it reads worst, but for a tenth of the place: a photo is dark in
+// one spot and light in the next
+export function worst(color: string, on: string[]) {
+  const all = on.map((c) => contrast(color, c)).sort((a, b) => a - b);
+  return all[Math.floor(all.length / 10)]!;
 }
 
 // puts the page number on a slide, over everything else and in a colour that can be read there,
@@ -57,7 +63,11 @@ export function stamp(engine: Engine, page: string, brief: SlideBrief, n: number
   const at = place(brief);
   const on = behind(engine, page, at.align as "left" | "right", at.y, at.x);
   const inks = [inkOn(look, ground), inkOn(look, "ground"), "#ffffff", "#0b0b0b"];
-  const color = inks.find((c) => contrast(c, on) >= 4.5) ?? inks[0]!;
+  const clear = inks.find((c) => worst(c, on) >= 4.5);
+  const best = [...inks].sort((a, b) => worst(b, on) - worst(a, on))[0]!;
+  // nothing can be read on this photo: the number stands on a small plate of the deck's ground
+  const plate = !clear && worst(best, on) < 3;
+  const color = plate ? inkOn(look, "ground") : (clear ?? best);
   const run = { font: look.text, weight: 500, size: PX, color };
   const text = (name: string, words: string, x: number, more: object) =>
     engine.writeNode({
@@ -83,9 +93,34 @@ export function stamp(engine: Engine, page: string, brief: SlideBrief, n: number
       autoSize: "fixed",
       ...more,
     });
+  const past = ends ? 0 : 60;
   engine.transact(() => {
+    if (plate) {
+      const words = slide.sample ? past + 188 : 15 * `${n}`.length;
+      const w = words + 2 * PAD;
+      engine.writeNode({
+        type: "rect",
+        id: engine.newId(),
+        parentId: page,
+        index: engine.indexFor(page),
+        name: "Behind the number",
+        role: numbered,
+        x: at.align === "right" ? at.x + W + PAD - w : at.x - PAD,
+        y: at.y - 6,
+        w,
+        h: H + 12,
+        rotation: 0,
+        opacity: 1,
+        visible: true,
+        locked: false,
+        fills: [{ t: "solid", color: look.colours.ground }],
+        strokes: [],
+        sizingW: "fixed",
+        sizingH: "fixed",
+        radius: 6,
+      });
+    }
     if (!ends) text("Page number", `${n}`, at.x, { role: numbered });
-    const past = ends ? 0 : 60;
     if (slide.sample) text(SAMPLE, SAMPLE, at.x + (at.align === "right" ? -past : past), {});
   }, "ai");
 }
