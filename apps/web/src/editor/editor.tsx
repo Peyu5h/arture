@@ -13,6 +13,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { slideWork } from "./ask/deck/slide-work";
 import type { AskLive } from "./ask-live";
 import { AskShell, type Early } from "./ask-shell";
 import type { Ctx } from "./commands";
@@ -104,6 +105,7 @@ export function Editor({ docId }: { docId: string }) {
     KeyJ: () => showPanel(panel === "ask" ? null : "ask"),
     Period: () => showSettings(!settings),
   };
+  useEffect(() => slideWork.seen(() => setPanel("ask")), []);
   useEffect(() => {
     const onK = (e: KeyboardEvent) => {
       const run = (e.metaKey || e.ctrlKey) && keys.current[e.code];

@@ -3,6 +3,7 @@
 import { cn, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@arture/ui";
 import { ArrowLeft, ArrowRight, Copy, CopyPlus, Ellipsis, Eye, EyeOff, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { MAKE, slideWork } from "../ask/deck/slide-work";
 import { keyLabel } from "../key-label";
 import { type Slide, shown } from "../present/deck";
 import { SlidePicture } from "../present/picture";
@@ -134,6 +135,9 @@ function SlideMenu({
   const mine = set.slides.filter((s) => ids.includes(s.id));
   const hidden = mine.every((s) => s.skipped);
   const left = shown(set.slides).filter((s) => !ids.includes(s.id));
+  // a slide of a deck arture made can be made again
+  const page = ids.length === 1 ? vp.engine.store.get(ids[0]!) : undefined;
+  const made = page?.type === "page" && page.brief ? page.id : undefined;
   return (
     <MenuContent align={up ? "start" : "end"} side={up ? "top" : "bottom"} className="min-w-52">
       <MenuItem
@@ -151,6 +155,17 @@ function SlideMenu({
         {hidden ? <Eye {...ic} /> : <EyeOff {...ic} />}
         {hidden ? "Show" : "Hide"} {what}
       </MenuItem>
+      {made && (
+        <>
+          <MenuSeparator />
+          {MAKE.map(({ what, label, Icon }) => (
+            <MenuItem key={what} onSelect={() => slideWork.ask({ page: made, what })}>
+              <Icon {...ic} />
+              {label}
+            </MenuItem>
+          ))}
+        </>
+      )}
       <MenuSeparator />
       <MenuItem
         shortcut={keyLabel("Mod ←")}

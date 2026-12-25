@@ -20,14 +20,11 @@ import {
   FlipHorizontal2,
   FlipVertical2,
   Group,
-  LayoutTemplate,
   Lock,
   type LucideIcon,
   Maximize,
-  PenLine,
   Play,
   Redo2,
-  RefreshCw,
   Scissors,
   SendToBack,
   SquareDashedMousePointer,
@@ -39,8 +36,7 @@ import {
 } from "lucide-react";
 import { canFlip, duplicate, flip, remove, reorder } from "./actions";
 import { type Align, align, canGroup, canUngroup, distribute, group, ungroup } from "./arrange";
-import type { SlideWish } from "./ask/deck/slide-request";
-import { slideWork } from "./ask/deck/slide-work";
+import { MAKE, slideWork } from "./ask/deck/slide-work";
 import { canPaste, copy, paste, roots } from "./clipboard";
 import { showing } from "./present/request";
 import type { Viewport } from "./viewport";
@@ -64,15 +60,16 @@ export interface Command {
 
 const some = (c: Ctx) => c.engine.selected.length > 0;
 const many = (n: number) => (c: Ctx) => c.engine.selected.length >= n;
-// for a slide of a deck arture made; the panel does the rest
-const slide = (what: SlideWish["what"], label: string, icon: LucideIcon): Command => ({
-  id: `slide-${what}`,
-  label,
-  group: "Page",
-  icon,
-  when: ({ engine, pageId }) => !!engine.store.pages().find((p) => p.id === pageId)?.brief,
-  run: (c) => slideWork.ask({ page: c.pageId, what }),
-});
+const MAKES = MAKE.map(
+  ({ what, label, Icon }): Command => ({
+    id: `slide-${what}`,
+    label,
+    group: "Page",
+    icon: Icon,
+    when: ({ engine, pageId }) => !!engine.store.pages().find((p) => p.id === pageId)?.brief,
+    run: (c) => slideWork.ask({ page: c.pageId, what }),
+  }),
+);
 const toggle = (c: Ctx, key: "locked" | "visible", label: string) => {
   const ids = roots(c.engine);
   const on = ids.every((id) => c.engine.store.get(id)?.[key]);
@@ -338,9 +335,7 @@ export const COMMANDS: Command[] = [
       c.engine.removePage(c.pageId);
     },
   },
-  slide("redo", "Redo slide", RefreshCw),
-  slide("layout", "Another layout", LayoutTemplate),
-  slide("rewrite", "Rewrite slide…", PenLine),
+  ...MAKES,
   {
     id: "present",
     label: "Present",

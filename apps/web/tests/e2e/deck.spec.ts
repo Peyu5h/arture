@@ -89,6 +89,14 @@ test("one line becomes an outline, and the outline becomes slides", async ({ pag
   await box(page).pressSequentially("Hives need water");
   await box(page).press("Enter");
   await expect(page.getByText("Rewrote the slide")).toBeVisible({ timeout: 15_000 });
+  // from the slide itself, also while the panel shows something else
+  await page.getByRole("button", { name: "Elements", exact: true }).click();
+  await expect(box(page)).toBeHidden();
+  await strip(page).nth(2).hover();
+  await page.getByRole("button", { name: "Slide 3 actions" }).click();
+  await page.getByRole("menuitem", { name: "Redo slide" }).click();
+  await expect(box(page)).toBeVisible();
+  await expect(page.getByText("Redrew the slide")).toBeVisible({ timeout: 15_000 });
   expect(errors).toEqual([]);
 });
 
