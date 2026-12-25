@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { CONCEPTS } from "../data/concepts.gen";
+import { MORE } from "../data/more.gen";
 import { SHAPE_NAMES } from "../data/vectors.gen";
 import { icons, SETS } from "../scripts/sets";
 import { type Entry, entries, type Library, SHAPES, STYLES, search } from "../src";
@@ -7,18 +8,22 @@ import { related, scorer } from "../src/semantic";
 import { QUERIES } from "./fixtures/queries";
 import recorded from "./fixtures/query-vectors.json";
 
+const packs = SETS.map((set) => ({ set, ...icons(set) }));
 const lib: Library = {
   v: 1,
-  sets: SETS.map((s) => ({ ...s, vb: 24 })),
-  items: SETS.flatMap((set, si) =>
-    icons(set).list.map((i): [string, number, number, number] => [
+  sets: packs.map(({ set, vb, cats }) => ({ ...set, vb, cats: cats.map((c) => c.toLowerCase()) })),
+  items: packs.flatMap(({ list }, si) =>
+    list.map((i): [string, number, number, number, number] => [
       i.name,
       si,
       STYLES.indexOf(i.style),
       0,
+      i.cat ?? -1,
     ]),
   ),
-  tags: Object.fromEntries(CONCEPTS.map(([k, t]) => [k, t.split(", ").slice(0, 6).join(" ")])),
+  tags: Object.fromEntries(
+    [...CONCEPTS, ...MORE].map(([k, t]) => [k, t.split(", ").slice(0, 6).join(" ")]),
+  ),
 };
 const all = entries(lib);
 // recorded once from the real model, in thousandths

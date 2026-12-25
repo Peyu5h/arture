@@ -7,6 +7,9 @@ const STATES = new Set(
     " ",
   ),
 );
+// one drawing of ours comes in several colourings
+const LOOKS = ["blush", "terracotta", "cornflower", "bright", "pastel"];
+for (const look of LOOKS) STATES.add(look);
 export const TONE = /-(light|medium-light|medium|medium-dark|dark)$/;
 
 const nameWords = (name: string) =>

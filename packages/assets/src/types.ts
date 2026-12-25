@@ -8,13 +8,15 @@ export const SetInfo = z.object({
   id: z.string(),
   name: z.string(),
   licence: z.string(),
+  credit: z.string().optional(),
   kind: Kind,
   vb: z.number().positive(),
   cats: z.array(z.string()).optional(),
 });
 
-// one row per item: name, set index, style index, chunk index (icons) or -1 (svg files),
-// then the item's category index in its set's cats when the set has them
+// one row per item: name, set index, style index, chunk index (icons) or -1 (svg files), then
+// what is known of it: category index in its set's cats or -1, width over height in hundredths,
+// main colours as a bit each in the order of COLOURS
 export const Library = z.object({
   v: z.literal(1),
   sets: z.array(SetInfo),
@@ -33,10 +35,11 @@ export const Related = z.object({
   templates: Ranked.optional(),
 });
 
-// mono icons: mode (f fill, s stroke), path data, stroke width, 1 when evenodd
+// mono icons: mode (f fill, s stroke), path data, stroke width, 1 when evenodd, then the width
+// and height of its drawing where those are not the set's
 export const Chunk = z.record(
   z.string(),
-  z.tuple([z.enum(["f", "s"]), z.string(), z.number(), z.number()]),
+  z.tuple([z.enum(["f", "s"]), z.string(), z.number(), z.number()]).rest(z.number()),
 );
 
 export type Kind = z.infer<typeof Kind>;

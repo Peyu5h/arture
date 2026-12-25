@@ -12,7 +12,8 @@
   },
   "scripts": {
     "build:library": "node scripts/build.ts",
-    "concepts": "tsx --env-file-if-exists=../../.env.local scripts/concepts.ts",
+    "concepts": "tsx --env-file-if-exists=../../.env.local scripts/concepts.ts && tsx scripts/extend.ts",
+    "extend": "tsx scripts/extend.ts",
     "typecheck": "tsc -p .",
     "test": "vitest run"
   },
@@ -24,8 +25,10 @@
     "@iconify-json/circle-flags": "1.2.15",
     "@iconify-json/flat-color-icons": "1.2.3",
     "@iconify-json/fluent-color": "1.2.21",
+    "@iconify-json/fluent-emoji": "1.2.7",
     "@iconify-json/fluent-emoji-flat": "1.2.6",
     "@iconify-json/fluent-emoji-high-contrast": "1.2.6",
+    "@iconify-json/game-icons": "1.2.4",
     "@iconify-json/glyphs-poly": "1.2.0",
     "@iconify-json/healthicons": "1.2.19",
     "@iconify-json/lucide": "1.2.165",
@@ -33,6 +36,7 @@
     "@iconify-json/ph": "1.2.2",
     "@iconify-json/tabler": "1.2.50",
     "@types/node": "26.6.11",
+    "sharp": "0.35.6",
     "tsx": "4.23.15",
     "typescript": "6.0.3",
     "vitest": "5.1.2"

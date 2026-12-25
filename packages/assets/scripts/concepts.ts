@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { concept, readName } from "../src/concept";
 import { SHAPES } from "../src/shapes";
 import { DOODLES } from "./doodles";
+import { OURS } from "./ours";
 import { icons, SETS } from "./sets";
 
 const { AZURE_OPENAI_ENDPOINT: url, AZURE_OPENAI_API_KEY: key } = process.env;
@@ -52,6 +53,7 @@ async function designerTags(): Promise<Tagged[]> {
       slugs[e] ? [[slugs[e].slug.replaceAll("_", "-"), tags]] : [],
     ),
     ...Object.entries(DOODLES).map(([n, tags]): Tagged => [n, tags.split(", ")]),
+    ...OURS,
   ];
 }
 

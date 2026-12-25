@@ -1,5 +1,6 @@
 // server only: the vectors are most of a megabyte
 import { CONCEPTS } from "../data/concepts.gen";
+import { MORE, MORE_BITS } from "../data/more.gen";
 import { BITS, DIMS, SHAPE_NAMES } from "../data/vectors.gen";
 import type { Related } from "./types";
 
@@ -12,6 +13,10 @@ const IDEAS = CONCEPTS.map(([idea]) => idea);
 const WIDTH = DIMS / 8;
 const bytes = (base64: string) => Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
 const BYTES = bytes(BITS);
+const ADDED = MORE.map(([idea]) => idea);
+const ADDED_BYTES = bytes(MORE_BITS);
+// a vector put together from others lies further from every question than a real one
+const COMPOSED = 1.2;
 
 // scores rows of one bit per dimension against a query's embedding, 0 to 1
 export function scorer(vector: ArrayLike<number>) {
@@ -37,5 +42,10 @@ export function scorer(vector: ArrayLike<number>) {
 
 // the ideas and shapes nearest to a query's embedding, best first
 export function related(top: ReturnType<typeof scorer>, limit = 100): Related {
-  return { ideas: top(BYTES, IDEAS, limit), shapes: top(BYTES, SHAPE_NAMES, 24, IDEAS.length) };
+  const added = top(ADDED_BYTES, ADDED, 24).map(([idea, n]): [string, number] => [
+    idea,
+    n * COMPOSED,
+  ]);
+  const ideas = [...top(BYTES, IDEAS, limit), ...added].sort((a, b) => b[1] - a[1]);
+  return { ideas: ideas.slice(0, limit), shapes: top(BYTES, SHAPE_NAMES, 24, IDEAS.length) };
 }

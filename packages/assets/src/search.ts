@@ -1,8 +1,10 @@
+import { COLOURS, type Colour } from "./colour";
 import { readName } from "./concept";
 import { SHAPES } from "./shapes";
 import { SYN } from "./synonyms";
 import type { Kind, Library, Related, Style } from "./types";
 import { STYLES } from "./types";
+import { KIND_USE, SHAPE_USE } from "./use";
 
 export type Entry = {
   id: string;
@@ -19,12 +21,21 @@ export type Entry = {
   words: string[];
   tags: string[];
   group: string[];
+  // where it belongs on a page
+  use: string;
+  // width over height
+  ratio: number;
+  // main colours; none when it takes the colour you give it
+  colours: Colour[];
   rank: number;
 };
 export type Options = {
   kind?: Kind | undefined;
   set?: string | undefined;
   style?: Style | undefined;
+  // part of a use ("corner", "background") and a colour name
+  use?: string | undefined;
+  colour?: string | undefined;
   // the semantic answer to this query, once it is known
   related?: Related | undefined;
   // only what will not move: for a list still waiting for its semantic answer
@@ -32,6 +43,7 @@ export type Options = {
 };
 
 const NONE: string[] = [];
+const PLAIN: Colour[] = [];
 const split = (s: string | undefined) => s?.split(/[ ,]+/).filter(Boolean) ?? [];
 
 // flattens the library rows once; shapes come first so they win ties
@@ -48,16 +60,21 @@ export function entries(lib: Library): Entry[] {
     tone: false,
     words: s.name.split(" "),
     tags: [s.cat, ...split(s.tags)],
-    group: [],
+    group: NONE,
+    use: SHAPE_USE[s.cat],
+    ratio: 1,
+    colours: PLAIN,
     rank: i,
   }));
   const tags = new Map(Object.entries(lib.tags ?? {}).map(([idea, t]) => [idea, split(t)]));
   const groups = lib.sets.map((s) => s.cats?.map(split) ?? []);
-  for (const [name, si, st, chunk, cat] of lib.items) {
+  for (const [name, si, st, chunk, cat = -1, ratio = 100, mask = 0] of lib.items) {
     const set = lib.sets[si]!;
     const read = readName(name);
     out.push({
       ...read,
+      // one drawing in another colouring is no lesser version of it
+      plain: read.plain || set.id === "arture",
       id: `${set.id}:${name}`,
       name,
       set: set.id,
@@ -65,7 +82,12 @@ export function entries(lib: Library): Entry[] {
       style: STYLES[st]!,
       chunk,
       tags: tags.get(read.idea) ?? NONE,
-      group: cat === undefined ? NONE : groups[si]![cat]!,
+      group: groups[si]![cat] ?? NONE,
+      use:
+        (set.id === "arture" && set.cats?.[cat]) ||
+        (set.id === "doodles" ? "drawing of people" : KIND_USE[set.kind]),
+      ratio: ratio / 100,
+      colours: mask ? COLOURS.filter((_, i) => (mask >> i) & 1) : PLAIN,
       rank: SHAPES.length + si,
     });
   }
@@ -82,7 +104,7 @@ function grade(e: Entry, term: string, typed: boolean) {
   const at = e.tags.indexOf(term);
   if (at >= 0) return Math.max(best, 70 - at);
   if (typed && term.length > 2 && e.tags.some((t) => t.startsWith(term))) best = Math.max(best, 40);
-  return best || (e.group.includes(term) ? 35 : 0);
+  return best || (e.group.includes(term) ? 35 : (e.colours as string[]).includes(term) ? 30 : 0);
 }
 
 const SURE = 25;
@@ -107,9 +129,14 @@ const BAND = { sure: 3, related: 2, more: 1, loose: 0 } as const;
 
 export function search(all: readonly Entry[], query: string, options: Options = {}, limit = 240) {
   const q = query.trim().toLowerCase();
-  const { kind, set, style, related, sure } = options;
+  const { kind, set, style, use, colour, related, sure } = options;
   const pool = all.filter(
-    (e) => (!kind || e.kind === kind) && (!set || e.set === set) && (!style || e.style === style),
+    (e) =>
+      (!kind || e.kind === kind) &&
+      (!set || e.set === set) &&
+      (!style || e.style === style) &&
+      (!use || e.use.includes(use)) &&
+      (!colour || !e.colours.length || (e.colours as string[]).includes(colour)),
   );
   if (!q) return { hits: pool.slice(0, limit), sure: pool.length, total: pool.length };
   const typed = q.split(/[\s,-]+/).filter(Boolean);

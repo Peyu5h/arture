@@ -1,17 +1,22 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { ART, draw, USES } from "../drawn/index.ts";
 import { TONE } from "../src/concept.ts";
 import type { Kind, Style } from "../src/types.ts";
 import { doodles } from "./doodles.ts";
+import { SHADED } from "./shaded.ts";
+import { SOLID } from "./solid.ts";
 
 const require = createRequire(import.meta.url);
 const read = (file: string) => JSON.parse(readFileSync(require.resolve(file), "utf8"));
 
 export type Icon = { body: string; left?: number; top?: number; width?: number; height?: number };
-type Set = {
+type Pack = {
   id: string;
   name: string;
   licence: string;
+  // who to name beside it, where the licence asks for that
+  credit?: string;
   kind: Kind;
   // the style of an icon we keep, null for one we leave out
   pick: (name: string, has: (name: string) => boolean) => Style | null;
@@ -38,7 +43,7 @@ const healthCat = new Map(
   ).flatMap(([c, names]) => names.map((n) => [n, c] as const)),
 );
 
-export const SETS: Set[] = [
+export const SETS: Pack[] = [
   { id: "lucide", name: "Lucide", licence: "ISC", kind: "icon", pick: () => "line" },
   {
     id: "tabler",
@@ -82,6 +87,13 @@ export const SETS: Set[] = [
           : "fill",
   },
   {
+    id: "fluent-emoji",
+    name: "Fluent shaded",
+    licence: "MIT",
+    kind: "sticker",
+    pick: (n) => (SHADED.has(n) ? "color" : null),
+  },
+  {
     id: "fluent-emoji-flat",
     name: "Fluent stickers",
     licence: "MIT",
@@ -101,11 +113,27 @@ export const SETS: Set[] = [
         .toLowerCase()}`,
   },
   {
+    id: "arture",
+    name: "Arture",
+    licence: "MIT",
+    kind: "illustration",
+    pick: () => "color",
+  },
+  {
     id: "doodles",
     name: "Open Doodles",
     licence: "CC0-1.0",
     kind: "illustration",
     pick: () => "color",
+  },
+  {
+    id: "game-icons",
+    name: "Silhouettes",
+    licence: "CC-BY-3.0",
+    credit: "game-icons.net",
+    kind: "illustration",
+    pick: (n) => (SOLID.has(n) ? "fill" : null),
+    label: (n) => SOLID.get(n)!.label,
   },
   {
     id: "fluent-color",
@@ -137,8 +165,28 @@ export const SETS: Set[] = [
   },
 ];
 
+// two decimals of a 32 unit drawing are finer than any screen, and a third of the file
+const SHORT = /-?\d*\.\d{3,}/g;
+const short = (body: string) => body.replace(SHORT, (v) => `${+(+v).toFixed(2)}`);
+
 // every icon we ship from a set, under the name people see
-export function icons(set: Set) {
+export function icons(set: Pack) {
+  if (set.id === "arture")
+    return {
+      vb: 1000,
+      height: 1000,
+      cats: [...USES],
+      list: ART.map((art) => {
+        const drawn = draw(art);
+        const body = "d" in drawn ? `<path d="${drawn.d}"/>` : drawn.body;
+        return {
+          name: art.name.replaceAll(" ", "-"),
+          icon: { body, width: art.w, height: art.h } as Icon,
+          style: "d" in drawn ? ("fill" as const) : ("color" as const),
+          cat: USES.indexOf(art.use),
+        };
+      }),
+    };
   if (set.id === "doodles")
     return {
       vb: 1024,
@@ -163,7 +211,9 @@ export function icons(set: Set) {
   const list = Object.entries(json.icons)
     .flatMap(([key, icon]) => {
       const style = set.pick(key, has);
-      return style ? [{ name: set.label?.(key) ?? key, icon, style, cat: catOf.get(key) }] : [];
+      if (!style) return [];
+      const drawn = set.id === "fluent-emoji" ? { ...icon, body: short(icon.body) } : icon;
+      return [{ name: set.label?.(key) ?? key, icon: drawn, style, cat: catOf.get(key) }];
     })
     .sort((a, b) => +TONE.test(a.name) - +TONE.test(b.name) || a.name.localeCompare(b.name));
   return { vb, height: json.height ?? vb, cats: Object.keys(categories), list };
