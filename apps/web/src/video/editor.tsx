@@ -13,6 +13,7 @@ import dynamic from "next/dynamic";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { typing } from "@/editor/on";
 import { iconBtn } from "@/editor/toolbar";
+import { asked } from "@/lib/first-ask";
 import { localDocs } from "@/lib/local-docs";
 import { ACCEPT, addFiles } from "./add-media";
 import { isSubtitles, openSubtitles } from "./captions/files";
@@ -54,7 +55,7 @@ export function VideoEditor({ id }: { id: string }) {
   const [session, setSession] = useState<Session | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [panel, setPanel] = useState<Panel | null>(() =>
-    wide(768) ? (localDocs.get(id)?.chat ? "ask" : "media") : null,
+    asked(id) ? "ask" : wide(768) ? (localDocs.get(id)?.chat ? "ask" : "media") : null,
   );
   const [asks, setAsks] = useState(0);
   // once open the agent stays, so its work goes on behind another panel

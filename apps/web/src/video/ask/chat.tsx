@@ -22,6 +22,7 @@ import { useQueue } from "@/editor/ask/queue";
 import { useRewind } from "@/editor/ask/rewind";
 import { readRun } from "@/editor/ask/run";
 import { Failure, Offline } from "@/editor/ask/trouble";
+import { takeAsk } from "@/lib/first-ask";
 import { COMMANDS, type Ctx } from "../commands";
 import { useSession } from "../use-session";
 import { Box } from "./box";
@@ -127,6 +128,13 @@ export function Chat({
     setSent((n) => n + 1);
     return true;
   };
+
+  // what was asked for on the dashboard
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, on opening
+  useEffect(() => {
+    const first = takeAsk(session.id);
+    if (first) send(first);
+  }, []);
 
   // going back to a request takes everything after it along
   const back = (id: string, mark: unknown, at: number, note = 0) => {
