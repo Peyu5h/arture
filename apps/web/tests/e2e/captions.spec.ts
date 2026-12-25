@@ -209,6 +209,22 @@ test("words are found and replaced, times shifted, and lines made shorter", asyn
   for (const text of await lines(page).allTextContents()) expect(text.length).toBeLessThan(13);
 });
 
+test("a number typed for one caption never goes to the next", async ({ page }) => {
+  await withFile(page);
+  const out = page.getByLabel("Fade out, in seconds");
+  const pick = (n: number) => onTrack(page).nth(n).click();
+  await pick(0);
+  await out.fill("0.3");
+  await page.keyboard.press("Enter");
+  await pick(1);
+  await expect(out).toHaveValue("0");
+  await out.fill("0.2");
+  await pick(2);
+  await expect(out).toHaveValue("0");
+  await pick(1);
+  await expect(out).toHaveValue("0.2");
+});
+
 test("typed words land where there is sound", async ({ page }) => {
   await open(page);
   await page.getByLabel("What is said").fill("One two three. Four five six.");
@@ -329,7 +345,17 @@ test("speech becomes captions when the agent can hear", async ({ page, request }
     await expect(page.getByRole("button", { name: "Open SRT or VTT" })).toBeEnabled();
     return;
   }
-  await page.getByRole("button", { name: "Write what is said" }).click();
+  const write = page.getByRole("button", { name: "Write what is said" });
+  // one that never answers can be stopped, and leaves nothing behind
+  await page.route("**/transcribe?*", () => {});
+  await write.click();
+  await expect(page.getByRole("progressbar", { name: "Making captions" })).toBeVisible();
+  await page.getByRole("button", { name: "Stop", exact: true }).click();
+  await expect(write).toBeVisible();
+  await expect(onTrack(page)).toHaveCount(0);
+  await page.unroute("**/transcribe?*");
+
+  await write.click();
   await expect(lines(page).first()).toHaveText(/^Scripted words, not speech\./);
   // the scripted service says a word every 0.4 seconds
   const at = said(await saved(page, "Save as VTT"));

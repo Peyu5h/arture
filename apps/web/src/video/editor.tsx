@@ -10,6 +10,7 @@ import {
 } from "@arture/ui";
 import { X } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { typing } from "@/editor/on";
 import { iconBtn } from "@/editor/toolbar";
 import { localDocs } from "@/lib/local-docs";
 import { ACCEPT, addFiles } from "./add-media";
@@ -97,6 +98,11 @@ export function VideoEditor({ id }: { id: string }) {
       {/* biome-ignore lint/a11y/noStaticElementInteractions: drop target; the import button is the accessible path */}
       <div
         className="flex h-dvh flex-col bg-bg text-fg"
+        onPointerDownCapture={(e) => {
+          // before a press selects anything else, what is being typed goes to what it was typed for
+          const el = document.activeElement;
+          if (el instanceof HTMLElement && typing(el) && !el.contains(e.target as Node)) el.blur();
+        }}
         onDragOver={(e) => {
           if (e.dataTransfer.types.includes("Files")) e.preventDefault();
         }}
