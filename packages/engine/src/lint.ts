@@ -340,13 +340,30 @@ export function lint(store: DocStore, pageId: string, ctx?: Ctx): LintIssue[] {
   return out;
 }
 
-// the solid colour under a layer's centre, so colour tools can keep text readable
+const PLACES = [
+  [0.5, 0.5],
+  [0.1, 0.2],
+  [0.9, 0.2],
+  [0.1, 0.8],
+  [0.9, 0.8],
+] as const;
+// the solid colour under a layer, so colour tools can keep text readable: under its centre, or
+// near a corner when a photo covers only the middle
 export function backdrop(store: DocStore, pageId: string, id: string) {
   const page = store.get(pageId);
   const n = store.get(id);
   if (page?.type !== "page" || !n) return "#ffffff";
   const order = store.descendants(pageId);
   const a = store.absolute(id);
-  const [x, y] = [a.x + n.w / 2, a.y + n.h / 2];
-  return behind(store, order, order.indexOf(id), x, y, pageColour(page));
+  for (const [u, v] of PLACES) {
+    const c = behind(
+      store,
+      order,
+      order.indexOf(id),
+      a.x + n.w * u,
+      a.y + n.h * v,
+      pageColour(page),
+    );
+    if (c) return c;
+  }
 }
