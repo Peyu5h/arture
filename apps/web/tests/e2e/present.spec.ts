@@ -20,11 +20,8 @@ const start = async (page: Page) => {
 };
 
 async function deck(page: Page, n: number) {
-  await page.goto("/app");
-  await page
-    .getByRole("region", { name: "Start a design" })
-    .getByRole("button", { name: /Presentation/ })
-    .click();
+  await page.goto("/app?make=slides");
+  await page.getByRole("button", { name: /^Widescreen/ }).click();
   await expect(slide(page, 1)).toBeVisible({ timeout: 20_000 });
   for (let i = 2; i <= n; i++) {
     await strip(page).getByRole("button", { name: "Add slide" }).click();

@@ -56,11 +56,8 @@ test("insert panel searches and adds an icon", async ({ page }) => {
 });
 
 test("slide decks keep the slide strip: add, duplicate, switch, delete", async ({ page }) => {
-  await page.goto("/app");
-  await page
-    .getByRole("region", { name: "Start a design" })
-    .getByRole("button", { name: /Presentation/ })
-    .click();
+  await page.goto("/app?make=slides");
+  await page.getByRole("button", { name: /^Widescreen/ }).click();
   await page.waitForURL(/\/app\/d\//);
   const pages = page.getByRole("navigation", { name: "Slides" });
   await expect(pages.getByRole("button", { name: "Slide 1", exact: true })).toBeVisible();

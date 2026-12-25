@@ -5,11 +5,10 @@ test("create from a preset, rename, and see it in recent", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/app");
-  await expect(page.getByText("Start from a template")).toBeVisible();
   await expect(page.locator("#recent")).toHaveCount(0);
 
   await page
-    .getByRole("region", { name: "Start a design" })
+    .getByRole("region", { name: "Start with a blank canvas" })
     .getByRole("button", { name: /Story/ })
     .click();
   await expect(page).toHaveURL(/\/app\/d\/[\w-]+$/);
@@ -29,7 +28,6 @@ test("create from a preset, rename, and see it in recent", async ({ page }) => {
   const card = recent.getByRole("link", { name: /^Launch story 1080/ });
   await expect(card).toBeVisible();
   await expect(card.getByText("1080 × 1920")).toBeVisible();
-  await expect(page.getByText("Continue editing")).toBeVisible();
 
   const actions = page.getByRole("button", { name: "Actions for Launch story", exact: true });
   await card.hover();
@@ -77,7 +75,7 @@ test("landing cta opens the app and a prompt link prefills", async ({ page }) =>
 
 test("what is asked for on the dashboard is made, once", async ({ page }) => {
   await page.goto("/app");
-  await page.getByRole("button", { name: "Shoe launch", exact: true }).click();
+  await page.getByRole("list", { name: "Examples" }).getByText("Shoe launch").click();
   await expect(page.getByLabel("Describe what to make")).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/app\/d\/[\w-]+$/);
@@ -146,13 +144,13 @@ test("importing an image opens it as a design, other kinds say so", async ({ pag
     g.fillRect(0, 0, 600, 300);
     return [...new Uint8Array(await (await c.convertToBlob()).arrayBuffer())];
   });
-  const input = page.locator("header input[type=file]");
+  const input = page.getByLabel("Choose files to import");
   await input.setInputFiles({
     name: "brief.pdf",
     mimeType: "application/pdf",
     buffer: Buffer.from("%PDF"),
   });
-  await expect(page.getByText("PDF import is coming later")).toBeVisible();
+  await expect(page.getByText("PDF files cannot be opened yet")).toBeVisible();
   await input.setInputFiles({
     name: "green.png",
     mimeType: "image/png",

@@ -5,6 +5,10 @@ import { expect, test } from "@playwright/test";
 const SCREENS = [
   ["landing", "/"],
   ["dashboard", "/app"],
+  ["dashboard for slides", "/app?make=slides"],
+  ["dashboard for video", "/app?make=video"],
+  ["dashboard for a document", "/app?make=doc"],
+  ["dashboard for a photo", "/app?make=photo"],
   ["editor", "/app?template=quote-card"],
 ] as const;
 

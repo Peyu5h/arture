@@ -8,71 +8,110 @@ import {
   CommandList,
   CommandPalette,
 } from "@arture/ui";
-import { FileImage, Monitor, Moon, Plus, Sun, Palette as Swatch } from "lucide-react";
+import {
+  FileImage,
+  FileText,
+  Film,
+  ImageUp,
+  Monitor,
+  Moon,
+  Presentation,
+  SquareDashed,
+  Sun,
+  Palette as Swatch,
+  Upload,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
+import type { ReactNode } from "react";
+import type { Card } from "@/components/cards";
+import { STARTS } from "@/docs/ui/start-art";
 import { docHref, type LocalDoc, sizeLabel } from "@/lib/local-docs";
-import { FORMATS, type Format } from "@/lib/presets";
+import { GROUPS, SIZES, type Size, sizeText, VIDEO_SIZES } from "@/lib/presets";
 import { setTheme, THEMES, themeName } from "@/lib/theme";
+import { useMaker } from "./start/make";
+
+const slides = new Set<Size>(GROUPS.Slides);
 
 export function Palette({
   open,
   onOpenChange,
   docs,
-  onCreate,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   docs: LocalDoc[];
-  onCreate: (f: Format) => void;
+  cards: Card[];
 }) {
   const router = useRouter();
+  const make = useMaker();
   const { setTheme: setMode } = useTheme();
-  const run = (fn: () => void) => () => {
-    onOpenChange(false);
-    fn();
-  };
+  const item = (name: string, icon: ReactNode, run: () => void, note = "", more = "") => (
+    <CommandItem
+      key={`${name} ${note}`}
+      value={`${name} ${note} ${more}`}
+      onSelect={() => {
+        onOpenChange(false);
+        run();
+      }}
+    >
+      {icon} <span className="truncate">{name}</span>
+      <span className="ml-auto shrink-0 text-fg-muted text-xs tabular-nums">{note}</span>
+    </CommandItem>
+  );
   return (
-    <CommandPalette open={open} onOpenChange={onOpenChange} label="Search designs and commands">
-      <CommandInput placeholder="Search designs and commands" />
+    <CommandPalette open={open} onOpenChange={onOpenChange} label="Search or start something">
+      <CommandInput placeholder="A design of yours, a size, a template" />
       <CommandList>
         <CommandEmpty>No matches</CommandEmpty>
         {docs.length > 0 && (
-          <CommandGroup heading="Designs">
-            {docs.slice(0, 8).map((d) => (
-              <CommandItem
-                key={d.id}
-                value={`open ${d.title} ${d.id}`}
-                onSelect={run(() => router.push(docHref(d)))}
-              >
-                <FileImage /> {d.title}
-                <span className="ml-auto text-fg-subtle text-xs tabular-nums">{sizeLabel(d)}</span>
-              </CommandItem>
-            ))}
+          <CommandGroup heading="Yours">
+            {docs
+              .slice(0, 8)
+              .map((d) =>
+                item(d.title, <FileImage />, () => router.push(docHref(d)), sizeLabel(d), d.id),
+              )}
           </CommandGroup>
         )}
-        <CommandGroup heading="Create">
-          {FORMATS.filter((f) => f.ready).map((f) => (
-            <CommandItem key={f.id} value={`new ${f.label}`} onSelect={run(() => onCreate(f))}>
-              <Plus /> New {f.label.toLowerCase()}
-            </CommandItem>
-          ))}
+        <CommandGroup heading="Start">
+          {SIZES.map((s) =>
+            slides.has(s)
+              ? item(
+                  `${s.name} slides`,
+                  <Presentation />,
+                  () => make.design(s, "", "deck"),
+                  sizeText(s),
+                  "new",
+                )
+              : item(s.name, <SquareDashed />, () => make.design(s), sizeText(s), "new blank"),
+          )}
+          {item("Your own size", <SquareDashed />, make.ownSize, "px, mm, cm, in", "new custom")}
+          {VIDEO_SIZES.map((s) =>
+            item(`${s.name} video`, <Film />, () => make.video(s), sizeText(s), "new"),
+          )}
+          {STARTS.map(({ id, label }) =>
+            item(
+              label,
+              <FileText />,
+              () => make.doc(id === "blank" ? {} : { start: id }),
+              "Document",
+              "new",
+            ),
+          )}
+          {item(
+            "Edit a photo",
+            <ImageUp />,
+            make.pickPhoto,
+            "",
+            "remove background crop expand adjust",
+          )}
+          {item("Import files", <Upload />, make.pickFiles, "", "open upload")}
         </CommandGroup>
         <CommandGroup heading="Appearance">
-          {THEMES.map((t) => (
-            <CommandItem key={t} value={`theme ${t}`} onSelect={run(() => setTheme(t))}>
-              <Swatch /> Theme: {themeName(t)}
-            </CommandItem>
-          ))}
-          <CommandItem value="mode light" onSelect={run(() => setMode("light"))}>
-            <Sun /> Light mode
-          </CommandItem>
-          <CommandItem value="mode dark" onSelect={run(() => setMode("dark"))}>
-            <Moon /> Dark mode
-          </CommandItem>
-          <CommandItem value="mode system" onSelect={run(() => setMode("system"))}>
-            <Monitor /> Match system
-          </CommandItem>
+          {THEMES.map((t) => item(`Theme: ${themeName(t)}`, <Swatch />, () => setTheme(t)))}
+          {item("Light mode", <Sun />, () => setMode("light"))}
+          {item("Dark mode", <Moon />, () => setMode("dark"))}
+          {item("Match system", <Monitor />, () => setMode("system"))}
         </CommandGroup>
       </CommandList>
     </CommandPalette>

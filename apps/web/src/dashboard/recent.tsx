@@ -12,7 +12,6 @@ import {
 import { LayoutGrid, List, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { LocalDoc } from "@/lib/local-docs";
-import type { Format } from "@/lib/presets";
 import { DocCard } from "./doc-card";
 import { NewMenu } from "./new-menu";
 
@@ -24,13 +23,11 @@ export function Recent({
   ready,
   filter,
   onFilter,
-  onCreate,
 }: {
   docs: LocalDoc[];
   ready: boolean;
   filter: "all" | "starred";
   onFilter: (f: "all" | "starred") => void;
-  onCreate: (f: Format) => void;
 }) {
   const [view, setView] = useState<"grid" | "list">("grid");
   const [sort, setSort] = useState<Sort>("edited");
@@ -110,7 +107,7 @@ export function Recent({
           ))}
           {filter === "all" && (
             <li>
-              <NewMenu onCreate={onCreate} align="start">
+              <NewMenu align="start">
                 <button
                   type="button"
                   className="flex aspect-4/3 w-full flex-col items-center justify-center gap-2 rounded-md border border-border-strong border-dashed text-fg-muted text-sm transition-colors duration-(--duration-fast) hover:border-border-control hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 data-[state=open]:bg-surface-hover"

@@ -1,4 +1,4 @@
-import { CATEGORIES, getTemplate, TEMPLATES } from "@arture/templates";
+import { CATEGORIES, TEMPLATES } from "@arture/templates";
 import type { Metadata } from "next";
 import { cardOf } from "@/components/cards";
 import { InlineScript } from "@/components/inline-script";
@@ -12,11 +12,7 @@ export default function AppHome() {
   return (
     <>
       <InlineScript html={openTemplate(cards)} />
-      <Dashboard
-        cards={cards}
-        filters={CATEGORIES}
-        featured={cardOf(getTemplate("open-studio")!)}
-      />
+      <Dashboard cards={cards} filters={CATEGORIES} />
     </>
   );
 }

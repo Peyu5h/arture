@@ -46,9 +46,8 @@ const at = (body: string | null) => (JSON.parse(body ?? "{}") as { at?: number }
 
 test("slides asked for on the dashboard start with their outline", async ({ page }) => {
   await page.goto("/app");
-  await page.getByRole("button", { name: "Slides", exact: true }).first().click();
-  await expect(page.getByLabel("Size")).toHaveCount(0);
-  await page.getByLabel("Describe what to make").fill("How bees find their way home");
+  await page.getByRole("tab", { name: "Slides" }).click();
+  await page.getByLabel("Describe the slides").fill("How bees find their way home");
   await page.getByRole("button", { name: "Start", exact: true }).click();
   await expect(card(page).getByRole("button", { name: "Make slides" })).toBeEnabled();
   await expect(page.getByText("Slides: How bees find their way home")).toBeVisible();

@@ -118,7 +118,8 @@ test("a design stands in a document and follows its changes", async ({ page, con
 
 test("the dashboard starts a document and lists it by its name", async ({ page }) => {
   await page.goto("/app");
-  await page.getByRole("button", { name: /^Document/ }).click();
+  await page.getByRole("tab", { name: "Doc" }).click();
+  await page.getByRole("button", { name: /^Blank page/ }).click();
   await page.waitForURL("**/app/w/**");
   await title(page).fill("Letter to the team");
   await title(page).press("Enter");
