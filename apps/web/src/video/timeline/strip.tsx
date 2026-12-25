@@ -73,22 +73,26 @@ function paint(canvas: HTMLCanvasElement, p: StripProps) {
   ctx.clearRect(0, 0, width, p.height);
   const colour = getComputedStyle(canvas).color;
   const { asset, clip } = p;
-  if (asset.kind !== "audio") pictures(ctx, p, left, width);
-  if ("volume" in clip && asset.sound) {
-    const overPicture = asset.kind === "video";
-    const band = overPicture ? WAVE : p.height - LABEL;
-    if (overPicture) {
+  // sound taken off a video has only its wave
+  const seen = clip.type === "video" || clip.type === "image";
+  if (seen) pictures(ctx, p, left, width);
+  if ("volume" in clip && asset.sound && !held(clip)) {
+    const band = seen ? WAVE : p.height - LABEL;
+    if (seen) {
       ctx.fillStyle = "rgb(0 0 0 / 0.5)";
       ctx.fillRect(0, p.height - band, width, band);
     }
-    ctx.fillStyle = overPicture ? "rgb(255 255 255 / 0.85)" : colour;
+    ctx.fillStyle = seen ? "rgb(255 255 255 / 0.85)" : colour;
     wave(ctx, p, clip, left, width, band);
   }
 }
 
+// one picture for as long as it lasts, laid out as a photo is
+const held = (c: Clip) => c.type === "video" && c.still;
+
 // where a width on screen falls in the source, and the way back, whatever the clip's speed
 function ruler({ clip, scale }: StripProps, left: number) {
-  const take = "in" in clip ? clip : { in: 0, start: clip.start };
+  const take = "in" in clip && !held(clip) ? clip : { in: 0, start: clip.start };
   return {
     // source frames under so many pixels
     frames: (px: number) => sourceAt(take, clip.start + px / scale) - take.in,
@@ -109,7 +113,8 @@ function pictures(ctx: CanvasRenderingContext2D, p: StripProps, left: number, wi
     let pic: Thumb | null;
     if (asset.kind === "image") pic = session.thumbs.image(asset.id);
     else {
-      const seconds = Math.max("in" in clip ? clip.in : 0, k * long) / fps;
+      const from = "in" in clip ? clip.in : 0;
+      const seconds = (held(clip) ? from : Math.max(from, k * long)) / fps;
       pic = session.thumbs.video(asset.id, Math.min(seconds, asset.seconds - 0.05), step);
     }
     if (pic) ctx.drawImage(pic, at.x(k * long), 0, tile + 0.5, p.height);

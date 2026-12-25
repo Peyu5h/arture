@@ -4,7 +4,7 @@ import { iconBtn } from "@/editor/toolbar";
 import { COMMANDS } from "./commands";
 import { keyLabel } from "./keys";
 
-const GROUPS = ["Playback", "Edit", "View"] as const;
+const GROUPS = ["Playback", "Edit", "Picture", "View"] as const;
 // what the picture does with keys once something on it has been pressed
 const PICTURE = [
   ["Edit the text", "Enter"],

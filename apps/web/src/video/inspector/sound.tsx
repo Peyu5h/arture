@@ -1,11 +1,14 @@
+import { Button } from "@arture/ui";
 import { type Clip, HEARD_UP_TO, isVisual, valueAt } from "@arture/video";
+import { type Ctx, command } from "../commands";
 import { Section, Slider } from "../controls";
 import { useHeadIn } from "../playhead";
-import type { Session } from "../session";
 import type { Edit } from "./edit";
 import { KeyButton, KeyRow } from "./keys";
 
-export function Sound({ session, clip, live, set }: Edit & { session: Session; clip: Clip }) {
+export function Sound({ ctx, clip, live, set }: Edit & { ctx: Ctx; clip: Clip }) {
+  const { session } = ctx;
+  const detach = command("detach");
   const at = useHeadIn(session, clip);
   return (
     <Section title="Sound">
@@ -24,6 +27,11 @@ export function Sound({ session, clip, live, set }: Edit & { session: Session; c
         <p className="px-2 text-fg-muted text-xs">Silent above {HEARD_UP_TO}× speed.</p>
       )}
       {!isVisual(clip) && <KeyRow session={session} clip={clip} at={at} set={set} />}
+      {detach.when!(ctx) && (
+        <Button className="w-full" onClick={() => detach.run(ctx)}>
+          {detach.label}
+        </Button>
+      )}
     </Section>
   );
 }

@@ -73,6 +73,22 @@ export function reveal(session: Session, ids: string[]) {
     session.player.seek(first.start);
 }
 
+// keeps a file on this device and says what it is; null, and a word about it, when it is no media
+export async function readFile(session: Session, file: File): Promise<Asset | null> {
+  const [id, r] = await Promise.all([fingerprint(file), probe(file)]);
+  if (!r.ok) {
+    toast(`${file.name} was not added`, { description: r.error });
+    return null;
+  }
+  void media.put(id, file).then((kept) => {
+    if (!kept.ok) toast(file.name, { description: kept.error });
+  });
+  session.found(id);
+  const known = session.tl.store.asset(id);
+  const { name, size: bytes } = file;
+  return known ?? { ...r.media, id, type: "asset", name, bytes, addedAt: Date.now() };
+}
+
 // reads files, keeps them on this device and lists them in the project
 export async function addFiles(session: Session, files: File[], at?: Drop | "timeline") {
   const { store } = session.tl;
@@ -81,24 +97,9 @@ export async function addFiles(session: Session, files: File[], at?: Drop | "tim
   for (const f of files) session.importing.add(f.name);
   session.changed();
   for (const file of files) {
-    const [id, r] = await Promise.all([fingerprint(file), probe(file)]);
-    if (r.ok) {
-      const known = store.asset(id);
-      const asset: Asset = known ?? {
-        ...r.media,
-        id,
-        type: "asset",
-        name: file.name,
-        bytes: file.size,
-        addedAt: Date.now(),
-      };
-      void media.put(id, file).then((kept) => {
-        if (!kept.ok) toast(file.name, { description: kept.error });
-      });
-      if (!known) session.apply("Import", [{ op: "add_asset", asset }]);
-      session.found(id);
-      added.push(asset);
-    } else toast(`${file.name} was not added`, { description: r.error });
+    const asset = await readFile(session, file);
+    if (asset && !store.asset(asset.id)) session.apply("Import", [{ op: "add_asset", asset }]);
+    if (asset) added.push(asset);
     session.importing.delete(file.name);
     session.changed();
   }

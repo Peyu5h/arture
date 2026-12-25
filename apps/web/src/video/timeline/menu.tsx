@@ -7,23 +7,40 @@ import {
 } from "@arture/ui";
 import { clipAt } from "@arture/video";
 import { type ReactNode, useRef, useState } from "react";
-import { type Ctx, command } from "../commands";
-import { keyLabel } from "../keys";
+import type { Ctx } from "../commands";
+import { MenuItems } from "../menu-items";
 
 const CLIP = [
   "split",
   "trim-start",
   "trim-end",
-  "transition",
+  "?transition",
+  "?freeze",
+  "?detach",
+  "?replace",
   "-",
   "cut",
   "copy",
+  "?paste-settings",
   "duplicate",
   "-",
-  "delete-gap",
+  "?group",
+  "?ungroup",
+  "?delete-gap",
   "delete",
 ];
-const EMPTY = ["select-all", "snap", "zoom-fit"];
+const EMPTY = [
+  "paste",
+  "select-all",
+  "marker",
+  "-",
+  "range-start",
+  "range-end",
+  "?range-clear",
+  "-",
+  "snap",
+  "zoom-fit",
+];
 
 export function TimelineMenu({ ctx, children }: { ctx: Ctx; children: ReactNode }) {
   const [on, setOn] = useState<"clip" | "gap" | "empty">("empty");
@@ -58,23 +75,7 @@ export function TimelineMenu({ ctx, children }: { ctx: Ctx; children: ReactNode 
             <ContextMenuSeparator />
           </>
         )}
-        {(on === "clip" ? CLIP : EMPTY).map((id, i) => {
-          // biome-ignore lint/suspicious/noArrayIndexKey: separators have no identity
-          if (id === "-") return <ContextMenuSeparator key={i} />;
-          const cmd = command(id);
-          return (
-            <ContextMenuItem
-              key={id}
-              disabled={!(cmd.when?.(ctx) ?? true)}
-              variant={cmd.danger ? "danger" : "default"}
-              shortcut={keyLabel(cmd.keys) ?? ""}
-              onSelect={() => cmd.run(ctx)}
-            >
-              {cmd.icon && <cmd.icon strokeWidth={1.5} absoluteStrokeWidth />}
-              {cmd.label}
-            </ContextMenuItem>
-          );
-        })}
+        <MenuItems ctx={ctx} ids={on === "clip" ? CLIP : EMPTY} />
       </ContextMenuContent>
     </ContextMenu>
   );

@@ -4,12 +4,16 @@ import {
   type CaptionStyle,
   type Clip,
   type Cut,
+  type Footage,
+  isFootage,
   type Project,
   patched,
   STILL,
+  settled,
   Timeline,
   type TimelineOpInput,
   type TrackKind,
+  wholeAt,
 } from "@arture/video";
 import { MediaPool, openFrames, Peaks, Player, Thumbs } from "@arture/video/media";
 import { IndexeddbPersistence } from "y-indexeddb";
@@ -38,7 +42,7 @@ export interface Gesture {
 
 // something being done to one clip right on the picture
 export interface Tool {
-  name: "type";
+  name: "type" | "crop";
   id: string;
 }
 
@@ -105,9 +109,14 @@ export class Session {
     const { live } = this;
     if (live?.base === base && live.gesture === gesture && live.tool === tool) return live.cut;
     const clips = new Map(gesture?.clips);
-    // words are typed as they stand, not on their way in
-    if (tool && this.tl.store.clip(tool.id))
-      clips.set(tool.id, { ...STILL, ...clips.get(tool.id) });
+    const worked = tool && this.tl.store.clip(tool.id);
+    // words are typed as they stand, not on their way in; a crop is made on the whole picture
+    if (worked)
+      clips.set(tool.id, {
+        ...STILL,
+        ...(tool.name === "crop" && isFootage(worked) && this.whole(worked)),
+        ...clips.get(tool.id),
+      } as Partial<Clip>);
     const cut = patched(base, clips, gesture?.newTrack);
     const captions = gesture?.captions;
     const tracks = captions
@@ -116,6 +125,13 @@ export class Session {
     const project = { ...cut.project, ...gesture?.project };
     this.live = { base, gesture, tool, cut: { ...cut, tracks, project } };
     return this.live.cut;
+  }
+
+  private whole(c: Footage): Partial<Clip> {
+    const { store } = this.tl;
+    const now = settled(c, this.player.frame - c.start);
+    const at = wholeAt(now, store.asset(c.asset) ?? store.project, store.project);
+    return { ...now, ...at, ...{ crop: undefined, radius: 0, border: undefined, shadow: 0 } };
   }
 
   use(tool: Tool | null) {

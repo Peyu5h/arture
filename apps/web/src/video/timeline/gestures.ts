@@ -13,7 +13,7 @@ import {
   type TrackKind,
   trimmed,
 } from "@arture/video";
-import { choose } from "../choose";
+import { bring, choose, groupOf } from "../choose";
 import type { Session } from "../session";
 import { drag } from "./drag";
 import type { TimelineView } from "./view";
@@ -22,10 +22,11 @@ const NEAR = 8;
 
 type Press = { clientX: number; clientY: number };
 
-// every place an edge likes to stop: other clips' edges, the playhead and the start
+// every place an edge likes to stop: other clips' edges, the playhead, markers and the start
 function* points(session: Session, skip: ReadonlySet<string>) {
   yield 0;
   yield session.player.frame;
+  for (const m of session.tl.store.project.markers) yield m.at;
   for (const c of session.tl.store.allClips())
     if (!skip.has(c.id)) {
       yield c.start;
@@ -103,14 +104,15 @@ export function dragClip(
 ) {
   const { tl } = session;
   const was = tl.selected;
-  if (e.shiftKey || e.metaKey || e.ctrlKey) {
-    tl.select(was.includes(id) ? was.filter((x) => x !== id) : [...was, id]);
-    return;
-  }
-  if (!was.includes(id)) tl.select([id]);
+  if (e.shiftKey || e.metaKey || e.ctrlKey) return choose(session, id, true);
+  if (!was.includes(id)) tl.select(groupOf(session, id));
   const clips = tl.selected.flatMap((x) => tl.store.clip(x) ?? []);
   const grabbed = view.frameAt(e.clientX);
-  const click = () => choose(session, id);
+  const click = () => {
+    const pressed = tl.store.clip(id);
+    if (was.includes(id)) choose(session, id);
+    else if (pressed) bring(session, pressed);
+  };
   if (clips.length > 1) return dragMany(e, session, view, clips, grabbed, click);
 
   const clip = clips[0];
@@ -273,17 +275,4 @@ export function dragEdge(
     },
     view,
   );
-}
-
-// pressing the ruler or an empty lane puts the playhead there and carries it along
-export function scrub(e: Press, session: Session, view: TimelineView) {
-  const { player } = session;
-  const resume = player.getState().playing;
-  if (resume) player.pause();
-  const go = (ev: Press) => player.seek(Math.floor(view.frameAt(ev.clientX)));
-  const done = () => {
-    if (resume) void player.play();
-  };
-  go(e);
-  drag(e, { move: go, end: done, click: done }, view);
 }

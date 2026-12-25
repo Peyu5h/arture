@@ -1,6 +1,6 @@
 import { cn } from "@arture/ui";
 import { type Asset, type Clip, captionText, clock } from "@arture/video";
-import { CaseSensitive, FileWarning, Image, Music, VolumeX } from "lucide-react";
+import { CaseSensitive, FileWarning, Image, Link2, Music, VolumeX } from "lucide-react";
 import { memo, useSyncExternalStore } from "react";
 import { agentFocus } from "@/editor/ask/focus-store";
 import { choose, typeInto } from "../choose";
@@ -131,6 +131,7 @@ export const ClipBox = memo(function ClipBox({
         >
           {missing ? <FileWarning {...ic} /> : icon && <Icon {...ic} />}
           {silent && <VolumeX {...ic} />}
+          {clip.group && <Link2 {...ic} />}
           <span className="truncate">{name}</span>
         </span>
       )}

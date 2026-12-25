@@ -1,16 +1,18 @@
 import { Button, cn } from "@arture/ui";
-import type { ClipOf, VisualClip } from "@arture/video";
+import { type ClipOf, isFootage, type VisualClip } from "@arture/video";
 import { layersAt } from "@arture/video/media";
 import { useRef, useState, useSyncExternalStore } from "react";
 import type { Box } from "@/editor/geometry";
-import { choose, typeInto } from "../choose";
-import type { Session } from "../session";
+import { choose, cropInto, typeInto } from "../choose";
+import type { Ctx } from "../commands";
 import { StageCaption } from "../stage-caption";
 import { drag } from "../timeline/drag";
 import { usePlaying } from "../use-session";
 import { Bar } from "./bar";
+import { Cropping } from "./crop";
 import { boundsOf, covers, type Fit, inside, type Spot, spotOf } from "./geometry";
 import { type Area, Handles } from "./handles";
+import { StageMenu } from "./menu";
 import { type Board, carry, type Guides, nudge, settle } from "./press";
 import { Typing } from "./typing";
 
@@ -24,19 +26,20 @@ const ARROWS: Record<string, readonly [number, number]> = {
 
 // everything on the picture that can be pressed: what is chosen, its handles and its words
 export function Overlay({
-  session,
+  ctx,
   fit,
   space,
   onImport,
   onMore,
 }: {
-  session: Session;
+  ctx: Ctx;
   fit: Fit;
   // room around the frame, and the padding around that
   space: { w: number; h: number; pad: number };
   onImport: () => void;
   onMore: () => void;
 }) {
+  const { session } = ctx;
   const [guides, setGuides] = useState<Guides | null>(null);
   const [marquee, setMarquee] = useState<Box | null>(null);
   const [over, setOver] = useState<string | null>(null);
@@ -120,14 +123,15 @@ export function Overlay({
     // what is chosen but hidden under something else is still the one that is meant
     const held = at.find((c) => tl.selected.includes(c.id));
     const meant = held && (held === front || covers(spot(front), spot(held))) ? held : front;
-    if (again && meant.type === "text") {
+    if (again) {
       // the browser would take the focus back to what was pressed
       e.preventDefault();
-      return typeInto(session, meant.id);
+      if (meant.type === "text") return typeInto(session, meant.id);
+      if (isFootage(meant)) return cropInto(session, meant.id);
     }
     const first = !tl.selected.includes(meant.id);
     if (first) choose(session, meant.id);
-    const all = first ? [meant] : chosen;
+    const all = shown.filter((c) => tl.selected.includes(c.id));
     const rest = shown.filter((c) => !all.includes(c)).map(spot);
     carry(e, board(), all, rest, () => {
       if (first) return;
@@ -160,94 +164,111 @@ export function Overlay({
     bottom: (fit.h + space.h) / 2 + space.pad,
   };
   const typing = words && session.tool?.id === words.id ? words : null;
+  const kept = session.tool?.name === "crop" ? tl.store.clip(session.tool.id) : undefined;
+  const crop = isFootage(kept) && shown.find((c) => c.id === kept.id) ? kept : null;
   const line = "pointer-events-none absolute bg-selection";
   return (
-    // biome-ignore lint/a11y/useSemanticElements: a fieldset is for forms
-    <div
-      ref={surface}
-      role="group"
-      aria-label="Picture"
-      // biome-ignore lint/a11y/noNoninteractiveTabindex: arrows, enter and typing work on what is chosen here
-      tabIndex={0}
-      data-stage
-      className={cn(
-        "absolute inset-0 grid touch-none place-items-center outline-none focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2",
-        over && "cursor-move",
-      )}
-      onPointerDown={press}
-      onPointerMove={(e) => {
-        if (!e.buttons && e.pointerType === "mouse") setOver(under(e)[0]?.id ?? null);
-      }}
-      onPointerLeave={() => setOver(null)}
-      onKeyDown={onKey}
-      onKeyUp={() => settle(session)}
-    >
+    <StageMenu ctx={ctx} under={under}>
+      {/* biome-ignore lint/a11y/useSemanticElements: a fieldset is for forms */}
       <div
-        ref={frame}
-        className="pointer-events-none relative"
-        style={{ width: fit.w, height: fit.h }}
+        ref={surface}
+        role="group"
+        aria-label="Picture"
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: arrows, enter and typing work on what is chosen here
+        tabIndex={0}
+        data-stage
+        className={cn(
+          "absolute inset-0 grid touch-none place-items-center outline-none focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2",
+          over && "cursor-move",
+        )}
+        onPointerDown={press}
+        onPointerMove={(e) => {
+          if (!e.buttons && e.pointerType === "mouse") setOver(under(e)[0]?.id ?? null);
+        }}
+        onPointerLeave={() => setOver(null)}
+        onKeyDown={onKey}
+        onKeyUp={() => settle(session)}
       >
-        {hover && !playing && !session.gesture && <Outline spot={spot(hover)} faint />}
-        {chosen.map((c) => (
-          <Outline key={c.id} spot={spot(c)} />
-        ))}
-        <StageCaption session={session} fit={fit} onGuides={setGuides} />
-        {typing && (
-          <Typing
-            key={typing.id}
-            session={session}
-            clip={typing}
-            fit={fit}
-            onDone={() => {
-              session.use(null);
-              surface.current?.focus({ preventScroll: true });
-            }}
-          />
-        )}
-        {only && !playing && <Handles clip={only} spot={spot(only)} area={area} board={board} />}
-        {only && !playing && !guides && !lost && (
-          <Bar
-            session={session}
-            clip={only}
-            box={boundsOf(spot(only))}
-            area={area}
-            onMore={onMore}
-          />
-        )}
-        {guides?.x !== undefined && (
-          <span className={cn(line, "inset-y-0 w-px")} style={{ left: guides.x }} />
-        )}
-        {guides?.y !== undefined && (
-          <span className={cn(line, "inset-x-0 h-px")} style={{ top: guides.y }} />
-        )}
-        {marquee && (
-          <span
-            className="pointer-events-none absolute border border-selection bg-selection/10"
-            style={{ left: marquee.x, top: marquee.y, width: marquee.w, height: marquee.h }}
-          />
-        )}
-        {lost && (
-          <div
-            role="alert"
-            className="pointer-events-auto absolute inset-0 grid place-items-center bg-black/70 text-center text-sm text-white"
-          >
-            <div className="px-6">
-              <p>{cut.assets[(lost as ClipOf<"video">).asset]?.name} is not on this device</p>
-              <p className="mt-1 text-white/70 text-xs">
-                Import the same file again to bring it back.
-              </p>
-              <Button
-                className="mt-3"
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={onImport}
-              >
-                Find the file
-              </Button>
+        <div
+          ref={frame}
+          className="pointer-events-none relative"
+          style={{ width: fit.w, height: fit.h }}
+        >
+          {hover && !playing && !session.gesture && <Outline spot={spot(hover)} faint />}
+          {!crop && chosen.map((c) => <Outline key={c.id} spot={spot(c)} />)}
+          <StageCaption session={session} fit={fit} onGuides={setGuides} />
+          {typing && (
+            <Typing
+              key={typing.id}
+              session={session}
+              clip={typing}
+              fit={fit}
+              onDone={() => {
+                session.use(null);
+                surface.current?.focus({ preventScroll: true });
+              }}
+            />
+          )}
+          {crop && (
+            <Cropping
+              key={crop.id}
+              session={session}
+              clip={crop}
+              spot={spots.get(crop.id)!}
+              floor={area.bottom}
+              onDone={() => {
+                session.use(null);
+                surface.current?.focus({ preventScroll: true });
+              }}
+            />
+          )}
+          {only && !crop && !playing && (
+            <Handles clip={only} spot={spot(only)} area={area} board={board} />
+          )}
+          {only && !crop && !playing && !guides && !lost && (
+            <Bar
+              session={session}
+              clip={only}
+              box={boundsOf(spot(only))}
+              area={area}
+              onMore={onMore}
+            />
+          )}
+          {guides?.x !== undefined && (
+            <span className={cn(line, "inset-y-0 w-px")} style={{ left: guides.x }} />
+          )}
+          {guides?.y !== undefined && (
+            <span className={cn(line, "inset-x-0 h-px")} style={{ top: guides.y }} />
+          )}
+          {marquee && (
+            <span
+              className="pointer-events-none absolute border border-selection bg-selection/10"
+              style={{ left: marquee.x, top: marquee.y, width: marquee.w, height: marquee.h }}
+            />
+          )}
+          {lost && (
+            <div
+              role="alert"
+              className="pointer-events-auto absolute inset-0 grid place-items-center bg-black/70 text-center text-sm text-white"
+            >
+              <div className="px-6">
+                <p>{cut.assets[(lost as ClipOf<"video">).asset]?.name} is not on this device</p>
+                <p className="mt-1 text-white/70 text-xs">
+                  Import the same file again to bring it back.
+                </p>
+                <Button
+                  className="mt-3"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={onImport}
+                >
+                  Find the file
+                </Button>
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
-    </div>
+    </StageMenu>
   );
 }
 

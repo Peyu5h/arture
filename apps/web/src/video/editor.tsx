@@ -214,8 +214,8 @@ export function VideoEditor({ id }: { id: string }) {
               <main className="relative isolate min-h-0 min-w-0 flex-1 overflow-hidden bg-canvas">
                 {error ? (
                   <Failed error={error} />
-                ) : session ? (
-                  <Stage session={session} onImport={pick} onMore={() => setPanel("adjust")} />
+                ) : ctx ? (
+                  <Stage ctx={ctx} onImport={pick} onMore={() => setPanel("adjust")} />
                 ) : (
                   <StageSkeleton />
                 )}

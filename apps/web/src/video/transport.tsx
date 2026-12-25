@@ -33,6 +33,8 @@ export function Transport({ ctx }: { ctx: Ctx }) {
         <Tool ctx={ctx} id="split" />
         <Tool ctx={ctx} id="trim-start" className="max-sm:hidden" />
         <Tool ctx={ctx} id="trim-end" className="max-sm:hidden" />
+        <Tool ctx={ctx} id="freeze" className="max-lg:hidden" />
+        <Tool ctx={ctx} id="marker" className="max-lg:hidden" />
         <Tool ctx={ctx} id="duplicate" className="max-md:hidden" />
         <Tool ctx={ctx} id="delete" />
       </div>

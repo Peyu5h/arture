@@ -1,13 +1,4 @@
-import {
-  type Asset,
-  type CaptionClip,
-  type Clip,
-  captionsOf,
-  endOf,
-  nextFree,
-  type TimelineOpInput,
-} from "@arture/video";
-import { reveal } from "./add-media";
+import { type Clip, endOf } from "@arture/video";
 import type { Ctx } from "./commands";
 import { cutOf, setTransition } from "./transitions";
 
@@ -56,76 +47,26 @@ export function trimTo(c: Ctx, edge: "start" | "end") {
 
 // removing footage closes up the main track, so cutting out a mistake does not leave black
 export const mainTrack = (c: Ctx) => c.session.tl.store.tracks("visual")[0]?.id;
-export function remove(c: Ctx, keepGap = false) {
+export const onMain = (c: Ctx) => chosen(c).some((x) => x.trackId === mainTrack(c));
+// `other` does with the gap what a track does not do by itself
+export function remove(c: Ctx, other = false) {
   const main = mainTrack(c);
   c.session.apply(
     "Delete",
     chosen(c).map((x) => ({
       op: "delete",
       id: x.id,
-      ripple: !keepGap && x.trackId === main,
+      ripple: x.type !== "caption" && (x.trackId === main) !== other,
     })),
   );
 }
 
-let copied: { clips: Clip[]; assets: Asset[] } | null = null;
-export function copy(c: Ctx) {
-  const clips = chosen(c);
-  if (!clips.length) return;
-  const ids = new Set(clips.flatMap((x) => ("asset" in x ? [x.asset] : [])));
-  copied = { clips, assets: c.session.tl.store.assets().filter((a) => ids.has(a.id)) };
-}
-
-export function paste({ session }: Ctx) {
-  if (!copied) return;
-  const { store } = session.tl;
-  const from = Math.min(...copied.clips.map((c) => c.start));
-  const at = session.player.frame;
-  const ops: TimelineOpInput[] = copied.assets.map((asset) => ({ op: "add_asset", asset }));
-  copied.clips.forEach((c, i) => {
-    if (c.type === "caption") return;
-    const { id: _, type, trackId, start, dur, ...rest } = c;
-    // a transition comes along only with the clip it starts from
-    const { transition, ...plain } =
-      "transition" in rest ? rest : { ...rest, transition: undefined };
-    const both = copied!.clips.some((o) => o.trackId === trackId && endOf(o) === start);
-    const props = both && transition ? { ...plain, transition } : plain;
-    const to = at + start - from;
-    const free =
-      store.track(trackId) &&
-      store.clips(trackId).every((o) => endOf(o) <= to || o.start >= to + dur);
-    ops.push({
-      op: "add",
-      as: `tmp_${i}`,
-      type,
-      start: to,
-      dur,
-      props,
-      ...(free && { trackId }),
-    });
-  });
-  const said = copied.clips.filter((c) => c.type === "caption");
-  if (said.length)
-    ops.push({ op: "add_captions", lines: linesAt(captionsOf(session.tl), said, at - from) });
-  reveal(session, Object.values(session.apply("Paste", ops).ids));
-}
-
-// copied captions moved along, each to the first place there is room for it
-function linesAt(taken: CaptionClip[], said: CaptionClip[], by: number) {
-  const all = [...taken];
-  return said.map((c) => {
-    const start = nextFree(all, c.start + by, c.dur);
-    all.push({ ...c, start });
-    all.sort((a, b) => a.start - b.start);
-    return { start, dur: c.dur, words: c.words };
-  });
-}
-
-// the cuts on either side, for stepping through an edit; captions change too often to stop at
+// the cuts and markers on either side, for stepping through an edit; captions change too often to stop at
 export function jump({ session }: Ctx, dir: 1 | -1) {
   const f = session.player.frame;
   const clips = [...session.tl.store.allClips()].filter((c) => c.type !== "caption");
-  const edges = [0, ...clips.flatMap((c) => [c.start, endOf(c)])];
+  const marks = session.tl.store.project.markers.map((m) => m.at);
+  const edges = [0, ...marks, ...clips.flatMap((c) => [c.start, endOf(c)])];
   const next = dir > 0 ? edges.filter((e) => e > f) : edges.filter((e) => e < f);
   if (next.length) session.player.seek(dir > 0 ? Math.min(...next) : Math.max(...next));
 }
@@ -153,4 +94,15 @@ export function transition(c: Ctx) {
   requestAnimationFrame(() =>
     document.querySelector<HTMLElement>(`[data-cut="${CSS.escape(clip.id)}"]`)?.focus(),
   );
+}
+
+// one end of the part that is played over and over; the other stays, or is the end of the edit
+export function setRange({ session: { player } }: Ctx, side: "from" | "to") {
+  const f = player.frame;
+  const { from, to } = player.getState().range ?? { from: 0, to: player.end };
+  const next = side === "from" ? { from: f, to } : { from, to: f };
+  if (next.from < next.to) player.setRange(next);
+  // past the other end, that end gives way
+  else if (side === "from") player.setRange({ from: f, to: player.end });
+  else if (f) player.setRange({ from: 0, to: f });
 }

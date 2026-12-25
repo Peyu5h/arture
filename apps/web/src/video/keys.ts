@@ -1,6 +1,6 @@
 import { typing } from "@/editor/on";
-import { paste } from "./actions";
 import { addFiles } from "./add-media";
+import { paste } from "./clipboard";
 import { COMMANDS, type Ctx } from "./commands";
 
 const CODE: Record<string, string> = {
@@ -48,7 +48,8 @@ export function bindKeys(ctx: () => Ctx | null) {
       if (e.code === "Space" && e.target instanceof HTMLButtonElement)
         if (e.target.matches(":focus-visible")) return;
       const cmd = COMMANDS.find((k) => k.keys && matches(e, k.keys));
-      if (!cmd) return;
+      // the browser's own paste event follows, which may carry files
+      if (!cmd || cmd.id === "paste") return;
       // space and the arrows would also press the focused button or scroll
       e.preventDefault();
       if (cmd.when?.(c) ?? true) cmd.run(c);

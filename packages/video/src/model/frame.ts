@@ -172,7 +172,7 @@ export function wholeAt(c: Cropped, source: Size, frame: Size) {
 export function recropped(c: Cropped, crop: Crop | undefined, source: Size, frame: Size) {
   const next = { ...c, crop };
   if (Math.abs(c.x) < 1 && Math.abs(c.y) < 1)
-    for (const how of ["fill", "fit"] as const)
+    for (const how of ["fit", "fill"] as const)
       if (Math.abs(c.scale - scaleTo(how, c, source, frame)) < 0.005)
         return { crop: crop ?? null, x: 0, y: 0, scale: scaleTo(how, next, source, frame) };
   const whole = wholeAt(c, source, frame);

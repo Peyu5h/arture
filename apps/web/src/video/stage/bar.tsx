@@ -1,10 +1,18 @@
 import { cn, Popover, PopoverContent, PopoverTrigger, Tooltip } from "@arture/ui";
-import { type Clip, type ClipOf, HEARD_UP_TO, keyed, type VisualClip } from "@arture/video";
+import {
+  type Clip,
+  type ClipOf,
+  HEARD_UP_TO,
+  isFootage,
+  keyed,
+  type VisualClip,
+} from "@arture/video";
 import {
   AlignCenter,
   AlignLeft,
   AlignRight,
   Bold,
+  Crop,
   Gauge,
   type LucideIcon,
   Minus,
@@ -18,7 +26,7 @@ import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { FontPicker } from "@/editor/font-picker";
 import type { Box } from "@/editor/geometry";
 import { iconBtn } from "@/editor/toolbar";
-import { typeInto } from "../choose";
+import { cropInto, typeInto } from "../choose";
 import { ColorRow, Slider } from "../controls";
 import { headIn } from "../playhead";
 import type { Session } from "../session";
@@ -73,8 +81,11 @@ export function Bar({
       className="pointer-events-auto absolute top-0 left-0 z-20 flex w-max touch-manipulation items-center gap-0.5 rounded-md border border-border bg-surface-raised p-0.5 text-fg"
     >
       {clip.type === "text" && <TextTools session={session} clip={clip} set={set} live={live} />}
-      {clip.type === "video" && (
+      {clip.type === "video" && !clip.still && (
         <FootageTools session={session} clip={clip} set={set} live={live} />
+      )}
+      {isFootage(clip) && (
+        <Tool Icon={Crop} label="Crop" onClick={() => cropInto(session, clip.id)} />
       )}
       <Tool Icon={SlidersHorizontal} label="All settings" onClick={onMore} className="lg:hidden" />
     </div>

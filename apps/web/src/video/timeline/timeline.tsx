@@ -6,9 +6,10 @@ import type { Ctx } from "../commands";
 import { carried } from "../panel/media";
 import type { Session } from "../session";
 import { useFrame, usePlaying, useSession } from "../use-session";
-import { type Landing, landing, scrub } from "./gestures";
+import { type Landing, landing } from "./gestures";
+import { enclose, scrub } from "./lane";
 import { TimelineMenu } from "./menu";
-import { Ruler } from "./ruler";
+import { Marks, Ruler } from "./ruler";
 import { TrackRow } from "./track";
 import { HEAD, RULER, type TimelineView } from "./view";
 
@@ -20,6 +21,7 @@ export function Timeline({ ctx }: { ctx: Ctx }) {
   const { session, view } = ctx;
   const scroller = useRef<HTMLDivElement>(null);
   const line = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLSpanElement>(null);
   const head = useRef<HTMLDivElement>(null);
   const version = useSession(session);
   const state = useSyncExternalStore(view.subscribe, view.getState, view.getState);
@@ -87,8 +89,7 @@ export function Timeline({ ctx }: { ctx: Ctx }) {
           onPointerDown={(e) => {
             if (e.button || e.pointerType === "touch") return;
             if ((e.target as HTMLElement).closest("button")) return;
-            session.tl.select([]);
-            scrub(e, session, view);
+            enclose(e, session, view, box.current!);
           }}
           onClick={(e) => {
             // a tap on empty space; a drag there scrolls
@@ -116,6 +117,7 @@ export function Timeline({ ctx }: { ctx: Ctx }) {
               }}
             >
               <Ruler scale={state.scale} fps={fps} from={state.from} to={state.to} />
+              <Marks session={session} view={view} />
               <div ref={head} className="absolute top-0 left-0">
                 <span className="absolute -left-[5px] bottom-[-23px] h-3 w-[11px] rounded-[3px_3px_6px_6px] bg-selection" />
               </div>
@@ -143,6 +145,11 @@ export function Timeline({ ctx }: { ctx: Ctx }) {
               style={{ left: HEAD + gesture.guide * state.scale }}
             />
           )}
+          <span
+            ref={box}
+            hidden
+            className="pointer-events-none absolute z-20 border border-selection bg-selection/10"
+          />
           <div
             ref={line}
             data-playhead

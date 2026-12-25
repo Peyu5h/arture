@@ -1,21 +1,23 @@
 import { Button, cn } from "@arture/ui";
 import { Import } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import type { Ctx } from "../commands";
 import type { Session } from "../session";
 import { useSession } from "../use-session";
 import type { Fit } from "./geometry";
 import { Overlay } from "./overlay";
 
 export function Stage({
-  session,
+  ctx,
   onImport,
   onMore,
 }: {
-  session: Session;
+  ctx: Ctx;
   onImport: () => void;
   // opens every setting of what is chosen
   onMore: () => void;
 }) {
+  const { session } = ctx;
   const room = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [space, setSpace] = useState({ w: 0, h: 0, pad: 0 });
@@ -58,7 +60,7 @@ export function Stage({
         </div>
       </div>
       {!empty && fit.w > 0 && (
-        <Overlay session={session} fit={fit} space={space} onImport={onImport} onMore={onMore} />
+        <Overlay ctx={ctx} fit={fit} space={space} onImport={onImport} onMore={onMore} />
       )}
     </div>
   );

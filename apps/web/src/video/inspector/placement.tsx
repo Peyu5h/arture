@@ -1,10 +1,11 @@
-import { Button, NumberField } from "@arture/ui";
-import { type Project, type Prop, type VisualClip, valueAt } from "@arture/video";
+import { NumberField } from "@arture/ui";
+import { type Prop, type VisualClip, valueAt } from "@arture/video";
 import { RotateCw, Scaling } from "lucide-react";
 import type { ReactNode } from "react";
 import { Section, Slider } from "../controls";
 import { useHeadIn } from "../playhead";
 import type { Session } from "../session";
+import { BlendPick } from "./edges";
 import type { Edit } from "./edit";
 import { KeyButton, KeyRow } from "./keys";
 
@@ -13,19 +14,13 @@ const ic = { size: 12, strokeWidth: 1.5, absoluteStrokeWidth: true, "aria-hidden
 export function Placement({
   session,
   clip,
-  project,
-  source,
   live,
   set,
 }: Edit & {
   session: Session;
   clip: VisualClip;
-  project: Project;
-  source: { w: number; h: number } | undefined;
 }) {
   const at = useHeadIn(session, clip);
-  const wide = source ? source.w / source.h / (project.w / project.h) : 1;
-  const fill = Math.round(Math.max(wide, 1 / wide) * 1000) / 1000;
   const key = { session, clip, at, set };
   const field = (
     prop: Prop,
@@ -67,12 +62,6 @@ export function Placement({
           done: "Rotate",
         })}
       </div>
-      {source && (
-        <div className="grid grid-cols-2 gap-1">
-          <Button onClick={() => set("Fit", { x: 0, y: 0, scale: 1 })}>Fit</Button>
-          <Button onClick={() => set("Fill", { x: 0, y: 0, scale: fill })}>Fill</Button>
-        </div>
-      )}
       <div className="flex items-center">
         <Slider
           label="Opacity"
@@ -85,6 +74,10 @@ export function Placement({
         <KeyButton {...key} prop="opacity" name="opacity" />
       </div>
       <KeyRow {...key} />
+      <div className="flex items-center gap-2 pl-2 text-xs [&>button]:flex-1">
+        <span className="w-16 shrink-0 text-fg-muted">Blend</span>
+        <BlendPick value={clip.blend} onSet={(blend) => set("Blend", { blend })} />
+      </div>
     </Section>
   );
 }
