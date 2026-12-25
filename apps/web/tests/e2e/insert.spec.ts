@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { test } from "./settings-open";
+import { showLayers, test } from "./settings-open";
 
 // the model and the photo sources never run here: their answers are canned
 const open = async (page: Page, tab: string) => {
@@ -50,6 +50,29 @@ test("search works by name when the server has no model", async ({ page }) => {
   await expect(page.getByRole("button", { name: /^Add rocket/ }).first()).toBeVisible();
   await page.getByLabel("Search icons").fill("qqqq");
   await expect(page.getByText("Nothing for “qqqq”")).toBeVisible();
+});
+
+test("drawings land where they belong: a corner in the corner, a scene behind it", async ({
+  page,
+}) => {
+  await page.route("**/api/library/related**", (route) =>
+    route.fulfill({ json: { ok: false, error: "no embedding key" } }),
+  );
+  await open(page, "Elements");
+  const corners = page.getByRole("region", { name: "Corners", exact: true });
+  await corners.getByRole("button", { name: "Add leafy corner" }).click();
+  const inspector = page.getByRole("complementary", { name: "Inspector" });
+  await expect(inspector.getByRole("heading", { name: "Leafy corner" })).toBeVisible();
+  await expect(inspector.getByLabel("X", { exact: true })).toHaveValue("0");
+  await expect(inspector.getByLabel("Y", { exact: true })).toHaveValue("0");
+
+  await page.getByLabel("Search elements").fill("sunset background");
+  await page.getByRole("button", { name: "Add sunset sea" }).first().click();
+  await expect(inspector.getByRole("heading", { name: "Sunset sea" })).toBeVisible();
+  await showLayers(page);
+  // listed from the front to the back
+  const layers = page.getByRole("region", { name: "Layers" }).getByRole("listitem");
+  await expect(layers).toHaveText([/Leafy corner/, /Sunset sea/]);
 });
 
 test("templates answer words, slips, colours and meaning", async ({ page }) => {
