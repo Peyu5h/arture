@@ -89,7 +89,7 @@ export const FILTERS: Record<FilterName, { label: string } & Partial<Tones>> = {
     lights: [8, 3, -8],
   },
   teal: {
-    label: "Teal and orange",
+    label: "Teal",
     contrast: 18,
     saturation: 8,
     shadows: [-14, 4, 14],

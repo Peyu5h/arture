@@ -18,7 +18,7 @@ import { block, drawWords } from "./text";
 import { transit } from "./transit";
 
 export type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
-export type Picture = VideoSample | ImageBitmap;
+export type Picture = VideoSample | ImageBitmap | HTMLCanvasElement | OffscreenCanvas;
 type PictureOf = (c: ClipOf<"video"> | ClipOf<"image">) => Picture | null;
 
 // one clip, or two while one gives way to the other

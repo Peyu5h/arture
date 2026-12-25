@@ -1,6 +1,6 @@
 import type { ClipOp } from "./clip-ops";
 import { placedAt, placedLike, scaleTo } from "./frame";
-import { type Keys, type Prop, valueAt } from "./keys";
+import { type Keys, type Prop, settled } from "./keys";
 import { Clip, endOf, type Footage, isFootage, PROJECT_ID } from "./schema";
 import { framesFrom, sourceAt, sourceFrames } from "./source";
 import { fail, insertAt, newTrack, OK, type Step, split, usualTrack } from "./steps";
@@ -52,14 +52,11 @@ export function clipStep(tl: Timeline, op: ClipOp, tools: Tools): Step {
     const { at, dur } = op;
     if (clip.still || at < clip.start || at >= endOf(clip))
       return fail(`frame ${at} is not inside a moving part of ${op.id}`);
-    const now = at - clip.start;
-    const values = Object.keys(clip.keys ?? {}).map((p) => [p, valueAt(clip, p as Prop, now)]);
     if (at > clip.start) split(tl, clip, at, tl.newId(), joined);
     insertAt(tl, store.clips(clip.trackId), { trackId: clip.trackId, from: null, at, by: dur });
     tl.write({
-      ...clip,
-      ...Object.fromEntries(values),
-      ...{ keys: undefined, transition: undefined, fadeIn: 0, fadeOut: 0 },
+      ...settled(clip, at - clip.start),
+      ...{ transition: undefined, fadeIn: 0, fadeOut: 0 },
       ...{ id: claim(op.as), start: at, dur, in: sourceAt(clip, at), still: true },
     });
     return OK;

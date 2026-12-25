@@ -144,3 +144,39 @@ export function placedLike(
   const { crop, scale } = filling(now, frame, 0, box);
   return { crop, scale };
 }
+
+type Cropped = {
+  x: number;
+  y: number;
+  scale: number;
+  rotation: number;
+  flipX: boolean;
+  flipY: boolean;
+  crop?: Crop | undefined;
+};
+// where the middle of the whole picture is, of which a crop shows a part
+export function wholeAt(c: Cropped, source: Size, frame: Size) {
+  const { w, h } = shownSize(source, frame);
+  const { left = 0, right = 0, top = 0, bottom = 0 } = c.crop ?? {};
+  const x = ((left - right) / 2) * w * c.scale * (c.flipX ? -1 : 1);
+  const y = ((top - bottom) / 2) * h * c.scale * (c.flipY ? -1 : 1);
+  const a = (c.rotation * Math.PI) / 180;
+  return {
+    x: c.x - (x * Math.cos(a) - y * Math.sin(a)),
+    y: c.y - (x * Math.sin(a) + y * Math.cos(a)),
+  };
+}
+
+// another part of the picture: what stays in it does not move, unless it fitted or filled the
+// frame, which it then goes on doing
+export function recropped(c: Cropped, crop: Crop | undefined, source: Size, frame: Size) {
+  const next = { ...c, crop };
+  if (Math.abs(c.x) < 1 && Math.abs(c.y) < 1)
+    for (const how of ["fill", "fit"] as const)
+      if (Math.abs(c.scale - scaleTo(how, c, source, frame)) < 0.005)
+        return { crop: crop ?? null, x: 0, y: 0, scale: scaleTo(how, next, source, frame) };
+  const whole = wholeAt(c, source, frame);
+  const now = wholeAt({ ...next, x: 0, y: 0 }, source, frame);
+  const { scale } = c;
+  return { crop: crop ?? null, x: round(whole.x - now.x), y: round(whole.y - now.y), scale };
+}

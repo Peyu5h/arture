@@ -26,6 +26,12 @@ export function valueAt(c: Clip, prop: Prop, at: number) {
   return a.value + (b!.value - a.value) * ease(a.ease, (at - a.at) / (b!.at - a.at));
 }
 
+// a clip as it stands at one moment, without its keys
+export function settled<C extends Clip>(c: C, at: number): C {
+  const now = Object.keys(c.keys ?? {}).map((p) => [p, valueAt(c, p as Prop, at)]);
+  return { ...c, ...Object.fromEntries(now), keys: undefined };
+}
+
 const each = (keys: Keys, fn: (list: Key[], prop: Prop) => Key[] | null): Keys | undefined => {
   const next = (Object.entries(keys) as [Prop, Key[]][]).flatMap(([p, list]) => {
     const l = fn(list, p);

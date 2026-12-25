@@ -1,5 +1,15 @@
 import { expect, it } from "vitest";
-import { FILTERS, FilterName, gradeOf, isPlain, Look, scaleTo, shownSize } from "../../src";
+import {
+  FILTERS,
+  FilterName,
+  gradeOf,
+  isPlain,
+  Look,
+  recropped,
+  scaleTo,
+  shownSize,
+  wholeAt,
+} from "../../src";
 
 const through = (m: number[], [r, g, b]: number[]) =>
   [0, 4, 8].map((i) => m[i]! * r! + m[i + 1]! * g! + m[i + 2]! * b! + m[i + 3]!);
@@ -44,4 +54,27 @@ it("a cropped or turned picture still fits and fills", () => {
   const reach = (1080 + 1920) / 2 / Math.SQRT2;
   expect((half.h * k) / 2).toBeGreaterThanOrEqual(reach);
   expect((half.w * k) / 2).toBeGreaterThanOrEqual(reach);
+});
+
+it("a new crop leaves the rest of the picture where it is", () => {
+  const [source, frame] = [
+    { w: 1600, h: 900 },
+    { w: 1920, h: 1080 },
+  ];
+  const c = { x: 300, y: -40, scale: 0.5, rotation: 30, flipX: true, flipY: false };
+  const was = wholeAt(c, source, frame);
+  const next = recropped(c, { left: 0.4, right: 0, top: 0.1, bottom: 0 }, source, frame);
+  const now = wholeAt({ ...c, ...next, crop: next.crop ?? undefined }, source, frame);
+  expect(now.x).toBeCloseTo(was.x, 2);
+  expect(now.y).toBeCloseTo(was.y, 2);
+  expect(next.x).not.toBe(c.x);
+});
+
+it("footage that filled the frame fills it with what a crop leaves", () => {
+  const source = { w: 1920, h: 1080 };
+  const c = { x: 0, y: 0, scale: 1, rotation: 0, flipX: false, flipY: false };
+  const crop = { left: 0.5, right: 0, top: 0.5, bottom: 0 };
+  expect(recropped(c, crop, source, source)).toEqual({ crop, x: 0, y: 0, scale: 2 });
+  const back = recropped({ ...c, crop, scale: 2 }, undefined, source, source);
+  expect(back).toEqual({ crop: null, x: 0, y: 0, scale: 1 });
 });

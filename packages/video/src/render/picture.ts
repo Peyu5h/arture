@@ -1,5 +1,5 @@
 import { type Blend, type Crop, shownSize } from "../model/frame";
-import { gradeOf, isPlain } from "../model/look";
+import { gradeOf, isPlain, type Look } from "../model/look";
 import type { Footage, Project } from "../model/schema";
 import type { Ctx, Picture } from "./compose";
 import { graded } from "./grade";
@@ -90,6 +90,18 @@ export function drawFootage(ctx: Ctx, c: Footage, p: Picture, project: Project) 
     ctx.roundRect(-w / 2 + line / 2, -h / 2 + line / 2, w - line, h - line, r);
     ctx.stroke();
   }
+}
+
+// a sample of a look: the picture cut to the canvas and toned
+export function drawLook(ctx: Ctx, p: Picture, look: Look) {
+  const { width: w, height: h } = ctx.canvas;
+  const { w: pw, h: ph } = sizeOf(p);
+  const card = cardOf(w, h);
+  const k = Math.max(w / pw, h / ph);
+  card.setTransform(1, 0, 0, 1, w / 2, h / 2);
+  drawCropped(card, p, { flipX: false, flipY: false }, pw * k, ph * k);
+  const done = isPlain(look) ? null : graded(card.canvas, gradeOf(look));
+  ctx.drawImage(done ?? card.canvas, 0, 0, w, h, 0, 0, w, h);
 }
 
 const COPY = 160;
