@@ -1,7 +1,19 @@
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { BUNDLE, clips, colourAt, footage, open, picture, seconds, start } from "./video-kit";
+import {
+  BUNDLE,
+  clips,
+  colourAt,
+  exported,
+  far,
+  footage,
+  keepFrames,
+  open,
+  picture,
+  seconds,
+  start,
+} from "./video-kit";
 
 declare const Mediabunny: typeof import("mediabunny");
 
@@ -306,52 +318,25 @@ test("the export shows and sounds like the preview", async ({ page }) => {
   await page.getByRole("combobox", { name: "Entrance" }).click();
   await page.getByRole("option", { name: "Type on" }).click();
 
-  await page.getByRole("button", { name: "Export", exact: true }).click();
-  await page.getByRole("radio", { name: "720p" }).click();
-  const saved = page.waitForEvent("download", { timeout: 110_000 });
-  await page.getByRole("button", { name: "Export MP4" }).click();
-  const bytes = readFileSync(await (await saved).path()).toString("base64");
-  await page.keyboard.press("Escape");
-
+  const bytes = await exported(page);
   const FRAMES = [4, 12, 24, 37, 57, 60, 63, 90];
-  const loud = await page.evaluate(
-    async ({ b64, at }) => {
-      const m = Mediabunny;
-      const raw = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-      const input = new m.Input({ formats: m.ALL_FORMATS, source: new m.BufferSource(raw) });
-      const sink = new m.CanvasSink((await input.getPrimaryVideoTrack())!, { width: 160 });
-      const small = (c: CanvasImageSource) => {
-        const ctx = new OffscreenCanvas(160, 90).getContext("2d")!;
-        ctx.imageSmoothingQuality = "high";
-        ctx.drawImage(c, 0, 0, 160, 90);
-        return ctx.getImageData(0, 0, 160, 90).data;
-      };
-      const made = new Map<number, Uint8ClampedArray>();
-      for (const f of at) made.set(f, small((await sink.getCanvas((f + 0.5) / 30))!.canvas));
-      // how far the preview is from each exported frame, 0 to 255
-      Object.assign(window, {
-        far: (f: number) => {
-          const [a, b] = [
-            small(document.querySelector("canvas[aria-label=Preview]")!),
-            made.get(f)!,
-          ];
-          return a.reduce((sum, v, i) => sum + Math.abs(v - b[i]!), 0) / a.length;
-        },
-      });
-      const peak = async (from: number) => {
-        let most = 0;
-        const sound = new m.AudioBufferSink((await input.getPrimaryAudioTrack())!);
-        for await (const { buffer, timestamp } of sound.buffers(from, from + 0.05))
-          buffer.getChannelData(0).forEach((v, i) => {
-            const t = timestamp + i / buffer.sampleRate;
-            if (t >= from && t < from + 0.05) most = Math.max(most, Math.abs(v));
-          });
-        return most;
-      };
-      return { start: await peak(0), half: await peak(0.225), full: await peak(1) };
-    },
-    { b64: bytes, at: FRAMES },
-  );
+  await keepFrames(page, bytes, FRAMES);
+  const loud = await page.evaluate(async (b64) => {
+    const m = Mediabunny;
+    const raw = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const input = new m.Input({ formats: m.ALL_FORMATS, source: new m.BufferSource(raw) });
+    const peak = async (from: number) => {
+      let most = 0;
+      const sound = new m.AudioBufferSink((await input.getPrimaryAudioTrack())!);
+      for await (const { buffer, timestamp } of sound.buffers(from, from + 0.05))
+        buffer.getChannelData(0).forEach((v, i) => {
+          const t = timestamp + i / buffer.sampleRate;
+          if (t >= from && t < from + 0.05) most = Math.max(most, Math.abs(v));
+        });
+      return most;
+    };
+    return { start: await peak(0), half: await peak(0.225), full: await peak(1) };
+  }, bytes);
   expect(loud.full).toBeCloseTo(0.3, 1);
   expect(loud.half / loud.full).toBeCloseTo(0.5, 1);
   expect(loud.start / loud.full).toBeLessThan(0.2);
@@ -362,10 +347,8 @@ test("the export shows and sounds like the preview", async ({ page }) => {
   for (const f of FRAMES) {
     for (; now + 30 <= f; now += 30) await page.keyboard.press("Shift+ArrowRight");
     for (; now < f; now++) await page.keyboard.press("ArrowRight");
-    const far = (g: number) =>
-      page.evaluate((g) => (window as unknown as { far: (f: number) => number }).far(g), g);
-    await expect.poll(() => far(f), { message: `frame ${f}` }).toBeLessThan(4);
-    for (const other of FRAMES) if (other !== f) expect(await far(other)).toBeGreaterThan(4);
+    await expect.poll(() => far(page, f), { message: `frame ${f}` }).toBeLessThan(4);
+    for (const other of FRAMES) if (other !== f) expect(await far(page, other)).toBeGreaterThan(4);
   }
 });
 

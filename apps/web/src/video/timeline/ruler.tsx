@@ -131,7 +131,6 @@ function Marker({
         data-marker={at}
         aria-label={`${label}, at ${clock(at / session.tl.store.project.fps)}`}
         title={label}
-        onPointerDown={(e) => e.stopPropagation()}
         onClick={() => session.player.seek(at)}
         className="group absolute bottom-0 -ml-1.5 flex h-4 items-center rounded-[2px] focus-visible:outline-2 focus-visible:outline-ring"
         style={{ left }}

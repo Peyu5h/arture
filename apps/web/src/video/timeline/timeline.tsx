@@ -118,7 +118,7 @@ export function Timeline({ ctx }: { ctx: Ctx }) {
             >
               <Ruler scale={state.scale} fps={fps} from={state.from} to={state.to} />
               <Marks session={session} view={view} />
-              <div ref={head} className="absolute top-0 left-0">
+              <div ref={head} className="pointer-events-none absolute top-0 left-0">
                 <span className="absolute -left-[5px] bottom-[-23px] h-3 w-[11px] rounded-[3px_3px_6px_6px] bg-selection" />
               </div>
             </div>
