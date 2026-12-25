@@ -3,6 +3,8 @@ import type { Box } from "./geometry";
 const HANDLE = 8;
 export type Overlay = {
   page: Box | null;
+  // where the printer cuts, inside a page with bleed
+  trim: Box | null;
   hover: Box | null;
   selected: Box[];
   handles: [number, number][];
@@ -25,6 +27,12 @@ export function drawOverlay(ctx: CanvasRenderingContext2D, css: CSSStyleDeclarat
       Math.round(p.w) + 1,
       Math.round(p.h) + 1,
     );
+  }
+  if (o.trim) {
+    ctx.strokeStyle = "#808080";
+    ctx.setLineDash([4, 4]);
+    rect(o.trim);
+    ctx.setLineDash([]);
   }
   ctx.strokeStyle = sel;
   if (o.hover) {

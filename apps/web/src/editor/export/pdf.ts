@@ -28,6 +28,7 @@ import { svgPathToOperators } from "pdf-lib/es/api/svgPath";
 import { fontFiles } from "@/lib/font-catalogue";
 import { images } from "@/lib/images";
 import { sample, seeThrough } from "@/lib/pixels";
+import { printOf } from "@/lib/presets";
 import type { Out } from "./files";
 import { HiddenText } from "./pdf-hidden";
 import { shade } from "./pdf-shade";
@@ -315,6 +316,12 @@ export async function pdfPages(engine: Engine, pageIds: string[], name: string):
       ops.push(...(await node(engine.store.get(c)!, 1)));
     ops.push(popGraphicsState());
     pdf.pushOperators(...ops);
+    // on paper it is as large as the size says, and the printer can see where to cut
+    const { ppi, bleed } = printOf(page.w, page.h);
+    const k = 72 / ppi;
+    pdf.scale(k, k);
+    if (bleed)
+      pdf.setTrimBox(bleed * k, bleed * k, (page.w - 2 * bleed) * k, (page.h - 2 * bleed) * k);
   }
   hiddenText.finish();
   const bytes = await doc.save();

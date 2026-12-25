@@ -96,7 +96,8 @@ test("exports png, svg and a multi page pdf", async ({ page }) => {
   expect(pdf.name).toBe("Weekend sale.pdf");
   const doc = await PDFDocument.load(pdf.bytes);
   expect(doc.getPageCount()).toBe(2);
-  expect(doc.getPage(0).getWidth()).toBe(w);
+  // points on paper: 96 pixels are an inch, and an inch is 72 of them
+  expect(doc.getPage(0).getWidth()).toBeCloseTo(w * 0.75);
   expect(pdfText(pdf.bytes).toLowerCase()).toContain("sale");
 
   const zip = await exportAs(page, "JPG");

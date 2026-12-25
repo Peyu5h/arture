@@ -2,6 +2,7 @@ import { applyOps, type Engine, hitTest, LOCAL, renderPage } from "@arture/engin
 import type { Node } from "@arture/schema";
 import { onFontLoad } from "@/lib/font-catalogue";
 import { images } from "@/lib/images";
+import { printOf } from "@/lib/presets";
 import { cropMode } from "./crop";
 import { cursorFor } from "./cursor";
 import { type Box, corners } from "./geometry";
@@ -279,7 +280,12 @@ export class Viewport {
     }
     const sel = this.state.selection;
     const hover = this.hover && !sel.includes(this.hover) ? this.screenBox(this.hover) : null;
+    const cut = page ? printOf(page.w, page.h).bleed : 0;
     drawOverlay(ctx, css, {
+      trim:
+        page && cut
+          ? this.toScreen({ x: cut, y: cut, w: page.w - 2 * cut, h: page.h - 2 * cut })
+          : null,
       page: page ? this.toScreen({ x: 0, y: 0, w: page.w, h: page.h }) : null,
       hover,
       selected: sel.map((id) => this.screenBox(id)).filter((b): b is Box => !!b),
