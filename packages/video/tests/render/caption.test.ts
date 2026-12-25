@@ -100,6 +100,15 @@ test("the words stay between the safe margins whatever they are", () => {
   expect(box("words", { y: 1 }, { y: 0 }).y).toBeCloseTo(160);
 });
 
+test("the rows of a caption are about as long as each other", () => {
+  // twenty letters fit a row, so a plain wrap would leave the last word alone
+  const { ctx } = paper();
+  const style = CaptionStyle.parse({ size: 20, margin: 0.4 });
+  const box = captionBox(ctx, FRAME, style, clip("aaaa bbbb cccc dddd eeee"), 5)!;
+  expect(box.w).toBeCloseTo(140);
+  expect(box.h).toBeCloseTo(2 * 20 * 1.2, -1);
+});
+
 test("a caption is on show from its first frame to its last, unless its track is hidden", () => {
   const { tl } = project();
   const run = (...ops: TimelineOpInput[]) => applyOps(tl, { label: "t", ops });

@@ -37,7 +37,7 @@ function blockAt(ctx: Ctx, p: Frame, s: CaptionStyle, c: CaptionClip, at: number
   const safe = { w: p.w * (1 - s.margin * 2), h: p.h * (1 - s.margin * 2) };
   const [sx, sy] = [c.x ?? s.x, c.y ?? s.y];
   const caps = (t: string) => (s.look === "big" ? t.toLocaleUpperCase() : t);
-  const node = nodeOf({
+  const node = evenOf(ctx, {
     text: caps(textOf(on)),
     font: s.font,
     weight: s.weight,
@@ -161,4 +161,25 @@ function nodeOf(type: Parameters<typeof textNode>[0]) {
     nodes.set(key, node);
   }
   return node;
+}
+
+// as many rows as the frame asks for and about as long as each other, so no word is left alone.
+// kept by layout, which is made again when a typeface arrives
+const even = new WeakMap<object, ReturnType<typeof textNode>>();
+function evenOf(ctx: Ctx, type: Parameters<typeof textNode>[0]) {
+  const full = nodeOf(type);
+  const layout = layoutText(ctx, full);
+  const known = even.get(layout);
+  if (known) return known;
+  const rows = layout.lines.length;
+  let best = full;
+  let [low, high] = [0, layout.width];
+  while (rows > 1 && high - low > type.size / 4) {
+    const w = (low + high) / 2;
+    const node = textNode({ ...type, w });
+    if (layoutText(ctx, node).lines.length > rows) low = w;
+    else [high, best] = [w, node];
+  }
+  even.set(layout, best);
+  return best;
 }
