@@ -204,7 +204,9 @@ export function DeckCard({
           </footer>
         )}
       </div>
-      {pages && !busy && ready === n && <Response streaming={false}>{lastWord(p)}</Response>}
+      {pages && !busy && ready === n && (
+        <Response streaming={false}>{lastWord(p, plan.said())}</Response>
+      )}
     </motion.section>
   );
 }

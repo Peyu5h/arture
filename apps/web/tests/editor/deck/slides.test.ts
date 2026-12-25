@@ -139,6 +139,17 @@ it.each(["Make the title on slide 3 bigger", "Add a slide about prices", "Delete
 it("says at the end which figures are stand-ins", () => {
   const { slides } = plan(4);
   const with2 = slides.map((s, i) => ({ ...s, sample: i > 1 }));
-  expect(lastWord({ title: "Bees", slides })).not.toContain("figures");
-  expect(lastWord({ title: "Bees", slides: with2 })).toContain("slides 3 and 4 are examples");
+  expect(lastWord({ title: "Bees", slides }, "")).not.toContain("figures");
+  expect(lastWord({ title: "Bees", slides: with2 }, "")).toContain("slides 3 and 4 are examples");
+});
+
+it("says which figures nobody gave it", () => {
+  const { slides } = plan(4);
+  const facts = [["1,200 hives"], ["3 steps"], ["1923: First hive"], ["40 percent"]];
+  const all = slides.map((s, i) => ({ ...s, facts: facts[i]! }));
+  const asked = "Bees, we have 1200 hives";
+  expect(lastWord({ title: "Bees", slides: all }, asked)).toContain("figures on slides 3 and 4");
+  expect(lastWord({ title: "Bees", slides: all }, `${asked}, 40% since 1923.`)).not.toContain(
+    "figures",
+  );
 });

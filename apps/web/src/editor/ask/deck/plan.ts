@@ -85,6 +85,9 @@ export function deckPlan(at: Promise<Line>, brief: string) {
   const seen: string[] = [];
   let added = 0;
   let asked: string | undefined;
+  // all the person wrote: asked for here, and by slide in the outline
+  const wishes = [brief];
+  const typed = new Map<string, string>();
   const set = (next: Partial<Outlined>) => {
     state = { ...state, ...next };
     for (const l of listeners) l();
@@ -98,6 +101,7 @@ export function deckPlan(at: Promise<Line>, brief: string) {
       };
     },
     set,
+    said: () => [...wishes, ...typed.values()].join(" "),
     // writes the outline, or changes the one there is
     async write(change?: string): Promise<void> {
       const now = change
@@ -105,6 +109,7 @@ export function deckPlan(at: Promise<Line>, brief: string) {
         : undefined;
       const before = state;
       asked = change;
+      if (change) wishes.push(change);
       pen = new AbortController();
       const signal = AbortSignal.any([quit.signal, pen.signal]);
       set({ writing: true, error: undefined });
@@ -151,6 +156,8 @@ export function deckPlan(at: Promise<Line>, brief: string) {
     },
     edit(i: number, p: Partial<Slide>) {
       set({ slides: state.slides.map((s, k) => (k === i ? { ...s, ...p } : s)) });
+      const s = state.slides[i];
+      if (s) typed.set(s.id, `${s.title} ${s.message}`);
     },
     move(from: number, to: number) {
       const slides = [...state.slides];
