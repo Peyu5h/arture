@@ -1,8 +1,11 @@
+import { scorer } from "@arture/assets/semantic";
 import { expect, it } from "vitest";
+import recorded from "../../assets/tests/fixtures/query-vectors.json";
 import { makeIndex } from "../scripts/find";
 import { TEMPLATES } from "../src";
 import { findTemplates } from "../src/find";
 import { INDEX } from "../src/find/index.gen";
+import { BITS, SLUGS } from "../src/find/vectors.gen";
 import { QUERIES } from "./fixtures/queries";
 
 it("is up to date with the designs and their pictures", async () => {
@@ -54,4 +57,23 @@ it("says what every template is for", () => {
         .map((h) => h.id),
       t.title,
     ).toContain(t.slug);
+});
+
+it("answers a mood or a theme by meaning when no word fits", () => {
+  expect(SLUGS, "run pnpm --filter @arture/templates build:index").toEqual(
+    TEMPLATES.map((t) => t.slug),
+  );
+  // recorded once from the real model, in thousandths
+  const bytes = new Int8Array(Buffer.from(recorded.int8, "base64"));
+  for (const [q, right] of [
+    ["healthy food", "aaj-ki-thali"],
+    ["medical checkup", "health-camp-malayalam"],
+    ["movie night", "short-film-festival"],
+    ["celebration", "holi-hai"],
+    ["ocean", "pitch-deck"],
+  ] as const) {
+    const at = recorded.queries.indexOf(q) * 1024;
+    const vector = Float32Array.from(bytes.subarray(at, at + 1024), (v) => v / 1000);
+    expect(scorer(vector)(BITS, SLUGS, 1)[0]![0], q).toBe(right);
+  }
 });

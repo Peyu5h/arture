@@ -6,7 +6,9 @@
   "exports": {
     ".": "./src/index.ts",
     "./semantic": "./src/semantic.ts",
-    "./colour": "./src/colour.ts"
+    "./colour": "./src/colour.ts",
+    "./types": "./src/types.ts",
+    "./compose": "./scripts/compose.ts"
   },
   "scripts": {
     "build:library": "node scripts/build.ts",
@@ -15,6 +17,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@arture/search": "workspace:*",
     "zod": "4.6.7"
   },
   "devDependencies": {

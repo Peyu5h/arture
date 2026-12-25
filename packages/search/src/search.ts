@@ -11,7 +11,7 @@ const FIT = { stem: 0.9, start: 0.75, phrase: 0.5, synonym: 0.35, typo: [1, 0.7,
 // bm25: how fast repeats stop counting, and how much a long field dilutes a word
 const [K, B] = [3, 0.3];
 // an entry this close in meaning belongs to the answer, or this share of the closest
-const NEAR = { least: 0.25, share: 0.6 };
+const NEAR = { least: 0.2, share: 0.6 };
 // an entry that answers only some of the words needs this share of the best score
 const WEAK = 0.3;
 

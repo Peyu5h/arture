@@ -25,7 +25,8 @@ test("a shape's own name wins over its meaning", async () => {
 
 test("carries on by name when the server cannot say, and stops asking", async () => {
   const fetch = answer({ ok: false, error: "no embedding key" });
-  const { findShapes, relatedTo } = await load();
+  const { findShapes } = await load();
+  const { relatedTo } = await import("@/lib/related");
   expect((await findShapes("heart"))[0]).toBe("heart");
   expect(await relatedTo("star")).toBeUndefined();
   expect(fetch).toHaveBeenCalledTimes(1);

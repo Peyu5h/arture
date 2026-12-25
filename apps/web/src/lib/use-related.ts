@@ -1,6 +1,6 @@
-import type { Related } from "@arture/assets";
+import type { Related } from "@arture/assets/types";
 import { useEffect, useState } from "react";
-import { relatedTo } from "@/lib/library-search";
+import { relatedTo } from "./related";
 
 // the semantic answer for what is typed. pending until it is known for exactly this query
 export function useRelated(q: string) {

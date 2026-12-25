@@ -1,5 +1,6 @@
 import type { ModelEnv } from "@arture/ai-client/models";
-import { DIMS, question, related } from "@arture/assets/semantic";
+import { DIMS, question, related, scorer } from "@arture/assets/semantic";
+import { BITS, SLUGS } from "@arture/templates/vectors";
 import { z } from "zod";
 
 const Query = z.string().trim().min(1).max(80);
@@ -20,14 +21,15 @@ async function embed(q: string, { AI_LIVE, ...env }: ModelEnv) {
   return Reply.parse(await r.json()).data[0].embedding;
 }
 
-// the ideas and shapes a library search is about. a failure is a plain answer: the panel
+// the ideas, shapes and templates a search is about. a failure is a plain answer: the panel
 // carries on with matches by name
 export async function relatedTo(q: string | null, env: ModelEnv) {
   const query = Query.safeParse(q);
   if (!query.success)
     return Response.json({ ok: false, error: query.error.message }, { status: 400 });
   try {
-    return Response.json({ ok: true, ...related(await embed(query.data.toLowerCase(), env)) });
+    const top = scorer(await embed(query.data.toLowerCase(), env));
+    return Response.json({ ok: true, ...related(top), templates: top(BITS, SLUGS, 12) });
   } catch (e) {
     return Response.json({ ok: false, error: e instanceof Error ? e.message : String(e) });
   }

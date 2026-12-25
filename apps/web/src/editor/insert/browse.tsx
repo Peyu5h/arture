@@ -2,11 +2,11 @@ import { type Entry, type Kind, Style, search } from "@arture/assets";
 import { Input } from "@arture/ui";
 import { Search } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useRelated } from "@/lib/use-related";
 import { ShapeGroups } from "./groups";
 import { Filter, Heading } from "./heading";
 import type { Lib } from "./library";
 import { Tile } from "./tile";
-import { useRelated } from "./use-related";
 
 const TABS = {
   elements: {

@@ -10,10 +10,11 @@ export const question = (query: string) => `${query.trim().toLowerCase()}:`;
 
 const IDEAS = CONCEPTS.map(([idea]) => idea);
 const WIDTH = DIMS / 8;
-const bits = Uint8Array.from(atob(BITS), (c) => c.charCodeAt(0));
+const bytes = (base64: string) => Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+const BYTES = bytes(BITS);
 
-// the ideas and shapes nearest to a query's embedding, best first
-export function related(vector: ArrayLike<number>, limit = 100): Related {
+// scores rows of one bit per dimension against a query's embedding, 0 to 1
+export function scorer(vector: ArrayLike<number>) {
   // what each byte of a row adds to its dot product, so a row costs 128 lookups
   const sums = new Float32Array(WIDTH * 256);
   for (let at = 0; at < WIDTH; at++)
@@ -21,15 +22,20 @@ export function related(vector: ArrayLike<number>, limit = 100): Related {
       for (let bit = 0; bit < 8; bit++)
         sums[at * 256 + byte]! +=
           (byte >> bit) & 1 ? vector[at * 8 + bit]! : -vector[at * 8 + bit]!;
-  const score = (row: number) => {
-    let sum = 0;
-    for (let at = 0; at < WIDTH; at++) sum += sums[at * 256 + bits[row * WIDTH + at]!]!;
-    return Math.round((sum / Math.sqrt(DIMS)) * 1000) / 1000;
-  };
-  const top = (names: string[], from: number, n: number) =>
-    names
-      .map((name, i): [string, number] => [name, score(from + i)])
+  return (rows: string | Uint8Array, names: readonly string[], n: number, from = 0) => {
+    const bits = typeof rows === "string" ? bytes(rows) : rows;
+    return names
+      .map((name, i): [string, number] => {
+        let sum = 0;
+        for (let at = 0; at < WIDTH; at++) sum += sums[at * 256 + bits[(from + i) * WIDTH + at]!]!;
+        return [name, Math.round((sum / Math.sqrt(DIMS)) * 1000) / 1000];
+      })
       .sort((a, b) => b[1] - a[1])
       .slice(0, n);
-  return { ideas: top(IDEAS, 0, limit), shapes: top(SHAPE_NAMES, IDEAS.length, 24) };
+  };
+}
+
+// the ideas and shapes nearest to a query's embedding, best first
+export function related(top: ReturnType<typeof scorer>, limit = 100): Related {
+  return { ideas: top(BYTES, IDEAS, limit), shapes: top(BYTES, SHAPE_NAMES, 24, IDEAS.length) };
 }

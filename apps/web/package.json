@@ -24,6 +24,7 @@
     "@arture/db": "workspace:*",
     "@arture/engine": "workspace:*",
     "@arture/schema": "workspace:*",
+    "@arture/search": "workspace:*",
     "@arture/templates": "workspace:*",
     "@arture/ui": "workspace:*",
     "@arture/video": "workspace:*",

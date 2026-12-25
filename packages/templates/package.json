@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./search": "./src/find/index.ts",
+    "./vectors": "./src/find/vectors.gen.ts",
     "./made/*": "./src/made/*.json"
   },
   "scripts": {

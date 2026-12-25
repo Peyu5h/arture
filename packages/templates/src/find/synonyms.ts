@@ -49,7 +49,7 @@ fitness: gym sport
 sports: sport
 running: sneaker trainer sport
 shoe: sneaker trainer
-spa: wellness yoga meditation calm
+spa: wellness yoga meditation
 salon: spa wellness
 massage: spa wellness
 meditation: yoga wellness calm

@@ -8,7 +8,7 @@ import { Browse } from "./browse";
 import { type Lib, loadLibrary } from "./library";
 import { PhotosTab } from "./photos";
 import { place } from "./place";
-import { TemplateGrid } from "./templates";
+import { TemplatesTab } from "./templates";
 import { type TextPreset, TextPresets, textOps } from "./text-presets";
 import { UploadsTab } from "./uploads";
 
@@ -64,9 +64,7 @@ export function InsertPanel({
         </button>
       </header>
       {tab === "templates" ? (
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <TemplateGrid />
-        </div>
+        <TemplatesTab />
       ) : tab === "uploads" ? (
         <UploadsTab vp={vp} engine={engine} pageId={pageId} />
       ) : tab === "photos" ? (

@@ -3,7 +3,7 @@ import { CONCEPTS } from "../data/concepts.gen";
 import { SHAPE_NAMES } from "../data/vectors.gen";
 import { icons, SETS } from "../scripts/sets";
 import { type Entry, entries, type Library, SHAPES, STYLES, search } from "../src";
-import { related } from "../src/semantic";
+import { related, scorer } from "../src/semantic";
 import { QUERIES } from "./fixtures/queries";
 import recorded from "./fixtures/query-vectors.json";
 
@@ -27,7 +27,7 @@ const vectors = Float32Array.from(
   (v) => v / 1000,
 );
 const answers = new Map(
-  recorded.queries.map((q, i) => [q, related(vectors.subarray(i * 1024, (i + 1) * 1024))]),
+  recorded.queries.map((q, i) => [q, related(scorer(vectors.subarray(i * 1024, (i + 1) * 1024)))]),
 );
 
 // the share of queries whose first ten results are at least half right

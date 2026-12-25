@@ -52,6 +52,29 @@ test("search works by name when the server has no model", async ({ page }) => {
   await expect(page.getByText("Nothing for “qqqq”")).toBeVisible();
 });
 
+test("templates answer words, slips, colours and meaning", async ({ page }) => {
+  await page.route("**/api/library/related**", (route) =>
+    route.fulfill({
+      json: { ok: true, ideas: [], shapes: [], templates: [["retreat-schedule", 0.4]] },
+    }),
+  );
+  await open(page, "Design");
+  const panel = page.getByRole("region", { name: "Insert" });
+  const first = panel.getByRole("listitem").first();
+  const field = page.getByLabel("Search templates");
+  await field.fill("brithday invte");
+  await expect(panel.getByRole("heading", { name: "Best matches" })).toBeVisible();
+  await expect(first).toContainText(/birthday|dinosaur/i);
+  await field.fill("unwinding");
+  await expect(first).toContainText("Retreat schedule");
+  await field.fill("poster");
+  await page.getByLabel("Template colour").selectOption("red");
+  await expect(first.getByRole("link")).toHaveAttribute("href", /template=/);
+  const reds = await panel.getByRole("listitem").count();
+  await page.getByLabel("Template colour").selectOption("");
+  await expect.poll(() => panel.getByRole("listitem").count()).toBeGreaterThan(reds);
+});
+
 test("photos drop broken thumbnails and ask for a shape", async ({ page }) => {
   const photo = (id: string, thumb: string) => ({
     id,

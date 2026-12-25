@@ -25,9 +25,13 @@ export const Library = z.object({
   tags: z.record(z.string(), z.string()).default({}),
 });
 
-// what a query is about: ideas in the library and our own shapes, best first, 0 to 1
+// what a query is about: ideas in the library, our own shapes and templates, best first, 0 to 1
 const Ranked = z.array(z.tuple([z.string(), z.number()]));
-export const Related = z.object({ ideas: Ranked, shapes: Ranked });
+export const Related = z.object({
+  ideas: Ranked,
+  shapes: Ranked,
+  templates: Ranked.optional(),
+});
 
 // mono icons: mode (f fill, s stroke), path data, stroke width, 1 when evenodd
 export const Chunk = z.record(
