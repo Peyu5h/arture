@@ -1,45 +1,11 @@
-import { check, inSeconds, LookAt, SHEET, secs } from "@arture/ai-client/video";
-import { type Clip, isVisual, type Timeline } from "@arture/video";
+import { check, inSeconds, LookAt, secs } from "@arture/ai-client/video";
 import { Scene } from "@arture/video/media";
 import type { Session } from "../session";
 import { hostOf, soon } from "./host";
+import { moments } from "./moments";
 
 // the long side of one frame on the sheet, and the strip its time stands in
 const [CELL, NOTE] = [320, 22];
-const FEWEST = 6;
-
-// when a clip shows what it is: words with their entrance over
-const calm = (c: Clip) => {
-  const come = c.type === "text" && c.enter ? c.enter.dur : 0;
-  const go = c.type === "text" && c.exit ? c.exit.dur : 0;
-  return c.start + Math.round((come + c.dur - go) / 2);
-};
-// what an edit of a few clips is judged by: one alone at both ends too, as the shot moves under it
-export function momentsOf(clips: readonly Clip[]) {
-  const at = clips.flatMap((c) => {
-    const mid = calm(c);
-    const off = clips.length < 3 ? Math.round((mid - c.start) * 0.6) : 0;
-    return off ? [mid - off, mid, mid + off] : [mid];
-  });
-  return [...new Set(at)].sort((a, b) => a - b).slice(0, SHEET);
-}
-
-// a moment of every picture and every text with its words all there, else evenly spread
-export function moments(tl: Timeline) {
-  const { end, project } = tl.store;
-  const shown = [...tl.store.allClips()].filter(isVisual);
-  const near = project.fps / 4;
-  const own = [...new Set(shown.map(calm))]
-    .sort((a, b) => a - b)
-    .filter((f, i, all) => !i || f - all[i - 1]! >= near);
-  if (own.length > SHEET)
-    return Array.from({ length: SHEET }, (_, i) => own[Math.floor((i * own.length) / SHEET)]!);
-  for (let i = 0; own.length < FEWEST && i < FEWEST; i++) {
-    const f = Math.floor(((i + 0.5) * end) / FEWEST);
-    if (own.every((x) => Math.abs(x - f) >= near)) own.push(f);
-  }
-  return own.sort((a, b) => a - b);
-}
 
 // frames as the player shows them, on one sheet with their times
 export async function sheetOf(session: Session, at: readonly number[]) {

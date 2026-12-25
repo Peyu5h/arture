@@ -1,22 +1,11 @@
 import { runVideoTool } from "@arture/ai-client/video";
-import { type Clip, captionsOf, endOf, isVisual } from "@arture/video";
+import { type Clip, endOf } from "@arture/video";
 import { z } from "zod";
 import { ensureFont, ensureScripts } from "@/lib/font-catalogue";
 import type { Session } from "../session";
 import { hostOf, listen, soon } from "./host";
-import { look, moments, momentsOf, sheetOf } from "./look";
-
-const Words = z.looseObject({ font: z.string().optional(), text: z.string().optional() });
-const Ops = z.object({
-  ops: z.array(
-    Words.extend({
-      op: z.string(),
-      id: z.string().optional(),
-      as: z.string().optional(),
-      props: Words.optional(),
-    }),
-  ),
-});
+import { look, sheetOf } from "./look";
+import { momentsAfter, Ops } from "./moments";
 
 // letters are measured the moment they are placed, so their fonts have to be there first
 async function lettering(input: unknown) {
@@ -25,32 +14,6 @@ async function lettering(input: unknown) {
   const texts = words.flatMap((w) => w.text ?? []);
   if (texts.length || fonts.length)
     await soon(Promise.all([...fonts.map(ensureFont), ensureScripts(texts)]), 6000);
-}
-
-const CAPTIONS = new Set(["caption_style", "edit_caption", "replace_in_captions"]);
-const PLAIN = new Set(["volume", "in", "speed", "fadeIn", "fadeOut"]);
-// the frames that show what an edit did to words and pictures; none for a cut or a fade.
-// had are the clips there were before it
-function shows({ tl }: Session, input: unknown, had: ReadonlySet<string>) {
-  const ops = Ops.safeParse(input).data?.ops ?? [];
-  if (ops.some((o) => o.op === "resize" || o.op === "project")) return moments(tl);
-  const redone = new Set(
-    ops.flatMap((o) =>
-      o.op === "update" && Object.keys({ ...o.props }).some((k) => !PLAIN.has(k)) ? o.id : [],
-    ),
-  );
-  const captions = ops.filter((o) => CAPTIONS.has(o.op)).map((o) => o.id);
-  if (captions.length) {
-    // a look they share is judged by the first few
-    const all = captionsOf(tl);
-    const own = all.filter((c) => captions.includes(c.id));
-    return momentsOf((own.length ? own : all).slice(0, 3));
-  }
-  const added = ops.some((o) => o.op === "add");
-  const clips = [...tl.store.allClips()].filter(isVisual);
-  return momentsOf(
-    clips.filter((c) => redone.has(c.id) || (added && !had.has(c.id) && c.type !== "video")),
-  );
 }
 
 // where a clip can be judged: words that arrive have to be there first
@@ -86,7 +49,7 @@ export async function perform(
   const out = runVideoTool(session.tl, name, input, hostOf(session), known);
   if (!("changed" in out) || !out.changed) return out;
   show(session, out.changed);
-  const at = shows(session, input, had);
+  const at = momentsAfter(session.tl, input, had);
   if (!at.length) return out;
   const { unread, ...sheet } = await sheetOf(session, at);
   return { ...out, issues: [...out.issues, ...unread], ...sheet };
