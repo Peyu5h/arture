@@ -1,5 +1,5 @@
 import type { Mood } from "@arture/ui/agent";
-import { COSTS, HEADLINE, SETS, TOTAL } from "./board-art";
+import { COSTS, HEADLINE, LINES_OVER, SETS, TOTAL } from "./board-art";
 import type { Stage } from "./script";
 
 export const PROMPT = "Launch kit for our late-night jazz session, Friday 14 March";
@@ -41,7 +41,9 @@ export async function build(s: Stage, show: (v: Partial<View>) => void) {
     ),
     note: ["note-ground", "note-date", ...HEADLINE.map((_, i) => `note-head-${i}`)],
     sheet: COSTS.flatMap((_, i) => [`sheet-item-${i}`, `sheet-cost-${i}`]).concat("sheet-sum"),
-    reel: ["reel-ground", "reel-bass", "reel-word-0", "reel-word-1", "reel-line"],
+    reel: ["reel-ground", "reel-bass", "reel-word-0", "reel-word-1", "reel-line"].concat(
+      LINES_OVER.map((_, i) => `reel-over-${i}`),
+    ),
   };
   const together = (ids: string[], y = 10, gap = 0.09) =>
     Promise.all(ids.map((id, i) => s.wait(i * gap + 0.01).then(() => s.come(id, y))));
@@ -110,9 +112,23 @@ export async function build(s: Stage, show: (v: Partial<View>) => void) {
       await s.to("reel-ground", { opacity: 1 }, { duration: 0.25 });
       await s.to("reel-bass", { opacity: [0, 1], y: [160, 0] }, { duration: 0.5 });
       await s.click("agent", "reel-word-0", 0.2, 0.6);
-      await together(parts.reel.slice(2), 40, 0.14);
+      await together(parts.reel.slice(2, 5), 40, 0.12);
       s.el("reel-bass")?.setAttribute("data-on", "");
-      await s.to("reel-bar", { scaleX: 1 }, { duration: 1.4, ease: "linear" });
+      // the words come in while it plays, as they do in a reel
+      await Promise.all([
+        s.to("reel-bar", { scaleX: 1 }, { duration: 1.6, ease: "linear" }),
+        ...LINES_OVER.map((_, k) =>
+          s
+            .wait(0.2 + k * 0.6)
+            .then(() =>
+              s.to(
+                `reel-over-${k}`,
+                { opacity: [0, 1], scale: [0.7, 1] },
+                { duration: 0.35, ease: "backOut" },
+              ),
+            ),
+        ),
+      ]);
     }
   }
   await s.to("agent", { opacity: 0 }, { duration: 0.25 });

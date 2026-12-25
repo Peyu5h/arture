@@ -2,16 +2,14 @@
 
 import { cn } from "@arture/ui";
 import { DrawnCheck, Mascot, Shimmer, Spinner } from "@arture/ui/agent";
-import { ArrowUp } from "lucide-react";
 import { type CSSProperties, type ReactNode, useCallback, useState } from "react";
+import { AskBox } from "./ask-box";
 import { DeckArt, NoteArt, ReelArt, SheetArt } from "./board-art";
 import { build, COLOURS, DONE, PIECES, PROMPT, START, type View } from "./board-script";
 import { BASS, CREAM, GOLD, INK, Jazz } from "./jazz";
 import { Pointer } from "./pointer";
 import { useScript } from "./script";
 import { useStill } from "./still";
-
-const icon = { size: 14, strokeWidth: 1.5, absoluteStrokeWidth: true };
 
 const ART: Record<(typeof PIECES)[number]["id"], ReactNode> = {
   poster: (
@@ -70,12 +68,7 @@ function Panel({ view }: { view: View }) {
           </li>
         ))}
       </ol>
-      <p className="mt-auto flex h-10 items-center justify-between rounded-md border border-border-strong bg-bg pr-1.5 pl-3 text-fg-subtle text-xs max-md:hidden">
-        Ask for a change
-        <span className="grid size-7 shrink-0 place-items-center rounded-sm bg-accent text-accent-fg">
-          <ArrowUp {...icon} />
-        </span>
-      </p>
+      <AskBox />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { BASS, CREAM, GOLD, INK } from "./jazz";
+import { BASS, BRIDGE, CREAM, GOLD, HOLE, INK, STRINGS } from "./jazz";
 
 // the kit around the jazz poster. each piece is one drawing, so it scales with its frame;
 // what the hall's colour touches reads --kit, and one change recolours all five
@@ -142,32 +142,57 @@ export function SheetArt() {
   );
 }
 
+// the poster's bass, close up, with the words a reel puts over the picture
+export const LINES_OVER = ["The quartet, live", "Doors at 9 pm"];
 export function ReelArt() {
   return (
     <svg viewBox="0 0 900 1600" aria-hidden className="kit-art">
       <rect data-s="reel-ground" width="900" height="1600" fill={KIT} />
       <g data-s="reel-bass" className="kit-play">
-        <path d={BASS} transform="translate(-230 90) scale(1.18)" fill={INK} />
-        <Strings d={700} width={7} />
+        <g transform="translate(-562 -170) scale(1.36)">
+          <path d={BASS} fill={INK} />
+          <path d={HOLE} fill={KIT} />
+          <g fill="none" stroke={GOLD} strokeWidth="6">
+            {STRINGS.map((d) => (
+              <path key={d} className="kit-string" d={d} />
+            ))}
+          </g>
+          <path d={BRIDGE} fill={CREAM} />
+        </g>
       </g>
       <g fontFamily="var(--font-poster)" fill={CREAM}>
-        <text data-s="reel-word-0" x="60" y="330" fontSize="300">
+        <text data-s="reel-word-0" x="60" y="300" fontSize="250">
           FRI
         </text>
-        <text data-s="reel-word-1" x="60" y="640" fontSize="300">
+        <text data-s="reel-word-1" x="60" y="560" fontSize="250">
           14
         </text>
       </g>
-      <text data-s="reel-line" x="64" y="1440" fontSize="68" fontWeight="600" fill={CREAM}>
-        9 pm, The Lantern Hall
+      {LINES_OVER.map((l, i) => (
+        <g key={l} data-s={`reel-over-${i}`}>
+          <rect
+            x="60"
+            y={1140 + i * 128}
+            width={[640, 530][i]}
+            height="112"
+            rx="20"
+            fill={i ? GOLD : PAPER}
+          />
+          <text x="94" y={1218 + i * 128} fontSize="68" fontWeight="650" fill={INK}>
+            {l}
+          </text>
+        </g>
+      ))}
+      <text data-s="reel-line" x="62" y="1478" fontSize="46" fontWeight="500" fill={CREAM}>
+        @thelanternhall
       </text>
-      <path d="M64 1520H836" stroke={CREAM} strokeOpacity="0.35" strokeWidth="12" />
+      <path d="M60 1530H840" stroke={CREAM} strokeOpacity="0.3" strokeWidth="10" />
       <path
         data-s="reel-bar"
         className="origin-left [transform-box:fill-box]"
-        d="M64 1520H836"
+        d="M60 1530H840"
         stroke={CREAM}
-        strokeWidth="12"
+        strokeWidth="10"
       />
     </svg>
   );

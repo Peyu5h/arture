@@ -40,11 +40,20 @@ export class Stage {
   shows(id: string) {
     return !!this.el(id)?.getClientRects().length;
   }
+  // places are read as if the scene lay flat, whichever way it is tilted right now
+  private flat<T>(read: () => T) {
+    const tilt = this.root.closest<HTMLElement>(".tilt");
+    if (tilt) tilt.style.transform = "none";
+    const v = read();
+    if (tilt) tilt.style.transform = "";
+    return v;
+  }
   box(at: string | Element) {
     const el = typeof at === "string" ? this.el(at) : at;
-    const o = this.root.getBoundingClientRect();
-    const r = el?.getBoundingClientRect() ?? o;
-    return { x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height };
+    const [o, r] = this.flat(() =>
+      [this.root, el ?? this.root].map((e) => e.getBoundingClientRect()),
+    );
+    return { x: r!.left - o!.left, y: r!.top - o!.top, w: r!.width, h: r!.height };
   }
   spot(at: Spot, fx = 0.5, fy = 0.5): Pt {
     if (typeof at === "object" && "x" in at && !(at instanceof Element)) return at;
@@ -137,10 +146,11 @@ export class Stage {
   // the cursor goes along a drawn line while the line appears under it
   async trace(who: string, line: string, duration: number) {
     const path = this.el(line) as unknown as SVGPathElement | null;
-    const m = path?.getScreenCTM();
     const cursor = this.el(who);
-    if (!path || !m || !cursor) return;
-    const o = this.root.getBoundingClientRect();
+    if (!path || !cursor) return;
+    const [m, o] = this.flat(
+      () => [path.getScreenCTM()!, this.root.getBoundingClientRect()] as const,
+    );
     const length = path.getTotalLength();
     const points = Array.from({ length: 41 }, (_, i) => {
       const p = path.getPointAtLength((length * i) / 40).matrixTransform(m);
