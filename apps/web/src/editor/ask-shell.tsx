@@ -60,7 +60,8 @@ export function AskShell({
     if (ask) {
       setText(ask);
       note({ text: ask, send: true });
-      return onTouch();
+      onTouch();
+      return;
     }
     const box = root.current?.querySelector("textarea");
     const page = document.documentElement.dataset;
