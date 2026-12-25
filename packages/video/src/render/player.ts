@@ -6,7 +6,12 @@ import { Speaker } from "./speaker";
 export interface PlayerState {
   playing: boolean;
   loop: boolean;
+  // 1 is with sound; anything else is a silent look through it, backwards below 0
+  rate: number;
+  // the part that is played over and over; `to` is the first frame after it
+  range: { from: number; to: number } | null;
 }
+const FASTEST = 8;
 
 // plays a cut: the audio clock says what time it is and the picture follows it
 export class Player {
@@ -24,7 +29,9 @@ export class Player {
   private asked = 0;
   private run = 0;
   private raf = 0;
-  private state: PlayerState = { playing: false, loop: false };
+  private state: PlayerState = { playing: false, loop: false, rate: 1, range: null };
+  // time without sound: the frame and the moment it started from
+  private clock: { from: number; at: number } | null = null;
   private stateListeners = new Set<() => void>();
   private frameListeners = new Set<(frame: number) => void>();
   readonly stats = { drawn: 0 };
@@ -37,7 +44,7 @@ export class Player {
     this.scene = new Scene(media, () => {
       this.stale = true;
       // while stopped, each picture goes up as it arrives, so scrubbing keeps moving
-      if (this.settling && !this.state.playing) this.draw(this.view);
+      if (this.settling && !this.sounding) this.draw(this.view);
     });
   }
 
@@ -68,8 +75,13 @@ export class Player {
     this.canvas.width = w;
     this.canvas.height = h;
     // resizing clears the canvas, so what is decoded goes straight back on
-    this.draw(this.state.playing ? this.frame : this.view);
+    this.draw(this.sounding ? this.frame : this.view);
     this.refresh();
+  }
+
+  // playing as it will sound, where the picture has to keep up with the clock
+  private get sounding() {
+    return this.state.playing && this.state.rate === 1;
   }
 
   get end() {
@@ -86,6 +98,10 @@ export class Player {
   }
 
   private get position() {
+    if (this.clock) {
+      const frames = ((performance.now() - this.clock.at) / 1000) * this.cut().project.fps;
+      return Math.max(0, Math.min(this.end, this.clock.from + frames * this.state.rate));
+    }
     return Math.max(this.pos, this.speaker.frame ?? 0);
   }
 
@@ -98,12 +114,37 @@ export class Player {
     this.set({ loop });
   }
 
+  setRange(range: PlayerState["range"]) {
+    this.set({ range, loop: !!range });
+  }
+
+  // where playing stops or starts over
+  private get part() {
+    const { loop, range } = this.state;
+    const to = Math.min(this.end, range?.to ?? this.end);
+    return loop && range && range.from < to ? { from: range.from, to } : { from: 0, to: this.end };
+  }
+
   async play() {
     if (this.state.playing || !this.end) return;
-    if (this.pos >= this.end - 1) this.pos = 0;
-    this.set({ playing: true });
+    const { from, to } = this.part;
+    if (this.pos >= to - 1 || this.pos < from) this.pos = from;
+    this.set({ playing: true, rate: 1 });
     await this.speaker.resume();
     if (this.state.playing) await this.start();
+  }
+
+  // faster with every call the same way; the other way round it starts again from normal speed
+  shuttle(dir: 1 | -1) {
+    const { playing, rate } = this.state;
+    if (!this.end) return;
+    if (!playing && dir > 0) return void this.play();
+    const next = playing && Math.sign(rate) === dir ? rate * 2 : dir;
+    const at = this.frame;
+    if (playing) this.stop();
+    this.pos = dir < 0 && at <= 0 ? this.end - 1 : at;
+    this.set({ playing: true, rate: Math.max(-FASTEST, Math.min(FASTEST, next)) });
+    void this.start();
   }
 
   pause() {
@@ -111,7 +152,7 @@ export class Player {
     const at = this.frame;
     this.stop();
     this.pos = Math.min(at, this.end);
-    this.set({ playing: false });
+    this.set({ playing: false, rate: 1 });
     this.tell();
     this.refresh();
   }
@@ -140,8 +181,8 @@ export class Player {
   refresh() {
     this.stale = true;
     this.asked++;
-    if (!this.state.playing) void this.settle();
-    else this.speaker.changed();
+    if (this.sounding) this.speaker.changed();
+    else void this.settle();
   }
 
   // files were replaced, so nothing decoded from the old ones can be kept
@@ -154,32 +195,47 @@ export class Player {
   // gets the first pictures and sound ready, then starts the clock
   private async start() {
     const run = ++this.run;
+    const tick = () => {
+      if (run !== this.run) return;
+      this.raf = requestAnimationFrame(tick);
+      this.tick();
+    };
+    if (!this.sounding) {
+      this.clock = { from: this.pos, at: performance.now() };
+      return tick();
+    }
     const [begin] = await Promise.all([
       this.speaker.ready(this.pos),
       this.scene.ready(this.cut(), this.pos),
     ]);
     if (run !== this.run) return;
     begin();
-    const tick = () => {
-      if (run !== this.run) return;
-      this.raf = requestAnimationFrame(tick);
-      this.tick();
-    };
     tick();
   }
 
   private stop() {
     this.run++;
     cancelAnimationFrame(this.raf);
+    this.clock = null;
     this.speaker.stop();
   }
 
   private tick() {
     const f = this.frame;
-    if (f >= this.end) {
-      if (this.state.loop) this.seek(0);
+    const { from, to } = this.part;
+    const back = this.state.rate < 0;
+    if (back ? f <= from : f >= to) {
+      if (this.state.loop) this.seek(back ? to - 1 : from);
       else this.pause();
       return;
+    }
+    if (this.clock) {
+      // looked through as when scrubbing: each picture goes up once it is there
+      if (f !== this.pos) {
+        this.pos = f;
+        this.refresh();
+      }
+      return this.tell();
     }
     this.scene.prepare(this.cut(), f, this.cut().project.fps);
     if (f !== this.shown || this.stale) this.draw(f);
@@ -198,11 +254,11 @@ export class Player {
   private async settle() {
     if (this.settling) return;
     this.settling = true;
-    while (!this.state.playing && this.ctx) {
+    while (!this.sounding && this.ctx) {
       const f = this.view;
       const { asked } = this;
       await this.scene.ready(this.cut(), f);
-      if (this.state.playing) break;
+      if (this.sounding) break;
       this.draw(f);
       if (asked === this.asked) break;
     }
