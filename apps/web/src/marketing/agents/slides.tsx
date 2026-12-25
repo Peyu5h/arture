@@ -116,6 +116,7 @@ export const slides: Flow = {
   id: "slides",
   name: "Slides",
   Icon: Presentation,
+  make: "slides",
   ask: "Turn my notes into an investor deck",
   steps: ["Reads your notes", "Plans the story", "Draws every slide", "Writes the speaker notes"],
   done: "Done. Present it or take the PowerPoint file",

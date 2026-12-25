@@ -142,6 +142,7 @@ export const invite: Flow = {
   id: "invite",
   name: "Invitations",
   Icon: PartyPopper,
+  make: "design",
   ask: "An invite for Leo's birthday, he is turning five",
   steps: ["Asks for what is missing", "Draws the picture", "Sets the details", "Checks it reads"],
   done: "Done. Ready to print or send",

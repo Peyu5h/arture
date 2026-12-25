@@ -1,9 +1,9 @@
 // built in the open: the latest shipped changes, newest first; keep each line true of the live app
 const CHANGES = [
-  { date: "2026-12-13", text: "Corner radius, borders and rotation in the inspector" },
-  { date: "2026-12-13", text: "Copy, rename and delete designs from the editor menu" },
-  { date: "2026-12-11", text: "Searchable non-Latin text in exported PDFs" },
-  { date: "2026-12-11", text: "Sixty templates across eleven formats" },
+  { date: "2026-12-25", text: "Arture edits short videos: cuts, titles, captions and sound" },
+  { date: "2026-12-25", text: "Captions for videos in five looks, with subtitle files in and out" },
+  { date: "2026-12-25", text: "Ninety templates, with posters and decks Arture drew" },
+  { date: "2026-12-24", text: "Documents with slash commands, and Word files in and out" },
 ];
 
 const fmt = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });

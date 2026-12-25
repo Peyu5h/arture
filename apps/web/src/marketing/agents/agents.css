@@ -13,6 +13,7 @@
 .flow-tab {
   position: relative;
   flex: none;
+  color: var(--fg-muted);
 }
 .flow-tab-button {
   display: flex;
@@ -20,11 +21,10 @@
   gap: 10px;
   height: 48px;
   padding-inline: 16px;
-  color: var(--fg-muted);
   font-size: 14px;
   transition: color 0.15s ease;
 }
-.flow-tab[data-on] .flow-tab-button,
+.flow-tab[data-on],
 .flow-tab-button:hover {
   color: var(--fg);
 }

@@ -1,7 +1,8 @@
 "use client";
 
-import { cn } from "@arture/ui";
 import { DrawnCheck, Mascot, Shimmer, Spinner } from "@arture/ui/agent";
+import { ArrowRight } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useRef, useState } from "react";
 import { Pointer } from "../pointer";
 import { Caption, Word } from "../scene";
@@ -78,7 +79,7 @@ export function AgentsScene() {
                   >
                     <f.Icon size={16} strokeWidth={1.5} absoluteStrokeWidth className="shrink-0" />
                     {f.name}
-                    {f.soon && <span className="font-mono text-2xs text-fg-subtle">Next</span>}
+                    {!f.make && <span className="font-mono text-2xs text-fg-subtle">Next</span>}
                   </button>
                   <div className="flow-more" inert={!on}>
                     <div className="min-h-0 overflow-hidden">
@@ -99,6 +100,15 @@ export function AgentsScene() {
                           </li>
                         ))}
                       </ol>
+                      {f.make && (
+                        <Link
+                          href={`/app?${new URLSearchParams({ make: f.make, prompt: f.ask })}`}
+                          className="mb-5 ml-4 inline-flex items-center gap-1.5 border-border-strong border-b pb-0.5 text-fg text-sm transition-colors duration-(--duration-fast) hover:border-fg focus-visible:outline-2 focus-visible:outline-ring"
+                        >
+                          Try this one
+                          <ArrowRight size={14} strokeWidth={1.5} absoluteStrokeWidth />
+                        </Link>
+                      )}
                     </div>
                   </div>
                 </li>
@@ -123,7 +133,7 @@ export function AgentsScene() {
                 </Shimmer>
               </div>
             </header>
-            <div key={flow.id} className={cn("flow-art", flow.soon && "flow-soon")}>
+            <div key={flow.id} className="flow-art">
               <flow.Art />
             </div>
             <span data-s="agent" className="studio-cursor" style={{ opacity: 0 }}>

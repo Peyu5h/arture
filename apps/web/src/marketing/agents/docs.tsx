@@ -81,7 +81,6 @@ export const docs: Flow = {
   id: "docs",
   name: "Docs",
   Icon: FileText,
-  soon: true,
   ask: "Write up the planning call",
   steps: ["Reads the notes", "Writes the summary", "Lists who does what", "Adds the poster"],
   done: "Done. A page you can share",

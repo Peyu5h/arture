@@ -79,6 +79,7 @@ export const photo: Flow = {
   id: "photo",
   name: "Photos",
   Icon: ImageIcon,
+  make: "photo",
   ask: "Make this photo a magazine cover, title behind the orange",
   steps: ["Finds the object", "Cuts it out", "Puts the title behind", "Sets the cover lines"],
   done: "Done. The photo itself is untouched",

@@ -11,7 +11,8 @@ export type Flow = {
   id: string;
   name: string;
   Icon: LucideIcon;
-  soon?: boolean;
+  // where the dashboard starts it; without one it is still to come
+  make?: "design" | "slides" | "video" | "photo";
   ask: string;
   steps: string[];
   done: string;

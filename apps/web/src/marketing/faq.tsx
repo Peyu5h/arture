@@ -5,36 +5,32 @@ import { Star } from "./scene";
 const FAQ = [
   [
     "What is Arture?",
-    "A creative suite that starts with a design canvas. Slides, docs, sheets, video and sites follow, all on the same engine, with an agent that edits through the same operations you do.",
+    "One place to make posters, slides, videos, photos and documents. You can do it all by hand, or say what you need and let Arture, the agent, do it in front of you with the same tools.",
   ],
   [
     "What works today?",
-    "The design canvas: shapes, text you edit in place, images, layers, pages, 35 templates, undo and redo, and export to PNG, JPG, SVG and PDF. Your work saves on your device as you go.",
+    "The design canvas, slides with presenting and PowerPoint export, the video editor, photo tools and documents, plus a library of templates. Exports are PNG, JPG, WebP, SVG, PDF, PowerPoint, Word and MP4. Sheets come next.",
+  ],
+  [
+    "Does the agent make things up?",
+    "It works from what you tell it, and asks when something it needs is missing, such as a date or a price. Then it looks at the finished page and fixes what is off.",
+  ],
+  [
+    "Can I change what it makes?",
+    "Yes. Everything stays in layers you can move, rewrite and recolour, and a whole answer comes off in one undo.",
   ],
   ["Is it free?", "Yes. Everything in the preview is free, with no card and no account."],
   [
-    "Do I need an account?",
-    "No. You can start as a guest. Your designs are stored in this browser until you sign in.",
-  ],
-  [
     "Where is my work stored?",
-    "In your browser's storage on this device. Account sync is on the roadmap; nothing is uploaded until then.",
+    "In this browser, on this device, and it saves as you go. What you send to Arture goes to our servers to do the work.",
   ],
   [
     "Does it work in other languages?",
     "Yes. Non-Latin scripts set correctly on the canvas, and the text stays searchable in PDF and SVG exports.",
   ],
   [
-    "When does the agent arrive?",
-    "Ask Arture is built into the editor and in testing now. It shows each step it takes, and a whole run undoes in one step.",
-  ],
-  [
-    "Which AI models will it use?",
-    "Fast, low-cost models by default, with the option to bring your own API key. We will never ask for your consumer chat subscription login.",
-  ],
-  [
     "Can I use it on a phone?",
-    "The home screen works on phones. The editor is built for a desktop or tablet with a pointer for now.",
+    "You can start and look at work on a phone. For real editing, use a tablet or a computer with a pointer for now.",
   ],
 ] as const;
 

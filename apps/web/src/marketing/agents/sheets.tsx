@@ -118,7 +118,6 @@ export const sheets: Flow = {
   id: "sheets",
   name: "Sheets",
   Icon: Table2,
-  soon: true,
   ask: "A budget for the jazz night. Are we over?",
   steps: ["Builds the table", "Adds the formulas", "Checks every line", "Draws the chart"],
   done: "On budget. Posters and drinks made up for the hall",

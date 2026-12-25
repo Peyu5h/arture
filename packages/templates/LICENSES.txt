@@ -15,3 +15,8 @@ Photos in the finished designs, served from `apps/web/public/templates/` and use
 - Pexels: 6296105, 7232405, 7674568, 29917912 (background removed), 37225895, 27530418, 21849267, 35613489, 9898578, 29274530, 8911484 (retouched), 11524787 (background removed), 31638919.
 - Unsplash: photo-1634120455427-d4db69777fdc, photo-1608415363612-05625a9f26eb, photo-1672917671321-40360429f83c, photo-1717015044963-e3dd1df723e6, photo-1779366384076-99dd1b70415f, photo-1755780300354-7ce7ee4ebbb4, 2JJ3wBHu4_0.
 - Pixabay: 3036579 and the other photos of the slide decks.
+
+Photos on the landing page, served from `apps/web/public/landing/agents/` as `film-*.webp`:
+
+- Unsplash: 2uiZDQYTHBM (Skyler Ewing), 7YbUb7W4OH8 (Scott Brayley), IUk1S6n2s0o (Victoria Shes).
+- Pexels: 6294404 (Klaus Nielsen).

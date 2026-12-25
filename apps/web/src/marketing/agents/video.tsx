@@ -204,6 +204,7 @@ export const video: Flow = {
   id: "video",
   name: "Video",
   Icon: Clapperboard,
+  make: "video",
   ask: "Cut this take into a 30 second short, with captions",
   steps: ["Listens to the take", "Cuts the silences", "Adds captions", "Adds a title"],
   done: "Done. 30 seconds, tall, ready to post",
