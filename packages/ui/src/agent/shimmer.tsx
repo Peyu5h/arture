@@ -1,6 +1,3 @@
-"use client";
-
-import { useReducedMotion } from "motion/react";
 import type { ReactNode } from "react";
 import { cn } from "../cn";
 
@@ -16,12 +13,13 @@ export function Shimmer({
   active?: boolean;
   className?: string;
 }) {
-  const still = useReducedMotion();
-  if (!active || still)
-    return <span className={cn(active && "text-fg-muted", className)}>{children}</span>;
+  if (!active) return <span className={className}>{children}</span>;
   return (
     <span
-      className={cn("animate-shimmer bg-clip-text text-transparent", className)}
+      className={cn(
+        "animate-shimmer bg-clip-text text-transparent motion-reduce:animate-none motion-reduce:bg-none! motion-reduce:text-fg-muted",
+        className,
+      )}
       style={{ backgroundImage: SWEEP, backgroundSize: "250% 100%" }}
     >
       {children}
