@@ -1,3 +1,5 @@
+import { captionsWithout, carried, follow, openUp, sped } from "../captions/follow";
+import { PAUSE } from "../captions/lines";
 import { stretchWords } from "../captions/words";
 import { stretchKeys } from "./keys";
 import type { TimelineOp } from "./ops";
@@ -53,22 +55,26 @@ export function newTrack(tl: Timeline, id: string, kind: TrackKind, index: strin
   return id;
 }
 
-// checks a clip fits where it is going, making room first when inserting
-export function settle(tl: Timeline, clip: Clip, track: Track, insert = false): Step {
+// checks a clip fits where it is going among the others there; `by` is how far an insert pushes
+// the later ones along
+export function room(
+  clip: Clip,
+  track: Track,
+  others: readonly Clip[],
+  insert = false,
+): { ok: true; by: number } | { ok: false; error: string } {
   if (track.kind !== kindOf(clip.type))
     return fail(`${clip.type} clips cannot go on the ${track.kind} track ${track.id}`);
-  const others = tl.store.clips(track.id).filter((c) => c.id !== clip.id);
   if (insert) {
     if (others.some((c) => c.start < clip.start && endOf(c) > clip.start))
       return fail(`frame ${clip.start} is inside a clip; insert at a cut or split it first`);
     const next = others.find((c) => c.start >= clip.start);
-    if (next) shift(tl, others, clip.start, Math.max(0, endOf(clip) - next.start));
-    return OK;
+    return { ok: true, by: next ? Math.max(0, endOf(clip) - next.start) : 0 };
   }
   const hit = others.find((c) => c.start < endOf(clip) && endOf(c) > clip.start);
   return hit
     ? fail(`frames ${clip.start} to ${endOf(clip)} overlap clip ${hit.id} on track ${track.id}`)
-    : OK;
+    : { ok: true, by: 0 };
 }
 
 export function shift(
@@ -83,6 +89,24 @@ export function shift(
     if (c.start >= from && c.id !== skip) tl.patch(c.id, { start: Math.max(0, c.start + by) });
 }
 
+// what is said is on the back track, so only time that changes there takes the captions along
+export function lead(tl: Timeline, trackId: string, change: Parameters<typeof follow>[1]) {
+  if (tl.store.tracks("visual")[0]?.id === trackId) follow(tl, change);
+}
+// the longest a line may wait at a cut before it is two lines
+const waits = (tl: Timeline) => PAUSE * tl.store.project.fps;
+
+// puts a clip among those of a track, taking it from its place there if it had one
+export function insertAt(
+  tl: Timeline,
+  others: readonly Clip[],
+  o: { trackId: string; from: Clip | null; at: number; by: number },
+) {
+  // `others` are where they are once the clip has left
+  for (const c of others) tl.patch(c.id, { start: c.start >= o.at ? c.start + o.by : c.start });
+  lead(tl, o.trackId, (all) => carried(all, o.from, o.at, o.by, waits(tl), tl.newId));
+}
+
 export function trim(
   tl: Timeline,
   clip: Clip,
@@ -93,7 +117,13 @@ export function trim(
   const source = asset ? sourceFrames(asset, tl.store.project.fps) : Number.POSITIVE_INFINITY;
   const next = trimmed(clip, op.edge, op.to, siblings, source, op.ripple);
   tl.patch(clip.id, next);
-  if (op.ripple) shift(tl, siblings, endOf(clip), next.dur - clip.dur, clip.id);
+  const by = next.dur - clip.dur;
+  if (!op.ripple || !by) return OK;
+  shift(tl, siblings, endOf(clip), by, clip.id);
+  const at = op.edge === "start" ? clip.start : endOf(clip) + Math.min(0, by);
+  lead(tl, clip.trackId, (all) =>
+    by < 0 ? captionsWithout(all, [[at, at - by]]) : openUp(all, at, by, waits(tl), tl.newId),
+  );
   return OK;
 }
 
@@ -120,6 +150,8 @@ export function respeed(
   if (clip.type === "caption")
     tl.patch(clip.id, { speed, dur, words: stretchWords(clip.words, by) });
   else tl.patch(clip.id, { speed, dur, in: from, keys: stretchKeys(clip.keys, by) });
-  if (ripple) shift(tl, siblings, endOf(clip), dur - clip.dur, clip.id);
+  if (!ripple) return OK;
+  shift(tl, siblings, endOf(clip), dur - clip.dur, clip.id);
+  lead(tl, clip.trackId, (all) => sped(all, clip.start, endOf(clip), dur));
   return OK;
 }

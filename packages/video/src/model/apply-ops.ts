@@ -1,5 +1,6 @@
 import type { ApplyResult, OpError, Origin } from "@arture/engine";
 import { isTmpId } from "@arture/schema";
+import { captionsWithout, closeUp } from "../captions/follow";
 import { captionStep, isCaptionOp } from "../captions/steps";
 import { shiftWords } from "../captions/words";
 import { type Keys, keysWithin, type Prop } from "./keys";
@@ -9,14 +10,16 @@ import { Clip, endOf, isVisual, kindOf, PROJECT_ID, Project } from "./schema";
 import { framesFrom, sourceAt, sourceFrames } from "./source";
 import {
   fail,
+  insertAt,
   joins,
+  lead,
   newTrack,
   OK,
   part,
   prune,
   respeed,
+  room,
   type Step,
-  settle,
   shift,
   trim,
   used,
@@ -98,8 +101,11 @@ function applyOne(tl: Timeline, op: TimelineOp, ids: Ids, joined: Pairs): Step {
         if (last > available)
           return fail(`the source has ${available} frames; in plus dur asks for ${last}`);
       }
-      const r = track ? settle(tl, clip.data, track, op.insert) : OK;
-      if (!r.ok) return r;
+      if (track) {
+        const r = room(clip.data, track, taken, op.insert);
+        if (!r.ok) return r;
+        if (r.by) insertAt(tl, taken, { trackId: track.id, from: null, at: op.start, by: r.by });
+      }
       const trackId = track?.id ?? newTrack(tl, tl.newId(), kindOf(op.type), tl.indexFor()!);
       tl.write({ ...clip.data, trackId, id: claim(op.as) });
       return OK;
@@ -151,6 +157,7 @@ function applyOne(tl: Timeline, op: TimelineOp, ids: Ids, joined: Pairs): Step {
       if (!next) return fail(`no clip after frame ${op.at}`);
       const from = Math.max(0, ...clips.filter((c) => endOf(c) <= op.at).map(endOf));
       shift(tl, clips, next.start, from - next.start);
+      lead(tl, next.trackId, (all) => closeUp(all, from, next.start));
       return OK;
     }
   }
@@ -184,17 +191,17 @@ function applyOne(tl: Timeline, op: TimelineOp, ids: Ids, joined: Pairs): Step {
     case "move": {
       const track = store.track(op.trackId ? real(op.trackId) : clip.trackId);
       if (!track) return fail(`track ${op.trackId} does not exist`);
-      let start = op.start;
       // reordering on one track closes the place the clip leaves, so nothing else moves apart
-      if (op.insert && track.id === clip.trackId) {
-        shift(tl, siblings, endOf(clip), -clip.dur, clip.id);
-        if (start >= endOf(clip)) start -= clip.dur;
-      }
-      const r = settle(tl, { ...clip, trackId: track.id, start }, track, op.insert);
-      if (!r.ok) {
-        if (op.insert) for (const c of siblings) tl.patch(c.id, { start: c.start });
-        return r;
-      }
+      const from = op.insert && track.id === clip.trackId ? clip : null;
+      const closed = (t: number) => (from && t >= endOf(from) ? t - from.dur : t);
+      const start = closed(op.start);
+      const others = store
+        .clips(track.id)
+        .filter((c) => c.id !== clip.id)
+        .map((c) => ({ ...c, start: closed(c.start) }));
+      const r = room({ ...clip, trackId: track.id, start }, track, others, op.insert);
+      if (!r.ok) return r;
+      if (op.insert) insertAt(tl, others, { trackId: track.id, from, at: start, by: r.by });
       tl.patch(clip.id, { trackId: track.id, start });
       return OK;
     }
@@ -225,7 +232,9 @@ function applyOne(tl: Timeline, op: TimelineOp, ids: Ids, joined: Pairs): Step {
       return respeed(tl, clip, siblings, op.speed, op.ripple);
     case "delete":
       tl.remove(clip.id);
-      if (op.ripple) shift(tl, siblings, endOf(clip), -clip.dur, clip.id);
+      if (!op.ripple) return OK;
+      shift(tl, siblings, endOf(clip), -clip.dur, clip.id);
+      lead(tl, clip.trackId, (all) => captionsWithout(all, [[clip.start, endOf(clip)]]));
       return OK;
     case "duplicate":
       tl.write({

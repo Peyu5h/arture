@@ -2,6 +2,7 @@ import { isFree } from "../model/place";
 import { type CaptionClip, endOf } from "../model/schema";
 import { fail, OK, type Step } from "../model/steps";
 import type { Timeline } from "../model/timeline";
+import { captionsOf } from "./follow";
 import { allWords, type Line, makeLines } from "./lines";
 import { CAPTION_OPS, type CaptionOp } from "./ops";
 import { CAPTIONS_ID, CaptionStyle, MOST_WORDS, usualStyle, Words } from "./style";
@@ -9,11 +10,6 @@ import { rewritten, shiftWords, shown, spread, textOf, wordsOf } from "./words";
 
 const NAMES: ReadonlySet<string> = new Set(CAPTION_OPS.map((o) => o.shape.op.value));
 export const isCaptionOp = (op: { op: string }): op is CaptionOp => NAMES.has(op.op);
-
-export const captionsOf = (tl: Timeline) =>
-  tl.store
-    .tracks("caption")
-    .flatMap((t) => tl.store.clips(t.id).filter((c) => c.type === "caption"));
 
 interface Names {
   real: (id: string) => string;

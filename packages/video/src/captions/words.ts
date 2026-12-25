@@ -35,7 +35,7 @@ function segmented(text: string) {
   return out;
 }
 
-const middle = (w: Word) => (w.from + w.to) / 2;
+export const middle = (w: Word) => (w.from + w.to) / 2;
 // a word cut through belongs to the side with more of it, so a split never shows it twice
 export const shown = ({ words, dur }: Said) =>
   words.filter((w) => middle(w) >= 0 && middle(w) < dur);
@@ -46,7 +46,7 @@ export const spokenAt = (words: readonly Word[], at: number) =>
   words.findLastIndex((w) => w.from <= at);
 
 const neat = (n: number) => Math.round(n * 100) / 100;
-const moved = (words: readonly Word[], fn: (t: number) => number) =>
+export const moved = (words: readonly Word[], fn: (t: number) => number) =>
   words.map((w) => ({ ...w, from: neat(fn(w.from)), to: neat(fn(w.to)) }));
 export const shiftWords = (words: readonly Word[], by: number) => moved(words, (t) => t + by);
 export const stretchWords = (words: readonly Word[], by: number) => moved(words, (t) => t * by);

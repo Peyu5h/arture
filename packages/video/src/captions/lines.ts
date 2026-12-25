@@ -10,7 +10,7 @@ export interface Line {
 }
 
 // in seconds
-const PAUSE = 0.7;
+export const PAUSE = 0.7;
 const HOLD = 1;
 const LINGER = 0.5;
 const SENTENCE = /[.!?…。！？؟।]["'”’»)\]]*$/;
