@@ -26,6 +26,7 @@ import { LookRequest, lookPrompt, OutlineRequest, outlinePrompt } from "./outlin
 import { mockOutline } from "./script-deck";
 import { SlideRequest, slidePrompt } from "./slide";
 import { called, freshPictures, isBigWork, nextTool, steps, wantsDrawing } from "./turns";
+import { write } from "./writing";
 
 export interface Env extends ModelEnv {
   ArtureAgent: DurableObjectNamespace<ArtureAgent>;
@@ -50,7 +51,7 @@ type Work = {
   // the tools it may use, all of them when left out
   with?: ToolSet;
 };
-const PATHS = new Set(["directions", "draft", "outline", "look", "slide"]);
+const PATHS = new Set(["directions", "draft", "outline", "look", "slide", "write"]);
 // tool steps per request: enough for a design with several looks
 const MAX_STEPS = 40;
 
@@ -157,6 +158,13 @@ export class ArtureAgent extends AIChatAgent<Env> {
     if (request.method !== "POST" || !PATHS.has(path)) return super.onRequest(request);
     const json = await request.json().catch(() => null);
     const bad = () => new Response(`bad ${path} request`, { status: 400 });
+    if (path === "write") {
+      const { Allowance } = this.env;
+      const who = new URL(request.url).searchParams.get("ticket")?.split(".")[0];
+      const mine = Allowance.getByName(`write:${who}`);
+      const site = Allowance.getByName("write:site");
+      return write(json, this.env, { mine, site }, () => this.designer(), request.signal);
+    }
     if (path === "directions") {
       const r = DirectionsRequest.safeParse(json).data;
       if (!r) return bad();

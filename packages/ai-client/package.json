@@ -18,7 +18,8 @@
     "./skills": "./src/skills.ts",
     "./ticket": "./src/ticket.ts",
     "./video": "./src/video/index.ts",
-    "./video-tools": "./src/video/tools.ts"
+    "./video-tools": "./src/video/tools.ts",
+    "./write": "./src/write.ts"
   },
   "scripts": {
     "typecheck": "tsc -p .",
