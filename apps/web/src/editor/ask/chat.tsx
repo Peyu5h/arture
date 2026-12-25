@@ -1,5 +1,6 @@
 "use client";
 
+import type { PieceBrief } from "@arture/ai-client/piece";
 import {
   CardAction,
   Conversation,
@@ -21,10 +22,12 @@ import { DockHeader, Loading, Notice } from "./dock-chrome";
 import { DraftPicker } from "./drafts";
 import { agentFocus, made } from "./focus";
 import { instant } from "./intents";
-import { useLink } from "./link";
+import { type Request, useLink } from "./link";
 import { type Local, LocalEntry, type Note } from "./locals";
 import { Message } from "./message";
-import { beginPiece } from "./piece/begin";
+import { Asked } from "./piece/asked";
+import { shapePage } from "./piece/begin";
+import { cardModule, usePiece, withFacts } from "./piece/use-piece";
 import { describeBatch, drawBatch } from "./preview";
 import { useQueue } from "./queue";
 import { useRewind } from "./rewind";
@@ -35,6 +38,7 @@ import { Failure, Offline } from "./trouble";
 import { Variants } from "./variants";
 import { YourTurn } from "./your-turn";
 
+const PieceCard = dynamic(cardModule, { ssr: false });
 const Live = dynamic(() => import("./live").then((m) => m.Live), { ssr: false });
 
 export function Chat({
@@ -55,12 +59,13 @@ export function Chat({
   const { messages, last, ask, down, error } = s;
   const rewind = useRewind(engine, messages);
   const { undone } = rewind;
+  const piece = usePiece(messages);
   const [local, setLocal] = useState<Local[]>([]);
   const [hover, setHover] = useState<string[] | null>(null);
   const [cheer, setCheer] = useState(false);
   const [typing, setTyping] = useState(false);
   const [styles, setStyles] = useState(false);
-  const [draft, setDraft] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Request | null>(null);
   const [sent, setSent] = useState(0);
   const [begin, setBegin] = useState<{ text: string }>();
 
@@ -128,7 +133,7 @@ export function Chat({
   const [mood, label]: [Mood, string] =
     down || error
       ? ["sad", down ? "Offline, reconnecting" : "Something went wrong"]
-      : ask || deck.waiting
+      : ask || deck.waiting || piece.held
         ? ["asking", "Waiting for you"]
         : s.writing || work || deck.layers.length
           ? ["working", "Editing the canvas"]
@@ -161,15 +166,24 @@ export function Chat({
       return note({ text, reply, ok, ...(ok && cmd.group !== "View" && { mark }) });
     }
     if (show.take(text, pageId, blank) || deck.take(text)) return;
+    // only they know the facts; the line is ready by the time they are filled in
+    if (blank && piece.hold(text)) return link.wake();
+    draw(text, blank ? piece.brief(text) : undefined);
+  };
+  const draw = (text: string, brief?: PieceBrief) => {
+    if (brief) shapePage(engine, pageId, text, brief);
     // asking for options on an empty page puts three designers on it instead of one
     if (blank && wantsOptions(text)) {
       link.wake();
-      return setDraft(text);
+      return setDraft({ text, piece: brief });
     }
     rewind.mark();
-    s.send(text, blank ? beginPiece(engine, pageId, text) : undefined);
+    s.send(text, brief);
   };
-  const queue = useQueue({ idle: !busy && !ask && !down && !draft, failed: !!error }, start);
+  const queue = useQueue(
+    { idle: !busy && !ask && !down && !draft && !piece.held, failed: !!error },
+    start,
+  );
   // returns whether the text was taken, so the message box can clear
   const send = (text: string) => {
     const t = text.trim();
@@ -237,7 +251,8 @@ export function Chat({
     !messages.length &&
     !local.length &&
     !deck.left.length &&
-    !(show.loading || link.waiting || link.loading || draft || styles || down || host === null);
+    !(show.loading || link.waiting || link.loading || draft || styles || down || host === null) &&
+    !piece.held;
   return (
     <>
       <DockHeader
@@ -280,8 +295,9 @@ export function Chat({
               </Fragment>
             );
           })}
-          {link.loading && <Loading />}
-          {link.waiting && <UserBubble>{link.waiting}</UserBubble>}
+          {link.loading && !piece.held && <Loading />}
+          {link.waiting && <Asked text={link.waiting} piece={link.facts} />}
+          {piece.held && <UserBubble>{piece.held.text}</UserBubble>}
           {s.busy && !last && <Thinking />}
           {more && !link.loading && (
             <FollowUps
@@ -306,17 +322,17 @@ export function Chat({
           )}
           {draft && (
             <>
-              <UserBubble>{draft}</UserBubble>
+              <Asked {...draft} />
               {host && (
                 <DraftPicker
                   engine={engine}
                   pageId={pageId}
                   host={host}
                   docId={docId}
-                  brief={draft}
+                  brief={withFacts(draft)}
                   onUse={(name, mark) => {
-                    note({ text: draft, reply: `Used the ${name} draft`, ok: true, mark });
-                    localDocs.name(docId, nameFor(draft));
+                    note({ text: draft.text, reply: `Used the ${name} draft`, ok: true, mark });
+                    localDocs.name(docId, nameFor(draft.text));
                     setDraft(null);
                   }}
                   onClose={() => setDraft(null)}
@@ -344,6 +360,19 @@ export function Chat({
           onAnswer={s.answer}
           onApprove={s.approve}
           onReject={s.decline}
+        />
+      ) : piece.held ? (
+        <PieceCard
+          held={piece.held}
+          onDraw={(brief) => {
+            piece.filled(brief);
+            draw(piece.held!.text, brief);
+          }}
+          onClose={() => {
+            setBegin({ text: piece.held!.text });
+            setSent((n) => n + 1);
+            piece.close();
+          }}
         />
       ) : (
         <Composer

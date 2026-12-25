@@ -7,6 +7,8 @@ import { photoJobs } from "../edit-image";
 import { saysEnough } from "./brief";
 import { made, touched } from "./focus";
 import { inOrder } from "./in-order";
+import type { Work } from "./look";
+import { knownBy, said } from "./piece/said";
 import { WRITES } from "./run";
 import { useTalk } from "./talk";
 import { perform, runTool, host as tools } from "./tools";
@@ -36,6 +38,7 @@ export function useSession(host: string, ctx: Ctx, docId: string) {
   const clear = useRef(false);
   const request = useRef("");
   const asked = useRef<PieceBrief>(undefined);
+  const about = useRef<Pick<Work, "known" | "fresh">>({});
   const asks = (p: UIMessage["parts"][number]) =>
     isToolUIPart(p) &&
     p.state === "input-available" &&
@@ -54,7 +57,7 @@ export function useSession(host: string, ctx: Ctx, docId: string) {
         return;
       }
       if (needsApproval(toolName, input, mine.current)) return live?.cancel();
-      const work = { live, mine: mine.current, request: request.current };
+      const work = { live, mine: mine.current, request: request.current, ...about.current };
       void line(() => perform(engine, page(), { name: toolName, input }, work)).then(done);
     },
     asks,
@@ -112,8 +115,16 @@ export function useSession(host: string, ctx: Ctx, docId: string) {
       turn.begin();
       request.current = text;
       asked.current = piece;
-      clear.current = !engine.store.childIds(c.current.pageId).length && saysEnough(text);
-      void sendMessage({ role: "user", parts: [{ type: "text", text }] }, body(piece));
+      const fresh = !engine.store.childIds(c.current.pageId).length;
+      about.current = {
+        fresh,
+        known: knownBy(engine, [
+          ...messages.filter((m) => m.role === "user"),
+          { parts: said(text, piece) },
+        ]),
+      };
+      clear.current = fresh && (!!piece || saysEnough(text));
+      void sendMessage({ role: "user", parts: said(text, piece) }, body(piece));
     },
     retry() {
       turn.begin();

@@ -1,4 +1,4 @@
-import { LOOKS, type PieceBrief, pieceOf, sizeOf } from "@arture/ai-client/piece";
+import { LOOKS, type PieceBrief, sizeOf } from "@arture/ai-client/piece";
 import type { Engine } from "@arture/engine";
 
 // the page takes the shape of the piece, and the ground of a picked look, before anyone draws.
@@ -11,13 +11,4 @@ export function shapePage(engine: Engine, pageId: string, text: string, p: Piece
   const props = { ...(plain && sizeOf(p.kind, text)), ...(ground && { background: ground }) };
   if (Object.keys(props).length)
     engine.transact(() => engine.patchNode(pageId, props), "migration");
-}
-
-// what is known about the piece a request on an empty page is for
-export function beginPiece(engine: Engine, pageId: string, text: string, given?: PieceBrief) {
-  const kind = given?.kind ?? pieceOf(text);
-  if (!kind) return undefined;
-  const piece = given ?? { kind };
-  shapePage(engine, pageId, text, piece);
-  return piece;
 }

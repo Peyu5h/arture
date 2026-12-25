@@ -1,15 +1,24 @@
-import { issuesOf, Look, layerOf, pagesOf, type SlideBrief } from "@arture/ai-client";
+import {
+  composition,
+  invented,
+  issuesOf,
+  Look,
+  layerOf,
+  pagesOf,
+  type SlideBrief,
+} from "@arture/ai-client";
 import type { Engine } from "@arture/engine";
 import { isCutout } from "@arture/schema";
 import { ensureFont, ensureScripts } from "@/lib/font-catalogue";
 import { images } from "@/lib/images";
-import { collisions, lettering } from "../collide";
+import { collisions, type Inked, lettering } from "../collide";
 import { measureContext } from "../design-check";
 import { jammed } from "../jammed";
 import { missingCutout, smallHero, sunkCutouts, whiteBoxes } from "../photo-check";
 import { closeLook } from "../photo-tools";
 import { hardToRead } from "../readable";
 import { drawThumbnail } from "../thumbnail";
+import { astride } from "./astride";
 import { barePrice, wantsCutout } from "./brief";
 
 export type Work = {
@@ -17,6 +26,10 @@ export type Work = {
   mine?: ReadonlySet<string>;
   // what the user asked for, to hold the result against
   request?: string;
+  // everything they said and what was on the page before: a fact that is not in it is made up
+  known?: string;
+  // it began on an empty page, so all of its layout is the agent's
+  fresh?: boolean;
   // the slide of a deck it is, with its numbers
   brief?: SlideBrief;
 };
@@ -70,7 +83,7 @@ export async function look(engine: Engine, open: string, input: unknown = {}, wo
   const issues = [
     ...asked,
     ...drawn
-      .flatMap(({ page, canvas }) => pageIssues(engine, page, canvas, pages.length, mine))
+      .flatMap(({ page, canvas }) => pageIssues(engine, page, canvas, pages.length, work))
       // one photo to cut out at a time
       .filter((i) => !i.fix || !asked.some((a) => a.fix)),
   ];
@@ -84,10 +97,21 @@ export async function look(engine: Engine, open: string, input: unknown = {}, wo
 }
 
 // what the request asked for, wherever on its pages it is
-function wholeDesign(engine: Engine, pages: string[], { request = "" }: Work) {
+function wholeDesign(engine: Engine, pages: string[], { request = "", known }: Work) {
   const issues: Issue[] = [];
   const add = (message: string) => issues.push({ id: pages[0]!, severity: "error", message });
   const all = [...engine.store.all()];
+  if (known !== undefined)
+    for (const n of all) {
+      const words = n.type === "text" ? n.runs.map((r) => r.text).join("") : "";
+      const made = words ? invented(words, known) : [];
+      if (made.length)
+        issues.push({
+          id: n.id,
+          severity: "error",
+          message: `nobody gave ${made.map((m) => `"${m}"`).join(" or ")}; use their facts as written or leave it out`,
+        });
+    }
   const texts = all.flatMap((n) => (n.type === "text" ? n.runs : []));
   const price = barePrice(request, texts.map((r) => r.text).join(" "));
   if (price) add(`the price ${price} has lost its currency; write it as it was asked for`);
@@ -104,7 +128,7 @@ function pageIssues(
   page: string,
   canvas: HTMLCanvasElement,
   pages: number,
-  mine?: ReadonlySet<string>,
+  { mine, fresh }: Work,
 ): Issue[] {
   const layers = engine.store.descendants(page);
   if (!layers.length && mine?.has(page))
@@ -116,17 +140,27 @@ function pageIssues(
     new Set(found.flatMap((i) => (i.severity === "error" && about.test(i.message) ? [i.id] : [])));
   const [pale, crossed] = [known(/contrast| covers /), known(/run into/)];
   const letters = lettering(engine, page);
+  // names and prices side by side are a table, line by line
+  const tables = new Set(letters.filter((x) => rows(x) > 2).map((x) => x.n.id));
   return [
     ...whiteBoxes(engine, page, canvas),
     ...sunkCutouts(engine, page, canvas),
     // how big a photo is on someone's own page, or on one of several, is up to them
     ...(pages === 1 && layers.every((id) => mine?.has(id) ?? true) ? smallHero(engine, page) : []),
-    ...collisions(letters).filter((i) => !crossed.has(i.id)),
+    ...collisions(letters).filter(
+      (i) => !crossed.has(i.id) && !(tables.has(i.id) && /one phrase/.test(i.message)),
+    ),
     ...jammed(engine, page, letters),
     ...hardToRead(engine, page, measure!).filter((i) => !pale.has(i.id)),
     ...found,
+    ...(fresh ? [...astride(engine, page, letters), ...composition(engine, page, measure!)] : []),
   ];
 }
+const rows = ({ n }: Inked) =>
+  n.runs
+    .map((r) => r.text)
+    .join("")
+    .split("\n").length;
 
 // pages next to each other in their order, each under its number
 function together(engine: Engine, drawn: { page: string; canvas: HTMLCanvasElement }[]) {

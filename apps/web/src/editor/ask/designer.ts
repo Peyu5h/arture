@@ -151,7 +151,7 @@ export function drafter(
     body: { direction },
     ask: [{ type: "text", text: brief }],
     faces: [direction.face],
-    work: { request: brief },
+    work: { request: brief, known: brief, fresh: true },
   });
   return Object.assign(me, { direction });
 }

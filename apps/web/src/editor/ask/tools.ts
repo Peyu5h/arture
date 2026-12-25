@@ -10,18 +10,21 @@ import { keepPhoto, searchPhotos } from "@/lib/stock";
 import type { Photo } from "@/server/photos-schema";
 import { measureContext } from "../design-check";
 import { agentEdit } from "../photo-tools";
-import { swapAsset } from "../upload";
+import { swapAsset, sync } from "../upload";
 import { jpeg, look, searched, soon, type Work } from "./look";
 
 // photos the agent has been shown, under the short ids it places them by
 const shown = new Map<string, Photo>();
 const SHEET = 9;
+// pictures of theirs, by the ids they were announced with
+const lent = new Map<string, string>();
+export const lend = (id: string, asset: string) => void lent.set(id, asset);
 
 // tools measure text with the same canvas layout the editor draws
 export function host(mine?: ReadonlySet<string>): Host {
   return {
     measure: measureContext(),
-    photo: (id) => shown.get(id)?.full,
+    photo: (id) => shown.get(id)?.full ?? lent.get(id),
     drawing: drawingOf,
     mine,
   };
@@ -171,6 +174,7 @@ export async function keepPhotos(engine: Engine) {
   const used = new Set(
     [...engine.store.all()].flatMap((n) => (n.type === "image" ? [n.asset] : [])),
   );
+  if ([...lent.values()].some((asset) => used.has(asset))) void sync(engine);
   for (const p of shown.values()) {
     if (!used.has(p.full)) continue;
     const { url, error } = await keepPhoto(p);

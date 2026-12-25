@@ -1,25 +1,5 @@
-import { join } from "node:path";
-import { test as base, expect, type Page } from "@playwright/test";
-
-// one guest per worker: a fresh anonymous sign-in per test trips the auth rate limit
-const test = base.extend<object, { guest: string }>({
-  guest: [
-    async ({ playwright }, use, info) => {
-      const baseURL = info.project.use.baseURL;
-      const file = join(info.project.outputDir, `guest-${info.workerIndex}.json`);
-      const ctx = await playwright.request.newContext({ baseURL });
-      await ctx.post("/api/auth/sign-in/anonymous", {
-        data: {},
-        headers: { origin: baseURL ?? "" },
-      });
-      await ctx.storageState({ path: file });
-      await ctx.dispose();
-      await use(file);
-    },
-    { scope: "worker" },
-  ],
-  storageState: ({ guest }, use) => use(guest),
-});
+import { expect, type Page } from "@playwright/test";
+import { test } from "./guest";
 
 test("ask arture edits the design through the agent, one undo step", async ({ page, request }) => {
   const errors: string[] = [];
@@ -124,7 +104,7 @@ test("a request that says enough gets a design, not a question", async ({ page, 
   await expect(page.getByText("Saved on this device")).toBeVisible();
   const dock = page.getByRole("region", { name: "Ask Arture" });
   const box = dock.getByLabel("Message Arture");
-  await box.fill("Can you make a flyer for our garden party on Sunday?");
+  await box.fill("Can you make a flyer for our garden party on Sunday at 3 pm in Rose Park?");
   await box.press("Enter");
   await expect(dock.getByText(/I added your request/)).toBeVisible({ timeout: 15000 });
   await expect(dock.getByText("quick questions")).toHaveCount(0);
@@ -285,6 +265,7 @@ async function askForOptions(page: Page, id: string) {
   const dock = page.getByRole("region", { name: "Ask Arture" });
   await dock.getByLabel("Message Arture").fill("Three options for a jazz night poster");
   await dock.getByLabel("Message Arture").press("Enter");
+  await dock.getByRole("form").getByRole("button", { name: "Use samples" }).click();
   return { dock, use: dock.getByRole("button", { name: /^Use the .* draft$/ }) };
 }
 

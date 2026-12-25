@@ -9,10 +9,11 @@ import {
   RunCard,
   Thinking,
   took,
-  UserBubble,
 } from "@arture/ui/agent";
 import { getToolName, isToolUIPart, type UIMessage } from "ai";
 import { type ReactNode, useMemo } from "react";
+import { Asked } from "./piece/asked";
+import { factsOf } from "./piece/said";
 import { type Phase, readRun, type Words } from "./run";
 
 type Part = UIMessage["parts"][number];
@@ -71,11 +72,13 @@ export function Message({
   );
   if (m.role === "user")
     return (
-      <UserBubble>
-        {said(m.parts)
+      <Asked
+        text={said(m.parts)
           .map((p) => p.text)
           .join("\n")}
-      </UserBubble>
+        piece={factsOf(m.parts)}
+        picture={m.parts.flatMap((p) => (p.type === "file" ? [p.url] : []))[0]}
+      />
     );
   const first = m.parts.findIndex(isToolUIPart);
   const [intro, rest] = first < 0 ? [[], m.parts] : [m.parts.slice(0, first), m.parts.slice(first)];
