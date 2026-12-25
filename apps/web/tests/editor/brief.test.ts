@@ -64,6 +64,8 @@ it("a deck is asked for in many ways", () => {
     "A ten slide deck about why cities should plant trees",
     "Pitch deck for a bike repair start-up",
     "10 slides on the history of coffee",
+    "An 8 slide lesson on how volcanoes work",
+    "seven-slide proposal for a small hotel",
     "make me a presentation for the school board, on the first slide put our name",
     `Turn these notes into slides:\n${"Rain fell on the town for days. ".repeat(60)}`,
     `${"Rain fell on the town for days. ".repeat(60)}\n\nMake a deck from this`,
@@ -71,6 +73,7 @@ it("a deck is asked for in many ways", () => {
     expect(wantsDeck(t, true), t.slice(0, 50)).toBe(true);
   for (const t of [
     "One slide about bees",
+    "Poster for a water park with a 40 metre slide",
     "A poster for a card deck shop",
     "Menu for a sun deck bar",
     "Birthday card",
@@ -82,6 +85,7 @@ it("a deck is asked for in many ways", () => {
 it("on pages that are taken only a clear wish for a new deck makes one", () => {
   expect(wantsDeck("Make a short investor deck about our second year", false)).toBe(true);
   expect(wantsDeck("A ten slide deck about bees", false)).toBe(true);
+  expect(wantsDeck("Make a 6 slide lesson about bees", false)).toBe(true);
   for (const t of [
     "Make this deck darker",
     "Add two slides about pricing",

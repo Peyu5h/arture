@@ -42,8 +42,10 @@ export function nameFor(text: string) {
   return short.charAt(0).toUpperCase() + short.slice(1);
 }
 
-const DECK = String.raw`(?:decks?|slide\s?shows?|presentations?|keynotes?)`;
-const ANY_DECK = /\b(?:decks?|slides|slide\s?shows?|presentations?|keynotes?)\b/i;
+// "an 8 slide lesson" is one too
+const SEVERAL = String.raw`(?:[2-9]|[1-9]\d|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty)[\s-]+slide`;
+const DECK = String.raw`(?:decks?|slide\s?shows?|presentations?|keynotes?|${SEVERAL})`;
+const ANY_DECK = new RegExp(String.raw`\b(?:slides|${DECK})\b`, "i");
 // one slide is a page like any other, and not every deck is one
 const NOT_ONE =
   /\b(?:(?:tape|card|playing|sun|skate\w*|pool|roof)\s?decks?|decks? of cards|deck\s?chairs?|presentation (?:box|folder|cards?))\b/i;
