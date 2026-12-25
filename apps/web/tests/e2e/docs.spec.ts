@@ -166,7 +166,7 @@ test("the bar over a selection sets marks, a link and the kind of block", async 
   const bar = page.getByRole("toolbar", { name: "Selected text" });
   await bar.getByRole("button", { name: "Bold" }).click();
   await expect(bar.getByRole("button", { name: "Bold" })).toHaveAttribute("aria-pressed", "true");
-  const marked = await text(page).locator("strong").innerText();
+  const marked = (await text(page).locator("strong").textContent())!;
   await page.keyboard.press("ControlOrMeta+k");
   await page.getByLabel("Link address").fill("example.com/guide");
   await page.keyboard.press("Enter");
