@@ -1,19 +1,13 @@
 "use client";
 
 import { cn } from "@arture/ui";
-import {
-  type MotionValue,
-  motion,
-  useMotionValue,
-  useReducedMotion,
-  useScroll,
-  useSpring,
-} from "motion/react";
+import { type MotionValue, motion, useMotionValue, useScroll, useSpring } from "motion/react";
 import { type CSSProperties, type ReactNode, type RefObject, useRef } from "react";
+import { useStill } from "./still";
 
 // scroll progress of a pinned section, spring-smoothed; reduced motion jumps to the end state
 export function usePinned(ref: RefObject<HTMLElement | null>) {
-  const reduce = useReducedMotion();
+  const reduce = useStill();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
   const smooth = useSpring(scrollYProgress, { stiffness: 140, damping: 30, restDelta: 0.0005 });
   const end = useMotionValue(1);

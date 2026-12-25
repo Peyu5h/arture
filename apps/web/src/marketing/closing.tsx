@@ -1,9 +1,10 @@
 "use client";
 
-import { type MotionValue, motion, useReducedMotion, useScroll, useTransform } from "motion/react";
+import { type MotionValue, motion, useScroll, useTransform } from "motion/react";
 import { useRef } from "react";
 import { Cta } from "./magnetic";
 import { Star } from "./scene";
+import { useStill } from "./still";
 
 const LINES = ["Start with a blank page", "Finish with something you made"];
 const WORDS = LINES.flatMap((l, row) => l.split(" ").map((w) => ({ w, row, k: `${row}-${w}` })));
@@ -11,7 +12,7 @@ const WORDS = LINES.flatMap((l, row) => l.split(" ").map((w) => ({ w, row, k: `$
 // each word inks in as the heading crosses the viewport
 function Ink({ p, i, children }: { p: MotionValue<number>; i: number; children: string }) {
   const n = WORDS.length;
-  const still = useReducedMotion();
+  const still = useStill();
   const opacity = useTransform(p, [i / n, (i + 1) / n], [still ? 1 : 0.12, 1]);
   return <motion.span style={{ opacity }}>{children} </motion.span>;
 }

@@ -1,9 +1,10 @@
 "use client";
 
-import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
+import { motion, useScroll, useTransform } from "motion/react";
 import { useRef } from "react";
 import { Board } from "./board";
 import { Cta } from "./magnetic";
+import { useStill } from "./still";
 
 const ease = [0.16, 1, 0.3, 1] as const;
 const LINES = [
@@ -13,7 +14,7 @@ const LINES = [
 
 export function Hero() {
   const ref = useRef<HTMLElement>(null);
-  const still = useReducedMotion();
+  const still = useStill();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
   const lift = useTransform(scrollYProgress, [0, 1], [0, still ? 0 : -80]);
   const grow = useTransform(scrollYProgress, [0, 0.45], [still ? 1 : 0.94, 1]);
@@ -39,7 +40,7 @@ export function Hero() {
                   >
                     <motion.span
                       className="inline-block"
-                      initial={still ? false : { y: "110%" }}
+                      initial={{ y: "110%" }}
                       animate={{ y: "0%" }}
                       transition={{ duration: 1, delay: 0.1 + i * 0.07, ease }}
                     >
@@ -52,7 +53,7 @@ export function Hero() {
           ))}
         </h1>
         <motion.div
-          initial={still ? false : { opacity: 0, y: 14 }}
+          initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.9, delay: 0.75, ease }}
           className="mt-8 flex flex-col items-center gap-7"
@@ -74,7 +75,7 @@ export function Hero() {
       </motion.div>
 
       <motion.div
-        initial={still ? false : { opacity: 0, y: 28 }}
+        initial={{ opacity: 0, y: 28 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.8, delay: 0.25, ease }}
         className="mx-auto mt-14 max-w-310 px-4 md:px-10"
