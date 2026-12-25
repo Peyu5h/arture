@@ -4,7 +4,7 @@
   "files": {
     "includes": [
       "**",
-      "!**/docs",
+      "!docs",
       "!**/.next",
       "!**/dist",
       "!**/.wrangler",
@@ -30,7 +30,7 @@
   },
   "overrides": [
     {
-      "includes": ["packages/ui/src/styles/tokens.css"],
+      "includes": ["packages/ui/src/styles/tokens.css", "**/docs/print.css"],
       "linter": { "rules": { "complexity": { "noImportantStyles": "off" } } }
     }
   ],
