@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./semantic": "./src/semantic.ts"
+    "./semantic": "./src/semantic.ts",
+    "./colour": "./src/colour.ts"
   },
   "scripts": {
     "build:library": "node scripts/build.ts",
