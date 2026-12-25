@@ -7,7 +7,8 @@ import { replaceAll } from "./replace";
 export async function fill(id: string, editor: Editor, what: string) {
   const { STARTS } = await import("../starts");
   const start = STARTS[what as StartId];
-  if (!start || editor.isDestroyed) return;
+  // it may have been written on while the text was fetched
+  if (!start || editor.isDestroyed || !editor.isEmpty) return;
   replaceAll(editor, start.blocks);
   if ((localDocs.get(id)?.title ?? UNTITLED_DOC) === UNTITLED_DOC)
     localDocs.update(id, { title: start.title });
