@@ -31,23 +31,17 @@ test("the editor names the design in a heading", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "Untitled design" })).toBeAttached();
 });
 
-test("the agents scene marks review cards that are still waiting as inactive", async ({ page }) => {
+test("the agents scene opens each kind of work from the keyboard", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  await page.locator("#agents").scrollIntoViewIfNeeded();
-  await expect(page.locator("#agents article").first()).toBeVisible();
-  // checked at several moments while the scene runs; it opens with cards waiting
-  let seen = 0;
-  for (let i = 0; i < 6; i++) {
-    const dim = await page
-      .locator("#agents article")
-      .evaluateAll((els) =>
-        els
-          .filter((e) => Number((e as HTMLElement).style.opacity || 1) < 1)
-          .map((e) => e.getAttribute("aria-disabled")),
-      );
-    expect(dim.every((a) => a === "true")).toBe(true);
-    seen += dim.length;
-    await page.waitForTimeout(700);
-  }
-  expect(seen).toBeGreaterThan(0);
+  const scene = page.locator("#agents");
+  const picture = scene.getByRole("img").first();
+  await expect(picture).toHaveAccessibleName(/invite/i);
+  const slides = scene.getByRole("button", { name: "Slides" });
+  await slides.focus();
+  await page.keyboard.press("Enter");
+  await expect(slides).toHaveAttribute("aria-pressed", "true");
+  await expect(picture).not.toHaveAccessibleName(/invite/i);
+  // closed ones keep their links out of reach
+  await expect(scene.getByRole("link", { name: "Try this one" })).toHaveCount(1);
 });

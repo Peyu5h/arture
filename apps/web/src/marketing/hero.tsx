@@ -56,7 +56,7 @@ export function Hero() {
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.9, delay: 0.75, ease }}
-          className="mt-8 flex flex-col items-center gap-7"
+          className="enter mt-8 flex flex-col items-center gap-7"
         >
           <p className="max-w-xl text-pretty text-fg-muted text-lg leading-relaxed">
             Say what you need. Arture asks for the details, draws it in front of you in real layers,
@@ -78,7 +78,7 @@ export function Hero() {
         initial={{ opacity: 0, y: 28 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.8, delay: 0.25, ease }}
-        className="mx-auto mt-14 max-w-310 px-4 md:px-10"
+        className="enter mx-auto mt-14 max-w-310 px-4 md:px-10"
       >
         <motion.div style={{ scale: grow }}>
           <Board />

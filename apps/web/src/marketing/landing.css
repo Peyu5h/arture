@@ -375,4 +375,8 @@ main img {
   .kind-playhead {
     animation: none;
   }
+  /* there from the first paint, over the inline style of a fade */
+  .enter {
+    opacity: 1 !important;
+  }
 }
