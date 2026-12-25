@@ -218,7 +218,9 @@ export function composition(engine: Engine, pageId: string, ctx: NonNullable<Mea
       `${alike.length} lines of about the same size stand in ${spread} places, so none leads; make date and place clearly larger or join the small ones`,
     );
   const title = words.filter((w) => w.size > sizes[0]! * 0.9).sort((a, b) => b.w - a.w)[0]!;
-  if (title.w < page.w * 0.5 && title.h < page.h * 0.25 && title.size < short * 0.16)
+  // on a card or a slide a small name is a choice
+  const poster = page.h >= page.w && title.size < short * 0.16;
+  if (poster && title.w < page.w * 0.42 && title.h < page.h * 0.25)
     add(
       title.n.id,
       "warn",

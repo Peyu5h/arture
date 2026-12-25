@@ -9,21 +9,32 @@ const SMALL = 0.6;
 // how much of a line has to lie on the other side, and how unlike the two sides are (0 to 255)
 const [SHARE, STEP] = [0.14, 22];
 
+// how far apart the light and dark behind small letters may be
+const CALM = 48;
+
 const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
 
-// two plain colours meet behind these points; a photo or a soft fade is not that
-export function twoGrounds(tones: number[]) {
+const at = (sorted: number[], part: number) => sorted[Math.floor(sorted.length * part)]!;
+const spread = (sorted: number[]) => at(sorted, 0.9) - at(sorted, 0.1);
+
+// what small words stand on: two plain colours that meet, a busy picture, or one calm ground
+export function ground(tones: number[]): "edge" | "busy" | "calm" {
   const all = [...tones].sort((a, b) => a - b);
   const middle = (all[0]! + all.at(-1)!) / 2;
   const [dark, light] = [all.filter((t) => t < middle), all.filter((t) => t >= middle)];
-  if (Math.min(dark.length, light.length) < all.length * SHARE) return false;
-  const step = mean(light) - mean(dark);
-  const flat = (v: number[]) => v[Math.floor(v.length * 0.9)]! - v[Math.floor(v.length * 0.1)]!;
-  return step > STEP && flat(dark) < step * 0.4 && flat(light) < step * 0.4;
+  if (Math.min(dark.length, light.length) >= all.length * SHARE) {
+    const step = mean(light) - mean(dark);
+    if (step > STEP && [dark, light].every((v) => spread(v) < step * 0.4)) return "edge";
+  }
+  return spread(all) > CALM ? "busy" : "calm";
 }
+const SAID = {
+  edge: "lies across the edge of what is behind it; move it wholly on or wholly off",
+  busy: "stands on a busy part of the picture; deepen the shade behind it or move it to a calm part",
+};
 
-// small words that lie half on a shape and half beside it
-export function astride(engine: Engine, pageId: string, letters: Inked[]): Issue[] {
+// small words that lie half on a shape and half beside it, or on something restless
+export function badlyPlaced(engine: Engine, pageId: string, letters: Inked[]): Issue[] {
   const page = engine.store.get(pageId);
   if (!page || !letters.length) return [];
   const canvas = document.createElement("canvas");
@@ -39,11 +50,12 @@ export function astride(engine: Engine, pageId: string, letters: Inked[]): Issue
     const [fromX, toX, fromY, toY] = [x[0]!, x[1]!, y[0]!, y[1]!].map((v) => Math.round(v * zoom));
     for (let py = Math.max(0, fromY!); py < Math.min(height, toY!); py += 2)
       for (let px = Math.max(0, fromX!); px < Math.min(width, toX!); px += 2) {
-        const at = (py * width + px) * 4;
-        tones.push(0.299 * data[at]! + 0.587 * data[at + 1]! + 0.114 * data[at + 2]!);
+        const px4 = (py * width + px) * 4;
+        tones.push(0.299 * data[px4]! + 0.587 * data[px4 + 1]! + 0.114 * data[px4 + 2]!);
       }
-    if (tones.length < 12 || !twoGrounds(tones)) return [];
-    const message = `${quote(n)} lies across the edge of what is behind it; move it wholly on or wholly off`;
-    return [{ id: n.id, severity: "error", message }];
+    const on = tones.length < 12 ? "calm" : ground(tones);
+    return on === "calm"
+      ? []
+      : [{ id: n.id, severity: "error", message: `${quote(n)} ${SAID[on]}` }];
   });
 }

@@ -18,7 +18,7 @@ import { missingCutout, smallHero, sunkCutouts, whiteBoxes } from "../photo-chec
 import { closeLook } from "../photo-tools";
 import { hardToRead } from "../readable";
 import { drawThumbnail } from "../thumbnail";
-import { astride } from "./astride";
+import { badlyPlaced } from "./behind";
 import { barePrice, wantsCutout } from "./brief";
 
 export type Work = {
@@ -153,7 +153,9 @@ function pageIssues(
     ...jammed(engine, page, letters),
     ...hardToRead(engine, page, measure!).filter((i) => !pale.has(i.id)),
     ...found,
-    ...(fresh ? [...astride(engine, page, letters), ...composition(engine, page, measure!)] : []),
+    ...(fresh
+      ? [...badlyPlaced(engine, page, letters), ...composition(engine, page, measure!)]
+      : []),
   ];
 }
 const rows = ({ n }: Inked) =>

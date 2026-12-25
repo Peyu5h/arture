@@ -46,10 +46,12 @@ export type LineProps = {
   onChange: (s: Session) => void;
 };
 
-// the line to the agent opens with the first request, or at once where one was made before: the
-// panel is there for everyone, and someone who only looks should cost nothing
+// the line to the agent opens with the first words typed, so that it is up when they are sent, or
+// at once where a request was made before: the panel is there for everyone, and someone who only
+// looks should cost nothing
 export function useLink(docId: string, line: (p: LineProps) => ReactNode) {
-  const [awake, setAwake] = useState(() => !!localDocs.get(docId)?.chat);
+  const [past] = useState(() => !!localDocs.get(docId)?.chat);
+  const [awake, setAwake] = useState(past);
   // null when this server has no agent
   const [host, setHost] = useState<string | null>();
   const [live, setLive] = useState<Session | null>(null);
@@ -81,7 +83,7 @@ export function useLink(docId: string, line: (p: LineProps) => ReactNode) {
     waiting: sending?.text,
     facts: sending?.piece,
     // an earlier conversation on its way
-    loading: awake && !live && !first && host !== null && !failed,
+    loading: past && !live && !first && host !== null && !failed,
     session: {
       ...session,
       send(text: string, piece?: PieceBrief) {

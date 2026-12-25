@@ -166,8 +166,7 @@ export function Chat({
       return note({ text, reply, ok, ...(ok && cmd.group !== "View" && { mark }) });
     }
     if (show.take(text, pageId, blank) || deck.take(text)) return;
-    // only they know the facts; the line is ready by the time they are filled in
-    if (blank && piece.hold(text)) return link.wake();
+    if (blank && piece.hold(text)) return;
     draw(text, blank ? piece.brief(text) : undefined);
   };
   const draw = (text: string, brief?: PieceBrief) => {
@@ -388,7 +387,10 @@ export function Chat({
             else if (deck.busy) deck.stop();
             else s.stop();
           }}
-          onTyping={setTyping}
+          onTyping={(now) => {
+            setTyping(now);
+            if (now) link.wake();
+          }}
           canInstant={(t) => !!instant(t)}
         />
       )}
