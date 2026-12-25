@@ -11,7 +11,6 @@ import {
   Elapsed,
   FollowUps,
   Mascot,
-  type Mood,
   PromptInput,
   QuestionCard,
   QueueTray,

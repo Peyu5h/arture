@@ -1,0 +1,427 @@
+/* the agents stage: one tab per kind of work, one room the work happens in */
+.flow {
+  display: grid;
+  border-block: 1px solid var(--border);
+}
+.flow-tabs {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.flow-tab {
+  position: relative;
+  flex: none;
+}
+.flow-tab-button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding-inline: 16px;
+  color: var(--fg-muted);
+  font-size: 14px;
+  transition: color 0.15s ease;
+}
+.flow-tab[data-on] .flow-tab-button,
+.flow-tab-button:hover {
+  color: var(--fg);
+}
+.flow-tab-button:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+.flow-tab::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: var(--fg);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.flow-tab[data-on]::before {
+  opacity: 1;
+}
+.flow-more {
+  display: none;
+}
+.flow-stage {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 540px;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--surface);
+  user-select: none;
+}
+@media (min-width: 768px) {
+  .flow {
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+  .flow-stage {
+    height: 600px;
+  }
+}
+@media (min-width: 1024px) {
+  .flow {
+    grid-template-columns: 300px 1fr;
+  }
+  .flow-tabs {
+    display: block;
+    border-right: 1px solid var(--border);
+    border-bottom: 0;
+  }
+  .flow-tab {
+    border-bottom: 1px solid var(--border);
+  }
+  .flow-tab-button {
+    width: 100%;
+  }
+  .flow-tab::before {
+    inset: 0 auto 0 0;
+    width: 2px;
+    height: auto;
+  }
+  .flow-more {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-rows 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 0.25s ease;
+  }
+  .flow-tab[data-on] .flow-more {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+}
+.flow-art {
+  position: relative;
+  background-color: var(--canvas);
+  background-image: radial-gradient(var(--canvas-grid) 1px, transparent 1px);
+  background-size: 14px 14px;
+  font-size: 13px;
+  animation: flow-in 0.4s ease;
+}
+@keyframes flow-in {
+  from {
+    opacity: 0;
+  }
+}
+.flow-room {
+  position: absolute;
+  inset: 24px;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+.flow-room > * {
+  grid-area: 1 / 1;
+}
+
+/* invitations */
+.flow-page {
+  position: relative;
+  container-type: size;
+  width: min(100cqw, 70.7cqh);
+  overflow: hidden;
+}
+.flow-page [data-s="field"] {
+  transform-origin: bottom;
+}
+.flow-facts {
+  position: absolute;
+  inset: auto 6% 3.2%;
+  display: grid;
+  grid-template-columns: 0.85fr 1fr;
+  gap: 2.2cqw 3cqw;
+  transform-origin: 0 100%;
+  color: #35234f;
+  font-size: 4.2cqw;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.flow-facts b {
+  display: block;
+  margin-bottom: 0.5cqw;
+  color: #a23b53;
+  font-size: 2.6cqw;
+}
+.flow-card {
+  z-index: 1;
+  display: grid;
+  gap: 12px;
+  width: min(100%, 300px);
+  padding: 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 12px;
+}
+.flow-field {
+  height: 30px;
+  margin-top: 4px;
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 13px;
+}
+.flow-field[data-pressed] {
+  border-color: var(--fg);
+}
+.flow-theme {
+  position: relative;
+  height: 44px;
+  overflow: hidden;
+  border-radius: 4px;
+}
+.flow-theme[data-on] {
+  outline: 2px solid var(--fg);
+  outline-offset: 1px;
+}
+.flow-theme-dino {
+  position: absolute;
+  top: -98%;
+  left: 0;
+  width: 100%;
+  max-width: none;
+}
+.flow-button {
+  display: grid;
+  place-items: center;
+  height: 32px;
+  border-radius: 4px;
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-weight: 500;
+  font-size: 13px;
+  transition: scale 0.12s ease;
+}
+.flow-button[data-pressed] {
+  scale: 0.97;
+}
+
+/* slides */
+.flow-deck {
+  display: grid;
+  gap: 10px;
+  width: min(100%, calc((100cqh - 132px) * 16 / 9));
+}
+.flow-screen {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #fdfbf6;
+}
+.flow-notes {
+  min-height: 40px;
+  color: var(--fg-muted);
+}
+.flow-thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  padding: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--surface-raised);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--fg-muted);
+  font-size: 9px;
+  line-height: 1.2;
+  text-align: center;
+}
+.flow-paper {
+  z-index: 1;
+  align-self: start;
+  margin-top: 6cqh;
+  width: min(100%, 360px);
+  padding: 20px 22px;
+  background: #fdfbf6;
+  color: #1b1a17;
+  font-size: 15px;
+  line-height: 1.75;
+}
+.flow-paper mark {
+  background: linear-gradient(#ffd34d, #ffd34d) no-repeat 0 0 / 100% 100%;
+  color: inherit;
+}
+
+/* video */
+.flow-video {
+  grid-template-rows: 1fr auto;
+  gap: 16px;
+}
+.flow-video > * {
+  grid-area: auto;
+}
+.flow-player {
+  position: relative;
+  container-type: size;
+  height: 100%;
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #000;
+}
+.flow-title {
+  position: absolute;
+  inset: 12% 6% auto;
+  color: #fff;
+  font-family: var(--font-poster);
+  text-align: center;
+}
+.flow-title span {
+  display: block;
+  font-size: 20cqw;
+  line-height: 1.1;
+}
+.flow-title [data-s="title-1"] {
+  width: fit-content;
+  margin: 3cqw auto 0;
+  padding: 0.6cqw 3cqw;
+  background: #ffd34d;
+  color: #1b1a17;
+  font-size: 8cqw;
+}
+.flow-line {
+  position: absolute;
+  inset: auto 6% 11%;
+  color: #fff;
+  font-weight: 700;
+  font-size: 9.4cqw;
+  line-height: 1.25;
+  text-wrap: balance;
+  text-align: center;
+  text-shadow: 0 1px 6px rgb(0 0 0 / 0.7);
+}
+.flow-line span[data-on] {
+  color: #ffd34d;
+}
+.flow-time {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+.flow-track {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  padding-top: 24px;
+}
+.flow-clip {
+  position: relative;
+  display: grid;
+  flex: 1 1 0;
+  gap: 2px;
+  min-width: 0;
+}
+.flow-chip {
+  height: 20px;
+  overflow: hidden;
+  padding-inline: 6px;
+  border-radius: 2px;
+  font-size: 11px;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.flow-chip-title {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 21%;
+}
+.flow-strip {
+  height: 40px;
+  border-radius: 2px;
+  background-position: 50% 55%;
+  background-size: 72px auto;
+}
+.flow-wave {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  height: 22px;
+}
+.flow-wave i {
+  flex: 1;
+  border-radius: 1px;
+  background: var(--fg-subtle);
+}
+.flow-gap {
+  flex: 1 1 0;
+  min-width: 0;
+  margin-top: 22px;
+  border-radius: 2px;
+  background: var(--surface-active);
+  transition: background-color 0.2s ease;
+}
+.flow-gap[data-on] {
+  background: color-mix(in oklch, var(--danger) 45%, transparent);
+}
+.flow-head {
+  position: absolute;
+  top: 16px;
+  bottom: -4px;
+  width: 1.5px;
+  background: var(--fg);
+}
+
+/* photos */
+.flow-cover {
+  position: relative;
+  width: min(100cqw, 76.9cqh);
+  transform-style: preserve-3d;
+}
+.flow-checks {
+  position: absolute;
+  inset: 0;
+  background: repeating-conic-gradient(#d9d6cf 0 25%, #fff 0 50%) 0 0 / 20px 20px;
+}
+.flow-cover [data-s="front"][data-on] {
+  filter: drop-shadow(1.5px 0 0 var(--selection)) drop-shadow(-1.5px 0 0 var(--selection))
+    drop-shadow(0 1.5px 0 var(--selection)) drop-shadow(0 -1.5px 0 var(--selection));
+}
+
+/* docs and sheets */
+.flow-doc {
+  position: relative;
+  width: min(100%, 540px);
+  padding: 28px 30px;
+  background: #fdfbf6;
+  color: #1b1a17;
+}
+.flow-raw {
+  position: absolute;
+  inset: 28px 30px auto;
+  color: #6d675c;
+  font-size: 15px;
+  line-height: 1.8;
+}
+.flow-sheet {
+  width: min(100%, 540px);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+}
+.flow-cell {
+  transition: background-color 0.2s ease;
+}
+.flow-cell[data-on] {
+  background: color-mix(in oklch, var(--brand) 22%, transparent);
+}
+.flow-bar {
+  flex: 1;
+  transform-origin: bottom;
+}

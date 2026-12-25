@@ -65,6 +65,18 @@ export class Stage {
   set(target: string | Element | Element[], frames: DOMKeyframesDefinition) {
     void this.to(target, frames, { duration: 0 }).catch(() => {});
   }
+  hide(...ids: string[]) {
+    for (const id of ids) this.set(id, { opacity: 0 });
+  }
+  come(id: string, y = 10) {
+    return this.to(id, { opacity: [0, 1], y: [y, 0] }, { ease: "easeOut" });
+  }
+  // a line goes down the page while it is looked at
+  async scan(id = "scan") {
+    this.set(id, { top: "0%", opacity: 1 });
+    await this.to(id, { top: "100%" }, { duration: 1.3 });
+    this.hide(id);
+  }
   // a number over time, for typing and counters
   async count(from: number, to: number, duration: number, each: (v: number) => void) {
     if (this.gone) throw STOPPED;

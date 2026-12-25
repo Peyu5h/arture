@@ -57,10 +57,7 @@ export async function draw(s: Stage, show: (v: Partial<View>) => void) {
   s.set("bass-line", { opacity: 0, strokeDashoffset: 1 });
   s.set(s.all("string-"), { strokeDashoffset: 1 });
   s.set([s.el("jazz")!, s.el("jazz-box")!], { x: 34 });
-  s.set(
-    ["guide", "scan", "pick", "bar", "you", "agent"].map((id) => s.el(id)!),
-    { opacity: 0 },
-  );
+  s.hide("guide", "scan", "pick", "bar", "you", "agent");
   for (const w of words) s.el(w.id)!.textContent = "";
   s.set("you", { x: s.box("canvas").x + s.box("canvas").w * 0.92, y: s.root.offsetHeight * 0.94 });
   s.set("agent", s.spot("canvas", 0.12, 0.2));
@@ -130,9 +127,7 @@ export async function draw(s: Stage, show: (v: Partial<View>) => void) {
 
   // it looks at the picture, finds the headline off the margin and moves it back
   await s.to("agent", { opacity: 0 }, { duration: 0.2 });
-  s.set("scan", { top: "0%", opacity: 1 });
-  await s.to("scan", { top: "100%" }, { duration: 1.3 });
-  s.set("scan", { opacity: 0 });
+  await s.scan();
   show({ mood: "working", say: "Moving the headline in line", picked: "jazz" });
   s.frame("pick", "jazz-box");
   s.set("pick", { opacity: 1 });
@@ -147,10 +142,7 @@ export async function draw(s: Stage, show: (v: Partial<View>) => void) {
     s.to("agent", { x: from.x - nudge }, { duration: 0.5 }),
   ]);
   await s.wait(0.35);
-  s.set(
-    ["guide", "pick"].map((id) => s.el(id)!),
-    { opacity: 0 },
-  );
+  s.hide("guide", "pick");
   s.set("pick", { x: 0 });
   show({ mood: "happy", say: "Done, 11 layers to edit", step: 5, picked: null, tool: "move" });
   await s.to("agent", { opacity: 0 }, { duration: 0.3 });

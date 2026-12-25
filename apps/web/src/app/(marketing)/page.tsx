@@ -1,4 +1,4 @@
-import { AgentsScene } from "@/marketing/agents";
+import { AgentsScene } from "@/marketing/agents/scene";
 import { BeginScene } from "@/marketing/begin";
 import { BentoScene } from "@/marketing/bento";
 import { Changelog } from "@/marketing/changelog";
