@@ -1,3 +1,4 @@
+export * from "./captions/files";
 export * from "./captions/lines";
 export * from "./captions/ops";
 export { captionsOf } from "./captions/steps";
