@@ -47,7 +47,7 @@ export function Header() {
     >
       <div
         className={cn(
-          "mx-auto flex items-center gap-8 px-6 transition-[max-width,height] duration-500 ease-(--ease-out) md:px-10",
+          "mx-auto flex items-center gap-2 px-6 transition-[max-width,height] duration-500 ease-(--ease-out) md:gap-8 md:px-10",
           past ? "h-16 max-w-360" : "h-14 max-w-6xl",
         )}
       >
@@ -86,7 +86,7 @@ export function Header() {
         <div className="ml-auto flex items-center gap-2">
           <Link
             href="/sign-in"
-            className="inline-flex h-9 items-center rounded-md px-3 text-fg-muted text-sm transition-colors duration-(--duration-fast) hover:text-fg focus-visible:outline-2 focus-visible:outline-ring"
+            className="inline-flex h-9 items-center whitespace-nowrap rounded-md px-3 text-fg-muted text-sm transition-colors duration-(--duration-fast) hover:text-fg focus-visible:outline-2 focus-visible:outline-ring"
           >
             Sign in
           </Link>
