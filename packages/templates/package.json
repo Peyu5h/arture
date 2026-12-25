@@ -5,18 +5,24 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./search": "./src/find/index.ts",
     "./made/*": "./src/made/*.json"
   },
   "scripts": {
+    "build:index": "tsx scripts/build-index.ts",
     "typecheck": "tsc -p .",
     "test": "vitest run --test-timeout 20000"
   },
   "dependencies": {
     "@arture/assets": "workspace:*",
     "@arture/engine": "workspace:*",
-    "@arture/schema": "workspace:*"
+    "@arture/schema": "workspace:*",
+    "@arture/search": "workspace:*"
   },
   "devDependencies": {
+    "@types/node": "26.6.11",
+    "sharp": "0.35.6",
+    "tsx": "4.23.15",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
   }

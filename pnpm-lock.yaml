@@ -506,7 +506,19 @@ importers:
       '@arture/schema':
         specifier: workspace:*
         version: link:../schema
+      '@arture/search':
+        specifier: workspace:*
+        version: link:../search
     devDependencies:
+      '@types/node':
+        specifier: 26.6.11
+        version: 26.6.11
+      sharp:
+        specifier: 0.35.6
+        version: 0.35.6(@types/node@26.6.11)
+      tsx:
+        specifier: 4.23.15
+        version: 4.23.15
       typescript:
         specifier: 6.0.3
         version: 6.0.3
@@ -8248,7 +8260,6 @@ snapshots:
       '@img/sharp-win32-ia32': 0.35.6
       '@img/sharp-win32-x64': 0.35.6
       '@types/node': 26.6.11
-    optional: true
 
   shebang-command@2.0.0:
     dependencies:

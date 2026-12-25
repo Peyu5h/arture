@@ -1,0 +1,57 @@
+import { expect, it } from "vitest";
+import { makeIndex } from "../scripts/find";
+import { TEMPLATES } from "../src";
+import { findTemplates } from "../src/find";
+import { INDEX } from "../src/find/index.gen";
+import { QUERIES } from "./fixtures/queries";
+
+it("is up to date with the designs and their pictures", async () => {
+  expect(
+    JSON.stringify(await makeIndex()) === JSON.stringify(INDEX),
+    "run pnpm --filter @arture/templates build:index",
+  ).toBe(true);
+}, 60_000);
+
+it("answers what people ask for", () => {
+  const known = new Set(TEMPLATES.map((t) => t.slug));
+  let [first, third] = [0, 0];
+  const missed: string[] = [];
+  for (const [q, right] of QUERIES) {
+    const answers = right.split(" ");
+    for (const slug of answers) expect(known.has(slug), slug).toBe(true);
+    const ids = findTemplates(q).hits.map((h) => h.id);
+    if (answers.includes(ids[0]!)) first++;
+    if (ids.slice(0, 3).some((id) => answers.includes(id))) third++;
+    if (!answers.includes(ids[0]!)) missed.push(`${q}: ${ids.slice(0, 3).join(", ")}`);
+  }
+  const share = (n: number) => `${n} of ${QUERIES.length}`;
+  console.log(`right first ${share(first)}, in the first three ${share(third)}`);
+  expect(first / QUERIES.length, missed.join("\n")).toBeGreaterThan(0.95);
+  expect(third / QUERIES.length, missed.join("\n")).toBeGreaterThan(0.98);
+});
+
+it("reads size, pages and colours from the design", () => {
+  const only = (filters: Record<string, string>) =>
+    findTemplates("", { filters, limit: 100 }).hits.map((h) => h.id);
+  expect(only({ kind: "Business card" }).sort()).toEqual([
+    "advocate-card",
+    "architect-card",
+    "chai-cafe-card",
+  ]);
+  expect(only({ kind: "Slides", pages: "several" })).toContain("investor-deck");
+  expect(only({ colour: "red", kind: "Poster" })).toContain("night-shift");
+  expect(only({ shape: "wide", look: "bold" })).toContain("flash-sale");
+  const { total, facets } = findTemplates("");
+  expect(total).toBe(TEMPLATES.length);
+  expect(Object.keys(facets)).toEqual(["kind", "format", "look", "colour", "shape", "pages"]);
+});
+
+it("says what every template is for", () => {
+  for (const t of TEMPLATES)
+    expect(
+      findTemplates(t.title)
+        .hits.slice(0, 6)
+        .map((h) => h.id),
+      t.title,
+    ).toContain(t.slug);
+});
