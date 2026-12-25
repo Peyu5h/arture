@@ -38,68 +38,58 @@ for (const mode of ["light", "dark"]) {
   const save = async (name, png) => {
     writeFileSync(`${out}/${name}-${mode}.webp`, await webp(page, png));
   };
-  await page.goto(`${base}/app?template=${process.env.SHOT_TEMPLATE ?? "version-two"}`);
+  await page.goto(`${base}/app?template=jazz-session`);
   await page.waitForURL(/\/app\/d\//);
   // the dev server's badge is not part of the product
   await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
   await page.getByText("Saved on this device").waitFor();
   await page.waitForTimeout(800);
-  // the insert panel lists local motifs first; the shots are about the canvas
-  await page.getByRole("button", { name: "Close panel" }).click();
-  await page.waitForTimeout(300);
-  const layers = page.getByRole("region", { name: "Layers" });
-  const rows = layers.getByRole("listitem");
-
-  // the whole editor with the headline selected
-  await rows.nth(3).getByRole("button").first().click();
-  await page.mouse.move(900, 860);
-  await page.waitForTimeout(300);
-  await save("editor", await page.screenshot());
+  const inspector = page.getByRole("complementary", { name: "Inspector" });
+  await page.getByRole("button", { name: "Settings and layers" }).click();
 
   // brand, colours and fonts for the page
-  await page.keyboard.press("Escape");
-  // tall enough that the inspector does not scroll
-  await page.setViewportSize({ width: 1440, height: 1400 });
-  await page.getByLabel("Design canvas").click({ position: { x: 20, y: 20 } });
   await page.waitForTimeout(300);
+  const side = await inspector.boundingBox();
   const brand = await page.getByRole("heading", { name: "Brand", exact: true }).boundingBox();
   const fonts = await page.getByRole("heading", { name: "Fonts", exact: true }).boundingBox();
-  const side = await page.getByRole("complementary", { name: "Inspector" }).boundingBox();
+  const clip = { x: side.x + 1, width: side.width - 1 };
   await save(
     "brand",
-    await page.screenshot({
-      clip: {
-        x: side.x,
-        y: brand.y - 14,
-        width: side.width,
-        height: fonts.y - 14 - (brand.y - 14),
-      },
-    }),
+    await page.screenshot({ clip: { ...clip, y: brand.y - 14, height: fonts.y - brand.y } }),
   );
 
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.waitForTimeout(400);
-
-  // layers: the badge and its label grouped, so the tree shows nesting; a row hovered
-  await rows.nth(5).getByRole("button").first().click();
-  await rows
-    .nth(6)
-    .getByRole("button")
-    .first()
-    .click({ modifiers: ["Shift"] });
+  // layers: the shapes of the bass in one group, open, with a row hovered
+  await inspector.getByText("Layers", { exact: true }).click();
+  const layers = page.getByRole("region", { name: "Layers" });
+  const row = (name) => layers.getByRole("listitem").filter({ hasText: name }).last();
+  const press = (name, more) => row(name).getByRole("button").first().click(more);
+  await press("Vermilion double bass");
+  for (const name of ["fingerboard", "sound hole", "bridge", "Tailpiece", "gold strings"])
+    await press(name, { modifiers: ["Shift"] });
   await page.getByLabel("Design canvas").focus();
   await page.keyboard.press("ControlOrMeta+g");
   await page.waitForTimeout(200);
-  await rows.nth(1).hover();
+  const group = layers.getByRole("listitem").filter({ hasText: "Group" }).first();
+  await group.getByRole("button", { name: "Group", exact: true }).dblclick();
+  await page.keyboard.type("Double bass");
+  await page.keyboard.press("Enter");
+  await row("Carved sound hole").hover();
   await page.waitForTimeout(200);
   const lb = await layers.boundingBox();
-  const lastRow = await rows.last().boundingBox();
+  const lastRow = await layers.getByRole("listitem").last().boundingBox();
   await save(
     "layers",
     await page.screenshot({
-      clip: { x: lb.x, y: lb.y, width: lb.width, height: lastRow.y + lastRow.height + 12 - lb.y },
+      clip: { ...clip, y: lb.y, height: lastRow.y + lastRow.height + 10 - lb.y },
     }),
   );
+
+  // the whole editor with the headline selected, and the canvas alone for phones
+  await press("Venue");
+  await page.mouse.move(700, 880);
+  await page.waitForTimeout(300);
+  await save("editor", await page.screenshot());
+  await save("canvas", await page.screenshot({ clip: { x: 413, y: 48, width: 764, height: 830 } }));
 
   // export options
   await page.getByRole("button", { name: "Export", exact: true }).click();
@@ -116,10 +106,11 @@ for (const mode of ["light", "dark"]) {
   await page.keyboard.press("Escape");
 
   // the command palette, with a layer selected so align and arrange are offered
-  await rows.nth(3).getByRole("button").first().click();
+  await press("Venue");
   await page.getByLabel("Design canvas").focus();
   await page.keyboard.press("ControlOrMeta+k");
-  await page.keyboard.type("align");
+  await page.getByPlaceholder("Search actions").fill("align");
+  await page.getByRole("option", { name: "Align bottom" }).waitFor();
   await page.waitForTimeout(250);
   const pal = await page.getByRole("dialog").boundingBox();
   await save(
@@ -131,4 +122,4 @@ for (const mode of ["light", "dark"]) {
   await page.close();
 }
 await browser.close();
-console.log(`wrote 10 shots to apps/web/${out}`);
+console.log(`wrote 12 shots to apps/web/${out}`);
