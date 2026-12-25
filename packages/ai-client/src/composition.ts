@@ -210,7 +210,8 @@ export function composition(engine: Engine, pageId: string, ctx: NonNullable<Mea
     const same = words.filter((o) => Math.abs(o.size - w.size) < w.size * 0.12);
     return same.length > 4 && w.size < sizes[0]! * 0.9;
   });
-  const spread = groups(alike).length;
+  // a small line under its date or its venue is led by it
+  const spread = sets.filter((g) => g.every((w) => alike.includes(w))).length;
   if (spread > 4)
     add(
       pageId,
