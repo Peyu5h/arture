@@ -5,7 +5,7 @@ import type { Timeline } from "../model/timeline";
 import { allWords, type Line, makeLines } from "./lines";
 import { CAPTION_OPS, type CaptionOp } from "./ops";
 import { CAPTIONS_ID, CaptionStyle, MOST_WORDS, usualStyle, Words } from "./style";
-import { retime, shiftWords, shown, spread, textOf, wordsOf } from "./words";
+import { rewritten, shiftWords, shown, spread, textOf, wordsOf } from "./words";
 
 const NAMES: ReadonlySet<string> = new Set(CAPTION_OPS.map((o) => o.shape.op.value));
 export const isCaptionOp = (op: { op: string }): op is CaptionOp => NAMES.has(op.op);
@@ -69,7 +69,7 @@ export function captionStep(tl: Timeline, op: CaptionOp, { real, claim }: Names)
         const next = text.replace(find, () => op.with);
         if (next === text) continue;
         changed = true;
-        if (next.trim()) edit(tl, c, next);
+        if (next.trim()) put(tl, c, rewritten(c, next));
         else tl.remove(c.id);
       }
       return changed ? OK : fail(`no caption says "${op.find}"`);
@@ -82,7 +82,7 @@ export function captionStep(tl: Timeline, op: CaptionOp, { real, claim }: Names)
   switch (op.op) {
     case "edit_caption":
       if (!op.text.trim()) return fail("a caption needs a word; delete it instead");
-      return edit(tl, clip, op.text);
+      return put(tl, clip, rewritten(clip, op.text));
     case "split_caption": {
       const words = shown(clip);
       const next = words[op.word];
@@ -110,16 +110,6 @@ export function captionStep(tl: Timeline, op: CaptionOp, { real, claim }: Names)
       return r;
     }
   }
-}
-
-function edit(tl: Timeline, c: CaptionClip, text: string) {
-  const now = shown(c);
-  const at = c.words.indexOf(now[0]!);
-  // words a trim has hidden stay where they are
-  const [head, tail] = now.length
-    ? [c.words.slice(0, at), c.words.slice(at + now.length)]
-    : [[], []];
-  return put(tl, c, [...head, ...retime(now, text, c.dur), ...tail]);
 }
 
 // a list the schema would refuse must never reach the document, where it would be left out

@@ -7,11 +7,19 @@ export type Span = readonly [from: number, to: number];
 const UNSPACED =
   /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
 
-export const textOf = (words: readonly { text: string }[]) =>
-  words.reduce((out, { text }, i) => {
+// words as one text, and where each begins and ends in it
+export function written(words: readonly { text: string }[]) {
+  let text = "";
+  const at = words.map((w, i) => {
     const before = words[i - 1]?.text ?? "";
-    return out + (i && !(UNSPACED.test(before) && UNSPACED.test(text)) ? " " : "") + text;
-  }, "");
+    if (i && !(UNSPACED.test(before) && UNSPACED.test(w.text))) text += " ";
+    const from = text.length;
+    text += w.text;
+    return [from, text.length] as const;
+  });
+  return { text, at };
+}
+export const textOf = (words: readonly { text: string }[]) => written(words).text;
 
 export const wordsOf = (text: string) =>
   text
@@ -110,6 +118,17 @@ export function retime(old: readonly Word[], text: string, dur: number): Word[] 
     if (next) out.push(next);
   }
   return out;
+}
+
+// the words of a clip whose text was changed; those a trim has hidden stay as they are
+export function rewritten(c: Said, text: string) {
+  const now = shown(c);
+  const at = now[0] ? c.words.indexOf(now[0]) : 0;
+  return [
+    ...c.words.slice(0, at),
+    ...retime(now, text, c.dur),
+    ...(now[0] ? c.words.slice(at + now.length) : []),
+  ];
 }
 
 const plain = (s: string) => [...s.toLowerCase()].filter((ch) => /[\p{L}\p{N}]/u.test(ch));

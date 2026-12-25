@@ -11,9 +11,10 @@ import {
   type Target,
   type VideoCodec,
 } from "mediabunny";
-import { mix, type Segment, segments } from "../media/mix";
-import { PcmReader, RATE, type Stereo } from "../media/pcm";
+import { mix, segments } from "../media/mix";
+import { RATE, type Stereo } from "../media/pcm";
 import { type BlobOf, MediaPool } from "../media/pool";
+import { Voices } from "../media/voices";
 import { type Cut, lengthOf } from "../model/schema";
 import { Scene } from "../render/scene";
 
@@ -84,7 +85,7 @@ export async function exportCut(job: ExportJob): Promise<ExportResult> {
 
   const pool = new MediaPool(job.blobOf);
   const scene = new Scene(pool);
-  const voices = new Map<string, PcmReader>();
+  const voices = new Voices((id) => pool.sound(id));
   const canvas = new OffscreenCanvas(size.w, size.h);
   const ctx = canvas.getContext("2d", { alpha: false })!;
   // room for the index is kept at the start of the file, so it can play while it downloads
@@ -107,18 +108,10 @@ export async function exportCut(job: ExportJob): Promise<ExportResult> {
     : null;
   if (audio) output.addAudioTrack(audio, { maximumPacketCount: Math.ceil(samples / 960) + 32 });
 
-  const read = (s: Segment) => {
-    let v = voices.get(s.key);
-    if (!v) {
-      v = new PcmReader(pool.sound(s.asset), s.speed);
-      voices.set(s.key, v);
-    }
-    return v;
-  };
   const addSound = async (from: number) => {
     const count = Math.min(RATE, samples - from);
     if (!audio || count <= 0) return;
-    const sound = await mix(heard, from, count, (s, at, n) => read(s).read(at, n));
+    const sound = await mix(heard, from, count, voices.read);
     const sample = new AudioSample({
       data: planar(sound),
       format: "f32-planar",
@@ -128,11 +121,7 @@ export async function exportCut(job: ExportJob): Promise<ExportResult> {
     });
     await audio.add(sample);
     sample.close();
-    for (const [key, v] of voices) {
-      if (heard.some((s) => s.key === key && s.end > from + count)) continue;
-      v.close();
-      voices.delete(key);
-    }
+    voices.past(heard, from + count);
   };
 
   try {
@@ -154,7 +143,7 @@ export async function exportCut(job: ExportJob): Promise<ExportResult> {
     return { ok: false, error: e instanceof Error ? e.message : String(e) };
   } finally {
     scene.close();
-    for (const v of voices.values()) v.close();
+    voices.close();
     pool.close();
   }
 }
