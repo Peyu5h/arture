@@ -22,10 +22,13 @@ const items: Library["items"] = [];
 const tinted: Promise<void>[] = [];
 let skipped = 0;
 
-async function colours(svg: string) {
-  const small = sharp(Buffer.from(svg)).resize(24, 24, { fit: "fill", kernel: "nearest" });
+async function colours(svg: string, size = 24): Promise<number> {
+  const small = sharp(Buffer.from(svg)).resize(size, size, { fit: "fill", kernel: "nearest" });
   const { data, info } = await small.raw().toBuffer({ resolveWithObject: true });
-  return mainColours(data, info.channels).reduce((sum, c) => sum | (1 << COLOURS.indexOf(c)), 0);
+  const main = mainColours(data, info.channels);
+  // confetti is too fine to show at that size
+  if (!main.length && size < 150) return colours(svg, 150);
+  return main.reduce((sum, c) => sum | (1 << COLOURS.indexOf(c)), 0);
 }
 
 SETS.forEach((set, si) => {

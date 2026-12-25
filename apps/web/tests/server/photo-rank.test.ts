@@ -33,6 +33,26 @@ test("photos that name the search move up, photos of words move down", () => {
   expect(ids(merge("", [list.toSpliced(1, 1)]))).toEqual(["1", "3", "4"]);
 });
 
+test("room for words is asked for in the words photos are filed under", () => {
+  expect(clean("mountains with empty space for text")).toBe("mountains copy space");
+  expect(clean("coffee with plenty of room for a title")).toBe("coffee copy space");
+  expect(clean("a living room")).toBe("living room");
+  const list = [
+    photo("pexels", "1", "Busy desk with the text sale"),
+    photo("pexels", "2", "Busy desk"),
+    photo("pexels", "3", "Desk on a plain white background"),
+  ];
+  expect(ids(merge(clean("desk with space for text"), [list]))).toEqual(["3", "2", "1"]);
+});
+
+test("the asked colour counts where a source says what a photo's is", () => {
+  const list = [
+    photo("unsplash", "1", "a vase", { color: "#2a5bd7" }),
+    photo("unsplash", "2", "a vase", { color: "#d92626" }),
+  ];
+  expect(ids(merge("red vase", [list]))).toEqual(["2", "1"]);
+});
+
 test("a photo on two sources shows once", () => {
   const same = { author: "Ana Lima", w: 5000, h: 3000 };
   const out = merge("lake", [

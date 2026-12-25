@@ -5,6 +5,7 @@ import { PAIRINGS } from "@arture/templates";
 import { z } from "zod";
 import { ensureFont } from "@/lib/font-catalogue";
 import { drawingOf, findDrawings } from "@/lib/library-search";
+import { pickPhotos, readPhoto } from "@/lib/read-photo";
 import { keepPhoto, searchPhotos } from "@/lib/stock";
 import type { Photo } from "@/server/photos-schema";
 import { measureContext } from "../design-check";
@@ -94,37 +95,49 @@ export async function findPhotos(input: unknown) {
   const q = FindPhotos.safeParse(input);
   if (!q.success) return { ok: false as const, error: q.error.message };
   const { query, shape } = q.data;
-  const found = await searchPhotos(query).catch(() => null);
-  if (!found?.photos.length)
+  const ask = (of?: typeof shape) => searchPhotos(query, 1, undefined, of).catch(() => null);
+  let found = (await ask(shape))?.photos ?? [];
+  // few in this shape: the best of the rest can be cropped
+  if (shape && found.length < SHEET) {
+    const had = new Set(found.map((p) => p.id));
+    found = [...found, ...((await ask())?.photos ?? []).filter((p) => !had.has(p.id))];
+  }
+  if (!found.length)
     return { ok: false as const, error: `no photos for "${query}"; try plainer words` };
-  const fits = (p: Photo) => {
-    const r = p.w / p.h;
-    return shape === "tall" ? r < 0.95 : shape === "wide" ? r > 1.05 : true;
-  };
-  // the asked shape first, but a great photo can always be cropped
-  const ranked = [...found.photos.filter(fits), ...found.photos.filter((p) => !fits(p))];
-  const thumbs = await Promise.all(
-    ranked.slice(0, SHEET + 3).map(async (p) => ({ p, img: await soon(load(p.thumb), 6000) })),
-  );
   // a photo that cannot be drawn here could not be exported either
-  const ok = thumbs
-    .filter((t): t is { p: Photo; img: HTMLImageElement } => !!t.img)
-    .slice(0, SHEET);
+  const loaded = await Promise.all(
+    found.slice(0, SHEET + 7).map(async (p) => {
+      const img = await soon(load(p.thumb), 6000);
+      return img ? [{ ...p, img, read: readPhoto(small(img)) }] : [];
+    }),
+  );
+  const ok = pickPhotos(loaded.flat(), { query, shape }, SHEET);
   if (!ok.length) return { ok: false as const, error: "photos could not load; design without one" };
-  for (const { p } of ok) shown.set(`${p.provider}-${p.id}`, p);
+  for (const { img: _, read: __, ...p } of ok) shown.set(`${p.provider}-${p.id}`, p);
   return {
     ok: true as const,
-    photos: ok.map(({ p }, i) => ({
+    photos: ok.map((p, i) => ({
       n: i + 1,
       id: `${p.provider}-${p.id}`,
       about: p.alt.slice(0, 90),
       w: p.w,
       h: p.h,
       by: p.author,
+      colours: p.read.colours,
+      ...(p.read.room && { room: `${p.read.room.side}, for ${p.read.room.words} words` }),
     })),
     image: jpeg(sheet(ok.map((t) => t.img))),
-    thumbs: ok.map(({ p }) => p.thumb),
+    thumbs: ok.map((p) => p.thumb),
   };
+}
+
+function small(img: HTMLImageElement) {
+  const k = 64 / Math.max(img.naturalWidth, img.naturalHeight);
+  const [w, h] = [Math.round(img.naturalWidth * k), Math.round(img.naturalHeight * k)];
+  const ctx = new OffscreenCanvas(w, h).getContext("2d")!;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, 0, 0, w, h);
+  return ctx.getImageData(0, 0, w, h);
 }
 
 // numbered tiles, whole photos, so the agent judges the real framing

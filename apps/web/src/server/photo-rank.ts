@@ -1,3 +1,4 @@
+import { COLOURS, colourName } from "@arture/assets/colour";
 import type { Photo } from "./photos-schema";
 
 const words = (s: string) =>
@@ -13,25 +14,49 @@ const ASKING = /^(stock )?(photo(graph)?|picture|image|pic|shot)s? (of|with|show
 const LETTERS =
   /\b([Tt]ext|[Ww]ords?|[Ll]etter(s|ing)|[Tt]ypography|[Qq]uote|[Ss]logan|[A-Z]{5,})\b/;
 
-// "a photo of coffee beans" is a search for coffee beans
+// space to put words in, however it is asked for, and how a photo's own words give it away
+const WORDS = "( (for|to put|to add) (the |some |a )?(text|words|copy|headlines?|titles?))";
+const ROOM = new RegExp(
+  `\\b((with|and|has|having|plenty of|lots of|some|an?) )*((copy|negative|empty|blank|clear|text) ?space${WORDS}?|(space|room)${WORDS})\\b`,
+);
+const PLAIN =
+  /\b(copy ?space|negative space|minimal(ist)?|plain|simple|blank|empty|clear|blurr?(y|ed)|isolated|backdrop|background)\b/i;
+
+// "a photo of coffee beans" is a search for coffee beans, "beans with room for text" for the two
+// words every source files such photos under
 export const clean = (q: string) =>
   q
     .trim()
     .toLowerCase()
     .replace(/^(an?|some|the) /, "")
     .replace(ASKING, "")
-    .replace(/^(an?|some|the) /, "");
+    .replace(/^(an?|some|the) /, "")
+    .replace(ROOM, "copy space");
+
+const named = (hex: string) => {
+  const n = Number.parseInt(hex.slice(1), 16);
+  return colourName(n >> 16, (n >> 8) & 255, n & 255);
+};
 
 // each source ranks well by its own means, so its order is only corrected by what the photo says
-// about itself: up when it names the search, down when it is a photo of written words
+// about itself: up when it names the search, has the colour or is plain enough to write on as
+// asked, down when it is a photo of written words
 function sorted(q: string, list: Photo[]) {
-  const terms = words(q)
+  const roomy = q.includes("copy space");
+  const terms = words(q.replace("copy space", ""))
     .filter((w) => !SMALL.has(w))
     .map(stem);
+  const colour = COLOURS.find((c) => terms.includes(stem(c)));
   const place = (p: Photo, i: number) => {
     const says = new Set(words(p.alt).map(stem));
     const found = terms.filter((t) => says.has(t)).length / (terms.length || 1);
-    return i - found * 8 + (LETTERS.test(p.alt) && !LETTERS.test(q) ? 12 : 0);
+    return (
+      i -
+      found * 8 -
+      (roomy && PLAIN.test(p.alt) ? 6 : 0) -
+      (colour && p.color && named(p.color) === colour ? 4 : 0) +
+      (LETTERS.test(p.alt) && !LETTERS.test(q) ? 12 : 0)
+    );
   };
   return list
     .map((p, i) => ({ p, at: place(p, i) }))
