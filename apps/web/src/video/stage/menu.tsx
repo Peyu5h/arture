@@ -7,7 +7,7 @@ import {
 } from "@arture/ui";
 import type { VisualClip } from "@arture/video";
 import { Layers, PencilLine } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { choose, typeInto } from "../choose";
 import type { Ctx } from "../commands";
 import { MenuItems } from "../menu-items";
@@ -46,6 +46,7 @@ export function StageMenu({
   children: ReactNode;
 }) {
   const [at, setAt] = useState<VisualClip[]>([]);
+  const type = useRef("");
   const { session } = ctx;
   const { tl } = session;
   const clip = tl.selected.length === 1 ? tl.store.clip(tl.selected[0]!) : undefined;
@@ -62,7 +63,17 @@ export function StageMenu({
       >
         {children}
       </ContextMenuTrigger>
-      <ContextMenuContent aria-label="Picture actions" className="min-w-56">
+      <ContextMenuContent
+        aria-label="Picture actions"
+        className="min-w-56"
+        // the field opens only now: it is done as soon as something else takes the focus
+        onCloseAutoFocus={(e) => {
+          if (!type.current) return;
+          e.preventDefault();
+          typeInto(session, type.current);
+          type.current = "";
+        }}
+      >
         {at.length > 1 && (
           <>
             {at.map((c) => (
@@ -82,8 +93,9 @@ export function StageMenu({
         )}
         {clip?.type === "text" && at.length > 0 && (
           <ContextMenuItem
-            // the menu gives the focus back when it closes, which has to come first
-            onSelect={() => requestAnimationFrame(() => typeInto(session, clip.id))}
+            onSelect={() => {
+              type.current = clip.id;
+            }}
           >
             <PencilLine strokeWidth={1.5} absoluteStrokeWidth />
             Edit the text

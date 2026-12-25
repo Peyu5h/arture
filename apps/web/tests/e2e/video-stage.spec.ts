@@ -141,3 +141,22 @@ test("double click on the timeline types into a text", async ({ page }) => {
   await page.keyboard.type("From below");
   await expect(text(page)).toHaveAttribute("aria-label", /^From below,/);
 });
+
+test("the right click menu on the picture types into a text and reaches what lies under it", async ({
+  page,
+}) => {
+  await start(page);
+  await addTitle(page);
+  await page.keyboard.press("Escape");
+  const [x, y] = await middle(page);
+  await page.mouse.click(x, y, { button: "right" });
+  await page.getByRole("menuitem", { name: "Edit the text" }).click();
+  await expect(field(page)).toBeFocused();
+  await page.keyboard.type("From the menu");
+  await page.keyboard.press("Escape");
+  await expect(text(page)).toHaveAttribute("aria-label", /^From the menu,/);
+  await page.mouse.click(x, y, { button: "right" });
+  await page.getByRole("menuitem", { name: "beach.mp4" }).click();
+  await expect(clips(page).last()).toHaveAttribute("aria-pressed", "true");
+  await expect(text(page)).toHaveAttribute("aria-pressed", "false");
+});
