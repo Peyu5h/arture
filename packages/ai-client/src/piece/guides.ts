@@ -74,7 +74,7 @@ export function guide(
     start: photos
       ? "Their own photo came with the request: it is the picture."
       : look.photo
-        ? "Your first call is find_photos, two searches in the same turn when you are not sure of one."
+        ? "Your first call is find_photos with ground, the colour that will own the page; two searches in the same turn when you are not sure of one."
         : "It needs no photo; begin with apply_ops.",
     title: px(0.13, 0.32),
     second: px(0.045, 0.085),

@@ -49,6 +49,11 @@ export async function perform(
   if (name === "edit_photo") return agentEdit(engine, pageId, input);
   if (name === "find_elements") return findElements(engine, pageId, input);
   if (name === "find_photos") {
+    // while photos load, nobody looks at a white page
+    const ground = work.fresh && FindPhotos.safeParse(input).data?.ground;
+    const ops = [{ op: "update", id: pageId, props: { background: ground } }];
+    if (ground && !engine.store.childIds(pageId).length)
+      run(engine, pageId, "apply_ops", { label: "Page colour", ops }, host(mine));
     const found = await findPhotos(input);
     if (found.ok) searched.add(engine);
     return found;

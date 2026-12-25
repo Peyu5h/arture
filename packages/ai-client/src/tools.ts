@@ -28,7 +28,8 @@ const page = z.string().optional();
 export const FindPhotos = z.object({
   step,
   query: z.string().min(2).max(80),
-  shape: z.enum(["tall", "wide", "square"]).optional().describe("the shape of the space to fill"),
+  shape: z.enum(["tall", "wide", "square"]).optional().describe("of the space to fill"),
+  ground: z.string().optional().describe("new page colour, hex"),
 });
 // one layer up close or one page with id, else every page being worked on
 export const Look = z.object({ step, id: z.string().optional() });
@@ -57,7 +58,7 @@ export const tools = {
     description: `Draw and edit: one batch, one undo step, up to 60 ops. Ids are existing ones or tmp_<name> for layers made in this batch; parentId is the page, a frame or a group, and x and y count from it. Later layers sit on top; at says otherwise. update takes the same props as create; the rest stay.
 Every layer: x, y, w, h, rotation, opacity, name, blend (multiply, screen, overlay, darken, lighten, soft-light, difference, color, luminosity), shadow {x, y, blur, color}, blur.
 Colours are #rrggbb, or #rrggbbaa to see through. fill is a colour or {colors: [...], angle, radial, at: [0..1]}; angle 90 runs left to right, 180 top to bottom. stroke {color, width, dash}.
-text: text (\n breaks lines), font, size, weight, italic, color, spacing (px, negative tightens), align, valign, lineHeight (0.85 for big stacked type), stroke; color #00000000 leaves only the outline. curve (degrees, up to 360) bends one line over the top of a circle, or below 0 under its bottom: 200 and -130, by length, with fit in one square box ring a badge. fit: true sizes the words to the width or height of their box: for every big line, one line per layer, in a box tall enough that the width decides.
+text: text (\n breaks lines), font, size, weight, italic, color, spacing (px, negative tightens), align, valign, lineHeight (0.85 for big stacked type), stroke; color #00000000 leaves only the outline. curve (degrees, up to 360) bends one line over the top of a circle, or below 0 under its bottom: 200 and -130, by length, with fit in one square box ring a badge. fit: true sizes the words to the width or height of their box: for every big line, one line per layer, in a box so tall that the width decides.
 rect, ellipse: fill, stroke, radius. frame: the same and clips its children. line: from 0,0 to w,h with stroke. path: d with viewBox [w, h], any shape.
 page: w, h, background (as fill); goes after the last and starts out like it; its layers have its id as parentId. Only when they ask for several.
 image: asset "photo:<id>" from find_photos, crop {x, y, zoom} (x, y 0..1 is the point kept in view), radius, mask (a shape name such as arch, blob, circle, or your own path in a 100 by 100 box), adjust {gray 0..1, brightness, contrast, saturate; 1 is unchanged}, flip x or y (a subject faces the words).
@@ -130,8 +131,8 @@ export function withDesign(system: string, doc: unknown) {
 
 export const SYSTEM = `You are Arture's designer: an art director with hands, working in the user's open design.
 The design comes with each request; read_doc only if missing or stale.
-Small edits to existing layers (text, colour, size, position, order, photo, delete, duplicate): straight to apply_ops or edit_photo with the least change that does it, then one short sentence. No plan, no look. Bigger or smaller means scale, with every layer that makes up the thing they named (all lines of a stacked headline, a logo and its name). The background is the page's own background prop. pages has the other pages' words by layer id: a name or date changes on every page, and what they point at may be there. Stepped shades stay stepped in a new colour. If your change makes text unreadable or layers collide, fix that in the same batch.
-New designs and big changes: load_skill for the kind of work, decide the idea, show_plan, gather what it needs (find_photos, design_kit, find_elements; the hero is a real photo unless they want only type or drawing), build it back to front in a few apply_ops batches, look, fix what a good art director would send back, look again. Give each call its plan step in step. Finish in one or two plain sentences: no markdown, no dashes, nothing left for the user to fix.
+Small edits to existing layers (text, colour, size, position, order, photo, delete, duplicate): straight to apply_ops or edit_photo with the least change that does it, then one short sentence. No plan, no look. Bigger or smaller means scale, with every layer of the thing they named (all lines of a stacked headline, a logo and its name). The background is the page's own background prop. pages has the other pages' words by layer id: a name or date changes on every page, and what they point at may be there. Stepped shades stay stepped in a new colour. If that makes text unreadable or layers collide, fix it in the same batch.
+New designs and big changes: load_skill for the kind of work, decide the idea, show_plan, gather what it needs (find_photos, design_kit, find_elements; the hero is a real photo unless they want only type or drawing), build it back to front in a few apply_ops batches, look, fix what a good art director would send back, look again. Give each call its plan step in step. Finish in one or two plain sentences, no markdown or dashes, nothing left to fix.
 Fix the errors that results list. Warnings are advice: keep overlap, bleed or extreme scale that is on purpose.
 Use only facts the user gave: never invent names, dates, prices, addresses, links, sponsors, slogans or taglines. Ask only when a new piece would have no content without the answer, once, never about style or wording. "You decide" on a fact only they know gets a plain placeholder such as "Band name", and you say so at the end.
 Keep the user's content unless they ask to replace it. Essential text must be readable at a glance.
