@@ -1,5 +1,6 @@
 "use client";
 
+import type { PieceBrief } from "@arture/ai-client/piece";
 import {
   Component,
   type ReactNode,
@@ -37,9 +38,11 @@ const quiet = (busy: boolean, since: number): Session => ({
   decline: nothing,
 });
 
+// a request, with what is known about the piece it is for
+export type Request = { text: string; piece?: PieceBrief | undefined };
 export type LineProps = {
   host: string;
-  take: () => string | null;
+  take: () => Request | null;
   onChange: (s: Session) => void;
 };
 
@@ -51,8 +54,8 @@ export function useLink(docId: string, line: (p: LineProps) => ReactNode) {
   const [host, setHost] = useState<string | null>();
   const [live, setLive] = useState<Session | null>(null);
   const [failed, setFailed] = useState(false);
-  const [first, setFirst] = useState<{ text: string; since: number } | null>(null);
-  const waiting = useRef<string | null>(null);
+  const [first, setFirst] = useState<(Request & { since: number }) | null>(null);
+  const waiting = useRef<Request | null>(null);
   useEffect(() => {
     if (!awake) return;
     fetch("/api/config")
@@ -62,9 +65,9 @@ export function useLink(docId: string, line: (p: LineProps) => ReactNode) {
   }, [awake]);
   // taken once, by the session, as soon as it is up
   const take = useCallback(() => {
-    const text = waiting.current;
+    const request = waiting.current;
     waiting.current = null;
-    return text;
+    return request;
   }, []);
 
   const wake = () => setAwake(true);
@@ -76,15 +79,16 @@ export function useLink(docId: string, line: (p: LineProps) => ReactNode) {
     wake,
     // sent, and not in the conversation yet
     waiting: sending?.text,
+    facts: sending?.piece,
     // an earlier conversation on its way
     loading: awake && !live && !first && host !== null && !failed,
     session: {
       ...session,
-      send(text: string) {
+      send(text: string, piece?: PieceBrief) {
         localDocs.update(docId, { chat: true });
-        if (live) return live.send(text);
-        waiting.current = text;
-        setFirst({ text, since: Date.now() });
+        if (live) return live.send(text, piece);
+        waiting.current = { text, piece };
+        setFirst({ text, piece, since: Date.now() });
         setFailed(false);
         wake();
       },

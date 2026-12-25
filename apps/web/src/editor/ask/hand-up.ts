@@ -8,7 +8,7 @@ export function useHandUp(s: Session, { take, onChange }: LineProps) {
   // what was typed before the line was up goes out as soon as it is
   // biome-ignore lint/correctness/useExhaustiveDependencies: send is made anew on every render
   useEffect(() => {
-    const text = s.up && take();
-    if (text) s.send(text);
+    const asked = s.up && take();
+    if (asked) s.send(asked.text, asked.piece);
   }, [s.up, take]);
 }

@@ -24,6 +24,7 @@ import { instant } from "./intents";
 import { useLink } from "./link";
 import { type Local, LocalEntry, type Note } from "./locals";
 import { Message } from "./message";
+import { beginPiece } from "./piece/begin";
 import { describeBatch, drawBatch } from "./preview";
 import { useQueue } from "./queue";
 import { useRewind } from "./rewind";
@@ -166,7 +167,7 @@ export function Chat({
       return setDraft(text);
     }
     rewind.mark();
-    s.send(text);
+    s.send(text, blank ? beginPiece(engine, pageId, text) : undefined);
   };
   const queue = useQueue({ idle: !busy && !ask && !down && !draft, failed: !!error }, start);
   // returns whether the text was taken, so the message box can clear

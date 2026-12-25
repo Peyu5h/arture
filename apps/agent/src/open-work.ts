@@ -1,3 +1,5 @@
+import { factsPrompt, PieceBrief } from "@arture/ai-client/piece";
+import { piecePrompt, startsWithPhoto } from "@arture/ai-client/piece-prompt";
 import { ReadDocResult, SYSTEM, tools, withDesign } from "@arture/ai-client/tools";
 import { VideoBody, videoTools, withTimeline } from "@arture/ai-client/video-tools";
 import { isToolUIPart, type ToolSet, type UIMessage } from "ai";
@@ -7,6 +9,8 @@ type Open = {
   system: string;
   with: ToolSet;
   blank: boolean;
+  // a new piece of a known kind, and whether it begins with a photo
+  photo?: boolean;
   messages: UIMessage[];
 };
 
@@ -40,6 +44,25 @@ export function openWork(body: Record<string, unknown> = {}, messages: UIMessage
       messages: withoutOld(messages),
     };
   const doc = ReadDocResult.safeParse(body.doc).data;
-  const system = doc ? withDesign(SYSTEM, doc) : SYSTEM;
-  return { video: false, system, with: tools, blank: doc?.items.length === 0, messages };
+  const blank = doc?.items.length === 0;
+  const design = (system: string) => (doc ? withDesign(system, doc) : system);
+  const piece = blank && PieceBrief.safeParse(body.piece).data;
+  if (!piece) return { video: false, system: design(SYSTEM), with: tools, blank, messages };
+  const asked = saidLast(messages);
+  const system = design(`${SYSTEM}\n\n${piecePrompt(piece, asked, doc.page)}`);
+  const photo = startsWithPhoto(piece, asked);
+  return { video: false, system, with: tools, blank, photo, messages };
+}
+
+const saidLast = (messages: UIMessage[]) =>
+  messages
+    .findLast((m) => m.role === "user")
+    ?.parts.map((p) => (p.type === "text" ? p.text : ""))
+    .join(" ") ?? "";
+
+// what somebody filled in stays in the conversation, so later requests know it too
+export function factsPart(p: { type: string; data?: unknown }) {
+  const piece = p.type === "data-facts" && PieceBrief.safeParse(p.data).data;
+  const text = piece && factsPrompt(piece);
+  return text ? { type: "text" as const, text } : undefined;
 }

@@ -1,4 +1,5 @@
 import { DECLINED, liveBatch, needsApproval } from "@arture/ai-client";
+import type { PieceBrief } from "@arture/ai-client/piece";
 import { getToolName, isToolUIPart, type UIMessage } from "ai";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Ctx } from "../commands";
@@ -34,6 +35,7 @@ export function useSession(host: string, ctx: Ctx, docId: string) {
   const mine = useRef<ReadonlySet<string>>(new Set());
   const clear = useRef(false);
   const request = useRef("");
+  const asked = useRef<PieceBrief>(undefined);
   const asks = (p: UIMessage["parts"][number]) =>
     isToolUIPart(p) &&
     p.state === "input-available" &&
@@ -76,9 +78,11 @@ export function useSession(host: string, ctx: Ctx, docId: string) {
   }, [last, engine, page]);
 
   // the design rides along so the agent can act without asking for it first
-  const body = () => {
+  const body = (piece?: PieceBrief) => {
     home.current = c.current.pageId;
-    return { body: { doc: runTool(engine, home.current, "read_doc", {}) } };
+    return {
+      body: { doc: runTool(engine, home.current, "read_doc", {}), ...(piece && { piece }) },
+    };
   };
   const answer = (output: unknown) => {
     if (ask) addToolOutput({ toolCallId: ask.toolCallId, output });
@@ -104,15 +108,16 @@ export function useSession(host: string, ctx: Ctx, docId: string) {
           ...[...lives.current.values()].flatMap((l) => Object.values(l.ids)),
         ]
       : [],
-    send(text: string) {
+    send(text: string, piece?: PieceBrief) {
       turn.begin();
       request.current = text;
+      asked.current = piece;
       clear.current = !engine.store.childIds(c.current.pageId).length && saysEnough(text);
-      void sendMessage({ role: "user", parts: [{ type: "text", text }] }, body());
+      void sendMessage({ role: "user", parts: [{ type: "text", text }] }, body(piece));
     },
     retry() {
       turn.begin();
-      void regenerate(body());
+      void regenerate(body(asked.current));
     },
     stop() {
       photoJobs.stop("ai");
