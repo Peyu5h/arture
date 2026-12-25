@@ -2,7 +2,7 @@ import { Directions, houseDirections } from "@arture/ai-client/approaches";
 import { DeckLook, Outline } from "@arture/ai-client/deck";
 import { houseLook } from "@arture/ai-client/deck-house";
 import { slideTools } from "@arture/ai-client/deck-tools";
-import { ReadDocResult, SYSTEM, tools, withDesign } from "@arture/ai-client/tools";
+import { tools } from "@arture/ai-client/tools";
 import { AIChatAgent, type OnChatMessageOptions } from "@cloudflare/ai-chat";
 import { MessageType } from "@cloudflare/ai-chat/types";
 import type { Connection } from "agents";
@@ -13,6 +13,7 @@ import {
   type LanguageModelUsage,
   Output,
   streamText,
+  type ToolSet,
   toTextStream,
   type UIMessage,
 } from "ai";
@@ -20,6 +21,7 @@ import type { z } from "zod";
 import type { Allowance } from "./allowance";
 import { DirectionsRequest, DraftRequest, directorPrompt, draftPrompt } from "./draft";
 import { type ModelEnv, type Role, resolveModel } from "./model";
+import { openWork } from "./open-work";
 import { LookRequest, lookPrompt, OutlineRequest, outlinePrompt } from "./outline";
 import { mockOutline } from "./script-deck";
 import { SlideRequest, slidePrompt } from "./slide";
@@ -46,7 +48,7 @@ type Work = {
   again?: boolean;
   signal?: AbortSignal | undefined;
   // the tools it may use, all of them when left out
-  with?: typeof slideTools;
+  with?: ToolSet;
 };
 const PATHS = new Set(["directions", "draft", "outline", "look", "slide"]);
 // tool steps per request: enough for a design with several looks
@@ -204,18 +206,14 @@ export class ArtureAgent extends AIChatAgent<Env> {
       const limited = await this.spend("turns");
       if (limited) return limited;
     }
-    // the browser sends the design with each request, which saves a read_doc round trip;
-    // it goes after the fixed prompt so the cached prefix stays the same
-    const doc = ReadDocResult.safeParse(options?.body?.doc);
-    const system = doc.success ? withDesign(SYSTEM, doc.data) : SYSTEM;
-    const blank = doc.success && doc.data.items.length === 0;
+    const { video, system, blank, with: hands } = openWork(options?.body);
     const design = isBigWork(this.messages);
-    const designing = blank || design;
     const role = await this.designer();
     // the fast model draws things badly and forgets to look for a photo
     const fast = role === "worker" || this.env.AI_ROLE_PRO === this.env.AI_ROLE_WORKER;
     return this.step(role, system, this.messages, {
-      designing,
+      with: hands,
+      designing: !video && (blank || design),
       photo: fast && blank && design && !wantsDrawing(this.messages),
       signal: options?.abortSignal,
     });

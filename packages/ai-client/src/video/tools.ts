@@ -61,7 +61,10 @@ export const videoTools = {
   }),
 };
 
-export const VideoBody = z.object({ kind: z.literal("video"), doc: z.string().max(60_000) });
+export const VideoBody = z.object({
+  kind: z.literal("video"),
+  doc: z.string().transform((d) => d.slice(0, 60_000)),
+});
 
 // the timeline as it is when somebody asks; after the fixed prompt, so the cached part stays the same
 export const withTimeline = (doc: string) =>
