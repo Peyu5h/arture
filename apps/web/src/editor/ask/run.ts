@@ -6,7 +6,7 @@ import { touched } from "./focus";
 
 type Part = UIMessage["parts"][number];
 type Tool = Extract<Part, { toolCallId: string }>;
-export const WRITES = new Set([
+export const WRITES: ReadonlySet<string> = new Set([
   "apply_ops",
   "apply_palette",
   "apply_fonts",
@@ -105,6 +105,17 @@ const did = (name: string, input: unknown) =>
   read(In, input).label ??
   name.replace(/_/g, " ");
 
+// how a kind of work is told: which tools change something, and what each does and did
+export type Words = {
+  writes: ReadonlySet<string>;
+  quiet: ReadonlySet<string>;
+  doing: (name: string, input: unknown) => string;
+  did: (name: string, input: unknown) => string;
+  // what new things are called, a layer when left out
+  thing?: string;
+};
+const DESIGN: Words = { writes: WRITES, quiet: QUIET, doing, did };
+
 // the plan step each tool belongs to: the agent says so, else a fair guess from the kind of work
 function stepsOf(work: Tool[], n: number) {
   let writes = 0;
@@ -150,17 +161,22 @@ export type Run = {
 };
 
 // everything the agent did for one request, as one story; null when it only talked
-export function readRun(parts: readonly Part[], running: boolean, waiting = false): Run | null {
+export function readRun(
+  parts: readonly Part[],
+  running: boolean,
+  waiting = false,
+  words: Words = DESIGN,
+): Run | null {
   const tools = parts.filter(isToolUIPart);
-  const work = tools.filter((p) => !QUIET.has(getToolName(p)));
+  const work = tools.filter((p) => !words.quiet.has(getToolName(p)));
   const planned = tools.findLast((p) => getToolName(p) === "show_plan");
   const plan = read(In, planned?.input);
   const names = plan.steps?.filter(Boolean) ?? [];
   if (!work.length && !names.length) return null;
-  const writes = work.filter((p) => WRITES.has(getToolName(p)));
+  const writes = work.filter((p) => words.writes.has(getToolName(p)));
   const last = parts.at(-1);
   const live = tools.at(-1);
-  const now = live && !over(live) ? doing(getToolName(live), live.input) : "Thinking";
+  const now = live && !over(live) ? words.doing(getToolName(live), live.input) : "Thinking";
   const spoke = last?.type === "text";
   // the piece that put the most on the page says what it was; later ones are touch-ups
   const size = (p: Tool) => read(In, p.input).ops?.filter(isCreate).length ?? 0;
@@ -186,13 +202,14 @@ export function readRun(parts: readonly Part[], running: boolean, waiting = fals
   } else {
     phases = work.map((p, i) => {
       const busy = running && i === work.length - 1;
-      return make(did(getToolName(p), p.input), busy ? "active" : "done", [p]);
+      return make(words.did(getToolName(p), p.input), busy ? "active" : "done", [p]);
     });
   }
   const outs = tools.map((p) => read(Out, p.state === "output-available" ? p.output : null));
   return {
-    small: !names.length && work.every((p) => WRITES.has(getToolName(p))) && writes.length < 3,
-    title: plan.title ?? (write ? did(getToolName(write), write.input) : "Working on it"),
+    small:
+      !names.length && work.every((p) => words.writes.has(getToolName(p))) && writes.length < 3,
+    title: plan.title ?? (write ? words.did(getToolName(write), write.input) : "Working on it"),
     phases,
     made: new Set(outs.flatMap((o) => Object.values(o.ids ?? {}))).size,
     changed: writes.some((p) => over(p) && !failed(p)),

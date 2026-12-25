@@ -1,6 +1,5 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import {
   Component,
   type ReactNode,
@@ -13,10 +12,8 @@ import {
 } from "react";
 import { z } from "zod";
 import { localDocs } from "@/lib/local-docs";
-import type { Ctx } from "../commands";
 import type { Session } from "./session";
 
-const Live = dynamic(() => import("./live").then((m) => m.Live), { ssr: false });
 const Config = z.object({ agentHost: z.string().nullable() });
 const nothing = () => {};
 
@@ -40,9 +37,15 @@ const quiet = (busy: boolean, since: number): Session => ({
   decline: nothing,
 });
 
+export type LineProps = {
+  host: string;
+  take: () => string | null;
+  onChange: (s: Session) => void;
+};
+
 // the line to the agent opens with the first request, or at once where one was made before: the
 // panel is there for everyone, and someone who only looks should cost nothing
-export function useLink(ctx: Ctx, docId: string) {
+export function useLink(docId: string, line: (p: LineProps) => ReactNode) {
   const [awake, setAwake] = useState(() => !!localDocs.get(docId)?.chat);
   // null when this server has no agent
   const [host, setHost] = useState<string | null>();
@@ -98,9 +101,7 @@ export function useLink(ctx: Ctx, docId: string) {
           setFailed(true);
         }}
       >
-        <Suspense fallback={null}>
-          <Live host={host} ctx={ctx} docId={docId} take={take} onChange={setLive} />
-        </Suspense>
+        <Suspense fallback={null}>{line({ host, take, onChange: setLive })}</Suspense>
       </Guard>
     ),
     retry: () => setFailed(false),

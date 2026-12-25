@@ -14,6 +14,8 @@ const Ops = z.object({
 });
 const Photo = z.object({ id: z.string(), edit: z.string() });
 const Created = z.object({ ids: z.record(z.string(), z.string()) });
+// some tools say themselves what they changed
+const Changed = z.object({ changed: z.array(z.string()) });
 
 // layers the agent made for the current request: its own draft, so it may redo them without
 // asking. once the user answers, they are part of the user's design
@@ -34,6 +36,8 @@ export function touched(p: ToolUIPart | UIMessage["parts"][number]): string[] {
   const ops = Ops.safeParse(p.input);
   const out = p.state === "output-available" ? Created.safeParse(p.output) : null;
   const made = out?.success ? out.data.ids : {};
+  const said = p.state === "output-available" ? Changed.safeParse(p.output).data?.changed : null;
+  if (said) return said;
   const photo = Photo.safeParse(p.input);
   const ids = [
     ...(photo.success ? [photo.data.id] : []),

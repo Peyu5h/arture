@@ -1,4 +1,4 @@
-import { Answers, AskUser } from "@arture/ai-client";
+import { Answers, AskUser } from "@arture/ai-client/ask";
 import { cn } from "@arture/ui";
 import {
   Answered,
@@ -13,7 +13,7 @@ import {
 } from "@arture/ui/agent";
 import { getToolName, isToolUIPart, type UIMessage } from "ai";
 import { type ReactNode, useMemo } from "react";
-import { type Phase, readRun } from "./run";
+import { type Phase, readRun, type Words } from "./run";
 
 type Part = UIMessage["parts"][number];
 const said = (parts: Part[]) =>
@@ -47,6 +47,7 @@ export function Message({
   took: ms,
   note,
   back,
+  words,
   onHover,
 }: {
   m: UIMessage;
@@ -60,9 +61,14 @@ export function Message({
   note?: string;
   // the way back to before this request
   back: ReactNode;
+  // how the work is told, as work on a design when left out
+  words?: Words;
   onHover: (ids: string[] | null) => void;
 }) {
-  const run = useMemo(() => readRun(m.parts, running, waiting), [m.parts, running, waiting]);
+  const run = useMemo(
+    () => readRun(m.parts, running, waiting, words),
+    [m.parts, running, waiting, words],
+  );
   if (m.role === "user")
     return (
       <UserBubble>
@@ -129,7 +135,8 @@ export function Message({
               <Elapsed since={since} />
             ) : (
               [
-                run.made > 0 && `${run.made} layer${run.made === 1 ? "" : "s"}`,
+                run.made > 0 &&
+                  `${run.made} ${words?.thing ?? "layer"}${run.made === 1 ? "" : "s"}`,
                 ms && took(ms),
                 note,
               ]

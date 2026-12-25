@@ -1,8 +1,8 @@
-import { AskUser } from "@arture/ai-client";
-import { ConfirmCard, QuestionCard } from "@arture/ui/agent";
+import { ConfirmCard } from "@arture/ui/agent";
 import { getToolName, type UIMessage } from "ai";
 import { useEffect, useRef } from "react";
 import { z } from "zod";
+import { type Answer, Questions } from "./questions";
 
 type Tool = Extract<UIMessage["parts"][number], { toolCallId: string }>;
 
@@ -18,21 +18,11 @@ export function YourTurn({
   ask: Tool;
   describe: (input: unknown) => string;
   draw: (canvas: HTMLCanvasElement, input: unknown, after: boolean) => void;
-  onAnswer: (answers: { q: string; a: string | string[] }[]) => void;
+  onAnswer: (answers: Answer[]) => void;
   onApprove: () => void;
   onReject: () => void;
 }) {
-  if (getToolName(ask) === "ask_user") {
-    const q = AskUser.safeParse(ask.input);
-    if (!q.success) return null;
-    const { questions } = q.data;
-    return (
-      <QuestionCard
-        questions={questions}
-        onAnswer={(as) => onAnswer(questions.map((x, i) => ({ q: x.q, a: as[i]! })))}
-      />
-    );
-  }
+  if (getToolName(ask) === "ask_user") return <Questions input={ask.input} onAnswer={onAnswer} />;
   const l = z.object({ label: z.string() }).safeParse(ask.input);
   return (
     <ConfirmCard

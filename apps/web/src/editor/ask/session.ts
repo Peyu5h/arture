@@ -1,6 +1,4 @@
 import { DECLINED, liveBatch, needsApproval } from "@arture/ai-client";
-import { useAgentChat } from "@cloudflare/ai-chat/react";
-import { useAgent } from "agents/react";
 import { getToolName, isToolUIPart, type UIMessage } from "ai";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Ctx } from "../commands";
@@ -8,9 +6,8 @@ import { photoJobs } from "../edit-image";
 import { saysEnough } from "./brief";
 import { made, touched } from "./focus";
 import { WRITES } from "./run";
-import { agentTicket } from "./ticket";
+import { useTalk } from "./talk";
 import { inOrder, perform, runTool, host as tools } from "./tools";
-import { useTurn } from "./turn";
 
 const NOT_NEEDED = {
   ok: false,
@@ -22,8 +19,6 @@ export type Session = ReturnType<typeof useSession>;
 
 // the conversation with the agent: its tools run here, on the open design
 export function useSession(host: string, ctx: Ctx, docId: string) {
-  const [down, setDown] = useState(false);
-  const [up, setUp] = useState(false);
   const c = useRef(ctx);
   c.current = ctx;
   const { engine } = ctx;
@@ -38,50 +33,31 @@ export function useSession(host: string, ctx: Ctx, docId: string) {
   const mine = useRef<ReadonlySet<string>>(new Set());
   const clear = useRef(false);
   const request = useRef("");
-  const agent = useAgent({
-    agent: "ArtureAgent",
-    name: docId,
-    host,
-    query: agentTicket,
-    // tickets live ten minutes; fetch a new one well before
-    cacheTtl: 5 * 60_000,
-    onOpen: () => {
-      setUp(true);
-      setDown(false);
-    },
-    onClose: () => {
-      setUp(false);
-      setDown(true);
-    },
-  });
-  const chat = useAgentChat({
-    agent,
-    onToolCall: ({ toolCall, addToolOutput }) => {
-      const { toolCallId, toolName, input } = toolCall;
-      const live = lives.current.get(toolCallId);
-      lives.current.delete(toolCallId);
-      // questions wait for the user's answers, deletes and bulk edits for a yes
-      if (toolName === "ask_user") {
-        if (clear.current) addToolOutput({ toolCallId, output: NOT_NEEDED });
-        return;
-      }
-      if (needsApproval(toolName, input, mine.current)) return live?.cancel();
-      const work = { live, mine: mine.current, request: request.current };
-      void line(() => perform(engine, page(), { name: toolName, input }, work)).then((output) =>
-        addToolOutput({ toolCallId, output }),
-      );
-    },
-  });
-  const { messages, sendMessage, regenerate, error, addToolOutput } = chat;
   const asks = (p: UIMessage["parts"][number]) =>
     isToolUIPart(p) &&
     p.state === "input-available" &&
     (getToolName(p) === "ask_user"
       ? !clear.current
       : !!needsApproval(getToolName(p), p.input, mine.current));
-  const turn = useTurn(chat, asks);
+  const { up, down, chat, messages, last, turn } = useTalk(
+    host,
+    docId,
+    ({ toolCallId, toolName, input }, done) => {
+      const live = lives.current.get(toolCallId);
+      lives.current.delete(toolCallId);
+      // questions wait for the user's answers, deletes and bulk edits for a yes
+      if (toolName === "ask_user") {
+        if (clear.current) done(NOT_NEEDED);
+        return;
+      }
+      if (needsApproval(toolName, input, mine.current)) return live?.cancel();
+      const work = { live, mine: mine.current, request: request.current };
+      void line(() => perform(engine, page(), { name: toolName, input }, work)).then(done);
+    },
+    asks,
+  );
+  const { sendMessage, regenerate, error, addToolOutput } = chat;
   mine.current = useMemo(() => made(messages), [messages]);
-  const last = messages.at(-1)?.role === "assistant" ? messages.at(-1) : undefined;
   const ask = last?.parts.filter(isToolUIPart).find(asks);
 
   // edits land on the canvas while the model is still writing them

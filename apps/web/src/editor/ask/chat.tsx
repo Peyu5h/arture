@@ -9,7 +9,7 @@ import {
   Thinking,
   UserBubble,
 } from "@arture/ui/agent";
-import { TriangleAlert } from "lucide-react";
+import dynamic from "next/dynamic";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { localDocs } from "@/lib/local-docs";
 import type { Ctx } from "../commands";
@@ -19,7 +19,6 @@ import { Composer } from "./composer";
 import { useDeck, useSlideWork } from "./deck/use-deck";
 import { DockHeader, Loading, Notice } from "./dock-chrome";
 import { DraftPicker } from "./drafts";
-import { explain } from "./explain";
 import { agentFocus, made } from "./focus";
 import { instant } from "./intents";
 import { useLink } from "./link";
@@ -31,8 +30,11 @@ import { useRewind } from "./rewind";
 import { readRun } from "./run";
 import { useShowcase } from "./showcase/use-showcase";
 import { keepPhotos } from "./tools";
+import { Failure, Offline } from "./trouble";
 import { Variants } from "./variants";
 import { YourTurn } from "./your-turn";
+
+const Live = dynamic(() => import("./live").then((m) => m.Live), { ssr: false });
 
 export function Chat({
   ctx,
@@ -47,7 +49,7 @@ export function Chat({
   onClose: () => void;
 }) {
   const { engine, pageId, vp } = ctx;
-  const link = useLink(ctx, docId);
+  const link = useLink(docId, (line) => <Live {...line} ctx={ctx} docId={docId} />);
   const { host, session: s } = link;
   const { messages, last, ask, down, error } = s;
   const rewind = useRewind(engine, messages);
@@ -230,7 +232,6 @@ export function Chat({
     !queue.items.length &&
     (show.begun || (story?.changed && !story.small && !undone.has(last!.id)));
   const photo = [...engine.store.all()].some((n) => n.type === "image");
-  const failed = error ? explain(error) : null;
   const fresh =
     !messages.length &&
     !local.length &&
@@ -249,27 +250,7 @@ export function Chat({
         </div>
       ) : (
         <Conversation>
-          {host === null ? (
-            <Notice title="Arture is not connected on this server">
-              The agent runs as its own service. Locally, start it with{" "}
-              <code className="font-mono text-fg">pnpm --filter @arture/agent dev</code> and set{" "}
-              <code className="font-mono text-fg">AGENT_HOST</code>.
-            </Notice>
-          ) : (
-            down && (
-              <Notice title="Cannot reach Arture">
-                Your design is safe. This reconnects on its own, or{" "}
-                <button
-                  type="button"
-                  onClick={link.retry}
-                  className="underline underline-offset-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-ring"
-                >
-                  try now
-                </button>
-                .
-              </Notice>
-            )
-          )}
+          <Offline host={host} down={down} what="design" onRetry={link.retry} />
           {locals(0)}
           {messages.map((m, i) => {
             const later = i < messages.length - 1 || local.some((l) => l.at > i);
@@ -349,17 +330,7 @@ export function Chat({
             </Notice>
           )}
           {styles && <Variants engine={engine} pageId={pageId} onClose={() => setStyles(false)} />}
-          {failed && (
-            <div
-              role="alert"
-              title={error?.message}
-              className="flex min-h-9 items-center gap-2.5 rounded-[12px] border border-danger-border py-1 pr-1.5 pl-3 text-sm"
-            >
-              <TriangleAlert size={14} strokeWidth={1.5} className="shrink-0 text-danger-text" />
-              <span className="flex-1">{failed.text}</span>
-              {failed.retry && <CardAction onClick={s.retry}>Try again</CardAction>}
-            </div>
-          )}
+          {error && <Failure error={error} onRetry={s.retry} />}
         </Conversation>
       )}
       <QueueTray items={queue.items} onRemove={queue.remove} onSend={queue.resume} />
