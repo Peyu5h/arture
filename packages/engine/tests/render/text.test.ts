@@ -64,6 +64,39 @@ describe("layoutText", () => {
     expect(lines(n)).toEqual(["aa ", "bbcc", "dd"].map((s) => s.trimEnd()));
   });
 
+  // ten pixels a letter: every width up to the whole text, so each place it can break is tried
+  const rows = (t: string) =>
+    Array.from({ length: t.length }, (_, i) => lines(text(t, 10 * i + 10))).flat();
+
+  it.each([
+    ["Sunday, 4 October: tea (or coffee), cake & more!?", /^[,:)!?]|\($/],
+    ["wait... “Hi,” she (they?) said; ‘all right’.", /^[.,;?)”’]|[(“‘]$/],
+    ['a "quoted word", then "another"!', /^("(,|!| |$)|[,!])|(^| )"$/],
+    ["Er sagte „Guten Tag“, »so« und ging.", /^[“,«.]|[„»]$/],
+    ["«\u00a0Bonjour\u00a0!\u00a0» dit « elle » [enfin]", /^[!»\]]|[«[]$/],
+    ["¿Qué tal? ¡Muy bien!", /^[?!]|[¿¡]$/],
+    ["他说“你好”，她在「東京」、（大阪）。", /^[”，」、）。]|[“「（]$/],
+    // a row is read from its left here
+    ["مرحبا، كيف (حالك)؟ جيد؛ شكرا.", /[،؟؛).]$|^\(/],
+    ["नमस्ते, आप कैसे हैं? ठीक है।", /^[,?।]/],
+    ["สวัสดี (ครับ) ทุกคน!", /^[)!]|\($/],
+  ])("closing marks never start a row and opening ones never end it: %s", (t, wrong) => {
+    expect(rows(t).filter((r) => wrong.test(r))).toEqual([]);
+  });
+
+  it("keeps the breaks a script has of its own", () => {
+    expect(lines(text("他说你好她走了", 20))).toEqual(["他说", "你好", "她", "走了"]);
+    expect(lines(text("他说“你好”她走了", 40))).toEqual(["他说", "“你好”", "她走了"]);
+    expect(lines(text("สวัสดีครับ", 60))).toEqual(["สวัสดี", "ครับ"]);
+    // a quote that opens after a word goes on with its own word
+    expect(lines(text("so:“yes”", 50))).toEqual(["so:", "“yes”"]);
+  });
+
+  it("keeps a mark with its word where the style changes", () => {
+    const n = { ...text("", 60), runs: [run("aa ("), run("bb"), run(") cc")] };
+    expect(lines(n)).toEqual(["aa", "(bb)", "cc"]);
+  });
+
   it("lines up mixed sizes on one baseline and grows the line", () => {
     const n = { ...text("", 1000), runs: [run("small "), run("BIG", 30)] };
     const [line] = layoutText(fakeCtx(), n).lines;

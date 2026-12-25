@@ -1,6 +1,7 @@
 import type { NodeOf, TextRun } from "@arture/schema";
 import type { Box } from "../ground";
 import { bend, boxOf, isBent, type Letter } from "./bend";
+import { held } from "./breaks";
 
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 type Text = NodeOf<"text">;
@@ -177,6 +178,9 @@ function straightLayout(ctx: Ctx, n: Text): TextLayout {
         tokens.push({ text, run: seg.run, w: ctx.measureText(text).width, space, glue });
       });
     }
+    held(tokens.map((t) => t.text)).forEach((yes, i) => {
+      if (yes) tokens[i]!.glue = true;
+    });
     const start = para[0]?.run ?? n.runs[n.runs.length - 1]!;
     const dir = rtl(para.map((s) => s.text).join(""));
     let row: Token[] = [];
