@@ -59,6 +59,13 @@
 .kit-note {
   display: none;
 }
+.kit-frame {
+  position: relative;
+  overflow: hidden;
+  outline: 1.5px solid transparent;
+  outline-offset: 2px;
+  transition: outline-color 0.25s ease;
+}
 .kit-poster .kit-frame {
   aspect-ratio: 1080 / 1350;
 }
@@ -85,13 +92,6 @@
 }
 .kit-name[data-live] {
   color: var(--fg);
-}
-.kit-frame {
-  position: relative;
-  overflow: hidden;
-  outline: 1.5px solid transparent;
-  outline-offset: 2px;
-  transition: outline-color 0.25s ease;
 }
 .kit-frame[data-live],
 .kit-brand[data-live] {

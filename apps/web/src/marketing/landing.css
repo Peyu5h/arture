@@ -15,18 +15,8 @@
   opacity: var(--t);
   transform: translateY(calc((1 - var(--t)) * 14px));
 }
-.fade {
-  opacity: var(--t);
-}
-.unfade {
-  opacity: calc(1 - var(--t));
-}
 .type {
   clip-path: inset(0 calc((1 - var(--t)) * 100%) 0 0);
-}
-.strike {
-  background:
-    linear-gradient(currentColor, currentColor) no-repeat 0 55% / calc(var(--t) * 100%) 1.5px;
 }
 .draw {
   stroke-dasharray: 1;
@@ -123,22 +113,6 @@ main img {
   inset: 0;
   background: #10192b;
 }
-.poster-sun {
-  top: 9%;
-  right: 10%;
-  width: 30%;
-  aspect-ratio: 1;
-  border-radius: 9999px;
-  background: #e5482a;
-}
-.poster-arch {
-  top: 44%;
-  right: -14%;
-  width: 50%;
-  aspect-ratio: 1;
-  border-radius: 9999px;
-  border: 2cqi solid #f7b733;
-}
 .poster-kicker {
   top: 9%;
   left: 9%;
@@ -220,42 +194,12 @@ main img {
   left: auto;
   right: 8%;
 }
-.poster-select {
-  top: 43%;
-  left: 7%;
-  width: 80%;
-  height: 31%;
-  border: 1.5px solid var(--selection);
-}
 .handle {
   position: absolute;
   width: 8px;
   height: 8px;
   border: 1.5px solid var(--selection);
   background: #fff;
-}
-
-.mini {
-  position: relative;
-  overflow: hidden;
-  background: #7a1f3d;
-}
-.mini-sun {
-  position: absolute;
-  top: 12%;
-  right: 8%;
-  height: 25%;
-  aspect-ratio: 1;
-  border-radius: 9999px;
-  background: #f7b733;
-}
-.mini-title {
-  position: absolute;
-  bottom: 14%;
-  left: 8%;
-  color: #fff4d6;
-  font-size: 0.875rem;
-  line-height: 1;
 }
 
 /* studio: arture draws a poster in the editor; parts are named by data-s and moved by script */
@@ -426,21 +370,6 @@ main img {
 .kind:focus-visible .kind-pop {
   scale: 1;
   opacity: 1;
-}
-.kind-mark {
-  width: 30%;
-  transition: width 0.7s cubic-bezier(0.65, 0, 0.35, 1);
-}
-.kind:hover .kind-mark {
-  width: 92%;
-}
-.kind-sign path {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 0.55;
-  transition: stroke-dashoffset 1.1s cubic-bezier(0.65, 0, 0.35, 1);
-}
-.kind:hover .kind-sign path {
-  stroke-dashoffset: 0;
 }
 @media (prefers-reduced-motion: reduce) {
   .kind-playhead {

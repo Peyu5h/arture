@@ -22,12 +22,15 @@ describe("landing showcase", () => {
   });
 
   it("landing copy and template picks stay neutral", () => {
-    for (const f of readdirSync(dir).filter((f) => f.endsWith(".tsx"))) {
+    for (const f of readdirSync(dir, { recursive: true, encoding: "utf8" }).filter((f) =>
+      /\.tsx?$/.test(f),
+    )) {
       const src = readFileSync(join(dir, f), "utf8");
       expect(src, f).not.toMatch(LOCAL);
       expect(src, f).not.toMatch(SCRIPT);
       expect(src, f).not.toMatch(LAKH);
-      expect(src, `${f} must pick templates through showcase.ts`).not.toMatch(/getTemplate\(/);
+      if (f !== "showcase.ts")
+        expect(src, `${f} must pick templates through showcase.ts`).not.toMatch(/getTemplate\(/);
     }
   });
 });
