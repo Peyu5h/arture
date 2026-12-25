@@ -36,7 +36,6 @@ const MOODS = [
   "sad",
   "asleep",
 ] as const;
-const HELD = ["pencil", "scissors", "camera", "film"] as const;
 const none = () => {};
 const PICTURE = "/thumbs/night-shift.webp";
 const PLAN = ["Find a gritty gym photo", "Build around the free trial", "Check it reads from afar"];
@@ -196,12 +195,6 @@ export function AgentGallery() {
           <figure key={m} className="flex flex-col items-center gap-1">
             <Mascot mood={m} size={44} />
             <figcaption className="text-2xs text-fg-muted">{m}</figcaption>
-          </figure>
-        ))}
-        {HELD.map((h) => (
-          <figure key={h} className="flex flex-col items-center gap-1">
-            <Mascot mood="working" held={h} size={44} />
-            <figcaption className="text-2xs text-fg-muted">{h}</figcaption>
           </figure>
         ))}
       </section>

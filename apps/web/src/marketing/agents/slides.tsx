@@ -120,7 +120,6 @@ export const slides: Flow = {
   ask: "Turn my notes into an investor deck",
   steps: ["Reads your notes", "Plans the story", "Draws every slide", "Writes the speaker notes"],
   done: "Done. Present it or take the PowerPoint file",
-  held: "pencil",
   alt: "Arture reads rough notes, plans six slides, draws each one and writes the speaker notes",
   Art,
   play,

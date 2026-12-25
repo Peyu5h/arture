@@ -120,7 +120,6 @@ export function AgentsScene() {
             <header className="flex items-center gap-3 border-border border-b px-4 py-3 md:px-5">
               <Mascot
                 mood={status.mood}
-                held={flow.held}
                 watch={() => root.current?.querySelector('[data-s="agent"]')}
                 size={44}
                 className="shrink-0"

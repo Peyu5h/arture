@@ -84,7 +84,6 @@ export const docs: Flow = {
   ask: "Write up the planning call",
   steps: ["Reads the notes", "Writes the summary", "Lists who does what", "Adds the poster"],
   done: "Done. A page you can share",
-  held: "pencil",
   alt: "Arture writes up a planning call as a page with a summary, a list of jobs and the poster",
   Art,
   play,

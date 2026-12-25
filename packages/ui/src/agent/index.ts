@@ -10,7 +10,7 @@ export {
 } from "./conversation";
 export { Face } from "./face";
 export { DrawnCheck, Spinner } from "./marks";
-export { type Held, Mascot, type Mood } from "./mascot";
+export { Mascot, type Mood } from "./mascot";
 export { Option, OptionSkeleton, Options } from "./options";
 export { ContextChip, PromptInput } from "./prompt-input";
 export { Answered, type Ask, type AskAnswer, type AskKind, QuestionCard } from "./question";

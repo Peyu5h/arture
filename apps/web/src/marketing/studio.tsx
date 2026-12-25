@@ -33,7 +33,7 @@ export function Studio({ className }: { className?: string }) {
     >
       <header className="studio-chat">
         <div className="flex items-center gap-2.5">
-          <Mascot mood={view.mood} held="pencil" watch={eyes} size={34} className="shrink-0" />
+          <Mascot mood={view.mood} watch={eyes} size={34} className="shrink-0" />
           <div className="min-w-0">
             <p className="font-medium text-fg text-sm leading-tight">Arture</p>
             <Shimmer active={busy} className="block truncate text-xs">

@@ -83,7 +83,6 @@ export const photo: Flow = {
   ask: "Make this photo a magazine cover, title behind the orange",
   steps: ["Finds the object", "Cuts it out", "Puts the title behind", "Sets the cover lines"],
   done: "Done. The photo itself is untouched",
-  held: "camera",
   alt: "Arture cuts a clay sculpture with an orange out of a photo, slides a magazine title behind it and sets the cover lines",
   Art,
   play,

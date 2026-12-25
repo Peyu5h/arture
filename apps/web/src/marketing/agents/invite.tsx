@@ -146,7 +146,6 @@ export const invite: Flow = {
   ask: "An invite for Leo's birthday, he is turning five",
   steps: ["Asks for what is missing", "Draws the picture", "Sets the details", "Checks it reads"],
   done: "Done. Ready to print or send",
-  held: "pencil",
   alt: "Arture asks when, where and who to reply to, then draws a dinosaur party invitation and makes the address larger",
   Art,
   play,

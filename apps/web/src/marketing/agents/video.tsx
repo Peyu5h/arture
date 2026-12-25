@@ -208,7 +208,6 @@ export const video: Flow = {
   ask: "Cut this take into a 30 second short, with captions",
   steps: ["Listens to the take", "Cuts the silences", "Adds captions", "Adds a title"],
   done: "Done. 30 seconds, tall, ready to post",
-  held: "scissors",
   alt: "Arture listens to a clip about baking bread, cuts three silences, adds captions and a title, and plays the short",
   Art,
   play,

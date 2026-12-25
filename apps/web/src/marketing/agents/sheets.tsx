@@ -121,7 +121,6 @@ export const sheets: Flow = {
   ask: "A budget for the jazz night. Are we over?",
   steps: ["Builds the table", "Adds the formulas", "Checks every line", "Draws the chart"],
   done: "On budget. Posters and drinks made up for the hall",
-  held: "pencil",
   alt: "Arture builds a budget table, adds the total, marks the line that went over and draws a chart",
   Art,
   play,

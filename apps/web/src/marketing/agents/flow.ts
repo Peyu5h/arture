@@ -1,4 +1,4 @@
-import type { Held, Mood } from "@arture/ui/agent";
+import type { Mood } from "@arture/ui/agent";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Stage } from "../script";
@@ -16,7 +16,6 @@ export type Flow = {
   ask: string;
   steps: string[];
   done: string;
-  held: Held;
   alt: string;
   Art: () => ReactNode;
   play: (s: Stage, show: Show) => Promise<void>;
