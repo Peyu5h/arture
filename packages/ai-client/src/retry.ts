@@ -8,8 +8,27 @@ type Memory = { names: Map<string, string>; failed: boolean; slots: Map<string, 
 const memory = new WeakMap<Engine, Memory>();
 const living = (engine: Engine, name: string) => {
   const id = memory.get(engine)?.names.get(name);
-  return id && engine.store.has(id) ? id : undefined;
+  return id && engine.store.has(id) ? id : miscopied(engine, name);
 };
+
+// an id is twelve letters of chance, so one with a few wrong or missing can only mean one layer
+function miscopied(engine: Engine, name: string) {
+  if (!/^[\w-]{8,13}$/.test(name) || isTmpId(name)) return undefined;
+  const near = [...engine.store.all()].filter(
+    (n) => n.id.length > 9 && wrongLetters(n.id, name) <= 4,
+  );
+  return near.length === 1 ? near[0]!.id : undefined;
+}
+function wrongLetters(a: string, b: string) {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 0; i < a.length; i++) {
+    const next = [i + 1];
+    for (let j = 0; j < b.length; j++)
+      next.push(Math.min(next[j]! + 1, row[j + 1]! + 1, row[j]! + (a[i] === b[j] ? 0 : 1)));
+    row = next;
+  }
+  return row.at(-1)!;
+}
 
 // the layer meant by an id, or by the name the agent gave it in an earlier batch
 export const layerOf = (engine: Engine, name: string) =>

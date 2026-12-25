@@ -73,9 +73,20 @@ export function unfinished(messages: readonly UIMessage[]) {
   const last = looks.at(-1);
   if (drew < 0 || looks.length >= LOOKS) return false;
   if (!last || calls.indexOf(last) < drew) return true;
-  const { issues = [] } = last.output as { issues?: { severity: string }[] };
-  return issues.some((i) => i.severity === "error");
+  const wrong = errorsIn(last);
+  // a pass that mended nothing is the last one
+  const before = looks.findLast((p) => calls.indexOf(p) < drew);
+  const passed = calls.slice(before ? calls.indexOf(before) : drew).some((p) => mended(p));
+  return wrong > 0 && !(before && passed && wrong >= errorsIn(before));
 }
+type Call = Extract<UIMessage["parts"][number], { state: string }>;
+const outputOf = (p: object) => ("output" in p && p.output ? (p.output as object) : {});
+const mended = (p: Call) =>
+  isToolUIPart(p) && DRAWS.has(getToolName(p)) && (outputOf(p) as { ok?: boolean }).ok !== false;
+const errorsIn = (p: Call) =>
+  ((outputOf(p) as { issues?: { severity: string }[] }).issues ?? []).filter(
+    (i) => i.severity === "error",
+  ).length;
 
 // calls that move an unfinished design no further
 const IDLE = new Set(["read_doc", "show_plan", "load_skill", "ask_user"]);

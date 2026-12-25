@@ -78,6 +78,14 @@ test("a design cannot end before a clean look at its last change", () => {
   expect(after(did("apply_ops"), broken)).toBe(true);
   expect(after(did("apply_ops"), did("look", { issues: [{ severity: "warn" }] }))).toBe(false);
   expect(after(did("look", { issues: [] }), did("apply_ops"))).toBe(true);
+  // a pass that mended nothing is not followed by another; one that failed was not a pass
+  const worse = did("look", { issues: [{ severity: "error" }, { severity: "error" }] });
+  const pass = did("apply_ops", { ok: true });
+  expect(after(did("apply_ops"), worse, pass, broken)).toBe(true);
+  expect(after(did("apply_ops"), broken, pass, { ...broken })).toBe(false);
+  expect(after(did("apply_ops"), broken, did("apply_ops", { ok: false }), { ...broken })).toBe(
+    true,
+  );
   // a close look at one layer is not a look at the design, and an edited photo needs one
   const near = did("look", { layer: "a", issues: [] });
   expect(after(did("apply_ops"), near)).toBe(true);

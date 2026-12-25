@@ -109,3 +109,13 @@ test("a name from an earlier batch still points at its layer", () => {
   expect(r.ok).toBe(true);
   expect(engine.store.get(ids.tmp_a!)).toMatchObject({ x: 40 });
 });
+
+test("an id with a wrong letter still means the only layer it can", () => {
+  const { engine, page, send, make } = setup();
+  const id = send([make("rect", "band")]).ids.tmp_band!;
+  const wrong = `${id.slice(0, 4)}${id[4] === "x" ? "y" : "x"}${id.slice(5)}`;
+  expect(send([{ op: "update", id: wrong, props: { w: 200 } }]).errors).toEqual([]);
+  expect(engine.store.get(id)).toMatchObject({ w: 200 });
+  expect(send([{ op: "update", id: "abcdefghij", props: { w: 90 } }]).errors).toHaveLength(1);
+  expect(engine.store.childIds(page)).toEqual([id]);
+});
