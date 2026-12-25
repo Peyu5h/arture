@@ -7,6 +7,7 @@ export const USES = [
   "wreath around words",
   "spot illustration",
   "frame",
+  "holder for pictures",
   "label behind words",
   "background texture",
   "background scene",

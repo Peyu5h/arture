@@ -95,6 +95,26 @@ test("add element places a named shape as one undo step and reports issues", () 
   });
 });
 
+test("add element places a drawing the host knows, painted or in the colour given", () => {
+  const { engine, page } = setup();
+  const drawing = (name: string) =>
+    ({
+      "floral corner": { asset: "/assets/library/svg/arture/floral-corner.svg" },
+      "flower frame": { d: "M0 0h9v9Z", box: [1000, 1400] as [number, number] },
+    })[name];
+  const add = (name: string) => {
+    const input = { name, x: 0, y: 0, w: 500, h: 500, color: "#c2410c", rotation: 90 };
+    const r: unknown = runTool(engine, page, "add_element", input, { drawing });
+    return engine.store.get((r as { ids: { tmp_element: string } }).ids.tmp_element);
+  };
+  expect(add("floral corner")).toMatchObject({ type: "image", rotation: 90, fit: "fit" });
+  expect(add("flower frame")).toMatchObject({
+    type: "path",
+    viewBox: [1000, 1400],
+    fills: [{ t: "solid", color: "#c2410c" }],
+  });
+});
+
 test("apply ops returns the page's design issues", () => {
   const { page, run } = setup();
   const r = run("apply_ops", {

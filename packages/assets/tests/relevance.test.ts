@@ -3,7 +3,7 @@ import { CONCEPTS } from "../data/concepts.gen";
 import { MORE } from "../data/more.gen";
 import { SHAPE_NAMES } from "../data/vectors.gen";
 import { icons, SETS } from "../scripts/sets";
-import { type Entry, entries, type Library, SHAPES, STYLES, search } from "../src";
+import { choose, type Entry, entries, type Library, SHAPES, STYLES, search } from "../src";
 import { related, scorer } from "../src/semantic";
 import { QUERIES } from "./fixtures/queries";
 import recorded from "./fixtures/query-vectors.json";
@@ -73,4 +73,21 @@ it("has a vector for every shape", () => {
   expect(SHAPE_NAMES, "run pnpm --filter @arture/assets concepts").toEqual(
     SHAPES.map((s) => s.name),
   );
+});
+
+const pick = (q: string, n = 8) => choose(all, q, { limit: n, related: answers.get(q) });
+it("chooses by where a thing goes as well as what it shows", () => {
+  expect(pick("floral corner").every((e) => e.use === "corner decoration")).toBe(true);
+  expect(pick("sunset background")[0]?.name).toBe("sunset-sea");
+  // nothing is called this, and a frame is still wanted
+  expect(pick("zzz frame", 4).filter((e) => /^(frame|holder)/.test(e.use))).toHaveLength(4);
+  expect(pick("phone icon")[0]).toMatchObject({ kind: "icon", name: "phone" });
+});
+
+it("chooses different things, the best drawn first", () => {
+  for (const q of ["coffee", "birthday", "wedding", "winter"]) {
+    const got = pick(q);
+    expect(new Set(got.map((e) => e.idea)).size, q).toBeGreaterThanOrEqual(7);
+    expect(got[0]!.set, q).toMatch(/arture|shapes|game-icons|fluent-emoji$/);
+  }
 });

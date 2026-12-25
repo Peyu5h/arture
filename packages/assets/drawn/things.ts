@@ -10,7 +10,7 @@ const punched = (w: number, h: number, holes: number): Ink => [
 const art = (name: string, tags: string, w: number, h: number, ink: Ink): Art => ({
   name,
   tags,
-  use: "frame",
+  use: "holder for pictures",
   w,
   h,
   ink,
@@ -53,37 +53,39 @@ export const THINGS: Art[] = [
     ...soft(0, 836, 1600, 90, 40),
     ...hole(soft(680, 836, 240, 26, 12)),
   ]),
-  art("ticket with stub", "admission event concert cinema entry pass", 1500, 600, [
-    ...soft(0, 0, 1500, 600, 34),
-    ...hole(oval(1120, 0, 44)),
-    ...hole(oval(1120, 600, 44)),
-    ...times(12, (i) => hole(box(1115, 66 + i * 40, 10, 22))).flat(),
-    ...hole(soft(36, 36, 1012, 528, 18)),
-    ...soft(44, 44, 996, 512, 14),
-  ]),
-  art("coupon", "voucher discount cut out sale offer", 1400, 640, [
-    ...times(28, (i) => [14, 616].flatMap((y) => box(18 + i * 49, y, 32, 9))).flat(),
-    ...times(12, (i) => [14, 1377].flatMap((x) => box(x, 30 + i * 49, 9, 32))).flat(),
-    ...put(
-      [
-        ...ring(0, -20, 24, 8),
-        ...ring(0, 20, 24, 8),
-        ...stroke(
-          [
-            [20, -12],
-            [100, 26],
-          ],
-          9,
-        ),
-        ...stroke(
-          [
-            [20, 12],
-            [100, -26],
-          ],
-          9,
-        ),
-      ],
-      { x: 150, y: 18, size: 0.62 },
-    ),
-  ]),
+  ...[
+    art("ticket with stub", "admission event concert cinema entry pass", 1500, 600, [
+      ...soft(0, 0, 1500, 600, 34),
+      ...hole(oval(1120, 0, 44)),
+      ...hole(oval(1120, 600, 44)),
+      ...times(12, (i) => hole(box(1115, 66 + i * 40, 10, 22))).flat(),
+      ...hole(soft(36, 36, 1012, 528, 18)),
+      ...soft(44, 44, 996, 512, 14),
+    ]),
+    art("coupon", "voucher discount cut out sale offer", 1400, 640, [
+      ...times(28, (i) => [14, 616].flatMap((y) => box(18 + i * 49, y, 32, 9))).flat(),
+      ...times(12, (i) => [14, 1377].flatMap((x) => box(x, 30 + i * 49, 9, 32))).flat(),
+      ...put(
+        [
+          ...ring(0, -20, 24, 8),
+          ...ring(0, 20, 24, 8),
+          ...stroke(
+            [
+              [20, -12],
+              [100, 26],
+            ],
+            9,
+          ),
+          ...stroke(
+            [
+              [20, 12],
+              [100, -26],
+            ],
+            9,
+          ),
+        ],
+        { x: 150, y: 18, size: 0.62 },
+      ),
+    ]),
+  ].map((a): Art => ({ ...a, use: "label behind words" })),
 ];

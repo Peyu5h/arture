@@ -104,11 +104,11 @@ Never guess coordinates to line up, centre or space things evenly: end the batch
   }),
   find_elements: tool({
     description:
-      "Search the shape library (badges, frames, arrows, ornaments, patterns): names with when to use each.",
+      "Search the drawings by idea and use: corner, border, frame, wreath, label, background, icon.",
     inputSchema: FindElements,
   }),
   add_element: tool({
-    description: "Place a find_elements shape by name in one colour.",
+    description: "Place a find_elements drawing by name; color is for any.",
     inputSchema: AddElement.extend({ page }),
   }),
 };

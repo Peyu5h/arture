@@ -1,11 +1,10 @@
 import { drawChart, FindPhotos, type Host, liveBatch, runTool as run } from "@arture/ai-client";
-import { SHAPES } from "@arture/assets";
 import type { Engine } from "@arture/engine";
 import { FindElements } from "@arture/schema";
 import { PAIRINGS } from "@arture/templates";
 import { z } from "zod";
 import { ensureFont } from "@/lib/font-catalogue";
-import { findShapes } from "@/lib/library-search";
+import { drawingOf, findDrawings } from "@/lib/library-search";
 import { keepPhoto, searchPhotos } from "@/lib/stock";
 import type { Photo } from "@/server/photos-schema";
 import { measureContext } from "../design-check";
@@ -19,7 +18,12 @@ const SHEET = 9;
 
 // tools measure text with the same canvas layout the editor draws
 export function host(mine?: ReadonlySet<string>): Host {
-  return { measure: measureContext(), photo: (id) => shown.get(id)?.full, mine };
+  return {
+    measure: measureContext(),
+    photo: (id) => shown.get(id)?.full,
+    drawing: drawingOf,
+    mine,
+  };
 }
 
 export function runTool(engine: Engine, pageId: string, name: string, input: unknown) {
@@ -39,7 +43,7 @@ export async function perform(
   const { live, mine, brief } = work;
   if (name === "look") return look(engine, pageId, input, work);
   if (name === "edit_photo") return agentEdit(engine, pageId, input);
-  if (name === "find_elements") return findElements(input);
+  if (name === "find_elements") return findElements(engine, pageId, input);
   if (name === "find_photos") {
     const found = await findPhotos(input);
     if (found.ok) searched.add(engine);
@@ -73,13 +77,17 @@ function load(src: string) {
   });
 }
 
-// by meaning as well as by name; the words alone when the server cannot say
-async function findElements(input: unknown) {
+async function findElements(engine: Engine, pageId: string, input: unknown) {
   const q = FindElements.safeParse(input);
   if (!q.success) return { ok: false as const, error: q.error.message };
-  const names = await findShapes(q.data.query, q.data.limit ?? 8);
-  const shapes = names.flatMap((name) => SHAPES.filter((s) => s.name === name));
-  return { ok: true as const, shapes: shapes.map(({ name, cat, use }) => ({ name, cat, use })) };
+  const page = engine.store.get(pageId) ?? { w: 1080, h: 1080 };
+  const shapes = await findDrawings(q.data.query, page, q.data.limit);
+  const corner = shapes.some((s) => s.use.startsWith("corner"));
+  return {
+    ok: true as const,
+    shapes,
+    ...(corner && { note: "corners fit the top left; rotation 90, 180 or 270 for the others" }),
+  };
 }
 
 export async function findPhotos(input: unknown) {

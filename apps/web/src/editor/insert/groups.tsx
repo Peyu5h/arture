@@ -11,7 +11,7 @@ const GROUPS: Group[] = [
   ["Corners", [], ["corner decoration"]],
   [WIDE, [], ["border or garland"]],
   ["Wreaths", [], ["wreath around words"]],
-  ["Frames", ["frame"], ["frame"]],
+  ["Frames", ["frame"], ["frame", "holder for pictures"]],
   ["Ribbons and labels", ["badge"], ["label behind words"]],
   ["Scenes", [], ["background scene"]],
   ["Textures and patterns", ["pattern"], ["background texture"]],

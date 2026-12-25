@@ -9,9 +9,9 @@ export * from "./deck-look";
 export * from "./deck-order";
 export { FACES, ONE_WEIGHT } from "./faces";
 export { issuesOf, liveBatch, pagesOf } from "./live";
-export type { Host } from "./prepare";
+export type { Drawing, Host } from "./prepare";
 export { layerOf } from "./retry";
-export { runTool } from "./run-tool";
+export { runTool, shapeHint } from "./run-tool";
 export { Seen } from "./seen";
 export { SKILL_IDS, SKILLS, type SkillId } from "./skills";
 export {

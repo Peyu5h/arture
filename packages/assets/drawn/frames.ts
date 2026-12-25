@@ -195,13 +195,16 @@ export const FRAMES: Art[] = [
     ...rough(4, 1000, 1300, 24, 13, 46),
     ...hole(rough(9, 1000, 1300, 104, 13, 40)),
   ]),
-  art(
-    "rough painted block",
-    "brush paint hand made background for words",
-    1400,
-    900,
-    rough(6, 1400, 900, 26, 15, 44),
-  ),
+  {
+    ...art(
+      "rough painted block",
+      "brush paint hand made background for words",
+      1400,
+      900,
+      rough(6, 1400, 900, 26, 15, 44),
+    ),
+    use: "label behind words",
+  },
   art("pencil frame", "border hand drawn sketch line doodle", 1000, 1000, [
     ...rough(12, 1000, 1000, 40, 5),
     ...hole(rough(13, 1000, 1000, 48, 5)),

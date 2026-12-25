@@ -1,4 +1,4 @@
-import { entries, SHAPES, search } from "@arture/assets";
+import { choose, entries, SHAPES } from "@arture/assets";
 import { applyOps, type Engine, outline } from "@arture/engine";
 import {
   AddElement,
@@ -21,13 +21,22 @@ import {
 import { z } from "zod";
 import { AskUser } from "./ask";
 import { issuesOf, liveBatch } from "./live";
-import type { Host } from "./prepare";
+import type { Drawing, Host } from "./prepare";
 import { layerOf } from "./retry";
 import { SKILLS } from "./skills";
 import { LoadSkill, ShowPlan } from "./tools";
 
 const OnPage = z.looseObject({ page: z.string() });
 const SHAPE_ENTRIES = entries({ v: 1, sets: [], items: [] });
+
+function shapeOf(name: string): Drawing | undefined {
+  const s = SHAPES.find((x) => x.name === name);
+  return s && { d: s.d, box: [100, 100], evenodd: s.evenodd ?? false, stroke: s.stroke ? 4 : 0 };
+}
+// a shape as the agent is told of it: when to use it, and that it takes the colour it is given
+export function shapeHint(name: string) {
+  return { name, use: SHAPES.find((s) => s.name === name)!.use, colours: "any" as const };
+}
 
 // the words on a page by layer, largest first, so a change to the names or the date reaches
 // every page they are on
@@ -141,38 +150,33 @@ export function runTool(
   if (name === "find_elements") {
     const q = parse(FindElements);
     if (!q.ok) return q;
-    const hits = search(SHAPE_ENTRIES, q.data.query, {}, q.data.limit ?? 8).hits;
-    const shapes = hits.flatMap((h) => SHAPES.filter((s) => s.name === h.name));
-    return { ok: true as const, shapes: shapes.map(({ name, cat, use }) => ({ name, cat, use })) };
+    const hits = choose(SHAPE_ENTRIES, q.data.query, { limit: q.data.limit });
+    return { ok: true as const, shapes: hits.map((e) => shapeHint(e.name)) };
   }
   if (name === "add_element") {
     const q = parse(AddElement);
     if (!q.ok) return q;
     const { name: shape, color, opacity = 1, rotation = 0, x, y, w, h } = q.data;
-    const lib = SHAPES.find((s) => s.name === shape);
-    if (!lib) return { ok: false as const, error: `no shape named "${shape}"; use find_elements` };
+    const art = shapeOf(shape) ?? host.drawing?.(shape);
+    if (!art) return { ok: false as const, error: `nothing named "${shape}"; use find_elements` };
+    const box = { name: shape[0]!.toUpperCase() + shape.slice(1), x, y, w, h, rotation, opacity };
     const paint = { t: "solid" as const, color };
+    const op = { op: "create" as const, id: "tmp_element", parentId: pageId };
     return apply(`Add ${shape}`, [
-      {
-        op: "create",
-        id: "tmp_element",
-        type: "path",
-        parentId: pageId,
-        props: {
-          name: shape[0]!.toUpperCase() + shape.slice(1),
-          x,
-          y,
-          w,
-          h,
-          rotation,
-          opacity,
-          d: lib.d,
-          viewBox: [100, 100],
-          fillRule: lib.evenodd ? "evenodd" : "nonzero",
-          fills: lib.stroke ? [] : [paint],
-          strokes: lib.stroke ? [{ paint, width: 4 }] : [],
-        },
-      },
+      "asset" in art
+        ? { ...op, type: "image", props: { ...box, asset: art.asset, fit: "fit" } }
+        : {
+            ...op,
+            type: "path",
+            props: {
+              ...box,
+              d: art.d,
+              viewBox: art.box,
+              fillRule: art.evenodd ? "evenodd" : "nonzero",
+              fills: art.stroke ? [] : [paint],
+              strokes: art.stroke ? [{ paint, width: art.stroke }] : [],
+            },
+          },
     ]);
   }
   return { ok: false as const, error: `unknown tool ${name}` };
