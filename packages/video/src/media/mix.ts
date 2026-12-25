@@ -26,6 +26,7 @@ export const loudness = (c: Sound, frame: number) =>
 // clips cut from the same take in the same place share one key, so one decoder can run through
 export function sourceKey(c: Sound) {
   const line = `${c.asset}:${Math.round(sourceAt(c, 0) * 1000) / 1000}`;
+  if ("still" in c && c.still) return `${line} still`;
   return speedOf(c) === 1 ? line : `${line}@${speedOf(c)}`;
 }
 const speedOf = (c: Sound) => ("speed" in c ? c.speed : 1);
@@ -39,7 +40,7 @@ export function segments(cut: Cut): Segment[] {
     if (t.muted) continue;
     let last = null as (Segment & { clip: Sound }) | null;
     t.clips.forEach((c, i) => {
-      if (!("volume" in c)) return;
+      if (!("volume" in c) || ("still" in c && c.still)) return;
       const asset = cut.assets[c.asset];
       if (!asset?.sound || (c.volume <= 0 && !c.keys?.volume)) return;
       const speed = speedOf(c);

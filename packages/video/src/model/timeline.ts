@@ -1,7 +1,7 @@
 import { History, LOCAL, nodesMap, type Origin } from "@arture/engine";
 import { indexBetween, newId, type Position } from "@arture/schema";
 import * as Y from "yjs";
-import { type Item, PROJECT_ID, type TrackKind } from "./schema";
+import { type Item, PROJECT_ID, Project, type TrackKind } from "./schema";
 import { TimelineStore } from "./store";
 
 // the document plus its undo history and selection; writes go through applyOps
@@ -27,7 +27,7 @@ export class Timeline {
   seed(w: number, h: number) {
     if (this.store.has(PROJECT_ID)) return;
     this.transact(() => {
-      this.write({ id: PROJECT_ID, type: "project", w, h, fps: 30, background: "#000000" });
+      this.write(Project.parse({ id: PROJECT_ID, type: "project", w, h }));
       const track = (id: string, kind: TrackKind, index: string) =>
         this.write({ id, type: "track", kind, index, muted: false, hidden: false });
       const first = indexBetween(null, null);

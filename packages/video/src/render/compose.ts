@@ -1,16 +1,19 @@
 import type { VideoSample } from "mediabunny";
+import { shownSize } from "../model/frame";
 import { type Prop, valueAt } from "../model/keys";
 import { fadeAt } from "../model/motion";
 import {
   type ClipOf,
   type Cut,
   endOf,
+  isFootage,
   isVisual,
   type Project,
   type VisualClip,
 } from "../model/schema";
 import { type Join, joinAt } from "../model/transition";
 import { captionsAt, drawCaption } from "./caption";
+import { drawBackdrop, drawFootage, MIXES } from "./picture";
 import { block, drawWords } from "./text";
 import { transit } from "./transit";
 
@@ -47,8 +50,12 @@ export function compose(ctx: Ctx, cut: Cut, frame: number, picture: PictureOf) {
   ctx.fillStyle = project.background;
   ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   ctx.restore();
+  const layers = layersAt(cut, frame);
+  const back = project.backdrop === "blur" && layers.map((l) => l.clip).find(isFootage);
+  const behind = back && picture(back);
+  if (behind) drawBackdrop(ctx, back, behind, project);
   const draw = (c: VisualClip) => (to: Ctx) => drawClip(to, project, c, frame, picture);
-  for (const { clip, join } of layersAt(cut, frame))
+  for (const { clip, join } of layers)
     if (join) {
       // the middle of the frame, so the first and last are as far from done as each other
       const p = (frame - join.from + 0.5) / join.dur;
@@ -58,27 +65,22 @@ export function compose(ctx: Ctx, cut: Cut, frame: number, picture: PictureOf) {
     drawCaption(ctx, project, style, clip, frame - clip.start + 0.5);
 }
 
-function drawClip(ctx: Ctx, { w, h }: Project, c: VisualClip, frame: number, picture: PictureOf) {
+function drawClip(ctx: Ctx, project: Project, c: VisualClip, frame: number, picture: PictureOf) {
+  const { w, h } = project;
   const at = frame - c.start;
   const now = (prop: Prop) => valueAt(c, prop, at);
   const alpha = now("opacity") * fadeAt(c, at + 0.5);
   if (alpha <= 0) return;
   ctx.save();
   ctx.globalAlpha = alpha;
+  ctx.globalCompositeOperation = MIXES[c.blend];
   ctx.translate(w / 2 + now("x"), h / 2 + now("y"));
   ctx.rotate((now("rotation") * Math.PI) / 180);
   ctx.scale(now("scale"), now("scale"));
   if (c.type === "text") drawWords(ctx, c, at + 0.5);
   else {
     const p = picture(c);
-    if (p) {
-      const pw = "displayWidth" in p ? p.displayWidth : p.width;
-      const ph = "displayHeight" in p ? p.displayHeight : p.height;
-      const k = Math.min(w / pw, h / ph);
-      const box = [(-pw * k) / 2, (-ph * k) / 2, pw * k, ph * k] as const;
-      if ("draw" in p) p.draw(ctx, ...box);
-      else ctx.drawImage(p, ...box);
-    }
+    if (p) drawFootage(ctx, c, p, project);
   }
   ctx.restore();
 }
@@ -94,7 +96,5 @@ export function clipSize(
     const { width, height, pad } = block(ctx, c);
     return { w: width + pad[0] * 2, h: height + pad[1] * 2 };
   }
-  if (!source?.w || !source.h) return { w: project.w, h: project.h };
-  const k = Math.min(project.w / source.w, project.h / source.h);
-  return { w: source.w * k, h: source.h * k };
+  return shownSize(source ?? { w: 0, h: 0 }, project, c.crop);
 }

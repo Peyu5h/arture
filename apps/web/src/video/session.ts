@@ -188,6 +188,7 @@ export async function openSession(id: string, size: { w: number; h: number }, si
     throw signal.reason;
   }
   const session = new Session(id, ydoc);
+  if (process.env.NODE_ENV === "development") Object.assign(window, { video: session });
   session.tl.seed(size.w, size.h);
   session.tl.history.manager.clear();
   await session.fonts();

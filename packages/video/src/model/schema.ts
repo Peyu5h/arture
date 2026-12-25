@@ -1,6 +1,8 @@
 import { Color } from "@arture/schema";
 import { z } from "zod";
 import { CaptionPlace, CaptionStyle, Words } from "../captions/style";
+import { Blend, Border, Crop } from "./frame";
+import { Chroma, Look } from "./look";
 
 // every time in the document is a whole number of project frames, so cuts never drift
 export const Frame = z.number().int().min(0);
@@ -15,6 +17,11 @@ export const Project = z.object({
   h: z.number().int().min(16).max(7680),
   fps: z.number().int().min(1).max(120).default(30),
   background: Color.default("#000000"),
+  backdrop: z.enum(["color", "blur"]).default("color").describe("what bars show"),
+  markers: z
+    .array(z.object({ at: Frame, name: z.string().max(80).default("") }))
+    .max(500)
+    .default([]),
 });
 
 export const TrackKind = z.enum(["visual", "audio", "caption"]);
@@ -63,6 +70,7 @@ const placed = {
   dur: Length.describe("length in frames"),
   fadeIn: Frame.default(0).describe("frames it takes to appear, sound included"),
   fadeOut: Frame.default(0).describe("frames it takes to go, sound included"),
+  group: z.string().optional(),
 };
 
 export const Ease = z.enum(["linear", "in", "out", "in-out", "hold"]);
@@ -108,9 +116,20 @@ const visual = {
   scale: range.scale.default(1).describe("1 fits the whole picture in the frame"),
   rotation: range.rotation.default(0).describe("degrees clockwise"),
   opacity: range.opacity.default(1),
+  blend: Blend.default("normal"),
   transition: Transition.optional().describe(
     "how the clip before gives way to this one; only while the two touch",
   ),
+};
+const footage = {
+  crop: Crop.optional().describe("0 to 1 cut off each side"),
+  flipX: z.boolean().default(false).describe("mirrored"),
+  flipY: z.boolean().default(false),
+  look: Look.optional(),
+  chroma: Chroma.optional(),
+  radius: z.number().min(0).max(50).default(0).describe("percent of the short side"),
+  border: Border.optional(),
+  shadow: z.number().min(0).max(100).default(0),
 };
 const source = {
   asset: z.string(),
@@ -121,20 +140,24 @@ const source = {
 export const VideoClip = z.object({
   ...placed,
   ...visual,
+  ...footage,
   ...source,
   type: z.literal("video"),
   speed: Speed.default(1).describe("how fast it plays; above 2 its sound is left out"),
+  still: z.boolean().default(false),
   keys: keys({ ...lookKeys, ...soundKeys }),
 });
 export const AudioClip = z.object({
   ...placed,
   ...source,
   type: z.literal("audio"),
+  speed: Speed.default(1),
   keys: keys(soundKeys),
 });
 export const ImageClip = z.object({
   ...placed,
   ...visual,
+  ...footage,
   type: z.literal("image"),
   asset: z.string(),
   keys: keys(lookKeys),
@@ -201,11 +224,14 @@ export type ClipType = Clip["type"];
 export type ClipOf<T extends ClipType> = Extract<Clip, { type: T }>;
 export type VisualClip = Exclude<Clip, { type: "audio" | "caption" }>;
 export type CaptionClip = ClipOf<"caption">;
+export type Footage = ClipOf<"video"> | ClipOf<"image">;
 export type Item = z.infer<typeof Item>;
 
 export const isClip = (i: Item | undefined): i is Clip =>
   !!i && i.type !== "project" && i.type !== "track" && i.type !== "asset";
 export const isVisual = (c: Clip): c is VisualClip => c.type !== "audio" && c.type !== "caption";
+export const isFootage = (c: Clip | undefined): c is Footage =>
+  c?.type === "video" || c?.type === "image";
 export const kindOf = (type: ClipType): TrackKind =>
   type === "audio" || type === "caption" ? type : "visual";
 export const endOf = (c: { start: number; dur: number }) => c.start + c.dur;

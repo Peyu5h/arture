@@ -2,14 +2,16 @@ import type { ApplyResult, OpError, Origin } from "@arture/engine";
 import { isTmpId } from "@arture/schema";
 import { captionsWithout, closeUp } from "../captions/follow";
 import { captionStep, isCaptionOp } from "../captions/steps";
-import { shiftWords } from "../captions/words";
-import { type Keys, keysWithin, type Prop } from "./keys";
+import { isClipOp } from "./clip-ops";
+import { clipStep } from "./clip-steps";
+import type { Keys, Prop } from "./keys";
 import { TimelineBatch, type TimelineOp } from "./ops";
 import { nextFree } from "./place";
-import { Clip, endOf, isVisual, kindOf, PROJECT_ID, Project } from "./schema";
+import { Clip, endOf, kindOf, PROJECT_ID, Project } from "./schema";
 import { framesFrom, sourceAt, sourceFrames } from "./source";
 import {
   fail,
+  first,
   insertAt,
   joins,
   lead,
@@ -21,6 +23,7 @@ import {
   room,
   type Step,
   shift,
+  split,
   trim,
   used,
   usualTrack,
@@ -65,14 +68,17 @@ function applyOne(tl: Timeline, op: TimelineOp, ids: Ids, joined: Pairs): Step {
     return id;
   };
   if (isCaptionOp(op)) return captionStep(tl, op, { real, claim });
+  if (isClipOp(op)) return clipStep(tl, op, { real, claim, joined });
 
   switch (op.op) {
     case "add": {
       const raw = typeof op.props.asset === "string" ? real(op.props.asset) : undefined;
       const asset = raw ? store.asset(raw) : undefined;
-      if (op.type !== "text" && asset?.kind !== op.type)
+      // the sound of a video can be a clip of its own
+      const suits = asset?.kind === op.type || (op.type === "audio" && asset?.sound);
+      if (op.type !== "text" && !suits)
         return fail(`${op.type} clips need props.asset, the id of a ${op.type} in the project`);
-      const available = asset ? sourceFrames(asset, store.project.fps) : 0;
+      const available = asset && !op.props.still ? sourceFrames(asset, store.project.fps) : 0;
       const start = Number(op.props.in ?? 0);
       const dur =
         op.dur ??
@@ -98,7 +104,7 @@ function applyOne(tl: Timeline, op: TimelineOp, ids: Ids, joined: Pairs): Step {
       if (extra) return fail(extra);
       if ("in" in clip.data) {
         const last = Math.ceil(sourceAt(clip.data, endOf(clip.data)) - 1e-6);
-        if (last > available)
+        if (available && last > available)
           return fail(`the source has ${available} frames; in plus dur asks for ${last}`);
       }
       if (track) {
@@ -207,27 +213,8 @@ function applyOne(tl: Timeline, op: TimelineOp, ids: Ids, joined: Pairs): Step {
     }
     case "trim":
       return trim(tl, clip, siblings, op);
-    case "split": {
-      if (op.at <= clip.start || op.at >= endOf(clip))
-        return fail(`frame ${op.at} is not inside ${op.id} (${clip.start} to ${endOf(clip)})`);
-      const left = op.at - clip.start;
-      const id = claim(op.as);
-      tl.patch(clip.id, { dur: left, fadeOut: 0, exit: null, ...keysWithin(clip, 0, left) });
-      tl.write({
-        ...first(clip),
-        fadeIn: 0,
-        enter: undefined,
-        ...keysWithin(clip, left, clip.dur - left),
-        id,
-        start: op.at,
-        dur: clip.dur - left,
-        ...(clip.type === "caption" && { words: shiftWords(clip.words, -left) }),
-        ...("in" in clip && { in: sourceAt(clip, op.at) }),
-      } as Clip);
-      // what followed the whole clip now follows its second half
-      for (const [next, before] of joined) if (before === clip.id) joined.set(next, id);
-      return OK;
-    }
+    case "split":
+      return split(tl, clip, op.at, claim(op.as), joined);
     case "speed":
       return respeed(tl, clip, siblings, op.speed, op.ripple);
     case "delete":
@@ -239,15 +226,13 @@ function applyOne(tl: Timeline, op: TimelineOp, ids: Ids, joined: Pairs): Step {
     case "duplicate":
       tl.write({
         ...first(clip),
+        group: undefined,
         id: claim(op.as),
         start: nextFree(siblings, endOf(clip), clip.dur),
       });
       return OK;
   }
 }
-
-// a clip as it is with nothing before it
-const first = (c: Clip): Clip => (isVisual(c) ? { ...c, transition: undefined } : c);
 
 const FROZEN = new Set(["id", "type", "trackId", "start", "dur", "in", "asset", "speed"]);
 

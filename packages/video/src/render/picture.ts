@@ -1,0 +1,125 @@
+import { type Blend, type Crop, shownSize } from "../model/frame";
+import { gradeOf, isPlain } from "../model/look";
+import type { Footage, Project } from "../model/schema";
+import type { Ctx, Picture } from "./compose";
+import { graded } from "./grade";
+
+export const sizeOf = (p: Picture) =>
+  "displayWidth" in p ? { w: p.displayWidth, h: p.displayHeight } : { w: p.width, h: p.height };
+
+type Cut = Pick<Footage, "crop" | "flipX" | "flipY">;
+// what is left of a picture after its crop, over a box around 0,0
+function drawCropped(ctx: Ctx, p: Picture, c: Cut, w: number, h: number) {
+  const { w: pw, h: ph } = sizeOf(p);
+  const { left, top, right, bottom }: Crop = c.crop ?? { left: 0, top: 0, right: 0, bottom: 0 };
+  const from = [left * pw, top * ph, (1 - left - right) * pw, (1 - top - bottom) * ph] as const;
+  ctx.save();
+  // the crop is of the file, so it is mirrored with it
+  if (c.flipX || c.flipY) ctx.scale(c.flipX ? -1 : 1, c.flipY ? -1 : 1);
+  if ("draw" in p) p.draw(ctx, ...from, -w / 2, -h / 2, w, h);
+  else ctx.drawImage(p, ...from, -w / 2, -h / 2, w, h);
+  ctx.restore();
+}
+
+// one canvas for each size in use, since making them anew for every frame is slow
+const cards: OffscreenCanvasRenderingContext2D[] = [];
+function cardOf(w: number, h: number) {
+  const i = cards.findIndex((c) => c.canvas.width === w && c.canvas.height === h);
+  const card =
+    i >= 0 ? cards.splice(i, 1)[0]! : new OffscreenCanvas(w, h).getContext("2d", { alpha: true })!;
+  cards.unshift(card);
+  cards.length = Math.min(cards.length, 4);
+  card.resetTransform();
+  card.globalCompositeOperation = "source-over";
+  card.clearRect(0, 0, w, h);
+  return card;
+}
+
+const scaleOf = (ctx: Ctx) => {
+  const m = ctx.getTransform();
+  return Math.hypot(m.a, m.b);
+};
+const MOST = 4096;
+
+// footage as it is set up, in a context whose 0,0 is its centre and whose unit is a project pixel
+// before the clip's own scale
+export function drawFootage(ctx: Ctx, c: Footage, p: Picture, project: Project) {
+  const { w, h } = shownSize(sizeOf(p), project, c.crop);
+  const short = Math.min(w, h);
+  const round = (c.radius / 100) * short;
+  const toned = !isPlain(c.look) || c.chroma;
+  if (!toned && !round && !c.shadow) drawCropped(ctx, p, c, w, h);
+  else {
+    // as many pixels as it takes on the canvas
+    const k = Math.min(scaleOf(ctx), MOST / Math.max(w, h));
+    const card = cardOf(Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k)));
+    const { width: cw, height: ch } = card.canvas;
+    card.setTransform(cw / w, 0, 0, ch / h, cw / 2, ch / 2);
+    drawCropped(card, p, c, w, h);
+    const done = toned ? graded(card.canvas, gradeOf(c.look ?? {}), c.chroma) : null;
+    if (done) {
+      card.resetTransform();
+      card.globalCompositeOperation = "copy";
+      card.drawImage(done, 0, 0, cw, ch, 0, 0, cw, ch);
+      card.setTransform(cw / w, 0, 0, ch / h, cw / 2, ch / 2);
+    }
+    if (round) {
+      card.globalCompositeOperation = "destination-in";
+      card.beginPath();
+      card.roundRect(-w / 2, -h / 2, w, h, round);
+      card.fill();
+    }
+    ctx.save();
+    if (c.shadow) {
+      // shadows are counted in pixels of the canvas, whatever its scale
+      const far = (c.shadow / 100) * short * scaleOf(ctx);
+      ctx.shadowColor = `rgb(0 0 0 / ${0.2 + (c.shadow / 100) * 0.45})`;
+      ctx.shadowBlur = far * 0.3;
+      ctx.shadowOffsetY = far * 0.08;
+    }
+    ctx.drawImage(card.canvas, -w / 2, -h / 2, w, h);
+    ctx.restore();
+  }
+  if (c.border?.size) {
+    // inside the edge, so nothing around it moves
+    const line = (c.border.size / 100) * short;
+    ctx.strokeStyle = c.border.color;
+    ctx.lineWidth = line;
+    ctx.beginPath();
+    const r = Math.max(0, round - line / 2);
+    ctx.roundRect(-w / 2 + line / 2, -h / 2 + line / 2, w - line, h - line, r);
+    ctx.stroke();
+  }
+}
+
+const COPY = 160;
+// the same picture over the whole frame, soft and a little darker
+export function drawBackdrop(ctx: Ctx, c: Footage, p: Picture, { w, h }: Project) {
+  const { w: pw, h: ph } = shownSize(sizeOf(p), sizeOf(p), c.crop);
+  const card = cardOf(COPY, Math.max(1, Math.round((COPY * h) / w)));
+  const { width, height } = card.canvas;
+  const k = Math.max(width / pw, height / ph) * 1.08;
+  card.setTransform(1, 0, 0, 1, width / 2, height / 2);
+  drawCropped(card, p, c, pw * k, ph * k);
+  const soft = graded(card.canvas, gradeOf({ ...c.look, blur: 78, brightness: -28 }));
+  ctx.save();
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(soft ?? card.canvas, 0, 0, width, height, -1, -1, w + 2, h + 2);
+  ctx.restore();
+}
+
+export const MIXES: Record<Blend, GlobalCompositeOperation> = {
+  normal: "source-over",
+  darken: "darken",
+  multiply: "multiply",
+  "color-burn": "color-burn",
+  lighten: "lighten",
+  screen: "screen",
+  "color-dodge": "color-dodge",
+  add: "lighter",
+  overlay: "overlay",
+  "soft-light": "soft-light",
+  "hard-light": "hard-light",
+  difference: "difference",
+  luminosity: "luminosity",
+};

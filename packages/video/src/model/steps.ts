@@ -1,11 +1,19 @@
 import { captionsWithout, carried, follow, openUp, sped } from "../captions/follow";
 import { PAUSE } from "../captions/lines";
-import { stretchWords } from "../captions/words";
-import { stretchKeys } from "./keys";
+import { shiftWords, stretchWords } from "../captions/words";
+import { keysWithin, stretchKeys } from "./keys";
 import type { TimelineOp } from "./ops";
 import { isFree, trimmed } from "./place";
-import { type Clip, type ClipType, endOf, kindOf, type Track, type TrackKind } from "./schema";
-import { framesFrom, sourceFrames } from "./source";
+import {
+  type Clip,
+  type ClipType,
+  endOf,
+  isVisual,
+  kindOf,
+  type Track,
+  type TrackKind,
+} from "./schema";
+import { framesFrom, sourceAt, sourceFrames } from "./source";
 import type { Timeline } from "./timeline";
 import { type Pairs, pairs } from "./transition";
 
@@ -107,6 +115,30 @@ export function insertAt(
   lead(tl, o.trackId, (all) => carried(all, o.from, o.at, o.by, waits(tl), tl.newId));
 }
 
+// a clip as it is with nothing before it
+export const first = (c: Clip): Clip => (isVisual(c) ? { ...c, transition: undefined } : c);
+
+export function split(tl: Timeline, clip: Clip, at: number, id: string, joined: Pairs): Step {
+  if (at <= clip.start || at >= endOf(clip))
+    return fail(`frame ${at} is not inside ${clip.id} (${clip.start} to ${endOf(clip)})`);
+  const left = at - clip.start;
+  tl.patch(clip.id, { dur: left, fadeOut: 0, exit: null, ...keysWithin(clip, 0, left) });
+  tl.write({
+    ...first(clip),
+    fadeIn: 0,
+    enter: undefined,
+    ...keysWithin(clip, left, clip.dur - left),
+    id,
+    start: at,
+    dur: clip.dur - left,
+    ...(clip.type === "caption" && { words: shiftWords(clip.words, -left) }),
+    ...("in" in clip && { in: sourceAt(clip, at) }),
+  } as Clip);
+  // what followed the whole clip now follows its second half
+  for (const [next, before] of joined) if (before === clip.id) joined.set(next, id);
+  return OK;
+}
+
 export function trim(
   tl: Timeline,
   clip: Clip,
@@ -135,8 +167,8 @@ export function respeed(
   speed: number,
   ripple = false,
 ): Step {
-  if (!("speed" in clip))
-    return fail(`only video clips and captions have a speed, and ${clip.id} is neither`);
+  if (!("speed" in clip) || ("still" in clip && clip.still))
+    return fail(`only video, sound and captions have a speed, and ${clip.id} is none of them`);
   const asset = "asset" in clip ? tl.store.asset(clip.asset) : undefined;
   const source = asset ? sourceFrames(asset, tl.store.project.fps) : Number.POSITIVE_INFINITY;
   const next = siblings.find((c) => c.start >= endOf(clip));
