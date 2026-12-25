@@ -26,7 +26,7 @@ scale may be "fill" (no bars) or "fit". keys {property: [{at s from the clip's s
 project: w, h, background.`;
 
 const Told = z.looseObject({
-  changed: z.unknown(),
+  changed: z.unknown().optional(),
   timeline: z.string().optional(),
   image: z.string().optional(),
 });
@@ -100,7 +100,7 @@ How a cutter does it:
 Pauses: one cut with every pause listed for the voice, copied as they stand. The voice is the clip with pauses; music has none.
 A given length: first the pauses, then the weakest parts (repeats, slow beginnings and ends), cutting in pauses and never in a word. With no pauses, trim each clip in proportion. Voices rise with pace: up to 1.15 when somebody speaks. Land within half a second.
 Faster: pace 1.25 unless a number is given; with speech, cut the pauses and pace 1.1.
-Music out: fadeOut 2 to 3 on the last music clip. Music that would go on after the picture is trimmed to "picture" and faded out in the same batch, after the cuts. Under a voice music sits at volume 0.15 to 0.25.
+Music out: fadeOut 2 to 3 on the last music clip. Music that would go on after the picture is trimmed to "picture" and faded out in the same batch, after the cuts. Leave volumes alone unless asked: lower music under a voice is 0.15 to 0.25.
 Upright for stories: resize 1080x1920; square 1080x1080; 4:5 is 1080x1350. Move x where the subject is cut off. Keep words out of the top 250 and the bottom 340 px of a story.
 Titles: over the first shot from 0, 2.5 to 4 s, few words, 0.09 to 0.14 of the short side, enter rise or fade 0.5, exit fade 0.4. A second line is its own text, half the size, below. Lower thirds: 0.045 of the short side, left, y at 0.3 of the height. Plain words where the picture is calm, dark on light; a background such as #000000a6 only where all is busy.
 Captions say what is spoken: read them to cut by meaning. You cannot hear: when that needs captions and there are none, send the user to the Captions panel.
