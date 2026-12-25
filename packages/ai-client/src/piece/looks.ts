@@ -120,6 +120,7 @@ const POSTER: Look[] = [
     at: [54, 78, 38, 38],
     title: 20,
     left: true,
+    photo: true,
   },
   {
     id: "full",
