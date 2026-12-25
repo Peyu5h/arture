@@ -58,8 +58,8 @@ export function Hero() {
           className="mt-8 flex flex-col items-center gap-7"
         >
           <p className="max-w-xl text-pretty text-fg-muted text-lg leading-relaxed">
-            Brief it once. Arture's agent drafts the poster, the deck, the note and the reel in
-            real, editable layers, and waits for your yes.
+            Say what you need. Arture asks for the details, draws it in front of you in real layers,
+            and keeps changing it until it is right.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3">
             <Cta />
@@ -67,7 +67,7 @@ export function Hero() {
               href="#agents"
               className="inline-flex h-14 items-center rounded-sm px-5 text-fg-muted text-lg ring-1 ring-border-strong transition-colors duration-(--duration-fast) hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring active:bg-surface-active"
             >
-              Meet the agents
+              See it work
             </a>
           </div>
         </motion.div>
@@ -83,7 +83,7 @@ export function Hero() {
           <Board />
         </motion.div>
         <p className="mt-5 text-center font-mono text-2xs text-fg-subtle">
-          Design is live today. Slides, docs, sheets and video are on the way.
+          Design, slides, video, photos and docs are open today. Sheets come next.
         </p>
       </motion.div>
     </section>

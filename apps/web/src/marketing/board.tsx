@@ -1,235 +1,159 @@
 "use client";
 
 import { cn } from "@arture/ui";
-import { DrawnCheck, Mascot, type Mood, Shimmer, Spinner } from "@arture/ui/agent";
-import { useRef } from "react";
-import {
-  BrandCard,
-  DeckArt,
-  Frame,
-  NoteArt,
-  on,
-  PosterArt,
-  ReelArt,
-  SheetArt,
-  span,
-} from "./board-art";
-import { drift, useLoop } from "./clock";
+import { DrawnCheck, Mascot, Shimmer, Spinner } from "@arture/ui/agent";
+import { ArrowUp } from "lucide-react";
+import { type CSSProperties, type ReactNode, useCallback, useState } from "react";
+import { DeckArt, NoteArt, ReelArt, SheetArt } from "./board-art";
+import { build, COLOURS, DONE, PIECES, PROMPT, type View } from "./board-script";
+import { BASS, CREAM, GOLD, INK, Jazz } from "./jazz";
 import { Pointer } from "./pointer";
+import { useScript } from "./script";
 
-const LOOP = 24;
-const DONE = 21;
-// the first view opens on the brief already sent, so the board is never blank
-const FIRST = 3.3;
-const PROMPT = "Launch kit for Design Week: poster, deck, press note, budget and a reel";
+const icon = { size: 14, strokeWidth: 1.5, absoluteStrokeWidth: true };
 
-// [start, end, label, meta, frame box in cqw of the canvas, art]
-const STEPS = [
-  [4.6, 7.4, "Poster", "1080 × 1350", [3, 4, 19, 23.75], PosterArt],
-  [7.6, 10.2, "Slide deck", "3 slides", [25, 4, 30, 16.9], DeckArt],
-  [10.4, 12.8, "Press note", "240 words", [58, 4, 13, 17.3], NoteArt],
-  [13, 15.6, "Budget sheet", "$42,000", [25, 24.5, 30, 21.5], SheetArt],
-  [15.8, 18.8, "Reel", "15 s · 9:16", [58, 24.5, 13, 23.1], ReelArt],
-] as const;
+const ART: Record<(typeof PIECES)[number]["id"], ReactNode> = {
+  poster: (
+    <>
+      <Jazz className="kit-art" />
+      <svg viewBox="0 0 1080 1350" aria-hidden className="kit-art">
+        <path
+          data-s="bass-line"
+          d={BASS}
+          fill="none"
+          stroke="var(--kit)"
+          strokeWidth="8"
+          pathLength={1}
+          strokeDasharray="1"
+          opacity={0}
+        />
+      </svg>
+    </>
+  ),
+  deck: <DeckArt />,
+  note: <NoteArt />,
+  sheet: <SheetArt />,
+  reel: <ReelArt />,
+};
 
-// where the agent's cursor points, in cqw of the canvas
-const AGENT: Path = [
-  [3.4, 12, 38],
-  [3.9, 17, 42],
-  [4.6, 8, 8],
-  [5.3, 17, 11],
-  [5.8, 7, 17],
-  [6.4, 9, 23],
-  [6.9, 10, 26],
-  [7.6, 29, 7],
-  [8.3, 32, 12],
-  [8.9, 34, 15],
-  [9.3, 46, 12],
-  [9.9, 51, 17],
-  [10.4, 61, 7],
-  [11, 64, 11],
-  [11.8, 66, 14],
-  [12.4, 63, 18],
-  [13, 29, 28],
-  [13.6, 40, 33],
-  [14.4, 49, 38],
-  [15.2, 52, 44],
-  [15.8, 61, 28],
-  [16.6, 64, 40],
-  [17.2, 60, 46],
-  [18.2, 68, 46],
-  [19, 52, 48],
-];
-// the person, in cqw of the whole board
-const YOU: Path = [
-  [0, 16, 49],
-  [3.2, 52, 36],
-  [19.4, 4.6, 41.6],
-  [20.9, 40, 30],
-];
-
-type Path = [number, number, number][];
-const at = (path: Path, t: number) => path.reduce((p, s) => (t >= s[0] ? s : p));
-
-function mood(t: number): [Mood, string] {
-  if (t < 3.2) return ["idle", "Ready when you are"];
-  if (t < 4.4) return ["thinking", "Reading your brand kit"];
-  const s = STEPS.find(([a, b]) => t >= a - 0.2 && t < b);
-  if (s) return ["working", `Building the ${s[2].toLowerCase()}`];
-  if (t < 18.8) return ["working", "Planning"];
-  if (t < 20.6) return ["asking", "Waiting for your review"];
-  return ["happy", "Approved and saved"];
-}
-
-function Panel({ t }: { t: number }) {
-  const [m, status] = mood(t);
-  const typed = t >= 3.2 ? "" : PROMPT.slice(0, Math.round(span(t, 0.5, 3) * PROMPT.length));
-  const approved = t >= 20.6;
+function Panel({ view }: { view: View }) {
+  const busy = view.mood === "working" || view.mood === "looking";
   return (
-    <div className="flex h-full flex-col border-border border-r bg-surface text-[1.02cqw]">
-      <div className="flex items-center gap-[0.7cqw] border-border border-b px-[1.2cqw] py-[0.9cqw]">
-        <Mascot mood={m} size={30} className="size-[2.5cqw]" />
-        <div className="leading-tight">
-          <p className="font-medium text-fg">Arture</p>
-          <Shimmer active={m === "thinking" || m === "working"} className="text-[0.8cqw]">
-            {status}
+    <div className="board-panel">
+      <div className="flex items-center gap-2.5">
+        <Mascot mood={view.mood} held="pencil" size={34} className="shrink-0" />
+        <div className="min-w-0">
+          <p className="font-medium text-fg text-sm leading-tight">Arture</p>
+          <Shimmer active={busy} className="block truncate text-xs">
+            {view.say}
           </Shimmer>
         </div>
       </div>
-      <div className="flex flex-1 flex-col gap-[0.9cqw] overflow-hidden p-[1.2cqw]">
-        <p
-          className="bit ml-auto max-w-[85%] rounded-[0.5cqw] bg-surface-raised px-[0.8cqw] py-[0.5cqw] text-fg leading-snug ring-1 ring-border"
-          {...on(t, 3.2)}
-        >
-          {PROMPT}
-        </p>
-        <p className="bit flex items-center gap-[0.5cqw] text-fg-muted" {...on(t, 3.4)}>
-          {t >= 4.4 ? (
-            <DrawnCheck className="size-[0.9cqw] text-success" />
-          ) : (
-            <Spinner className="size-[0.9cqw]" />
-          )}
-          Read brand kit · Studio Lumen
-        </p>
-        <ol className="bit flex flex-col gap-[0.55cqw]" {...on(t, 4.4)}>
-          {STEPS.map(([a, b, label, meta]) => (
-            <li key={label} className="flex items-center gap-[0.5cqw]">
-              {t >= b ? (
-                <DrawnCheck className="size-[0.9cqw] text-success" />
-              ) : t >= a ? (
-                <Spinner className="size-[0.9cqw] text-fg" />
-              ) : (
-                <span className="size-[0.9cqw] rounded-full border border-border-strong" />
-              )}
-              <span className={cn(t >= a ? "text-fg" : "text-fg-subtle")}>{label}</span>
-              <span className="ml-auto font-mono text-[0.7cqw] text-fg-subtle">{meta}</span>
-            </li>
-          ))}
-        </ol>
-        <div
-          className="bit mt-auto rounded-[0.4cqw] border border-border bg-bg p-[0.9cqw]"
-          {...on(t, 18.8)}
-        >
-          <p className="text-fg">
-            {approved ? "Saved to Launch kit" : "5 drafts ready for review"}
-          </p>
-          <p className="mt-[0.2cqw] text-[0.75cqw] text-fg-muted">
-            {approved ? "Every layer stays editable." : "Nothing is published until you say so."}
-          </p>
-          <div className="mt-[0.7cqw] flex gap-[0.5cqw] text-[0.8cqw]">
-            <span
-              className={cn(
-                "rounded-[0.3cqw] bg-accent px-[0.8cqw] py-[0.35cqw] font-medium text-accent-fg transition-transform duration-150",
-                t >= 20.3 && t < 20.6 && "scale-95",
-              )}
-            >
-              {approved ? "Approved" : "Approve all"}
+      <p
+        data-s="sent"
+        className="mt-4 rounded-md bg-surface-raised px-3 py-2 text-fg text-xs leading-relaxed ring-1 ring-border max-md:hidden"
+      >
+        {PROMPT}
+      </p>
+      <ol data-s="steps" className="mt-4 space-y-2.5 text-xs max-md:hidden">
+        {PIECES.map((p, i) => (
+          <li key={p.id} className="flex items-center gap-2">
+            {view.step > i ? (
+              <DrawnCheck className="size-3.5 shrink-0 text-success" />
+            ) : view.step === i ? (
+              <Spinner className="size-3.5 shrink-0 text-fg" />
+            ) : (
+              <span className="size-3.5 shrink-0 rounded-full border border-border-strong" />
+            )}
+            <span className={view.step >= i ? "text-fg" : "text-fg-subtle"}>{p.name}</span>
+            <span className="ml-auto truncate font-mono text-2xs text-fg-subtle max-lg:hidden">
+              {p.meta}
             </span>
-            <span className="rounded-[0.3cqw] px-[0.8cqw] py-[0.35cqw] text-fg-muted ring-1 ring-border">
-              Review each
-            </span>
-          </div>
-        </div>
-      </div>
-      <div className="m-[1.2cqw] mt-0 flex items-center gap-[0.5cqw] rounded-[0.4cqw] border border-border-strong bg-bg py-[0.45cqw] pr-[0.45cqw] pl-[0.8cqw]">
-        <span className="min-w-0 flex-1 truncate text-fg">
-          {typed || <span className="text-fg-subtle">Describe what to make</span>}
-          {t < 3.2 && t > 0.4 && <span className="board-caret" />}
+          </li>
+        ))}
+      </ol>
+      <p
+        data-s="box"
+        className="mt-auto flex min-h-16 items-end gap-2 rounded-md border border-border-strong bg-bg p-2 pl-3 text-xs max-md:hidden"
+      >
+        <span className="min-w-0 flex-1 self-start pt-1 leading-relaxed">
+          <span data-s="typed" className={cn("text-fg", view.mood === "typing" && "caret")} />
+          {view.step >= 0 && <span className="text-fg-subtle">Ask for a change</span>}
         </span>
         <span
-          className={cn(
-            "grid size-[1.8cqw] place-items-center rounded-[0.3cqw] transition-colors",
-            typed ? "bg-accent text-accent-fg" : "bg-surface-raised text-fg-subtle",
-          )}
+          data-s="send"
+          className="grid size-7 shrink-0 place-items-center rounded-sm bg-accent text-accent-fg transition-[scale] data-pressed:scale-92"
         >
-          <svg viewBox="0 0 16 16" aria-hidden className="size-[0.9cqw]">
-            <path d="M8 13V3M4 7l4-4 4 4" fill="none" stroke="currentColor" strokeWidth="1.6" />
-          </svg>
+          <ArrowUp {...icon} />
         </span>
-      </div>
+      </p>
     </div>
   );
 }
 
-// the hero board: you brief it once, the agent builds a whole launch kit, you approve
+function Brand({ live }: { live: boolean }) {
+  return (
+    <div data-s="brand" data-live={live || undefined} className="kit-brand">
+      <p className="flex justify-between gap-2 text-2xs text-fg-muted">
+        Brand kit <span className="truncate text-fg-subtle">The Lantern Hall</span>
+      </p>
+      <div className="flex min-h-5 flex-1 gap-1">
+        {[INK, "var(--kit)", GOLD, CREAM].map((c, i) => (
+          <span
+            key={c}
+            data-s={i === 1 ? "swatch" : undefined}
+            className="flex-1 rounded-xs ring-1 ring-a-5"
+            style={{ background: c }}
+          />
+        ))}
+      </div>
+      <span data-s="colours" className="kit-colours" style={{ opacity: 0 }}>
+        {COLOURS.map((c, i) => (
+          <i key={c} data-s={`colour-${i}`} style={{ background: c }} />
+        ))}
+      </span>
+    </div>
+  );
+}
+
+// the hero board: one sentence becomes a whole kit, drawn in front of you, and one colour
+// changes all of it
 export function Board({ className }: { className?: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const t = useLoop(ref, LOOP, FIRST, DONE);
-  const shown = t >= 0.5 && t < 22.6;
-  const [, ax, ay] = at(AGENT, t);
-  const [, yx, yy] = at(YOU, t);
-  const [ydx, ydy] = drift(t, 1);
-  const [adx, ady] = drift(t, 2);
+  const [view, setView] = useState<View>(DONE);
+  const show = useCallback((v: Partial<View>) => setView((was) => ({ ...was, ...v })), []);
+  const root = useScript((s) => build(s, show), { amount: 0.25 });
   return (
     <div
-      ref={ref}
+      ref={root}
       role="img"
-      aria-label="Arture's agent turns one brief into a poster, a slide deck, a press note, a budget sheet and a reel, then waits for approval"
-      className={cn("board relative select-none", className)}
+      aria-label="From one sentence Arture makes a jazz poster, slides, a press note, a budget and a reel; then one colour change updates all five"
+      className={cn("board select-none", className)}
     >
-      <div className="absolute inset-0 grid grid-cols-[26cqw_1fr] overflow-hidden rounded-[0.6cqw] border border-border bg-bg">
-        <Panel t={t} />
-        <div className="board-grid relative">
-          <div
-            className="absolute inset-0 transition-opacity duration-500"
-            style={{ opacity: shown ? 1 : 0 }}
-          >
-            <BrandCard t={t} />
-            {STEPS.map(([a, b, label, meta, box, Art], i) => (
-              <Frame
-                key={label}
-                t={t}
-                a={a}
-                b={b}
-                ok={20.6 + i * 0.12}
-                label={label}
-                meta={meta}
-                box={box}
+      <Panel view={view} />
+      <div data-s="canvas" className="board-canvas">
+        <div data-s="kit" className="kit" style={{ "--kit": COLOURS[0] } as CSSProperties}>
+          {PIECES.map((p) => (
+            <figure key={p.id} className={`kit-${p.id}`}>
+              <figcaption className="kit-name" data-live={view.live === p.id || undefined}>
+                {p.name}
+              </figcaption>
+              <div
+                data-s={`frame-${p.id}`}
+                data-live={view.live === p.id || undefined}
+                className="kit-frame"
               >
-                <Art t={t} />
-              </Frame>
-            ))}
-            <span
-              className="board-cursor"
-              style={{ left: `${ax}cqw`, top: `${ay}cqw`, opacity: t >= 3.4 && t < 21.5 ? 1 : 0 }}
-            >
-              <span
-                className="board-drift"
-                style={{ translate: `${adx * 0.5}cqw ${ady * 0.5}cqw` }}
-              >
-                <Pointer label="Arture" agent />
-              </span>
-            </span>
-          </div>
+                {ART[p.id]}
+              </div>
+            </figure>
+          ))}
+          <Brand live={view.live === "brand"} />
         </div>
       </div>
-      <span
-        className="board-cursor z-10"
-        style={{ left: `${yx}cqw`, top: `${yy}cqw`, opacity: shown ? 1 : 0 }}
-      >
-        <span className="board-drift" style={{ translate: `${ydx}cqw ${ydy}cqw` }}>
-          <Pointer label="You" />
-        </span>
+      <span data-s="agent" className="studio-cursor" style={{ opacity: 0 }}>
+        <Pointer label="Arture" agent />
+      </span>
+      <span data-s="you" className="studio-cursor" style={{ opacity: 0 }}>
+        <Pointer label="You" />
       </span>
     </div>
   );

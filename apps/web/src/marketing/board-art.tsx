@@ -1,300 +1,174 @@
-import { cn } from "@arture/ui";
-import type { CSSProperties, ReactNode } from "react";
+import { BASS, CREAM, GOLD, INK } from "./jazz";
 
-// sizes are cqw of the board, so the whole scene scales as one picture
-export const on = (t: number, at: number) => ({ "data-on": t >= at ? "" : undefined });
-export const span = (t: number, a: number, b: number) =>
-  Math.min(1, Math.max(0, (t - a) / (b - a)));
+// the kit around the jazz poster. each piece is one drawing, so it scales with its frame;
+// what the hall's colour touches reads --kit, and one change recolours all five
+const KIT = "var(--kit)";
+const PAPER = "#fdfbf6";
+const NOTE = "#1b1a17";
 
-export function Frame({
-  t,
-  a,
-  b,
-  ok,
-  label,
-  meta,
-  box,
-  children,
-  className,
-}: {
-  t: number;
-  a: number;
-  b: number;
-  ok: number;
-  label: string;
-  meta: string;
-  box: readonly [number, number, number, number];
-  children: ReactNode;
-  className?: string;
-}) {
-  const [x, y, w, h] = box;
-  const live = t >= a && t < b;
-  return (
-    <div
-      className="bit absolute"
-      {...on(t, 4.4)}
-      style={{ left: `${x}cqw`, top: `${y}cqw`, width: `${w}cqw`, height: `${h}cqw` }}
-    >
-      <p className="absolute inset-x-0 -top-[1.4cqw] flex justify-between font-mono text-[0.72cqw] text-fg-muted">
-        <span className={cn(live && "text-fg")}>{label}</span>
-        <span className={cn(t >= ok && "text-success")}>{t >= ok ? "Approved" : meta}</span>
-      </p>
-      <div
-        className={cn(
-          "relative size-full overflow-hidden rounded-[0.25cqw] transition-[outline-color] duration-300",
-          t < a && "board-empty",
-          className,
-        )}
-        style={{ outline: `0.14cqw solid ${live ? "var(--selection)" : "transparent"}` }}
-      >
-        {children}
-      </div>
-    </div>
-  );
-}
-
-export function BrandCard({ t }: { t: number }) {
-  const reading = t >= 3.4 && t < 4.4;
-  return (
-    <div
-      className="absolute flex flex-col gap-[0.9cqw] rounded-[0.25cqw] border border-border bg-surface p-[1cqw] transition-[outline-color] duration-300"
-      style={{
-        left: "3cqw",
-        top: "33cqw",
-        width: "19cqw",
-        outline: `0.14cqw solid ${reading ? "var(--selection)" : "transparent"}`,
-      }}
-    >
-      <p className="flex justify-between font-mono text-[0.72cqw] text-fg-muted">
-        <span>Brand kit</span>
-        <span>Studio Lumen</span>
-      </p>
-      <div className="flex gap-[0.5cqw]">
-        {["#f2ede4", "#141210", "#e5482a", "#dfe94a"].map((c) => (
-          <span
-            key={c}
-            className="h-[2.2cqw] flex-1 rounded-[0.2cqw] ring-1 ring-a-5"
-            style={{ background: c }}
-          />
-        ))}
-      </div>
-      <p className="flex items-baseline justify-between text-[0.85cqw] text-fg-muted">
-        <span className="font-display text-[1.3cqw] text-fg">Instrument Serif</span>
-        <span>Geist</span>
-      </p>
-    </div>
-  );
-}
-
-export function PosterArt({ t }: { t: number }) {
-  return (
-    <div className="absolute inset-0 bg-[#141210]">
-      <div className="bit-wipe absolute inset-0 bg-[#f2ede4]" {...on(t, 4.8)} />
-      <span
-        className="bit-pop absolute top-[3cqw] right-[2cqw] size-[7cqw] rounded-full bg-[#e5482a]"
-        {...on(t, 5.3)}
-      />
-      <p className="absolute top-[1.4cqw] left-[1.4cqw] font-mono text-[0.6cqw] text-[#141210] uppercase tracking-widest">
-        <span className="bit inline-block" {...on(t, 5.6)}>
-          Studio Lumen · 2027
-        </span>
-      </p>
-      <div className="absolute top-[7.5cqw] left-[1.4cqw] font-display text-[#141210] text-[3.4cqw] leading-[0.9]">
-        {["Design", "week", "2027"].map((w, i) => (
-          <span key={w} className="bit block" {...on(t, 5.8 + i * 0.18)}>
-            {i === 1 ? <em>{w}</em> : w}
-          </span>
-        ))}
-      </div>
-      <p
-        className="bit absolute bottom-[3.6cqw] left-[1.4cqw] text-[0.75cqw] text-[#141210]/75"
-        {...on(t, 6.4)}
-      >
-        Talks and open studios · 14 to 18 Feb
-      </p>
-      <span
-        className="bit-pop absolute bottom-[1.4cqw] left-[1.4cqw] rounded-[0.2cqw] bg-[#141210] px-[0.8cqw] py-[0.35cqw] font-medium text-[#dfe94a] text-[0.7cqw]"
-        {...on(t, 6.9)}
-      >
-        Get passes
-      </span>
-    </div>
-  );
-}
-
-export function DeckArt({ t }: { t: number }) {
-  const bars = [62, 38, 80, 54, 92];
-  return (
-    <div className="absolute inset-0 grid grid-cols-[1.1fr_1fr] gap-[1.4cqw] bg-[#1c1a17] p-[1.6cqw] text-[#f2ede4]">
-      <div className="flex flex-col gap-[0.7cqw]">
-        <p
-          className="bit font-mono text-[0.6cqw] text-[#dfe94a] uppercase tracking-widest"
-          {...on(t, 7.8)}
-        >
-          Design week 2027
-        </p>
-        <p className="bit font-display text-[2cqw] leading-none" {...on(t, 7.9)}>
-          Five days of open studios
-        </p>
-        {["40 talks across 3 venues", "12 studios open to the public", "Free for students"].map(
-          (l, i) => (
-            <p
-              key={l}
-              className="bit flex items-center gap-[0.5cqw] text-[0.78cqw] text-[#f2ede4]/70"
-              {...on(t, 8.3 + i * 0.3)}
-            >
-              <span className="size-[0.4cqw] rounded-full bg-[#e5482a]" />
-              {l}
-            </p>
-          ),
-        )}
-      </div>
-      <div className="flex items-end gap-[0.6cqw] border-[#f2ede4]/15 border-b pb-[0.2cqw]">
-        {bars.map((h, i) => (
-          <span
-            // biome-ignore lint/suspicious/noArrayIndexKey: fixed chart
-            key={i}
-            className="flex-1 origin-bottom rounded-t-[0.15cqw] bg-[#f2ede4]/85 transition-transform duration-700 ease-out last:bg-[#e5482a]"
-            style={{
-              height: `${h}%`,
-              transform: `scaleY(${span(t, 9.3 + i * 0.1, 9.8 + i * 0.1)})`,
-            }}
-          />
-        ))}
-      </div>
-      <span
-        className="bit absolute top-[0.8cqw] right-[1cqw] font-mono text-[0.6cqw] text-[#f2ede4]/75"
-        {...on(t, 9.9)}
-      >
-        1 / 3
-      </span>
-    </div>
-  );
-}
-
-export function NoteArt({ t }: { t: number }) {
-  const lines = [100, 92, 97, 60, 0, 95, 88, 72];
-  return (
-    <div className="absolute inset-0 bg-[#fbf9f4] p-[1.2cqw] text-[#141210]">
-      <p
-        className="bit font-mono text-[0.55cqw] text-[#141210]/75 uppercase tracking-widest"
-        {...on(t, 10.6)}
-      >
-        For release · 2 Feb
-      </p>
-      <p className="bit mt-[0.4cqw] font-display text-[1.35cqw] leading-tight" {...on(t, 10.7)}>
-        Twelve studios open their doors
-      </p>
-      <div className="mt-[0.8cqw] flex flex-col gap-[0.45cqw]">
-        {lines.map((w, i) => (
-          <span
-            // biome-ignore lint/suspicious/noArrayIndexKey: fixed lines
-            key={i}
-            className="h-[0.42cqw] rounded-full bg-[#141210]/20"
-            style={{ width: `${w * span(t, 11 + i * 0.18, 11.25 + i * 0.18)}%` }}
-          />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-const ROWS = [
-  ["Venue hire", "14,000"],
-  ["Print and signage", "6,200"],
-  ["Speaker travel", "10,500"],
-  ["Film crew", "7,800"],
-  ["Coffee and snacks", "3,500"],
+export const SETS = [
+  ["9:00", "The quartet"],
+  ["10:15", "Open mic"],
+  ["11:30", "The late set"],
 ];
+export const COSTS: [string, number][] = [
+  ["Quartet", 900],
+  ["Hall", 650],
+  ["Sound", 400],
+  ["Posters", 120],
+  ["Drinks", 580],
+];
+export const TOTAL = COSTS.reduce((n, [, c]) => n + c, 0);
+export const HEADLINE = ["The Lantern", "Hall goes late"];
+const LINES = [100, 94, 98, 62, 0, 96, 90, 100, 71];
 
-export function SheetArt({ t }: { t: number }) {
-  const cell = "border-border border-b border-r px-[0.6cqw] py-[0.42cqw]";
+function Strings({ d, width = 5 }: { d: number; width?: number }) {
   return (
-    <div className="absolute inset-0 bg-surface text-[0.78cqw] tabular-nums">
-      <div className="grid grid-cols-[2.2cqw_1fr_9cqw] font-mono text-[0.62cqw] text-fg-subtle">
-        {["", "A  Item", "B  Cost, $"].map((h) => (
-          <span key={h} className={cn(cell, "bg-surface-raised")}>
-            {h}
-          </span>
-        ))}
-      </div>
-      {ROWS.map(([item, cost], i) => (
-        <div key={item} className="grid grid-cols-[2.2cqw_1fr_9cqw]">
-          <span className={cn(cell, "font-mono text-[0.62cqw] text-fg-subtle")}>{i + 1}</span>
-          <span className={cell}>
-            <span className="bit inline-block" {...on(t, 13.2 + i * 0.35)}>
-              {item}
-            </span>
-          </span>
-          <span className={cn(cell, "text-right")}>
-            <span className="bit inline-block" {...on(t, 13.35 + i * 0.35)}>
-              {cost}
-            </span>
-          </span>
-        </div>
+    <g fill="none" stroke={GOLD} strokeWidth={width}>
+      {[0, 1, 2, 3].map((i) => (
+        <path key={i} className="kit-string" d={`M${d + i * 34} -40 L${d - 190 + i * 62} 1700`} />
       ))}
-      <div
-        className="grid grid-cols-[2.2cqw_1fr_9cqw] font-medium transition-colors duration-500"
-        style={{
-          background:
-            t >= 15.2 ? "color-mix(in oklch, var(--selection) 18%, transparent)" : undefined,
-        }}
-      >
-        <span className={cn(cell, "font-mono text-[0.62cqw] text-fg-subtle")}>6</span>
-        <span className={cell}>
-          <span className="bit inline-block" {...on(t, 15.2)}>
-            Total
-          </span>
-        </span>
-        <span className={cn(cell, "text-right")}>
-          <span className="bit inline-block" {...on(t, 15.2)}>
-            42,000
-          </span>
-        </span>
-      </div>
-    </div>
+    </g>
   );
 }
 
-export function ReelArt({ t }: { t: number }) {
-  const play = span(t, 17.2, 18.6);
+export function DeckArt() {
   return (
-    <div className="absolute inset-0 flex flex-col bg-[#141210]">
-      <div className="relative flex-1 overflow-hidden">
-        <div
-          className="bit absolute inset-0 bg-[#e5482a]"
-          {...on(t, 16)}
-          style={{ transform: `scale(${1.15 - play * 0.15})` } as CSSProperties}
-        >
-          <span className="absolute top-[22%] left-[18%] font-display text-[#141210] text-[2.4cqw] leading-[0.9]">
-            Open
-            <br />
-            <em>studios</em>
-          </span>
-          <span className="absolute -right-[2cqw] -bottom-[2cqw] size-[8cqw] rounded-full bg-[#f2ede4]" />
-        </div>
-        <span
-          className="bit-pop absolute bottom-[1cqw] left-1/2 -translate-x-1/2 whitespace-nowrap rounded-[0.2cqw] bg-[#141210]/85 px-[0.6cqw] py-[0.25cqw] text-[#f2ede4] text-[0.62cqw]"
-          {...on(t, 16.6)}
-        >
-          5 days · 12 studios
-        </span>
-      </div>
-      <div className="relative flex h-[3.2cqw] items-center gap-[0.25cqw] border-[#f2ede4]/10 border-t px-[0.5cqw]">
-        {["#e5482a", "#f2ede4", "#dfe94a", "#e5482a"].map((c, i) => (
-          <span
-            // biome-ignore lint/suspicious/noArrayIndexKey: fixed clips
-            key={i}
-            className="bit h-[1.6cqw] flex-1 rounded-[0.12cqw] opacity-80"
-            {...on(t, 16.2 + i * 0.25)}
-            style={{ background: c }}
-          />
+    <svg viewBox="0 0 1600 900" aria-hidden className="kit-art">
+      <rect data-s="deck-ground" width="1600" height="900" fill={INK} />
+      <g data-s="deck-bass">
+        <path d={BASS} transform="translate(560 -300)" fill={KIT} />
+        <Strings d={1470} />
+      </g>
+      <g className="font-display" fontSize="150" fill={CREAM}>
+        <text data-s="deck-title-0" x="90" y="220">
+          Three sets,
+        </text>
+        <text data-s="deck-title-1" x="90" y="370" fontStyle="italic" fill={GOLD}>
+          one night
+        </text>
+      </g>
+      {SETS.map(([time, name], i) => (
+        <g key={time} data-s={`deck-set-${i}`} fontSize="54" fill={CREAM}>
+          <text x="92" y={560 + i * 96} fontWeight="600" fill={GOLD}>
+            {time}
+          </text>
+          <text x="290" y={560 + i * 96}>
+            {name}
+          </text>
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+export function NoteArt() {
+  return (
+    <svg viewBox="0 0 900 1090" aria-hidden className="kit-art">
+      <rect data-s="note-ground" width="900" height="1090" fill={PAPER} />
+      <text data-s="note-date" x="80" y="130" fontSize="38" fill="#6d675c">
+        For release, 3 March
+      </text>
+      <g className="font-display" fontSize="140" fill={NOTE}>
+        {HEADLINE.map((l, i) => (
+          <text key={l} data-s={`note-head-${i}`} x="78" y={290 + i * 132}>
+            {l}
+          </text>
         ))}
-        <span
-          className="absolute inset-y-[0.4cqw] w-[0.12cqw] bg-[#f2ede4]"
-          style={{ left: `calc(0.5cqw + ${play} * (100% - 1cqw))`, opacity: t >= 17.2 ? 1 : 0 }}
+      </g>
+      {LINES.map((w, i) => (
+        <rect
+          // biome-ignore lint/suspicious/noArrayIndexKey: fixed lines
+          key={i}
+          data-s={`note-line-${i}`}
+          className="origin-left [transform-box:fill-box]"
+          x="80"
+          y={550 + i * 52}
+          width={w * 7.4}
+          height="16"
+          rx="8"
+          fill={NOTE}
+          opacity="0.22"
         />
-      </div>
-    </div>
+      ))}
+    </svg>
+  );
+}
+
+export function SheetArt() {
+  return (
+    <svg viewBox="0 0 1600 1320" aria-hidden className="kit-art">
+      <rect width="1600" height="1320" fill="var(--surface)" />
+      <rect width="1600" height="120" fill="var(--surface-raised)" />
+      <rect data-s="sheet-sum" y="1100" width="1600" height="220" fill={KIT} />
+      <g stroke="var(--border)" strokeWidth="3">
+        {[120, 316, 512, 708, 904, 1100].map((y) => (
+          <path key={y} d={`M0 ${y}H1600`} />
+        ))}
+        <path d="M150 0V1320M1080 0V1320" />
+      </g>
+      <g fontSize="50" fill="var(--fg-muted)">
+        <text x="200" y="78">
+          Item
+        </text>
+        <text x="1530" y="78" textAnchor="end">
+          Cost, $
+        </text>
+      </g>
+      <g fontSize="78" fill="var(--fg)">
+        {COSTS.map(([item, cost], i) => (
+          <g key={item}>
+            <text x="75" y={244 + i * 196} textAnchor="middle" fontSize="50" opacity="0.55">
+              {i + 1}
+            </text>
+            <text data-s={`sheet-item-${i}`} x="200" y={246 + i * 196}>
+              {item}
+            </text>
+            <text data-s={`sheet-cost-${i}`} x="1530" y={246 + i * 196} textAnchor="end">
+              {cost}
+            </text>
+          </g>
+        ))}
+      </g>
+      <g fontSize="92" fontWeight="650" fill={INK}>
+        <text x="200" y="1242">
+          Total
+        </text>
+        <text data-s="sheet-total" x="1530" y="1242" textAnchor="end">
+          {TOTAL.toLocaleString("en-US")}
+        </text>
+      </g>
+    </svg>
+  );
+}
+
+export function ReelArt() {
+  return (
+    <svg viewBox="0 0 900 1600" aria-hidden className="kit-art">
+      <rect data-s="reel-ground" width="900" height="1600" fill={KIT} />
+      <g data-s="reel-bass" className="kit-play">
+        <path d={BASS} transform="translate(-230 90) scale(1.18)" fill={INK} />
+        <Strings d={700} width={7} />
+      </g>
+      <g fontFamily="var(--font-poster)" fill={CREAM}>
+        <text data-s="reel-word-0" x="60" y="330" fontSize="300">
+          FRI
+        </text>
+        <text data-s="reel-word-1" x="60" y="640" fontSize="300">
+          14
+        </text>
+      </g>
+      <text data-s="reel-line" x="64" y="1440" fontSize="68" fontWeight="600" fill={CREAM}>
+        9 pm, The Lantern Hall
+      </text>
+      <path d="M64 1520H836" stroke={CREAM} strokeOpacity="0.35" strokeWidth="12" />
+      <path
+        data-s="reel-bar"
+        className="origin-left [transform-box:fill-box]"
+        d="M64 1520H836"
+        stroke={CREAM}
+        strokeWidth="12"
+      />
+    </svg>
   );
 }

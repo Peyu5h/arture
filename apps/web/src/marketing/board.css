@@ -1,0 +1,216 @@
+/* hero board: arture on the left, the kit it makes on the canvas */
+@property --kit {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ff592e;
+}
+.board {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+}
+.board-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.board-canvas {
+  position: relative;
+  background-color: var(--canvas);
+  background-image: radial-gradient(var(--canvas-grid) 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+/* phone: two columns, the press note stays out */
+.kit {
+  display: grid;
+  grid-template: auto auto 1fr / 53fr 43fr;
+  grid-template-areas: "poster deck" "poster reel" "sheet reel" "brand brand";
+  gap: 26px 14px;
+  align-content: start;
+  padding: 32px 14px 14px;
+  transition: --kit 0.45s ease;
+}
+.kit figure {
+  position: relative;
+  min-width: 0;
+}
+.kit-poster {
+  grid-area: poster;
+}
+.kit-deck {
+  grid-area: deck;
+}
+.kit-reel {
+  grid-area: reel;
+}
+.kit-sheet {
+  grid-area: sheet;
+}
+.kit-brand {
+  grid-area: brand;
+}
+.kit-note {
+  display: none;
+}
+.kit-poster .kit-frame {
+  aspect-ratio: 1080 / 1350;
+}
+.kit-deck .kit-frame {
+  aspect-ratio: 16 / 9;
+}
+.kit-note .kit-frame {
+  aspect-ratio: 900 / 1090;
+}
+.kit-sheet .kit-frame {
+  aspect-ratio: 1600 / 1320;
+}
+.kit-reel .kit-frame {
+  aspect-ratio: 9 / 16;
+}
+.kit-name {
+  position: absolute;
+  top: -18px;
+  left: 0;
+  color: var(--fg-subtle);
+  font-size: 11px;
+  line-height: 14px;
+  transition: color 0.2s ease;
+}
+.kit-name[data-live] {
+  color: var(--fg);
+}
+.kit-frame {
+  position: relative;
+  overflow: hidden;
+  outline: 1.5px solid transparent;
+  outline-offset: 2px;
+  transition: outline-color 0.25s ease;
+}
+.kit-frame[data-live],
+.kit-brand[data-live] {
+  outline-color: var(--selection);
+}
+.kit-frame[data-empty]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px dashed var(--border-strong);
+}
+.kit-frame[data-empty] > * {
+  visibility: hidden;
+}
+.kit-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.kit [data-s="bass"] {
+  fill: var(--kit);
+}
+.kit-brand {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  outline: 1.5px solid transparent;
+  outline-offset: 2px;
+}
+.kit-colours {
+  position: absolute;
+  bottom: calc(100% - 26px);
+  left: 16%;
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--surface);
+}
+.kit-colours i {
+  width: 22px;
+  height: 22px;
+  border-radius: 3px;
+}
+/* a plucked string, while the reel plays */
+.kit-play[data-on] .kit-string {
+  animation: pluck 0.16s linear infinite alternate;
+}
+@keyframes pluck {
+  from {
+    translate: -3px 0;
+  }
+  to {
+    translate: 3px 0;
+  }
+}
+@media (min-width: 768px) {
+  .board {
+    grid-template: 1fr / clamp(212px, 25%, 288px) 1fr;
+    aspect-ratio: 100 / 52;
+    min-height: 400px;
+  }
+  .board-panel {
+    padding: 16px;
+    border-right: 1px solid var(--border);
+    border-bottom: 0;
+  }
+  .board-canvas {
+    container-type: size;
+  }
+  .kit {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: min(100cqw, 142.3cqh);
+    height: min(100cqh, 70.27cqw);
+    margin: auto;
+    padding: 0;
+  }
+  .kit > * {
+    position: absolute;
+  }
+  .kit figure {
+    position: absolute;
+  }
+  .kit-poster {
+    top: 9%;
+    left: 4%;
+    width: 30%;
+  }
+  .kit-deck {
+    top: 9%;
+    left: 37%;
+    width: 38%;
+  }
+  .kit-note {
+    display: block;
+    top: 9%;
+    left: 78%;
+    width: 18%;
+  }
+  .kit-sheet {
+    top: 48.4%;
+    left: 37%;
+    width: 38%;
+  }
+  .kit-reel {
+    top: 48.4%;
+    left: 78%;
+    width: 18%;
+  }
+  .kit-brand {
+    inset: 69.5% 66% 7% 4%;
+  }
+}

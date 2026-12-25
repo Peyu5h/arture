@@ -9,6 +9,7 @@ import { display, poster } from "./fonts";
 import "@/marketing/landing.css";
 import "@/marketing/demos.css";
 import "@/marketing/agents/agents.css";
+import "@/marketing/board.css";
 
 export default function MarketingLayout({ children }: { children: ReactNode }) {
   return (

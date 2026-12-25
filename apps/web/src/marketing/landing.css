@@ -94,87 +94,6 @@
   }
 }
 
-/* hero board: everything sized in cqw so the picture scales as one */
-.board {
-  container-type: inline-size;
-  aspect-ratio: 100 / 52;
-}
-.board-grid {
-  background-color: var(--canvas);
-  background-image: radial-gradient(var(--canvas-grid) 0.08cqw, transparent 0.1cqw);
-  background-size: 1.4cqw 1.4cqw;
-}
-.board-empty {
-  background: transparent;
-  border: 0.1cqw dashed var(--border-strong);
-}
-.board-empty > * {
-  visibility: hidden;
-}
-.bit,
-.bit-pop {
-  opacity: 0;
-  transition:
-    opacity 0.45s ease,
-    transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.bit {
-  transform: translateY(0.5cqw);
-}
-.bit-pop {
-  transform: scale(0.6);
-}
-.bit[data-on],
-.bit-pop[data-on] {
-  opacity: 1;
-  transform: none;
-}
-.bit-wipe {
-  clip-path: inset(0 0 100% 0);
-  transition: clip-path 0.8s cubic-bezier(0.65, 0, 0.35, 1);
-}
-.bit-wipe[data-on] {
-  clip-path: inset(0);
-}
-/* x and y ease differently so a move bends like a hand, not a ruler */
-.board-cursor {
-  position: absolute;
-  pointer-events: none;
-  transition:
-    left 0.85s cubic-bezier(0.55, 0, 0.3, 1),
-    top 0.85s cubic-bezier(0.2, 0.7, 0.3, 1),
-    opacity 0.4s ease;
-}
-.board-drift {
-  display: block;
-  transition: translate 0.2s linear;
-}
-.board-caret {
-  display: inline-block;
-  width: 1px;
-  height: 1em;
-  margin-left: 1px;
-  vertical-align: -0.15em;
-  background: var(--fg);
-  animation: caret 1.1s steps(1) infinite;
-}
-@keyframes caret {
-  50% {
-    opacity: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .board-cursor,
-  .bit,
-  .bit-pop,
-  .bit-wipe {
-    transition: none;
-  }
-  .board-caret {
-    animation: none;
-  }
-}
-
 /* landing images are pictures, not things to drag or select */
 main img {
   -webkit-user-drag: none;
@@ -340,12 +259,6 @@ main img {
 }
 
 /* studio: arture draws a poster in the editor; parts are named by data-s and moved by script */
-.jazz-part {
-  transition: opacity 0.4s ease;
-}
-.jazz-part[data-off] {
-  opacity: 0;
-}
 .studio {
   isolation: isolate;
   display: grid;
