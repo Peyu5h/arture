@@ -1,6 +1,20 @@
-/* the agents stage: one tab per kind of work, one room the work happens in */
+/* the agents stage: one tab per kind of work, one room the work happens in. it is held in place
+   while the page goes by, --p says how far */
+.flow-pin {
+  height: calc(100svh + var(--n) * 56svh);
+}
+.flow-held {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  padding: 80px 0 16px;
+}
 .flow {
   display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  height: 100%;
+  max-width: 1360px;
+  margin-inline: auto;
   border-block: 1px solid var(--border);
 }
 .flow-tabs {
@@ -38,11 +52,8 @@
   inset: auto 0 -1px;
   height: 2px;
   background: var(--fg);
-  opacity: 0;
-  transition: opacity 0.2s ease;
-}
-.flow-tab[data-on]::before {
-  opacity: 1;
+  transform: scaleX(clamp(0, calc(var(--p) * var(--n) - var(--i)), 1));
+  transform-origin: 0 0;
 }
 .flow-more {
   display: none;
@@ -51,26 +62,26 @@
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-rows: auto 1fr;
-  height: 540px;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  min-height: 0;
   min-width: 0;
   overflow: hidden;
   background: var(--surface);
   user-select: none;
 }
 @media (min-width: 768px) {
+  .flow-held {
+    padding: 88px 40px 24px;
+  }
   .flow {
     overflow: hidden;
     border: 1px solid var(--border);
     border-radius: 6px;
   }
-  .flow-stage {
-    height: 600px;
-  }
 }
 @media (min-width: 1024px) {
   .flow {
-    grid-template-columns: 300px 1fr;
+    grid-template: minmax(0, 1fr) / 300px minmax(0, 1fr);
   }
   .flow-tabs {
     display: block;
@@ -87,6 +98,7 @@
     inset: 0 auto 0 0;
     width: 2px;
     height: auto;
+    transform: scaleY(clamp(0, calc(var(--p) * var(--n) - var(--i)), 1));
   }
   .flow-more {
     display: grid;
@@ -101,18 +113,18 @@
     opacity: 1;
   }
 }
-.flow-art {
+.flow-view {
   position: relative;
+  min-height: 0;
+  overflow: hidden;
   background-color: var(--canvas);
   background-image: radial-gradient(var(--canvas-grid) 1px, transparent 1px);
   background-size: 14px 14px;
-  font-size: 13px;
-  animation: flow-in 0.4s ease;
 }
-@keyframes flow-in {
-  from {
-    opacity: 0;
-  }
+.flow-art {
+  position: absolute;
+  inset: 0;
+  font-size: 13px;
 }
 .flow-room {
   position: absolute;
@@ -391,37 +403,4 @@
 .flow-cover [data-s="front"][data-on] {
   filter: drop-shadow(1.5px 0 0 var(--selection)) drop-shadow(-1.5px 0 0 var(--selection))
     drop-shadow(0 1.5px 0 var(--selection)) drop-shadow(0 -1.5px 0 var(--selection));
-}
-
-/* docs and sheets */
-.flow-doc {
-  position: relative;
-  width: min(100%, 540px);
-  padding: 28px 30px;
-  background: #fdfbf6;
-  color: #1b1a17;
-}
-.flow-raw {
-  position: absolute;
-  inset: 28px 30px auto;
-  color: #6d675c;
-  font-size: 15px;
-  line-height: 1.8;
-}
-.flow-sheet {
-  width: min(100%, 540px);
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg);
-}
-.flow-cell {
-  transition: background-color 0.2s ease;
-}
-.flow-cell[data-on] {
-  background: color-mix(in oklch, var(--brand) 22%, transparent);
-}
-.flow-bar {
-  flex: 1;
-  transform-origin: bottom;
 }

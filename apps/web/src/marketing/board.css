@@ -106,6 +106,19 @@
 .kit-frame[data-empty] > * {
   visibility: hidden;
 }
+/* the first frame of the page: the poster has its colour, the rest is still to come */
+@media (prefers-reduced-motion: no-preference) {
+  .board[data-fresh] .kit-frame:not([data-s="frame-poster"]) > *,
+  .board[data-fresh] [data-s="frame-poster"] [data-s]:not([data-s="ink"]) {
+    visibility: hidden;
+  }
+  .board[data-fresh] .kit-frame:not([data-s="frame-poster"])::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1px dashed var(--border-strong);
+  }
+}
 .kit-art {
   position: absolute;
   inset: 0;

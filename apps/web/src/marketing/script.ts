@@ -20,7 +20,11 @@ const STOPPED = Symbol("stopped");
 export class Stage {
   private running = new Set<AnimationPlaybackControls>();
   private gone = false;
-  constructor(readonly root: HTMLElement) {}
+  constructor(
+    readonly root: HTMLElement,
+    // everything in a script this much quicker than written
+    private speed = 1,
+  ) {}
 
   stop() {
     this.gone = true;
@@ -56,7 +60,8 @@ export class Stage {
     if (this.gone) throw STOPPED;
     const el = typeof target === "string" ? this.el(target) : target;
     if (!el || (Array.isArray(el) && !el.length)) return;
-    const run = animate(el, frames, { duration: 0.35, ease: hand, ...options });
+    const duration = (options?.duration ?? 0.35) / this.speed;
+    const run = animate(el, frames, { ease: hand, ...options, duration });
     this.running.add(run);
     await run;
     this.running.delete(run);
@@ -80,7 +85,11 @@ export class Stage {
   // a number over time, for typing and counters
   async count(from: number, to: number, duration: number, each: (v: number) => void) {
     if (this.gone) throw STOPPED;
-    const run = animate(from, to, { duration, ease: "linear", onUpdate: each });
+    const run = animate(from, to, {
+      duration: duration / this.speed,
+      ease: "linear",
+      onUpdate: each,
+    });
     this.running.add(run);
     await run;
     this.running.delete(run);
@@ -163,28 +172,28 @@ export class Stage {
   }
 }
 
-// plays a script over and over while its scene is on screen. the markup is the finished
-// picture, which is what reduced motion keeps
+// plays a script while its scene is on screen, over and over or once each time it comes into
+// view. the markup is the finished picture, which is what reduced motion keeps
 export function useScript(
   script: (s: Stage) => Promise<void>,
-  { amount = 0.35, key = "" }: { amount?: number; key?: string } = {},
+  { amount = 0.35, speed = 1, once = false } = {},
 ) {
   const ref = useRef<HTMLDivElement>(null);
   const seen = useInView(ref, { amount });
   const still = useReducedMotion();
   const latest = useRef(script);
   latest.current = script;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: another key starts another script
   useEffect(() => {
     if (!seen || still || !ref.current) return;
-    const stage = new Stage(ref.current);
+    const stage = new Stage(ref.current, speed);
     const run = async () => {
-      for (;;) await latest.current(stage);
+      do await latest.current(stage);
+      while (!once);
     };
     run().catch((e) => {
       if (e !== STOPPED) throw e;
     });
     return () => stage.stop();
-  }, [seen, still, key]);
+  }, [seen, still, speed, once]);
   return ref;
 }

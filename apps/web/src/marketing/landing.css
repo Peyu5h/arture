@@ -217,10 +217,10 @@ main img {
   padding: 12px 14px;
   border-bottom: 1px solid var(--border);
 }
-.studio-layers {
+.studio-side {
   display: none;
   overflow: hidden;
-  padding: 10px;
+  padding: 12px;
   border-left: 1px solid var(--border);
   font-size: 12px;
 }
@@ -236,10 +236,11 @@ main img {
 }
 @media (min-width: 1180px) {
   .studio {
-    grid-template-columns: 236px 1fr 164px;
+    grid-template-columns: 220px 1fr 192px;
   }
-  .studio-layers {
-    display: block;
+  .studio-side {
+    display: flex;
+    flex-direction: column;
   }
 }
 .studio-layer {
@@ -332,6 +333,80 @@ main img {
   left: 0;
   z-index: 10;
   pointer-events: none;
+}
+
+/* the shoe poster: type below and above a real cutout, which hangs on the letter o */
+.loop-type {
+  font-family: var(--font-loop);
+  font-weight: 840;
+  user-select: none;
+}
+.loop-type:has([data-s="o"]) {
+  filter: drop-shadow(0 0.6cqw 1cqw rgb(90 6 0 / 0.45));
+}
+.loop-shoe {
+  position: absolute;
+  rotate: -40deg;
+}
+.loop-shoe img,
+.loop-photo img {
+  filter: brightness(var(--light, 1)) saturate(var(--warm, 1));
+}
+.loop-shade {
+  opacity: 0.4;
+  mix-blend-mode: multiply;
+}
+.loop-shade img {
+  filter: brightness(0.35) blur(14px);
+}
+.loop-night {
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+.studio-sheet[data-night] .loop-night {
+  opacity: 1;
+}
+.loop-photo {
+  position: absolute;
+}
+.loop-backdrop {
+  position: absolute;
+  inset: -16% -6%;
+  border-radius: 2px;
+  background: linear-gradient(#e9e6e1 58%, #cfcac3 58%);
+}
+.studio-over {
+  position: absolute;
+  width: min(100cqw, 80cqh);
+  aspect-ratio: 4 / 5;
+  pointer-events: none;
+}
+.studio-pick-turned {
+  position: absolute;
+  border: 1.5px solid var(--selection);
+  rotate: -40deg;
+}
+.studio-slider {
+  position: relative;
+  height: 2px;
+  margin-block: 9px;
+  border-radius: 1px;
+  background: var(--border-strong);
+}
+.studio-slider i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--fg-muted);
+}
+.studio-slider b {
+  position: absolute;
+  top: -4px;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border: 1.5px solid var(--fg);
+  border-radius: 50%;
+  background: var(--surface);
 }
 
 /* begin: format cards wake up on hover */

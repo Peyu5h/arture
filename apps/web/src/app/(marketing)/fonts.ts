@@ -10,3 +10,10 @@ export const display = Instrument_Serif({
 });
 // anton, capitals and figures only, for the posters the landing draws itself
 export const poster = localFont({ src: "./anton-caps.woff2", variable: "--font-poster" });
+// outfit, only the letters of the shoe poster
+export const loop = localFont({
+  src: "./outfit-loop.woff2",
+  variable: "--font-loop",
+  weight: "100 900",
+  preload: false,
+});

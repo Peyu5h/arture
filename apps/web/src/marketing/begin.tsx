@@ -171,7 +171,7 @@ export function BeginScene({ cards }: { cards: Card[] }) {
     <section id="begin" aria-label="Begin" className="border-border border-t py-28">
       <div className="mx-auto flex max-w-360 flex-wrap items-end justify-between gap-8 px-6 md:px-10">
         <Word text="Begin" />
-        <Caption n="06" word="Begin">
+        <Caption n="05" word="Begin">
           Start with a sentence, a blank page in any size, a template or a file you already have.
         </Caption>
       </div>

@@ -2,17 +2,19 @@
 
 import { cn } from "@arture/ui";
 import { DrawnCheck, Mascot, Shimmer, Spinner } from "@arture/ui/agent";
-import { Frame, MousePointer2, PenTool, Image as Photo, Type } from "lucide-react";
+import { Frame, MousePointer2, Image as Photo, Type } from "lucide-react";
 import { useCallback, useState } from "react";
-import { BASS, INK, Jazz, PARTS, RED } from "./jazz";
+import { LoopPoster } from "./loop-poster";
 import { Pointer } from "./pointer";
 import { useScript } from "./script";
 import { DONE, draw, STEPS, SWATCHES, TOOLS, type View } from "./studio-script";
+import { StudioSide } from "./studio-side";
 
-const ICONS = { move: MousePointer2, frame: Frame, pen: PenTool, text: Type, photo: Photo };
+const ICONS = { move: MousePointer2, frame: Frame, text: Type, photo: Photo };
 const icon = { size: 14, strokeWidth: 1.5, absoluteStrokeWidth: true };
+const SHOE = { left: "6.57%", top: "16.96%", width: "95.37%", height: "43.63%" };
 export const BRIEF =
-  "Poster for our late-night jazz session. Friday 14 March, 9 pm, The Lantern Hall, $15";
+  "A loud launch poster for our new running shoe, Loop. Less shoe, more go. Out 14 March.";
 
 // the editor at work: arture draws a real poster from its brief, checks it, and hands it over
 export function Studio({ className }: { className?: string }) {
@@ -28,7 +30,7 @@ export function Studio({ className }: { className?: string }) {
     <div
       ref={root}
       role="img"
-      aria-label="Arture draws a jazz poster from one sentence: it sets up the page, draws a double bass, sets the type, checks the result and hands over editable layers"
+      aria-label="Arture makes a shoe launch poster from one sentence: it stacks the name, cuts the shoe out of its photo, hangs it on a letter, lifts the light, checks the result and hands over editable layers"
       className={cn("studio relative select-none overflow-hidden rounded-md", className)}
     >
       <header className="studio-chat">
@@ -46,7 +48,7 @@ export function Studio({ className }: { className?: string }) {
         </p>
         <ol className="mt-4 space-y-2.5 text-xs max-md:hidden">
           {STEPS.map((step, i) => (
-            <li key={step.name} className="flex items-center gap-2">
+            <li key={step} className="flex items-center gap-2">
               {view.step > i ? (
                 <DrawnCheck className="size-3.5 shrink-0 text-success" />
               ) : view.step === i ? (
@@ -55,10 +57,7 @@ export function Studio({ className }: { className?: string }) {
                 <span className="size-3.5 shrink-0 rounded-full border border-border-strong" />
               )}
               <span className={cn("truncate", view.step >= i ? "text-fg" : "text-fg-subtle")}>
-                {step.name}
-              </span>
-              <span className="ml-auto shrink-0 font-mono text-2xs text-fg-subtle max-lg:hidden">
-                {step.meta}
+                {step}
               </span>
             </li>
           ))}
@@ -93,31 +92,17 @@ export function Studio({ className }: { className?: string }) {
             </i>
           </span>
           <div data-s="sheet" className="studio-sheet">
-            <span data-s="flood" className="absolute inset-0" style={{ background: INK }} />
-            <Jazz className="absolute inset-0 size-full" />
-            <svg viewBox="0 0 1080 1350" aria-hidden className="absolute inset-0 size-full">
-              <path
-                data-s="bass-line"
-                d={BASS}
-                fill="none"
-                stroke={RED}
-                strokeWidth="7"
-                pathLength={1}
-                strokeDasharray="1"
-                opacity={0}
-              />
-              {/* the letters without the air above and below them */}
-              <rect data-s="jazz-box" x="60" y="222" width="558" height="290" fill="none" />
-            </svg>
+            <LoopPoster />
             <span data-s="guide" className="studio-guide" style={{ opacity: 0 }} />
             <span data-s="scan" className="studio-scan" style={{ opacity: 0 }} />
           </div>
+          <div className="studio-over">
+            <span data-s="turned" className="studio-pick-turned" style={{ ...SHOE, opacity: 0 }}>
+              <Handles />
+            </span>
+          </div>
           <span data-s="pick" className="studio-pick" style={{ opacity: 0 }}>
-            {["-top-1 -left-1", "-top-1 -right-1", "-bottom-1 -left-1", "-right-1 -bottom-1"].map(
-              (at) => (
-                <i key={at} className={cn("handle", at)} />
-              ),
-            )}
+            <Handles />
           </span>
           <span data-s="bar" className="studio-bar" style={{ opacity: 0 }}>
             {SWATCHES.map((c, i) => (
@@ -132,24 +117,7 @@ export function Studio({ className }: { className?: string }) {
         </div>
       </div>
 
-      <aside className="studio-layers">
-        <p className="flex h-7 items-center font-medium text-fg-muted">Layers</p>
-        <ul>
-          {PARTS.slice(0, view.layers)
-            .reverse()
-            .map((p) => (
-              <li
-                key={p.id}
-                className={cn(
-                  "studio-layer flex h-7 items-center truncate rounded-sm px-2",
-                  view.picked === p.id ? "bg-selection/20 text-fg" : "text-fg-muted",
-                )}
-              >
-                {p.name}
-              </li>
-            ))}
-        </ul>
-      </aside>
+      <StudioSide view={view} />
 
       <span data-s="agent" className="studio-cursor">
         <Pointer label="Arture" agent />
@@ -158,5 +126,11 @@ export function Studio({ className }: { className?: string }) {
         <Pointer label="You" />
       </span>
     </div>
+  );
+}
+
+function Handles() {
+  return ["-top-1 -left-1", "-top-1 -right-1", "-bottom-1 -left-1", "-right-1 -bottom-1"].map(
+    (at) => <i key={at} className={cn("handle", at)} />,
   );
 }

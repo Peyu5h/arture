@@ -60,7 +60,7 @@ export function SuiteScene() {
     <section id="suite" aria-label="Suite" className="mx-auto max-w-360 px-6 py-28 md:px-10">
       <div className="flex flex-wrap items-end justify-between gap-8">
         <Word text="Everything" />
-        <Caption n="05" word="Suite">
+        <Caption n="04" word="Suite">
           Take over at any point. Whatever Arture makes opens in a proper editor, and you can start
           there without it.
         </Caption>

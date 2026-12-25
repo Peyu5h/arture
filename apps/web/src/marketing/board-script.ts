@@ -19,6 +19,13 @@ export const DONE: View = {
   step: PIECES.length,
   live: null,
 };
+// what the page opens with: the brief is sent and the poster has begun
+export const START: View = {
+  mood: "working",
+  say: "Making the poster",
+  step: 0,
+  live: "poster",
+};
 export const COLOURS = ["#ff592e", "#1a9c8c", "#d8467c", "#4778f0"];
 
 const BASSLINE = ["bass", "neck", "hole", "bridge", "tail", "strings"];
@@ -27,7 +34,6 @@ const WORDS = ["late", "jazz", "session", "facts"];
 // from one sentence to five pieces, then one colour changes all of them
 export async function build(s: Stage, show: (v: Partial<View>) => void) {
   const kit = s.el("kit")!;
-  const typed = s.el("typed")!;
   const parts: Record<Piece, string[]> = {
     poster: ["ink", ...BASSLINE, ...WORDS],
     deck: ["deck-ground", "deck-bass", "deck-title-0", "deck-title-1"].concat(
@@ -40,46 +46,32 @@ export async function build(s: Stage, show: (v: Partial<View>) => void) {
   const together = (ids: string[], y = 10, gap = 0.09) =>
     Promise.all(ids.map((id, i) => s.wait(i * gap + 0.01).then(() => s.come(id, y))));
 
-  // the finished kit stays up for a moment, then the canvas is cleared
-  await s.wait(2.4);
+  // the first time the page itself is the start; later the finished kit gives way to it
+  if (!s.root.hasAttribute("data-fresh")) {
+    await s.wait(2.6);
+    await s.to("canvas", { opacity: 0 }, { duration: 0.3 });
+  }
   s.set("you", s.spot("canvas", 0.55, 0.9));
-  s.hide("agent", "colours");
-  await s.to("canvas", { opacity: 0 }, { duration: 0.35 });
-  s.hide(...Object.values(parts).flat(), "sent", "steps");
-  for (const { id } of PIECES) s.el(`frame-${id}`)?.setAttribute("data-empty", "");
+  s.hide("agent", "colours", ...Object.values(parts).flat());
+  s.set("ink", { opacity: 1 });
+  for (const { id } of PIECES)
+    if (id !== "poster") s.el(`frame-${id}`)?.setAttribute("data-empty", "");
   s.set(s.all("note-line-"), { scaleX: 0 });
   s.set("reel-bar", { scaleX: 0 });
   s.el("sheet-total")!.textContent = "";
   s.el("reel-bass")?.removeAttribute("data-on");
-  typed.textContent = "";
-  show({ mood: "idle", say: "Ready when you are", step: -1, live: null });
-  void s.to("canvas", { opacity: 1 }, { duration: 0.3 }).catch(() => {});
-
-  // the brief
-  await s.to("you", { opacity: 1 }, { duration: 0.2 });
-  if (s.shows("box")) {
-    await s.click("you", "box", 0.3, 0.55);
-    show({ mood: "typing" });
-    await s.type("typed", PROMPT, 40);
-    await s.click("you", "send", 0.5, 0.5);
-    typed.textContent = "";
-  }
-  await s.come("sent", 8);
-  void s.to("you", { opacity: 0 }, { duration: 0.4 }).catch(() => {});
-  show({ mood: "looking", say: "Reading your brand kit", live: "brand" });
-  s.set("agent", s.spot("brand", 0.9, 1.1));
+  s.set("agent", s.spot("frame-poster", 0.55, 0.3));
+  s.root.removeAttribute("data-fresh");
+  show(START);
+  void s.to("canvas", { opacity: 1 }, { duration: 0.25 }).catch(() => {});
   await s.to("agent", { opacity: 1 }, { duration: 0.2 });
-  await s.click("agent", "brand", 0.4, 0.6);
-  await s.wait(0.5);
-  await s.come("steps", 6);
 
   for (const [i, p] of PIECES.entries()) {
     if (!s.shows(`frame-${p.id}`)) continue;
     show({ mood: "working", say: `Making the ${p.name.toLowerCase()}`, step: i, live: p.id });
-    await s.click("agent", `frame-${p.id}`, 0.12, 0.14);
+    if (i) await s.click("agent", `frame-${p.id}`, 0.12, 0.14);
     s.el(`frame-${p.id}`)?.removeAttribute("data-empty");
     if (p.id === "poster") {
-      await s.to("ink", { opacity: 1 }, { duration: 0.25 });
       await s.trace("agent", "bass-line", 1.5);
       await s.to("bass", { opacity: 1 }, { duration: 0.25 });
       s.hide("bass-line");

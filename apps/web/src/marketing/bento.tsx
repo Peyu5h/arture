@@ -80,7 +80,7 @@ export function BentoScene() {
     <section id="craft" aria-label="Craft" className="border-border border-t py-28">
       <div className="mx-auto flex max-w-360 flex-wrap items-end justify-between gap-8 px-6 md:px-10">
         <Word text="Craft" />
-        <Caption n="04" word="Craft">
+        <Caption n="03" word="Craft">
           The editor as it is today, captured from the running app. No mockups.
         </Caption>
       </div>

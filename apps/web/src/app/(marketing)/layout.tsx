@@ -5,7 +5,7 @@ import { ModeSwitch } from "@/components/theme-switch";
 import { Header } from "@/marketing/header";
 import { Star } from "@/marketing/scene";
 import { Smooth } from "@/marketing/smooth";
-import { display, poster } from "./fonts";
+import { display, loop, poster } from "./fonts";
 import "@/marketing/landing.css";
 import "@/marketing/demos.css";
 import "@/marketing/agents/agents.css";
@@ -13,7 +13,9 @@ import "@/marketing/board.css";
 
 export default function MarketingLayout({ children }: { children: ReactNode }) {
   return (
-    <div className={`${display.variable} ${poster.variable} min-h-dvh bg-bg text-fg`}>
+    <div
+      className={`${display.variable} ${poster.variable} ${loop.variable} min-h-dvh bg-bg text-fg`}
+    >
       <Smooth>
         <div aria-hidden className="paper-grain" />
         <Header />
