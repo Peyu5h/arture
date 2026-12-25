@@ -3,12 +3,13 @@
 import { cn } from "@arture/ui";
 import { ArrowUp, Layers } from "lucide-react";
 import { at } from "./at";
-import { PenPath } from "./objects";
 import { LAYERS, Poster } from "./poster";
 import { Caption, Pinned, Word } from "./scene";
 import { Studio } from "./studio";
 
-const art = "absolute inset-x-6 top-52 bottom-56 md:top-20 md:right-10 md:bottom-12 md:left-2/5";
+const art =
+  "absolute inset-x-6 top-44 bottom-52 md:top-20 md:right-10 md:bottom-12 md:left-2/5 lg:left-[36%]";
+const words = "absolute right-6 bottom-8 left-6 md:right-auto md:bottom-10 md:left-10";
 
 export function DesignScene() {
   return (
@@ -16,14 +17,13 @@ export function DesignScene() {
       <div className="absolute top-24 left-6 md:left-10">
         <Word text="Design" />
       </div>
-      <PenPath className="bottom-1/3 left-16 w-40 max-md:hidden" r={-8} />
-      <Caption n="01" word="Design" className="absolute bottom-10 left-6 md:left-10">
-        Frames, shapes, type and layers on a fast canvas. Work beside the agent in real time: it
-        drafts, you direct, and every change stays editable.
+      <Caption n="01" word="Design" className={words}>
+        One sentence in. Arture draws every shape and sets every line on the canvas, looks at the
+        result, fixes what is off, and hands you the layers.
       </Caption>
       <div className={art}>
-        <div style={at(0, 0.45)} className="ramp tilt flex h-full items-center">
-          <Studio className="w-full" />
+        <div style={at(0, 0.3)} className="ramp tilt h-full">
+          <Studio className="h-full" />
         </div>
       </div>
     </Pinned>
@@ -38,14 +38,9 @@ export function PromptScene() {
       <div className="absolute top-24 left-6 md:left-10">
         <Word text="Prompt" />
       </div>
-      <Caption
-        n="02"
-        word="Prompt"
-        tag="Agent in preview"
-        className="absolute bottom-10 left-6 md:left-10"
-      >
-        Describe what you need. The agent drafts it in real layers you can select, move and restyle,
-        not a flat picture.
+      <Caption n="02" word="Prompt" className={words}>
+        Describe what you need. You get real layers you can select, move and restyle, not a flat
+        picture.
       </Caption>
       <div className={cn(art, "flex flex-col gap-4")}>
         <div className="flex h-14 shrink-0 items-center gap-3 rounded-md border border-border-strong bg-surface-raised pr-2 pl-5">
@@ -82,7 +77,7 @@ export function PromptScene() {
             style={at(0.64, 0.06)}
             className="ramp show absolute bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-sm bg-fg px-3 py-1.5 text-bg text-xs"
           >
-            Agent drafted 7 layers. Everything stays editable.
+            7 layers. Everything stays editable.
           </p>
         </div>
       </div>

@@ -1,221 +1,160 @@
 "use client";
 
 import { cn } from "@arture/ui";
-import { Circle, Frame, MousePointer2, PenTool, Square, Type } from "lucide-react";
-import type { AnimationSequence } from "motion/react";
-import { hand, t0, useLoop } from "./loop";
+import { DrawnCheck, Mascot, Shimmer, Spinner } from "@arture/ui/agent";
+import { Frame, MousePointer2, PenTool, Image as Photo, Type } from "lucide-react";
+import { useCallback, useState } from "react";
+import { BASS, INK, Jazz, PARTS, RED } from "./jazz";
 import { Pointer } from "./pointer";
+import { useScript } from "./script";
+import { DONE, draw, STEPS, SWATCHES, TOOLS, type View } from "./studio-script";
 
-const TOOLS = [
-  { id: "move", icon: MousePointer2 },
-  { id: "frame", icon: Frame },
-  { id: "rect", icon: Square },
-  { id: "ellipse", icon: Circle },
-  { id: "text", icon: Type },
-  { id: "pen", icon: PenTool },
-];
-const SWATCHES = ["#10192b", "#f7b733", "#e5482a", "#f4efe4"];
-// wireframe blocks sit where the finished layers land
-const WIRE = ["wire-sun", "wire-kicker", "wire-title", "wire-title2", "wire-line", "wire-cta"];
-const LAYERS = ["s-bg", "s-sun", "s-arch", "s-kicker", "s-title", "s-line", "s-cta"];
+const ICONS = { move: MousePointer2, frame: Frame, pen: PenTool, text: Type, photo: Photo };
+const icon = { size: 14, strokeWidth: 1.5, absoluteStrokeWidth: true };
+export const BRIEF =
+  "Poster for our late-night jazz session. Friday 14 March, 9 pm, The Lantern Hall, $15";
 
-// scripted editor: the agent drafts from a wireframe, then you restyle it
+// the editor at work: arture draws a real poster from its brief, checks it, and hands it over
 export function Studio({ className }: { className?: string }) {
-  const scope = useLoop(({ q, point, go, press, w, h }) => {
-    const tool = (id: string, at = "<"): AnimationSequence => [
-      ["[data-s=tool-hi]", { y: q(`tool-${id}`)?.offsetTop ?? 0 }, { duration: 0.25, at }],
-    ];
-    const hidden = "inset(-12% 100% -12% -12%)";
-    const shown = "inset(-12% -12% -12% -12%)";
-    const lift = (q("board")?.offsetHeight ?? 400) * -0.05;
-    const size = q("size");
-    const setSize = (v: number) => {
-      if (size) size.textContent = String(Math.round(v));
-    };
-    const title = point("wire-title", 0.4, 1);
-    return [
-      ["[data-s=you]", { x: w * 0.9, y: h * 0.95, opacity: 0, scale: 1 }, t0],
-      ["[data-s=agent]", { x: w * 0.2, y: h * 0.05, opacity: 0, scale: 1 }, t0],
-      ["[data-s=marquee]", { opacity: 0, scaleX: 0, scaleY: 0 }, t0],
-      ["[data-s=wire]", { opacity: 1 }, t0],
-      ["[data-s=sel]", { opacity: 0 }, t0],
-      ["[data-s=sw-ring]", { opacity: 0 }, t0],
-      ["[data-s=pin]", { opacity: 0, scale: 0.8 }, t0],
-      ["[data-s=s-title]", { y: 0, scale: 1 }, t0],
-      ["[data-s=s-cta]", { backgroundColor: "#f7b733", color: "#10192b" }, t0],
-      ...LAYERS.map((l): AnimationSequence[number] => [`[data-s=${l}]`, { clipPath: hidden }, t0]),
-      [setSize, [96, 96], t0],
-      ["[data-s=board]", { opacity: [0, 1] }, { duration: 0.4 }],
-      ["[data-s=agent]", { opacity: [0, 1] }, { duration: 0.2 }],
-      ...tool("frame"),
-      ...go("agent", point("board", 0.06, 0.06), 0.9),
-      ...press("agent"),
-      [
-        "[data-s=marquee]",
-        { opacity: [0, 1], scaleX: [0, 1], scaleY: [0, 1] },
-        { duration: 0.9, ease: hand },
-      ],
-      ...go("agent", point("board", 0.94, 0.94), 0.9, "<"),
-      ["[data-s=marquee]", { opacity: [1, 0] }, { duration: 0.2 }],
-      ["[data-s=wire]", { opacity: [1, 0] }, { duration: 1.4, at: "<" }],
-      ...LAYERS.map((l, i): AnimationSequence[number] => [
-        `[data-s=${l}]`,
-        { clipPath: [hidden, shown] },
-        { duration: 0.55, ease: hand, at: i === 0 ? "<" : "-0.4" },
-      ]),
-      ["[data-s=agent]", { opacity: [1, 0] }, { duration: 0.3, at: "+0.2" }],
-      ["[data-s=you]", { opacity: [0, 1] }, { duration: 0.2 }],
-      ...go("you", point("tool-move"), 0.7),
-      ...press("you"),
-      ...tool("move", "<"),
-      ...go("you", title, 0.9),
-      ...press("you"),
-      ["[data-s=sel]", { opacity: [0, 1] }, { duration: 0.12, at: "<" }],
-      ["[data-s=s-title]", { y: [0, lift] }, { duration: 0.6, ease: hand }],
-      ...go("you", { x: title.x, y: title.y + lift }, 0.6, "<"),
-      ...go("you", point("tool-text"), 0.7),
-      ...press("you"),
-      ...tool("text", "<"),
-      ...go("you", point("size"), 0.8),
-      ...press("you"),
-      [setSize, [96, 120], { duration: 0.7 }],
-      ["[data-s=s-title]", { scale: [1, 1.24] }, { duration: 0.7, ease: hand, at: "<" }],
-      ...go("you", point("sw-2"), 0.7),
-      ...press("you"),
-      ["[data-s=sw-ring]", { opacity: [0, 1] }, { duration: 0.15, at: "<" }],
-      [
-        "[data-s=s-cta]",
-        { backgroundColor: ["#f7b733", "#e5482a"], color: ["#10192b", "#ffffff"] },
-        { duration: 0.3, at: "<" },
-      ],
-      ["[data-s=agent]", { opacity: [0, 1] }, { duration: 0.2, at: "+0.3" }],
-      ...go("agent", point("pin", 1.04, 0.7), 0.8, "<"),
-      [
-        "[data-s=pin]",
-        { opacity: [0, 1], scale: [0.8, 1] },
-        { type: "spring", stiffness: 400, damping: 28 },
-      ],
-      ["[data-s=board]", { opacity: [1, 0] }, { duration: 0.4, at: "+2.4" }],
-    ];
-  });
+  const [view, setView] = useState<View>(DONE);
+  const show = useCallback((v: Partial<View>) => setView((was) => ({ ...was, ...v })), []);
+  const root = useScript((s) => draw(s, show));
+  // its eyes stay on whoever is working
+  const eyes = () =>
+    root.current?.querySelector(`[data-s=${view.step < STEPS.length ? "agent" : "you"}]`);
+  const busy = view.mood === "working" || view.mood === "looking" || view.mood === "thinking";
 
   return (
-    <div ref={scope} className={cn("studio sheet relative overflow-hidden rounded-md", className)}>
-      <div className="flex h-9 items-center gap-3 border-border border-b px-3 text-xs">
-        <span className="font-medium">Design week poster</span>
-        <span className="text-fg-subtle">Studio Lumen</span>
-        <span className="ml-auto flex items-center gap-1.5 text-fg-muted">
-          <span className="size-1.5 rounded-full bg-success" /> Saved
-        </span>
-        <span className="flex -space-x-1">
-          <span className="grid size-5 place-items-center rounded-full bg-fg text-2xs text-bg">
-            Y
-          </span>
-          <span className="grid size-5 place-items-center rounded-full bg-brand text-2xs text-white">
-            A
-          </span>
-        </span>
-      </div>
-      <div className="studio-body">
-        <div className="relative flex flex-col items-center gap-1 border-border border-r py-2">
-          <span
-            data-s="tool-hi"
-            className="absolute top-0 left-1/2 -ml-3.5 size-7 rounded-sm bg-accent"
-          />
-          {TOOLS.map((t) => (
-            <span
-              key={t.id}
-              data-s={`tool-${t.id}`}
-              className="studio-tool relative grid size-7 place-items-center"
-            >
-              <t.icon size={14} strokeWidth={1.5} absoluteStrokeWidth />
-            </span>
+    <div
+      ref={root}
+      role="img"
+      aria-label="Arture draws a jazz poster from one sentence: it sets up the page, draws a double bass, sets the type, checks the result and hands over editable layers"
+      className={cn("studio relative select-none overflow-hidden rounded-md", className)}
+    >
+      <header className="studio-chat">
+        <div className="flex items-center gap-2.5">
+          <Mascot mood={view.mood} held="pencil" watch={eyes} size={34} className="shrink-0" />
+          <div className="min-w-0">
+            <p className="font-medium text-fg text-sm leading-tight">Arture</p>
+            <Shimmer active={busy} className="block truncate text-xs">
+              {view.say}
+            </Shimmer>
+          </div>
+        </div>
+        <p className="mt-4 rounded-md bg-surface-raised px-3 py-2 text-fg text-xs leading-relaxed ring-1 ring-border max-md:hidden">
+          {BRIEF}
+        </p>
+        <ol className="mt-4 space-y-2.5 text-xs max-md:hidden">
+          {STEPS.map((step, i) => (
+            <li key={step.name} className="flex items-center gap-2">
+              {view.step > i ? (
+                <DrawnCheck className="size-3.5 shrink-0 text-success" />
+              ) : view.step === i ? (
+                <Spinner className="size-3.5 shrink-0 text-fg" />
+              ) : (
+                <span className="size-3.5 shrink-0 rounded-full border border-border-strong" />
+              )}
+              <span className={cn("truncate", view.step >= i ? "text-fg" : "text-fg-subtle")}>
+                {step.name}
+              </span>
+              <span className="ml-auto shrink-0 font-mono text-2xs text-fg-subtle max-lg:hidden">
+                {step.meta}
+              </span>
+            </li>
           ))}
-        </div>
-        <div
-          data-s="canvas"
-          className="studio-canvas relative grid place-items-center overflow-hidden"
-        >
-          <div data-s="board" className="poster relative h-5/6">
-            <div data-s="s-bg" className="poster-bg" />
-            <div data-s="s-sun" className="poster-sun" />
-            <div data-s="s-arch" className="poster-arch" />
-            <div data-s="s-kicker" className="poster-kicker">
-              Studio Lumen · 2027
-            </div>
-            <div data-s="s-title" className="poster-title origin-top-left font-display">
-              Design
-              <br />
-              week
-              <span data-s="sel" className="studio-sel">
-                <i className="handle -top-1 -left-1" />
-                <i className="handle -top-1 -right-1" />
-                <i className="handle -bottom-1 -left-1" />
-                <i className="handle -right-1 -bottom-1" />
-              </span>
-            </div>
-            <div data-s="s-line" className="poster-line">
-              Talks and open studios, 14 to 18 Feb
-            </div>
-            <div
-              data-s="s-cta"
-              className="poster-cta"
-              style={{ background: "#e5482a", color: "#ffffff" }}
-            >
-              Get passes
-            </div>
-            <div data-s="wire" className="studio-wire" style={{ opacity: 0 }}>
-              {WIRE.map((w) => (
-                <span key={w} data-s={w} className={w} />
-              ))}
-            </div>
-            <span data-s="marquee" className="studio-marquee" />
-            <span data-s="pin" className="studio-pin">
-              Tighter tracking on the kicker?
-            </span>
-          </div>
-        </div>
-        <div className="border-border border-l p-3 text-2xs max-md:hidden">
-          <p className="font-medium text-fg-muted">Text</p>
-          <p className="mt-2 flex h-7 items-center rounded-sm border border-border px-2 font-display text-sm">
-            Instrument Serif
-          </p>
-          <p className="mt-1.5 flex h-7 items-center justify-between rounded-sm border border-border px-2 font-mono">
-            <span className="text-fg-subtle">Size</span>
-            <span data-s="size">120</span>
-          </p>
-          <p className="mt-4 font-medium text-fg-muted">Fill</p>
-          <div className="mt-2 flex gap-1.5">
-            {SWATCHES.map((c, i) => (
+        </ol>
+        <p className="mt-auto flex h-9 items-center rounded-md border border-border-strong px-3 text-fg-subtle text-xs max-md:hidden">
+          Ask for a change
+        </p>
+      </header>
+
+      <div data-s="canvas" className="studio-canvas">
+        <div className="studio-tools">
+          {TOOLS.map((t) => {
+            const Icon = ICONS[t];
+            return (
               <span
-                key={c}
-                data-s={`sw-${i}`}
-                className="relative size-6 rounded-xs"
-                style={{ background: c }}
-              >
-                {i === 2 && (
-                  <span
-                    data-s="sw-ring"
-                    className="absolute -inset-1 rounded-sm border border-fg"
-                  />
+                key={t}
+                data-s={`tool-${t}`}
+                className={cn(
+                  "grid size-7 place-items-center rounded-sm transition-colors duration-150 data-pressed:bg-surface-active",
+                  view.tool === t ? "bg-accent text-accent-fg" : "text-fg-muted",
                 )}
+              >
+                <Icon {...icon} />
               </span>
-            ))}
+            );
+          })}
+        </div>
+        <div className="studio-room">
+          <span data-s="mark" className="studio-mark" style={{ opacity: 0 }}>
+            <i className="absolute -bottom-5 right-0 rounded-xs bg-selection px-1 font-mono text-2xs text-white not-italic">
+              1080 × 1350
+            </i>
+          </span>
+          <div data-s="sheet" className="studio-sheet">
+            <span data-s="flood" className="absolute inset-0" style={{ background: INK }} />
+            <Jazz className="absolute inset-0 size-full" />
+            <svg viewBox="0 0 1080 1350" aria-hidden className="absolute inset-0 size-full">
+              <path
+                data-s="bass-line"
+                d={BASS}
+                fill="none"
+                stroke={RED}
+                strokeWidth="7"
+                pathLength={1}
+                strokeDasharray="1"
+                opacity={0}
+              />
+              {/* the letters without the air above and below them */}
+              <rect data-s="jazz-box" x="60" y="222" width="558" height="290" fill="none" />
+            </svg>
+            <span data-s="guide" className="studio-guide" style={{ opacity: 0 }} />
+            <span data-s="scan" className="studio-scan" style={{ opacity: 0 }} />
           </div>
-          <p className="mt-4 font-medium text-fg-muted">Layers</p>
-          <ul className="mt-1.5 space-y-0.5 text-fg-muted">
-            {["Button", "Dates", "Headline", "Kicker", "Ring", "Sun", "Background"].map((l) => (
-              <li key={l} className="flex h-5 items-center">
-                {l}
+          <span data-s="pick" className="studio-pick" style={{ opacity: 0 }}>
+            {["-top-1 -left-1", "-top-1 -right-1", "-bottom-1 -left-1", "-right-1 -bottom-1"].map(
+              (at) => (
+                <i key={at} className={cn("handle", at)} />
+              ),
+            )}
+          </span>
+          <span data-s="bar" className="studio-bar" style={{ opacity: 0 }}>
+            {SWATCHES.map((c, i) => (
+              <i
+                key={c}
+                data-s={`swatch-${i}`}
+                className="size-5 rounded-xs ring-1 ring-a-5"
+                style={{ background: c }}
+              />
+            ))}
+          </span>
+        </div>
+      </div>
+
+      <aside className="studio-layers">
+        <p className="flex h-7 items-center font-medium text-fg-muted">Layers</p>
+        <ul>
+          {PARTS.slice(0, view.layers)
+            .reverse()
+            .map((p) => (
+              <li
+                key={p.id}
+                className={cn(
+                  "studio-layer flex h-7 items-center truncate rounded-sm px-2",
+                  view.picked === p.id ? "bg-selection/20 text-fg" : "text-fg-muted",
+                )}
+              >
+                {p.name}
               </li>
             ))}
-          </ul>
-        </div>
-      </div>
-      <span data-s="agent" className="pointer-events-none absolute top-0 left-0 z-10">
-        <Pointer label="Agent" agent />
+        </ul>
+      </aside>
+
+      <span data-s="agent" className="studio-cursor">
+        <Pointer label="Arture" agent />
       </span>
-      <span data-s="you" className="pointer-events-none absolute top-0 left-0 z-10">
+      <span data-s="you" className="studio-cursor">
         <Pointer label="You" />
       </span>
     </div>
