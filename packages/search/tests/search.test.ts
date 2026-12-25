@@ -76,6 +76,13 @@ describe("search", () => {
     expect(sure).toBe(1);
   });
 
+  it("is not sure of anything when a word is unknown", () => {
+    const { hits, sure } = search(index, "poster for a plumber");
+    expect(sure).toBe(0);
+    expect(hits.map((h) => h.id)).toEqual(["jazz", "sale"]);
+    expect(search(index, "lost dog").total).toBe(0);
+  });
+
   it("holds quoted words together, inside one entry of a list", () => {
     expect(ids('"back to school"')).toEqual(["video"]);
     expect(ids('"new year"')).toEqual([]);

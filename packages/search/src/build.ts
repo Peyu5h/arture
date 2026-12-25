@@ -1,5 +1,5 @@
 import type { Doc, Field, Index } from "./types";
-import { words } from "./words";
+import { stem, words } from "./words";
 
 const list = (f: Field | undefined): readonly string[] =>
   f === undefined ? [] : typeof f === "string" ? [f] : f;
@@ -12,9 +12,14 @@ export function build(
   synonyms: Record<string, readonly string[]> = {},
 ): Index {
   const named = Object.entries(weights);
-  const read = docs.map((d) => named.map(([f]) => list(d.fields[f]).map(words)));
-  const vocabulary = [...new Set(read.flat(3))].sort();
-  const at = new Map(vocabulary.map((w, i) => [w, i]));
+  const text = docs.map((d) =>
+    named.map(([f]) =>
+      list(d.fields[f])
+        .map((part) => words(part).join(" "))
+        .join(" | "),
+    ),
+  );
+  const known = new Set(text.flat().flatMap((t) => t.split(" ").map(stem)));
   const facets: Index["facets"] = {};
   for (const name of new Set(docs.flatMap((d) => Object.keys(d.facets ?? {})))) {
     const of = docs.map((d) => list(d.facets?.[name]));
@@ -24,16 +29,15 @@ export function build(
   return {
     v: 1,
     weights: named,
-    words: vocabulary,
     ids: docs.map((d) => d.id),
-    text: read.map((fields) =>
-      fields.map((parts) =>
-        parts.flatMap((p, i) => [...(i ? [-1] : []), ...p.map((w) => at.get(w)!)]),
-      ),
-    ),
+    text,
     facets,
+    // only what leads somewhere
     synonyms: Object.fromEntries(
-      Object.entries(synonyms).map(([k, to]) => [words(k).join(" "), [...to]]),
+      Object.entries(synonyms).flatMap(([k, to]) => {
+        const found = to.filter((w) => known.has(stem(w)));
+        return found.length ? [[words(k).join(" "), found]] : [];
+      }),
     ),
   };
 }

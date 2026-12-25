@@ -10,11 +10,9 @@ export type Doc = {
 export type Index = {
   v: 1;
   weights: [field: string, weight: number][];
-  // sorted, so a prefix is a range
-  words: string[];
   ids: string[];
-  // per entry and field the words in order, -1 between the parts of a list
-  text: number[][][];
+  // per entry the lowercase words of each field, a bar between the parts of a list
+  text: string[][];
   facets: Record<string, { values: string[]; of: number[][] }>;
   synonyms: Record<string, string[]>;
 };
@@ -28,8 +26,8 @@ export type Options = {
 export type Hit = { id: string; score: number; matched: string[] };
 export type Result = {
   hits: Hit[];
-  // how many of the first hits answer every word. the others are close by words or meaning, and
-  // a late answer about meaning never moves the sure ones
+  // how many of the first hits answer every word. the others are only close, by some of the
+  // words or by meaning, and a late answer about meaning never moves the sure ones
   sure: number;
   total: number;
   // entries behind each value, given the query and the other filters

@@ -19,41 +19,44 @@ type Open = ReturnType<typeof open>;
 const ready = new WeakMap<Index, Open>();
 
 // what every search of an index shares, made the first time
-function open({ weights, words: vocabulary, text }: Index) {
-  const F = weights.length;
-  const sizes = text.map((fields) => fields.map((f) => f.filter((w) => w >= 0).length));
-  const means = weights.map((_, f) => sizes.reduce((sum, s) => sum + s[f]!, 0) / text.length || 1);
-  const posts: { doc: number; field: number; worth: number }[][] = vocabulary.map(() => []);
-  text.forEach((fields, doc) => {
-    for (let field = 0; field < F; field++)
-      for (const w of fields[field]!)
-        if (w >= 0) {
-          const long = 1 - B + (B * sizes[doc]![field]!) / means[field]!;
-          posts[w]!.push({ doc, field, worth: weights[field]![1] / long });
-        }
+function open({ weights, text }: Index) {
+  const parts = text.map((fields) => fields.map((f) => f.split(" ").filter(Boolean)));
+  // sorted, so a prefix is a range
+  const all = [...new Set(parts.flat(2))].filter((w) => w !== "|").sort();
+  const at = new Map(all.map((w, i) => [w, i]));
+  // the words of each field in order by number, -1 for a bar
+  const runs = parts.map((fields) => fields.map((f) => f.map((w) => at.get(w) ?? -1)));
+  const means = weights.map(
+    (_, f) => runs.reduce((sum, fields) => sum + fields[f]!.length, 0) / runs.length || 1,
+  );
+  const posts: { doc: number; field: number; worth: number }[][] = all.map(() => []);
+  runs.forEach((fields, doc) => {
+    fields.forEach((f, field) => {
+      const worth = weights[field]![1] / (1 - B + (B * f.length) / means[field]!);
+      for (const w of f) if (w >= 0) posts[w]!.push({ doc, field, worth });
+    });
   });
   const stems = new Map<string, number[]>();
-  vocabulary.forEach((w, i) => {
+  all.forEach((w, i) => {
     const s = stem(w);
     stems.set(s, [...(stems.get(s) ?? []), i]);
   });
-  return { posts, stems };
+  return { all, runs, posts, stems };
 }
 
 // the first word at or after w
-function from(vocabulary: string[], w: string) {
-  let [lo, hi] = [0, vocabulary.length];
+function from(all: string[], w: string) {
+  let [lo, hi] = [0, all.length];
   while (lo < hi) {
     const mid = (lo + hi) >> 1;
-    if (vocabulary[mid]! < w) lo = mid + 1;
+    if (all[mid]! < w) lo = mid + 1;
     else hi = mid;
   }
   return lo;
 }
 
 // the words of the index a typed word may stand for, and how well each fits
-function reader(index: Index, stems: Open["stems"], typed: string[]) {
-  const { words: all, synonyms } = index;
+function reader({ synonyms }: Index, { all, stems }: Open, typed: string[]) {
   const line = ` ${typed.join(" ")} `;
   const phrases = Object.keys(synonyms).filter((k) => k.includes(" ") && line.includes(` ${k} `));
 
@@ -78,7 +81,7 @@ function reader(index: Index, stems: Open["stems"], typed: string[]) {
       if (k.split(" ").includes(word)) for (const to of synonyms[k]!) same(to, FIT.phrase);
     // "thumb nail" is a thumbnail
     for (const pair of beside) same(pair, 1);
-    if (fits.size || word.length < 4) return fits;
+    if (fits.size || word.length < 5) return fits;
 
     const max = word.length < 8 ? 1 : 2;
     const close = [...new Set([...all, ...Object.keys(synonyms)])]
@@ -101,18 +104,17 @@ export function search(index: Index, query: string, options: Options = {}): Resu
     at = open(index);
     ready.set(index, at);
   }
-  const { stems, posts } = at;
+  const { stems, posts, runs } = at;
   const { filters = {}, limit = 50, near = [] } = options;
-  const { ids, weights, text, facets, words: all } = index;
+  const { ids, weights, facets } = index;
 
   const asked = words(query);
   const telling = asked.filter((w) => !FILLER.has(w));
   const typed = telling.length ? telling : asked;
-  const read = reader(index, stems, asked);
-  // a word nothing answers to says nothing about the rest
-  const terms = typed
-    .map((w, i) => read(w, i === typed.length - 1, [typed[i - 1] + w, w + typed[i + 1]]))
-    .filter((fits) => fits.size);
+  const read = reader(index, at, asked);
+  const terms = typed.map((w, i) =>
+    read(w, i === typed.length - 1, [typed[i - 1] + w, w + typed[i + 1]]),
+  );
 
   const score = new Float32Array(ids.length);
   const answered = new Uint8Array(ids.length);
@@ -128,6 +130,7 @@ export function search(index: Index, query: string, options: Options = {}): Resu
         (fit >= FIT.stem ? close : loose).add(doc);
       }
     const n = close.size || loose.size;
+    if (!n) continue;
     const rare = Math.log(1 + (ids.length - n + 0.5) / (n + 0.5));
     most += rare;
     sum.forEach((x, doc) => {
@@ -137,8 +140,7 @@ export function search(index: Index, query: string, options: Options = {}): Resu
     });
   }
 
-  const run = (list: string[]) =>
-    list.map((w) => new Set(stems.get(stem(w)) ?? (all.includes(w) ? [all.indexOf(w)] : [])));
+  const run = (list: string[]) => list.map((w) => new Set(stems.get(stem(w))));
   const quoted = [...query.matchAll(/"([^"]+)"/g)].map((m) => run(words(m[1]!)));
   const phrase = asked.length > 1 ? run(asked) : null;
   const meant = new Map(near);
@@ -147,13 +149,13 @@ export function search(index: Index, query: string, options: Options = {}): Resu
   const found: (Hit & { doc: number; band: number })[] = [];
   let best = 0;
   ids.forEach((id, doc) => {
-    if (quoted.some((q) => !holds(text[doc]!, q))) return;
-    const sure = answered[doc] === terms.length && (terms.length > 0 || !asked.length);
+    if (quoted.some((q) => !holds(runs[doc]!, q))) return;
+    const sure = answered[doc] === terms.length;
     const close = meant.get(id) ?? 0;
     const means = !sure && close >= floor;
     if (!sure && !means && !answered[doc]) return;
     let worth = most ? score[doc]! / most : 0;
-    if (sure && phrase && holds(text[doc]!, phrase)) worth *= 1.25;
+    if (sure && phrase && holds(runs[doc]!, phrase)) worth *= 1.25;
     best = Math.max(best, worth);
     const matched = weights.flatMap(([f], i) => ((seen[doc]! >> i) & 1 ? [f] : []));
     if (means) matched.push("meaning");
