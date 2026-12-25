@@ -20,7 +20,7 @@ const Entry = z.object({
   // nothing on it yet
   blank: z.optional(z.literal(true)),
   // absent for a design
-  kind: z.optional(z.enum(["video", "doc"])),
+  kind: z.optional(z.enum(["video", "doc", "sheet"])),
   // the document this one is kept under
   parent: z.optional(z.string()),
   // the agent has worked on it, so there is a conversation to load
@@ -39,11 +39,13 @@ const Entry = z.object({
   deck: z.optional(z.literal(true)),
 });
 export type LocalDoc = z.infer<typeof Entry>;
+const PLACE = { design: "d", video: "v", doc: "w", sheet: "x" } as const;
 export const docHref = (d: Pick<LocalDoc, "id" | "kind">) =>
-  `/app/${d.kind === "video" ? "v" : d.kind ? "w" : "d"}/${d.id}`;
+  `/app/${PLACE[d.kind ?? "design"]}/${d.id}`;
 // what the lists say next to a name
+const NAMES = { video: "Video", doc: "Document", sheet: "Sheet" } as const;
 export const sizeLabel = (d: Pick<LocalDoc, "kind" | "w" | "h">) =>
-  d.kind === "video" ? "Video" : d.kind ? "Document" : `${d.w} × ${d.h}`;
+  d.kind ? NAMES[d.kind] : `${d.w} × ${d.h}`;
 
 export const KEY = "arture:docs";
 const THUMB = "arture:thumb:";
@@ -124,10 +126,10 @@ export const localDocs = {
       title: "Untitled video",
       w: 1920,
       h: 1080,
+      kind: "video",
       ...from,
       updatedAt: Date.now(),
       starred: false,
-      kind: "video",
     };
     write([doc, ...read()]);
     return doc;
@@ -146,6 +148,15 @@ export const localDocs = {
     };
     write([doc, ...read()]);
     return doc;
+  },
+  createSheet(from: Partial<LocalDoc> = {}) {
+    return localDocs.createVideo({
+      title: "Untitled sheet",
+      w: 1200,
+      h: 900,
+      ...from,
+      kind: "sheet",
+    });
   },
   update(id: string, patch: Partial<Omit<LocalDoc, "id">>) {
     const docs = read();
