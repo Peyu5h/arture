@@ -154,6 +154,17 @@ test("a slide that fails holds up nobody and can be tried again", async ({ page 
   await expect(page.getByText(/is ready, and the notes/)).toBeVisible({ timeout: 15_000 });
 });
 
+test("one hiccup on the way is not worth a word", async ({ page }) => {
+  let steps = 0;
+  await page.route(/\/slide(\?|$)/, (r) =>
+    at(r.request().postData()) === 2 && ++steps === 2 ? r.fulfill({ status: 500 }) : r.continue(),
+  );
+  await outline(page, "four");
+  await make(page);
+  await expect(page.getByText(/is ready, and the notes/)).toBeVisible({ timeout: 20_000 });
+  expect(steps).toBeGreaterThan(2);
+});
+
 test("slides that were on their way when the page closed can still be made", async ({ page }) => {
   await page.route(/\/slide(\?|$)/, (r) =>
     at(r.request().postData()) > 1 ? undefined : r.continue(),

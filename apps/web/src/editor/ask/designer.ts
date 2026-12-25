@@ -102,7 +102,6 @@ export function designer(
     chat,
     trying: false,
     again() {
-      me.trying = false;
       stopped = false;
       for (const [id, live] of lives) {
         over.add(id);
@@ -111,6 +110,8 @@ export function designer(
       lives.clear();
       chat.messages = settled(chat.messages);
       void chat.sendMessage();
+      // the old error stands until the new request is out, and must not count until then
+      me.trying = false;
     },
     start() {
       for (const f of task.faces) void ensureFont(f);
