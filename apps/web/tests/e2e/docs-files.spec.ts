@@ -1,0 +1,131 @@
+import { readFileSync } from "node:fs";
+import { expect, type Page, test } from "@playwright/test";
+import { strFromU8, unzipSync } from "fflate";
+
+const text = (page: Page) => page.getByRole("textbox", { name: "Document text" });
+const title = (page: Page) => page.getByRole("textbox", { name: "Document title" });
+
+const MD = `# The garden plan
+
+Some **bold** words and [a link](https://example.com).
+
+- dig
+- plant
+
+- [x] seeds
+- [ ] water
+
+> [!TIP]
+> Early is best
+
+| Month | Task |
+| ----- | ---- |
+| May   | Sow  |
+`;
+
+// a file handed to the dashboard opens as a document
+async function bring(page: Page, file: { name: string; mimeType: string; buffer: Buffer }) {
+  await page.goto("/app");
+  await page.getByLabel("Import").setInputFiles(file);
+  await page.waitForURL("**/app/w/**");
+}
+
+async function save(page: Page, kind: string) {
+  await page.getByRole("button", { name: "Export" }).click();
+  const [file] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("menuitem", { name: kind }).click(),
+  ]);
+  return { name: file.suggestedFilename(), bytes: readFileSync(await file.path()) };
+}
+
+const outline = (page: Page) =>
+  text(page).evaluate((el) =>
+    [...el.querySelectorAll("p, th, td, a, strong, input, [data-callout]")].map((e) =>
+      e instanceof HTMLInputElement ? `box ${e.checked}` : `${e.tagName} ${e.textContent}`,
+    ),
+  );
+
+test("a document goes out to word and markdown and comes back the same", async ({ page }) => {
+  await bring(page, { name: "plan.md", mimeType: "text/markdown", buffer: Buffer.from(MD) });
+  await expect(title(page)).toHaveValue("The garden plan");
+  await expect(text(page).locator("td").first()).toHaveText("May");
+  const before = await outline(page);
+
+  const md = await save(page, "Markdown");
+  expect(md.name).toBe("The garden plan.md");
+  expect(md.bytes.toString()).toBe(MD);
+
+  const word = await save(page, "Word");
+  expect(word.name).toBe("The garden plan.docx");
+  const xml = strFromU8(unzipSync(new Uint8Array(word.bytes))["word/document.xml"]!);
+  expect(xml).toContain("The garden plan");
+  await bring(page, {
+    name: word.name,
+    mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    buffer: word.bytes,
+  });
+  await expect(title(page)).toHaveValue("The garden plan");
+  await expect(text(page).locator("td").first()).toHaveText("May");
+  expect(await outline(page)).toEqual(before);
+});
+
+test("on paper there is only the document", async ({ page }) => {
+  await bring(page, { name: "plan.md", mimeType: "text/markdown", buffer: Buffer.from(MD) });
+  await expect(text(page).locator("td").first()).toHaveText("May");
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator("header")).toBeHidden();
+  await expect(page.getByRole("heading", { name: "The garden plan" })).toBeVisible();
+  await expect(text(page).locator("td").first()).toBeVisible();
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(
+    "rgb(255, 255, 255)",
+  );
+});
+
+test("a design stands in a document and follows its changes", async ({ page, context }) => {
+  await page.goto("/app?template=quote-card");
+  await page.waitForURL("**/app/d/**");
+  const design = page.url();
+  const thumb = () =>
+    page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith("arture:thumb:")));
+  await expect.poll(thumb, { timeout: 20_000 }).toBe(true);
+
+  await page.goto(`/app/w/e2e-${Date.now()}`);
+  await text(page).locator("p").first().click();
+  await page.keyboard.type("/design");
+  await page.keyboard.press("Enter");
+  await page.getByRole("dialog").getByRole("listitem").getByRole("button").first().click();
+  const picture = text(page).locator("figure[data-design] img");
+  await expect(picture).toHaveAttribute("src", /^blob:/, { timeout: 20_000 });
+  const drawn = await picture.getAttribute("src");
+
+  const [tab] = await Promise.all([
+    context.waitForEvent("page"),
+    text(page).getByRole("link", { name: /^Open the design/ }).click(),
+  ]);
+  await tab.waitForURL(design);
+  await tab.getByLabel("Design canvas").waitFor();
+  await expect(async () => {
+    await tab.keyboard.press("ControlOrMeta+a");
+    await tab.keyboard.press("Delete");
+    await expect(tab.getByRole("button", { name: "Undo" })).toBeEnabled({ timeout: 500 });
+  }).toPass();
+  await expect(picture).not.toHaveAttribute("src", drawn!, { timeout: 20_000 });
+  await expect(picture).toHaveAttribute("src", /^blob:/, { timeout: 20_000 });
+});
+
+test("the dashboard starts a document and lists it by its name", async ({ page }) => {
+  await page.goto("/app");
+  await page.getByRole("button", { name: /^Document/ }).click();
+  await page.waitForURL("**/app/w/**");
+  await title(page).fill("Letter to the team");
+  await title(page).press("Enter");
+  await page.keyboard.type("Hello");
+  await page.waitForTimeout(1500);
+  await page.getByRole("link", { name: "All designs" }).click();
+  const card = page.locator("#recent").getByRole("link", { name: /^Letter to the team/ });
+  await expect(card).toContainText("Document");
+  await expect(card.locator("img")).toHaveAttribute("src", /^data:image/);
+  await card.click();
+  await expect(text(page)).toHaveText("Hello");
+});

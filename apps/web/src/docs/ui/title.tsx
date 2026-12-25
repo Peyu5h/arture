@@ -64,7 +64,9 @@ export function Title({ id, editor }: { id: string; editor: Editor | null }) {
           if (e.key === "Enter" || e.key === "ArrowDown" || (e.key === "Tab" && !e.shiftKey)) {
             if (e.key === "ArrowDown" && !end) return;
             e.preventDefault();
-            editor?.commands.focus("start");
+            // at once, or the next letters still land in the title
+            editor?.commands.setTextSelection(1);
+            editor?.view.focus();
           }
         }}
         className="doc-title mt-1 mb-5 block w-full resize-none text-balance overflow-hidden bg-transparent font-semibold text-4xl outline-none placeholder:text-fg-disabled max-md:text-3xl"

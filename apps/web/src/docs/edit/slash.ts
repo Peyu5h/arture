@@ -1,5 +1,5 @@
 import { type Editor, Extension } from "@tiptap/core";
-import { type EditorState, Plugin, PluginKey, type Transaction } from "@tiptap/pm/state";
+import { type EditorState, Plugin, PluginKey, TextSelection, type Transaction } from "@tiptap/pm/state";
 import { isItem } from "./block-ops";
 
 // `from` is where the slash is; null while the menu is closed
@@ -13,7 +13,8 @@ export const closeSlash = (tr: Transaction) => tr.setMeta(KEY, { close: true });
 export const slashKeys: { handle: ((e: KeyboardEvent) => boolean) | null } = { handle: null };
 
 export function typeSlash(state: EditorState, from: number, to: number) {
-  return state.tr.insertText("/", from, to).setMeta(KEY, { open: from });
+  const tr = state.tr.insertText("/", from, to);
+  return tr.setSelection(TextSelection.create(tr.doc, from + 1)).setMeta(KEY, { open: from });
 }
 
 function next(tr: Transaction, old: Slash): Slash {
