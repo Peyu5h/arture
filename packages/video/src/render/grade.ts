@@ -34,7 +34,7 @@ vec2 chroma(vec3 c) {
   return vec2(dot(c, vec3(-0.1687, -0.3313, 0.5)), dot(c, vec3(0.5, -0.4187, -0.0813)));
 }
 void main() {
-  vec4 c = blur > 0.0 ? soften(blur * blur * size.y * 0.12) : at(uv, 0.0);
+  vec4 c = blur > 0.0 ? soften(blur) : at(uv, 0.0);
   if (sharpness > 0.0) {
     vec2 d = size.y / 900.0 / size;
     vec4 near = at(uv + vec2(d.x, 0.0), 0.0) + at(uv - vec2(d.x, 0.0), 0.0)
@@ -65,6 +65,9 @@ void main() {
   }
   color = vec4(clamp(v, 0.0, 1.0) * a, a);
 }`;
+
+// pixels a blur reaches in a picture this high
+export const reachOf = (g: Grade, h: number) => g.blur * g.blur * h * 0.12;
 
 type Uniforms = Record<string, WebGLUniformLocation | null>;
 let made: { gl: WebGL2RenderingContext; at: Uniforms } | null | undefined;
@@ -131,16 +134,20 @@ export function graded(
   gl.uniform2f(at.size!, w, h);
   for (const [i, row] of ["red", "green", "blue"].entries())
     gl.uniform4fv(at[row]!, g.matrix.slice(i * 4, i * 4 + 4));
-  for (const k of ["contrast", "fade", "sharpness", "vignette", "blur"] as const)
+  for (const k of ["contrast", "fade", "sharpness", "vignette"] as const)
     gl.uniform1f(at[k]!, g[k]);
+  gl.uniform1f(at.blur!, reachOf(g, h));
   gl.uniform3fv(at.shadows!, g.shadows);
   gl.uniform3fv(at.lights!, g.lights);
   gl.uniform1i(at.keyed!, chroma ? 1 : 0);
   if (chroma) {
     const n = Number.parseInt(chroma.color.slice(1, 7), 16);
-    gl.uniform3f(at.screen!, (n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
-    gl.uniform1f(at.reach!, (chroma.reach / 100) * 0.5);
-    gl.uniform1f(at.soft!, (chroma.soft / 100) * 0.4);
+    const [r, g, b] = [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+    // counted against how strong the colour is, so grey never goes with a pale one
+    const strong = Math.hypot(b / 2 - r * 0.1687 - g * 0.3313, r / 2 - g * 0.4187 - b * 0.0813);
+    gl.uniform3f(at.screen!, r, g, b);
+    gl.uniform1f(at.reach!, (chroma.reach / 100) * 1.6 * strong);
+    gl.uniform1f(at.soft!, (chroma.soft / 100) * 1.6 * strong);
   }
   gl.clearColor(0, 0, 0, 0);
   gl.clear(gl.COLOR_BUFFER_BIT);

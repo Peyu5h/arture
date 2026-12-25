@@ -1,8 +1,8 @@
 import { type Blend, type Crop, shownSize } from "../model/frame";
-import { gradeOf, isPlain, type Look } from "../model/look";
+import { type Chroma, type Grade, gradeOf, isPlain, type Look } from "../model/look";
 import type { Footage, Project } from "../model/schema";
 import type { Ctx, Picture } from "./compose";
-import { graded } from "./grade";
+import { graded, reachOf } from "./grade";
 
 export const sizeOf = (p: Picture) =>
   "displayWidth" in p ? { w: p.displayWidth, h: p.displayHeight } : { w: p.width, h: p.height };
@@ -35,6 +35,27 @@ function cardOf(w: number, h: number) {
   return card;
 }
 
+// how much of a blur's reach has to be left once it is worked out on a smaller picture
+const SMOOTH = 8;
+function toneInto(
+  card: OffscreenCanvasRenderingContext2D,
+  g: Grade,
+  chroma: Chroma | undefined,
+  fill: (on: OffscreenCanvasRenderingContext2D) => void,
+) {
+  const { width: w, height: h } = card.canvas;
+  const part = Math.min(1, SMOOTH / Math.max(1, reachOf(g, h)));
+  const [pw, ph] = [Math.ceil(w * part), Math.ceil(h * part)];
+  const from = pw === w ? card : cardOf(pw, ph);
+  fill(from);
+  const done = graded(from.canvas, g, chroma);
+  if (!done && from === card) return;
+  card.resetTransform();
+  card.globalCompositeOperation = "copy";
+  card.imageSmoothingQuality = "high";
+  card.drawImage(done ?? from.canvas, 0, 0, pw, ph, 0, 0, w, h);
+}
+
 const scaleOf = (ctx: Ctx) => {
   const m = ctx.getTransform();
   return Math.hypot(m.a, m.b);
@@ -54,15 +75,14 @@ export function drawFootage(ctx: Ctx, c: Footage, p: Picture, project: Project) 
     const k = Math.min(scaleOf(ctx), MOST / Math.max(w, h));
     const card = cardOf(Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k)));
     const { width: cw, height: ch } = card.canvas;
+    const fill = (on: OffscreenCanvasRenderingContext2D) => {
+      const { width, height } = on.canvas;
+      on.setTransform(width / w, 0, 0, height / h, width / 2, height / 2);
+      drawCropped(on, p, c, w, h);
+    };
+    if (toned) toneInto(card, gradeOf(c.look ?? {}), c.chroma, fill);
+    else fill(card);
     card.setTransform(cw / w, 0, 0, ch / h, cw / 2, ch / 2);
-    drawCropped(card, p, c, w, h);
-    const done = toned ? graded(card.canvas, gradeOf(c.look ?? {}), c.chroma) : null;
-    if (done) {
-      card.resetTransform();
-      card.globalCompositeOperation = "copy";
-      card.drawImage(done, 0, 0, cw, ch, 0, 0, cw, ch);
-      card.setTransform(cw / w, 0, 0, ch / h, cw / 2, ch / 2);
-    }
     if (round) {
       card.globalCompositeOperation = "destination-in";
       card.beginPath();
