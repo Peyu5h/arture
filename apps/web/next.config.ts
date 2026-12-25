@@ -9,6 +9,7 @@ const config: NextConfig = {
     "@arture/assets",
     "@arture/engine",
     "@arture/schema",
+    "@arture/search",
     "@arture/ui",
     "@arture/db",
     "@arture/templates",

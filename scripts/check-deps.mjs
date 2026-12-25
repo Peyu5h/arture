@@ -4,15 +4,16 @@ import { join } from "node:path";
 // plan 5.2: which internal packages each package may import
 const allowed = {
   schema: [],
+  search: [],
   ui: [],
   engine: ["schema"],
-  templates: ["schema", "engine", "assets"],
-  assets: [],
+  templates: ["schema", "engine", "assets", "search"],
+  assets: ["search"],
   db: ["schema"],
   sync: ["schema", "engine"],
   editor: ["engine", "sync", "ui", "schema"],
   video: ["schema", "engine"],
-  "ai-client": ["engine", "sync", "ui", "schema", "assets", "templates", "video"],
+  "ai-client": ["engine", "sync", "ui", "schema", "assets", "templates", "video", "search"],
 };
 const apps = readdirSync("apps");
 const errors = [];
