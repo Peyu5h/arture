@@ -15,43 +15,35 @@ const line = (w: string, c = "bg-fg/15") => (
 
 // one starting point per format; the art is drawn, so it moves on hover without loading anything
 type Kind = { name: string; line: string; live: boolean; href: string; art: ReactNode };
-const kinds = (poster: Card): Kind[] => [
+// back to front
+const DECKS = ["volcano-lesson", "bicycle-history", "pitch-deck"];
+const kinds = (card: (slug: string) => Card): Kind[] => [
   {
     name: "Poster",
     line: "Print, events and sale boards",
     live: true,
-    href: "/app?template=form-follows",
-    art: <TemplateThumb card={poster} className="kind-lift h-full max-w-none ring-1 ring-a-5" />,
+    href: "/app?template=echo-lake",
+    art: (
+      <TemplateThumb
+        card={card("echo-lake")}
+        className="kind-lift h-full max-w-none ring-1 ring-a-5"
+      />
+    ),
   },
   {
     name: "Slide deck",
     line: "Pitches and talks, on brand",
-    live: false,
-    href: "/app",
+    live: true,
+    href: "/app?template=pitch-deck",
     art: (
       <div className="relative h-full w-[78%]">
-        {[2, 1, 0].map((i) => (
+        {DECKS.map((slug, i) => (
           <span
-            key={i}
-            className="kind-fan absolute inset-x-0 top-1/2 aspect-video -translate-y-1/2 rounded-[3px] bg-[#1c1a17] p-3 ring-1 ring-a-5"
-            style={{ "--i": i } as CSSProperties}
+            key={slug}
+            className="kind-fan absolute inset-x-0 top-1/2 aspect-video -translate-y-1/2 overflow-hidden rounded-[3px] ring-1 ring-a-5"
+            style={{ "--i": 2 - i } as CSSProperties}
           >
-            {i === 0 && (
-              <>
-                <span className="block font-display text-[#f2ede4] text-lg leading-none">
-                  Q3 in review
-                </span>
-                <span className="mt-2 flex h-8 items-end gap-1">
-                  {[40, 65, 50, 90].map((h) => (
-                    <span
-                      key={h}
-                      className="w-2.5 bg-[#f2ede4]/70 last:bg-brand"
-                      style={{ height: `${h}%` }}
-                    />
-                  ))}
-                </span>
-              </>
-            )}
+            <TemplateThumb card={card(slug)} className="size-full" />
           </span>
         ))}
       </div>
@@ -177,7 +169,7 @@ export function BeginScene({ cards }: { cards: Card[] }) {
         </Caption>
       </div>
       <ul className="mx-auto mt-14 grid max-w-360 gap-px border-border border-y bg-border sm:grid-cols-2 md:border-x lg:grid-cols-3">
-        {kinds(cards.find((c) => c.slug === "form-follows")!).map((k) => (
+        {kinds((slug) => cards.find((c) => c.slug === slug)!).map((k) => (
           <li key={k.name} className="bg-bg">
             <Link
               href={k.href}

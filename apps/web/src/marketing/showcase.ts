@@ -4,20 +4,24 @@ import { cardOf } from "@/components/cards";
 // the only templates the landing shows: global copy, latin type, no local places or currency.
 // tests/marketing/showcase.test.ts checks each one and that the landing asks for nothing else
 export const SHOWCASE = [
-  "form-follows",
+  "shoe-launch",
+  "echo-lake",
+  "pitch-deck",
+  "late-night-jazz",
+  "magazine-cover",
+  "slow-tide",
+  "building-less",
+  "volcano-lesson",
+  "dinosaur-party",
+  "edge-case",
+  "garden-wedding",
+  "bicycle-history",
+  "beach-bonfire",
   "night-shift",
-  "talk-title",
-  "version-two",
-  "podcast-episode",
-  "quarterly-review",
-  "records-fair",
-  "metrics-slide",
-  "quote-card",
-  "weekend-sale",
-  "flash-sale",
-  "newsletter-header",
-  "birthday-invite",
-  "study-timetable-thumbnail",
+  "running-shoe-sale",
+  "investor-deck",
+  "pulse",
+  "coffee-carousel",
 ] as const;
 export type Showcase = (typeof SHOWCASE)[number];
 

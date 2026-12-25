@@ -37,7 +37,7 @@ const CELLS: {
     tag: "Planned",
     span: "md:col-span-12",
     demo: (
-      <VideoDemo frames={(["night-shift", "talk-title", "form-follows"] as const).map(showcase)} />
+      <VideoDemo frames={(["night-shift", "pulse", "late-night-jazz"] as const).map(showcase)} />
     ),
   },
   {
