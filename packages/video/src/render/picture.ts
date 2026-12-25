@@ -1,15 +1,24 @@
 import { type Blend, type Crop, shownSize } from "../model/frame";
-import { type Chroma, type Grade, gradeOf, isPlain, type Look } from "../model/look";
-import type { Footage, Project } from "../model/schema";
+import { type Chroma, type Grade, gradeOf, isPlain, type Look, reachOf } from "../model/look";
+import { type Clip, type Cut, type Footage, isFootage, type Project } from "../model/schema";
 import type { Ctx, Picture } from "./compose";
-import { graded, reachOf } from "./grade";
+import type * as Shader from "./grade";
 
 export const sizeOf = (p: Picture) =>
   "displayWidth" in p ? { w: p.displayWidth, h: p.displayHeight } : { w: p.width, h: p.height };
 
-type Cut = Pick<Footage, "crop" | "flipX" | "flipY">;
+let shader: typeof Shader | undefined;
+// fetched with the first look there is, and in place before a frame that needs it is drawn
+export const loadShader = async () => {
+  shader ??= await import("./grade");
+};
+const toned = (c: Clip) => isFootage(c) && (!isPlain(c.look) || !!c.chroma);
+export const needsShader = (cut: Cut) =>
+  !shader && (cut.project.backdrop === "blur" || cut.tracks.some((t) => t.clips.some(toned)));
+
+type Part = Pick<Footage, "crop" | "flipX" | "flipY">;
 // what is left of a picture after its crop, over a box around 0,0
-function drawCropped(ctx: Ctx, p: Picture, c: Cut, w: number, h: number) {
+function drawCropped(ctx: Ctx, p: Picture, c: Part, w: number, h: number) {
   const { w: pw, h: ph } = sizeOf(p);
   const { left, top, right, bottom }: Crop = c.crop ?? { left: 0, top: 0, right: 0, bottom: 0 };
   const from = [left * pw, top * ph, (1 - left - right) * pw, (1 - top - bottom) * ph] as const;
@@ -48,7 +57,7 @@ function toneInto(
   const [pw, ph] = [Math.ceil(w * part), Math.ceil(h * part)];
   const from = pw === w ? card : cardOf(pw, ph);
   fill(from);
-  const done = graded(from.canvas, g, chroma);
+  const done = shader?.graded(from.canvas, g, chroma);
   if (!done && from === card) return;
   card.resetTransform();
   card.globalCompositeOperation = "copy";
@@ -68,8 +77,7 @@ export function drawFootage(ctx: Ctx, c: Footage, p: Picture, project: Project) 
   const { w, h } = shownSize(sizeOf(p), project, c.crop);
   const short = Math.min(w, h);
   const round = (c.radius / 100) * short;
-  const toned = !isPlain(c.look) || c.chroma;
-  if (!toned && !round && !c.shadow) drawCropped(ctx, p, c, w, h);
+  if (!toned(c) && !round && !c.shadow) drawCropped(ctx, p, c, w, h);
   else {
     // as many pixels as it takes on the canvas
     const k = Math.min(scaleOf(ctx), MOST / Math.max(w, h));
@@ -80,7 +88,7 @@ export function drawFootage(ctx: Ctx, c: Footage, p: Picture, project: Project) 
       on.setTransform(width / w, 0, 0, height / h, width / 2, height / 2);
       drawCropped(on, p, c, w, h);
     };
-    if (toned) toneInto(card, gradeOf(c.look ?? {}), c.chroma, fill);
+    if (toned(c)) toneInto(card, gradeOf(c.look ?? {}), c.chroma, fill);
     else fill(card);
     card.setTransform(cw / w, 0, 0, ch / h, cw / 2, ch / 2);
     if (round) {
@@ -120,7 +128,7 @@ export function drawLook(ctx: Ctx, p: Picture, look: Look) {
   const k = Math.max(w / pw, h / ph);
   card.setTransform(1, 0, 0, 1, w / 2, h / 2);
   drawCropped(card, p, { flipX: false, flipY: false }, pw * k, ph * k);
-  const done = isPlain(look) ? null : graded(card.canvas, gradeOf(look));
+  const done = isPlain(look) ? null : shader?.graded(card.canvas, gradeOf(look));
   ctx.drawImage(done ?? card.canvas, 0, 0, w, h, 0, 0, w, h);
 }
 
@@ -133,7 +141,7 @@ export function drawBackdrop(ctx: Ctx, c: Footage, p: Picture, { w, h }: Project
   const k = Math.max(width / pw, height / ph) * 1.08;
   card.setTransform(1, 0, 0, 1, width / 2, height / 2);
   drawCropped(card, p, c, pw * k, ph * k);
-  const soft = graded(card.canvas, gradeOf({ ...c.look, blur: 78, brightness: -28 }));
+  const soft = shader?.graded(card.canvas, gradeOf({ ...c.look, blur: 78, brightness: -28 }));
   ctx.save();
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(soft ?? card.canvas, 0, 0, width, height, -1, -1, w + 2, h + 2);

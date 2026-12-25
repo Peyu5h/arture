@@ -1,4 +1,4 @@
-import type { Chroma, Grade } from "../model/look";
+import { type Chroma, type Grade, reachOf } from "../model/look";
 
 const VERTEX = `#version 300 es
 in vec2 p; out vec2 uv;
@@ -65,9 +65,6 @@ void main() {
   }
   color = vec4(clamp(v, 0.0, 1.0) * a, a);
 }`;
-
-// pixels a blur reaches in a picture this high
-export const reachOf = (g: Grade, h: number) => g.blur * g.blur * h * 0.12;
 
 type Uniforms = Record<string, WebGLUniformLocation | null>;
 let made: { gl: WebGL2RenderingContext; at: Uniforms } | null | undefined;

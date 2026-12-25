@@ -5,7 +5,7 @@ import type { Ctx } from "../commands";
 import type { Session } from "../session";
 import { useSession } from "../use-session";
 import type { Fit } from "./geometry";
-import { Overlay } from "./overlay";
+import type { Overlay } from "./overlay";
 
 export function Stage({
   ctx,
@@ -20,6 +20,10 @@ export function Stage({
   const { session } = ctx;
   const room = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  // fetched once the editor stands. not a lazy component: a text has to take the focus in the same
+  // tap that adds it, and that would come a moment late
+  const [Tools, setTools] = useState<typeof Overlay | null>(null);
+  useEffect(() => void import("./overlay").then((m) => setTools(() => m.Overlay)), []);
   const [space, setSpace] = useState({ w: 0, h: 0, pad: 0 });
   useSession(session);
   const { project } = session.tl.store;
@@ -59,8 +63,8 @@ export function Stage({
           {empty && <Empty session={session} onImport={onImport} />}
         </div>
       </div>
-      {!empty && fit.w > 0 && (
-        <Overlay ctx={ctx} fit={fit} space={space} onImport={onImport} onMore={onMore} />
+      {Tools && !empty && fit.w > 0 && (
+        <Tools ctx={ctx} fit={fit} space={space} onImport={onImport} onMore={onMore} />
       )}
     </div>
   );

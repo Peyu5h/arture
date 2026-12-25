@@ -1,6 +1,6 @@
 import { Button, cn } from "@arture/ui";
 import { FILTERS, FilterName, type Footage, isPlain, type Look, sourceAt } from "@arture/video";
-import { drawLook } from "@arture/video/media";
+import { drawLook, loadShader } from "@arture/video/media";
 import { useEffect, useId, useRef } from "react";
 import { Fold, Slider } from "../controls";
 import type { Session } from "../session";
@@ -125,13 +125,13 @@ function Samples({
   useEffect(() => {
     const paint = () => {
       const p = type === "video" ? thumbs.video(asset, at / fps, 1) : thumbs.image(asset);
-      if (!p) return;
-      for (const c of ref.current!.querySelectorAll<HTMLCanvasElement>("[data-look]")) {
+      if (!p || !ref.current) return;
+      for (const c of ref.current.querySelectorAll<HTMLCanvasElement>("[data-look]")) {
         const f = FilterName.safeParse(c.dataset.look).data;
         drawLook(c.getContext("2d")!, p, f ? { filter: f } : {});
       }
     };
-    paint();
+    void loadShader().then(paint);
     return thumbs.onReady(paint);
   }, [thumbs, asset, type, at, fps]);
   return (

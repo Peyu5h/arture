@@ -184,6 +184,9 @@ export function gradeOf(look: Look): Grade {
   };
 }
 
+// pixels a blur reaches in a picture this high
+export const reachOf = (g: Grade, h: number) => g.blur * g.blur * h * 0.12;
+
 // nothing in it changes the picture
 export const isPlain = (look: Look | undefined) =>
   !look || Object.entries(look).every(([k, v]) => k === "amount" || !v);

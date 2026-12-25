@@ -6,6 +6,7 @@ import type { ClipOf, Cut } from "../model/schema";
 import { sourceAt, sourceFrames } from "../model/source";
 import { joinInto } from "../model/transition";
 import { type Ctx, clipsAt, compose } from "./compose";
+import { loadShader, needsShader } from "./picture";
 
 type Video = ClipOf<"video">;
 // decoders kept warm while scrubbing about; each holds ten frames at most
@@ -42,6 +43,7 @@ export class Scene {
 
   // starts what this frame needs, and opens clips that show up within `ahead` frames
   prepare(cut: Cut, frame: number, ahead = 0) {
+    if (needsShader(cut)) void loadShader().then(this.onFrame);
     const now = clipsAt(cut, frame).filter((c) => c.type === "video");
     const needed = new Set(now.map(sourceKey));
     for (const c of now) {
@@ -66,6 +68,7 @@ export class Scene {
   // waits until every picture for this frame is decoded; answers with what could not be, if anything
   async ready(cut: Cut, frame: number): Promise<string | null> {
     this.prepare(cut, frame);
+    if (needsShader(cut)) await loadShader();
     const failed = await Promise.all(
       clipsAt(cut, frame).map(async (c) => {
         if (c.type === "text") return null;

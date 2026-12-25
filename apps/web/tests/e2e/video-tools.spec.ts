@@ -1,4 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { devices, expect, type Page, test } from "@playwright/test";
 import { clips, exported, far, footage, keepFrames, open, picture, start } from "./video-kit";
 
 const inspector = (page: Page) => page.getByLabel("Inspector", { exact: true });
@@ -204,4 +205,55 @@ test("another shape keeps footage filling the frame", async ({ page }) => {
   await undo(page);
   await page.keyboard.press("Escape");
   await expect(inspector(page).getByText("1920 × 1080")).toBeVisible();
+});
+
+test("every panel and the crop can be read out", async ({ page }) => {
+  await start(page);
+  await clips(page)
+    .first()
+    .click({ position: { x: 100, y: 30 } });
+  for (const name of ["Look", "Edges and shadow", "Green screen"])
+    await inspector(page).getByRole("button", { name }).click();
+  await page.getByText("Take one colour away").click();
+  await page.keyboard.press("m");
+  const serious = async () =>
+    (
+      await new AxeBuilder({ page })
+        .include("aside[aria-label=Inspector]")
+        .include("main")
+        .include("[aria-label=Timeline]")
+        .analyze()
+    ).violations
+      .filter((v) => v.impact === "serious" || v.impact === "critical")
+      .map((v) => `${v.id}: ${v.nodes[0]?.html}`);
+  expect(await serious()).toEqual([]);
+  await surface(page).focus();
+  await page.keyboard.press("c");
+  await expect(page.getByRole("group", { name: "Crop" })).toBeVisible();
+  expect(await serious()).toEqual([]);
+});
+
+const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } = devices["Pixel 7"];
+test.describe("on a phone", () => {
+  test.use({ viewport, userAgent, deviceScaleFactor, isMobile, hasTouch });
+  test("a crop is a tap away, and the rest is behind one button", async ({ page }) => {
+    await start(page);
+    const plain = await picture(page);
+    await clips(page).first().tap();
+    const bar = page.getByRole("toolbar", { name: "Quick settings" });
+    await bar.getByLabel("Crop").tap();
+    await page.getByRole("group", { name: "Crop" }).getByText("9:16").tap();
+    await page.getByRole("button", { name: "Done" }).tap();
+    await expect.poll(() => picture(page)).not.toBe(plain);
+    await page.locator("[data-ruler]").tap({ position: { x: 60, y: 10 } });
+    await page.getByLabel("More tools").tap();
+    await page.getByRole("menuitem", { name: "Freeze frame" }).tap();
+    await expect(clips(page)).toHaveCount(3);
+    await bar.getByLabel("All settings").tap();
+    const sheet = page.getByRole("complementary", { name: "Adjust" });
+    await sheet.getByRole("button", { name: "Look" }).tap();
+    const before = await picture(page);
+    await page.locator("[data-look=noir]").tap();
+    await expect.poll(() => picture(page)).not.toBe(before);
+  });
 });

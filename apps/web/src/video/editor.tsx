@@ -19,12 +19,10 @@ import { localDocs } from "@/lib/local-docs";
 import { ACCEPT, addFiles } from "./add-media";
 import { isSubtitles, openSubtitles } from "./captions/files";
 import { focusLine } from "./captions/focus";
-import { CaptionsPanel } from "./captions/panel";
 import type { Ctx } from "./commands";
 import { ExportButton, ExportMenu } from "./export/menu";
 import { takeOver } from "./handoff";
 import { Header } from "./header";
-import { Inspector } from "./inspector";
 import { bindKeys } from "./keys";
 import { MediaPanel } from "./panel/media";
 import { type Panel, Rail, type Shelf } from "./panel/rail";
@@ -51,6 +49,15 @@ const BELOW =
   "max-md:fixed max-md:inset-x-0 max-md:bottom-[calc(57px+env(safe-area-inset-bottom))] max-md:h-[48dvh] max-md:border-t max-md:border-border";
 // comes with the first look at it, or with a conversation to go on with
 const AskPanel = dynamic(() => import("./ask/panel").then((m) => m.AskPanel), {
+  ssr: false,
+  loading: () => <PanelSkeleton />,
+});
+
+const CaptionsPanel = dynamic(() => import("./captions/panel").then((m) => m.CaptionsPanel), {
+  ssr: false,
+  loading: () => <PanelSkeleton />,
+});
+const Inspector = dynamic(() => import("./inspector").then((m) => m.Inspector), {
   ssr: false,
   loading: () => <PanelSkeleton />,
 });

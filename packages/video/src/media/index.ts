@@ -1,6 +1,6 @@
 export { captionBox, captionsAt } from "../render/caption";
 export * from "../render/compose";
-export { drawLook } from "../render/picture";
+export { drawLook, loadShader } from "../render/picture";
 export * from "../render/player";
 export * from "../render/scene";
 export { block } from "../render/text";
