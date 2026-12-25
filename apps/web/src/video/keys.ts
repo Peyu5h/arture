@@ -36,13 +36,22 @@ export function keyLabel(keys: string | undefined) {
     .join(mac ? "" : "+");
 }
 
+// a slider or a choice beside the picture needs few keys itself; the rest go on working
+const PLAIN = /^(radio|checkbox|range|color)$/;
+const OWN = /^(Arrow|Home$|End$|Page|Enter$|Tab$)/;
+function taken(target: EventTarget | null, code = "") {
+  if (!(target instanceof HTMLInputElement) || !PLAIN.test(target.type)) return typing(target);
+  if (typing(target.parentElement)) return true;
+  return OWN.test(code) || (code === "Space" && target.type === "checkbox");
+}
+
 export function bindKeys(ctx: () => Ctx | null) {
   const ac = new AbortController();
   window.addEventListener(
     "keydown",
     (e) => {
       const c = ctx();
-      if (!c || typing(e.target) || e.defaultPrevented) return;
+      if (!c || taken(e.target, e.code) || e.defaultPrevented) return;
       if (e.key === "Escape") return c.session.tl.select([]);
       // a button reached by keyboard keeps its own space; one that was clicked does not
       if (e.code === "Space" && e.target instanceof HTMLButtonElement)
@@ -60,7 +69,7 @@ export function bindKeys(ctx: () => Ctx | null) {
     "paste",
     (e) => {
       const c = ctx();
-      if (!c || typing(e.target)) return;
+      if (!c || taken(e.target)) return;
       const files = [...(e.clipboardData?.files ?? [])];
       if (files.length) void addFiles(c.session, files, "timeline");
       else paste(c);

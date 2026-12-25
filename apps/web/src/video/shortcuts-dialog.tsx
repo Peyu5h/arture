@@ -8,6 +8,7 @@ const GROUPS = ["Playback", "Edit", "Picture", "View"] as const;
 // what the picture does with keys once something on it has been pressed
 const PICTURE = [
   ["Edit the text", "Enter"],
+  ["Crop footage", "Double click"],
   ["Move by a pixel", "←↑↓→"],
   ["Move by ten", "Shift ←↑↓→"],
   ["Choose several", "Shift click"],
@@ -23,17 +24,19 @@ export function ShortcutsButton() {
         </DialogTrigger>
       </Tooltip>
       <DialogContent title="Keyboard shortcuts" size="lg">
-        <div className="columns-2 gap-8 max-sm:columns-1">
-          {GROUPS.map((g) => (
-            <Keys
-              key={g}
-              title={g}
-              rows={COMMANDS.flatMap((c) =>
-                c.group === g && c.keys ? [[c.label, c.keys] as const] : [],
-              )}
-            />
-          ))}
-          <Keys title="On the picture" rows={PICTURE} />
+        <div className="-mx-1 max-h-[70dvh] overflow-y-auto px-1">
+          <div className="columns-2 gap-8 max-sm:columns-1">
+            {GROUPS.map((g) => (
+              <Keys
+                key={g}
+                title={g}
+                rows={COMMANDS.flatMap((c) =>
+                  c.group === g && c.keys ? [[c.label, c.keys] as const] : [],
+                )}
+              />
+            ))}
+            <Keys title="On the picture" rows={PICTURE} />
+          </div>
         </div>
       </DialogContent>
     </Dialog>
@@ -41,11 +44,11 @@ export function ShortcutsButton() {
 }
 
 const Keys = ({ title, rows }: { title: string; rows: readonly (readonly [string, string])[] }) => (
-  <section className="mb-4 break-inside-avoid">
-    <h3 className="mb-1 text-fg-muted text-xs">{title}</h3>
+  <section className="mb-4">
+    <h3 className="mb-1 break-after-avoid text-fg-muted text-xs">{title}</h3>
     <dl>
       {rows.map(([label, keys]) => (
-        <div key={label} className="flex h-7 items-center justify-between gap-4">
+        <div key={label} className="flex h-7 break-inside-avoid items-center justify-between gap-4">
           <dt>{label}</dt>
           <dd>
             <Kbd>{keyLabel(keys)}</Kbd>

@@ -42,7 +42,7 @@ test("a crop and a look are the same in the export", async ({ page }) => {
   await expect.poll(() => picture(page)).toBe(cropped);
 
   await inspector(page).getByRole("button", { name: "Look" }).click();
-  await page.locator("[data-look=golden]").click();
+  await page.locator("[data-look=sepia]").click();
   await slide(page, "Vignette", 60);
   await slide(page, "Blur", 20);
   await inspector(page).getByRole("button", { name: "Edges and shadow" }).click();
@@ -52,7 +52,8 @@ test("a crop and a look are the same in the export", async ({ page }) => {
   await page.keyboard.press("Enter");
   await surface(page).focus();
   await page.keyboard.press("Shift+H");
-  // a second of it is enough to look at
+  // a second of it is enough to look at; the arrows would move what is chosen
+  await page.keyboard.press("Escape");
   await page.keyboard.press("Home");
   await page.keyboard.press("Shift+ArrowRight");
   await page.keyboard.press("w");
@@ -63,10 +64,22 @@ test("a crop and a look are the same in the export", async ({ page }) => {
   await page.locator("[data-ruler]").click({ position: { x: 2, y: 10 } });
   await page.keyboard.press("Home");
   for (let now = 0; now < 2; now++) await page.keyboard.press("ArrowRight");
-  await expect.poll(() => far(page, 2)).toBeLessThan(4);
+  await expect.poll(() => far(page, 2)).toBeLessThan(2.5);
   for (let now = 0; now < 23; now++) await page.keyboard.press("ArrowRight");
-  await expect.poll(() => far(page, 25)).toBeLessThan(4);
-  expect(await far(page, 2)).toBeGreaterThan(4);
+  await expect.poll(() => far(page, 25)).toBeLessThan(2.5);
+  // and neither would pass for the picture without them
+  await clips(page)
+    .first()
+    .click({ position: { x: 60, y: 30 } });
+  await page.locator("[data-look=none]").click();
+  await expect.poll(() => far(page, 25)).toBeGreaterThan(4);
+  await undo(page);
+  await expect.poll(() => far(page, 25)).toBeLessThan(2.5);
+  await surface(page).focus();
+  await page.keyboard.press("c");
+  await page.getByRole("group", { name: "Crop" }).getByText("Reset").click();
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect.poll(() => far(page, 25)).toBeGreaterThan(4);
 });
 
 test("escape leaves a crop as it was, and what falls outside is kept", async ({ page }) => {
@@ -80,7 +93,7 @@ test("escape leaves a crop as it was, and what falls outside is kept", async ({ 
   await expect.poll(() => picture(page)).not.toBe(plain);
   // opened again, the whole picture is there to take it back
   await page.keyboard.press("c");
-  await page.getByRole("button", { name: "Reset" }).click();
+  await page.getByRole("group", { name: "Crop" }).getByText("Reset").click();
   await page.getByRole("button", { name: "Done" }).click();
   await expect.poll(() => picture(page)).toBe(plain);
 });
