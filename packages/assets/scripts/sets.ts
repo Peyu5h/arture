@@ -165,9 +165,19 @@ export const SETS: Pack[] = [
   },
 ];
 
-// two decimals of a 32 unit drawing are finer than any screen, and a third of the file
-const SHORT = /-?\d*\.\d{3,}/g;
-const short = (body: string) => body.replace(SHORT, (v) => `${+(+v).toFixed(2)}`);
+// two decimals of a 32 unit outline are finer than any screen. a gradient's matrix keeps them all,
+// and so do arcs, whose flags run into the next number
+const NUMBER = /-?(?:\d+(?:\.\d+)?|\.\d+)(?:e-?\d+)?/g;
+const OUTLINE = /(?<= d=")[^"]+/g;
+const PIECE = /[b-df-z][^a-df-z]*/gi;
+// their inner shadows are cut from a mask with hard edges, which shows as steps round the shape
+const HARD = /(?<=0 0 0 )127(?= 0")/g;
+export const tidy = (body: string) =>
+  body
+    .replace(HARD, "1")
+    .replace(OUTLINE, (d) =>
+      d.replace(PIECE, (p) => p.replace(NUMBER, (v) => ` ${+(+v).toFixed(2)}`)),
+    );
 
 // every icon we ship from a set, under the name people see
 export function icons(set: Pack) {
@@ -212,7 +222,7 @@ export function icons(set: Pack) {
     .flatMap(([key, icon]) => {
       const style = set.pick(key, has);
       if (!style) return [];
-      const drawn = set.id === "fluent-emoji" ? { ...icon, body: short(icon.body) } : icon;
+      const drawn = set.id === "fluent-emoji" ? { ...icon, body: tidy(icon.body) } : icon;
       return [{ name: set.label?.(key) ?? key, icon: drawn, style, cat: catOf.get(key) }];
     })
     .sort((a, b) => +TONE.test(a.name) - +TONE.test(b.name) || a.name.localeCompare(b.name));

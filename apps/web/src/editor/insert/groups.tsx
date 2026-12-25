@@ -1,13 +1,15 @@
 import { type Entry, type SetInfo, SHAPES, type ShapeCat } from "@arture/assets";
+import { cn } from "@arture/ui";
 import { useState } from "react";
 import { Tile } from "./tile";
 
+const WIDE = "Garlands and borders";
 type Group = [title: string, cats: ShapeCat[], uses?: string[]];
 // our drawings by their use, then the plain shapes of the same kind
 const GROUPS: Group[] = [
   ["Basic shapes", ["basic"]],
   ["Corners", [], ["corner decoration"]],
-  ["Garlands and borders", [], ["border or garland"]],
+  [WIDE, [], ["border or garland"]],
   ["Wreaths", [], ["wreath around words"]],
   ["Frames", ["frame"], ["frame"]],
   ["Ribbons and labels", ["badge"], ["label behind words"]],
@@ -72,9 +74,9 @@ export function ShapeGroups({
           </button>
         )}
       </div>
-      <div className="grid grid-cols-4 gap-1">
+      <div className={cn("grid gap-1", title === WIDE ? "grid-cols-2" : "grid-cols-4")}>
         {list.map((e) => (
-          <Tile key={e.id} e={e} set={sets.get(e.set)} big onPick={onPick} />
+          <Tile key={e.id} e={e} set={sets.get(e.set)} big wide={title === WIDE} onPick={onPick} />
         ))}
       </div>
     </section>

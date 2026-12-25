@@ -64,7 +64,7 @@ const painted = LOOKS.flatMap(([look, more, c]): Art[] => {
     art(
       "balloon arch",
       "party balloons birthday opening celebration garland",
-      "frame",
+      "border or garland",
       1600,
       960,
       arch(c),
