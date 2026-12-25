@@ -35,30 +35,57 @@
     opacity: 0;
   }
 }
-.flow-node {
-  position: absolute;
-  width: 21%;
+/* a whiteboard drawing, see sketch.ts */
+.sketch-room {
+  background:
+    var(--canvas) radial-gradient(var(--canvas-grid) 1px, transparent 1px) 0 0 / 14px 14px;
 }
-.flow-edge {
+.sketch {
+  --sketch-blue: #4f8fdc;
+  --sketch-amber: #d99a2b;
+  --sketch-green: #3f9f6b;
+  --sketch-rose: #d4637c;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  font-family: var(--font-hand);
+}
+.sketch path {
   fill: none;
-  stroke: var(--border-strong);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sketch path:not([stroke]) {
+  stroke: var(--fg);
   stroke-width: 1.5;
 }
-.flow-edge-live {
-  fill: none;
-  stroke: var(--brand);
-  stroke-width: 1.5;
+.sketch [data-s*="-tone-"] {
+  opacity: 0.55;
 }
-.flow-token {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 8px;
-  height: 8px;
-  margin: -4px 0 0 -4px;
-  border-radius: 9999px;
-  background: var(--brand);
-  offset-rotate: 0deg;
+.sketch text {
+  fill: var(--fg);
+}
+/* the background shows round the letters, so a name reads over the strokes */
+.sketch .sketch-name {
+  paint-order: stroke;
+  stroke: var(--canvas);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+.sketch .sketch-mark {
+  fill: var(--brand);
+}
+.sketch .sketch-say {
+  fill: var(--fg-muted);
+}
+.sketch-token {
+  fill: var(--brand);
+}
+.sketch g {
+  transform-box: fill-box;
+  transform-origin: center;
 }
 .cut-player {
   position: relative;

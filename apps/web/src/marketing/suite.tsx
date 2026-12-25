@@ -1,7 +1,7 @@
 import { cn } from "@arture/ui";
 import type { ReactNode } from "react";
-import { FlowDemo } from "./demos-agent";
 import { DocDemo } from "./demos-doc";
+import { FlowDemo } from "./demos-flow";
 import { PhotoDemo, VideoDemo } from "./demos-media";
 import { SlidesDemo } from "./demos-slides";
 import { Caption, Word } from "./scene";
@@ -9,7 +9,6 @@ import { Caption, Word } from "./scene";
 const CELLS: {
   name: string;
   line: string;
-  soon?: boolean;
   className: string;
   room: string;
   demo: ReactNode;
@@ -44,15 +43,14 @@ const CELLS: {
   },
   {
     name: "Flows",
-    line: "Chain steps once: a new row becomes a post in three sizes, saved where it belongs.",
-    soon: true,
+    line: "Say how something works and see it drawn: boxes, arrows and every step explained.",
     className: "md:col-span-7",
-    room: "h-84",
+    room: "h-120 md:h-84",
     demo: <FlowDemo />,
   },
 ];
 
-const NEXT = ["Sheets", "Whiteboard", "Sites"];
+const NEXT = ["Flows", "Sheets", "Sites"];
 
 // every format as a live tile on a hairline grid, not a row of cards
 export function SuiteScene() {
@@ -71,14 +69,7 @@ export function SuiteScene() {
             key={c.name}
             className={cn("flex min-w-0 flex-col overflow-hidden bg-bg", c.className)}
           >
-            <header className="flex items-baseline gap-3 px-5 pt-5">
-              <h3 className="font-display text-3xl">{c.name}</h3>
-              {c.soon && (
-                <span className="ml-auto font-mono text-2xs text-fg-subtle uppercase tracking-wide">
-                  Next
-                </span>
-              )}
-            </header>
+            <h3 className="px-5 pt-5 font-display text-3xl">{c.name}</h3>
             <p className="px-5 pt-1 pb-4 text-fg-muted">{c.line}</p>
             <div className={cn("border-border border-t", c.room)}>{c.demo}</div>
           </article>
