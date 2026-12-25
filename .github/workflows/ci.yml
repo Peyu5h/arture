@@ -46,7 +46,7 @@ jobs:
       - run: pnpm --filter @arture/web exec playwright install --with-deps chromium
       # the agent with its scripted model: no keys, no network
       - run: |
-          pnpm --filter @arture/agent dev --var WS_TICKET_SECRET:$WS_TICKET_SECRET > agent.log 2>&1 &
+          pnpm --filter @arture/agent dev --var WS_TICKET_SECRET:$WS_TICKET_SECRET --var AI_ROLE_SPEECH:mock > agent.log 2>&1 &
           timeout 60 bash -c 'until curl -sf localhost:8788/health; do sleep 1; done' || (cat agent.log; exit 1)
       - run: pnpm test:e2e -- --trace off
       - if: failure()
