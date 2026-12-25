@@ -17,3 +17,20 @@ export const loop = localFont({
   weight: "100 900",
   preload: false,
 });
+// amita and tiro, only the hindi of the puja invitation
+export const puja = localFont({
+  src: "./amita-puja.woff2",
+  variable: "--font-puja",
+  preload: false,
+});
+export const pujaText = localFont({
+  src: "./tiro-puja.woff2",
+  variable: "--font-puja-text",
+  preload: false,
+});
+// shantell sans, the handwriting on the whiteboard
+export const marker = localFont({
+  src: "./shantell-hand.woff2",
+  variable: "--font-hand",
+  preload: false,
+});

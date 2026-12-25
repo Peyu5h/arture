@@ -16,21 +16,16 @@ import { type CSSProperties, useCallback, useRef, useState } from "react";
 import { Pointer } from "../pointer";
 import { Caption, Word } from "../scene";
 import { useScript } from "../script";
+import { useStill } from "../still";
 import type { Flow, Show, Status } from "./flow";
 import { invite } from "./invite";
 import { photo } from "./photo";
 import { slides } from "./slides";
 import { video } from "./video";
 
-const FLOWS: Flow[] = [invite, slides, video, photo];
+const FLOWS: Flow[] = [photo, invite, slides, video];
 const finished = (f: Flow): Status => ({ step: f.steps.length, mood: "happy", say: f.done });
-
-const HABITS = [
-  ["Asks first", "Names, dates, places and prices come from you. It never makes them up."],
-  ["Uses the real tools", "Photos, cutouts, fonts, charts and cuts, the same ones you have."],
-  ["Looks at its work", "It takes a picture of the page, finds what is off and moves it."],
-  ["Easy to take back", "A whole answer is one undo, and every layer stays yours to edit."],
-];
+const begun = (f: Flow): Status => ({ step: 0, mood: "looking", say: f.steps[0]! });
 
 // the next one comes from where you are scrolling to
 const slide: Variants = {
@@ -52,10 +47,14 @@ function Room({ flow, way, show }: { flow: Flow; way: number; show: Show }) {
   const root = useScript(
     async (s) => {
       const tell: Show = (v) => says.current && show(v);
+      void s
+        .wait(0.1)
+        .then(() => s.root.removeAttribute("data-fresh"))
+        .catch(() => {});
       await flow.play(s, tell);
       tell(finished(flow));
     },
-    { speed: 2, once: true },
+    { speed: 2.6, once: true },
   );
   return (
     <motion.div
@@ -65,6 +64,7 @@ function Room({ flow, way, show }: { flow: Flow; way: number; show: Show }) {
       initial="from"
       animate="here"
       exit="gone"
+      data-fresh=""
       className="flow-art"
     >
       <flow.Art />
@@ -84,16 +84,17 @@ export function AgentsScene() {
   const stage = useRef<HTMLDivElement>(null);
   const tabs = useRef<HTMLUListElement>(null);
   const lenis = useLenis();
+  const still = useStill();
   const [[at, way], setAt] = useState([0, 1]);
   const flow = FLOWS[at]!;
-  const [status, setStatus] = useState<Status>(() => finished(invite));
+  const [status, setStatus] = useState<Status>(() => finished(photo));
   const show = useCallback((v: Partial<Status>) => setStatus((was) => ({ ...was, ...v })), []);
   const { scrollYProgress } = useScroll({ target: pin, offset: ["start start", "end end"] });
   useMotionValueEvent(scrollYProgress, "change", (p) => {
     const next = Math.min(FLOWS.length - 1, Math.floor(p * FLOWS.length));
     if (next === at) return;
     setAt([next, Math.sign(next - at)]);
-    setStatus(finished(FLOWS[next]!));
+    setStatus((still ? finished : begun)(FLOWS[next]!));
     const tab = tabs.current?.children[next] as HTMLElement | undefined;
     tabs.current?.scrollTo({ left: (tab?.offsetLeft ?? 0) - 24, behavior: "smooth" });
   });
@@ -112,8 +113,7 @@ export function AgentsScene() {
       <div className="mx-auto flex max-w-360 flex-wrap items-end justify-between gap-8 px-6 md:px-10">
         <Word text="Agents" />
         <Caption n="02" word="Agents">
-          One agent for every kind of file. It asks for what it needs, works where you can see it,
-          then looks at the result and fixes what is off.
+          One agent for every kind of file. It works where you can see it, then checks the result.
         </Caption>
       </div>
       <div ref={pin} className="flow-pin" style={{ "--n": FLOWS.length } as CSSProperties}>
@@ -201,14 +201,6 @@ export function AgentsScene() {
           </div>
         </motion.div>
       </div>
-      <dl className="mx-auto mt-6 grid max-w-360 gap-x-10 gap-y-7 px-6 sm:grid-cols-2 md:px-10 lg:grid-cols-4">
-        {HABITS.map(([name, text]) => (
-          <div key={name} className="border-border border-t pt-4">
-            <dt className="font-medium text-fg text-sm">{name}</dt>
-            <dd className="mt-1.5 text-pretty text-fg-muted text-sm leading-relaxed">{text}</dd>
-          </div>
-        ))}
-      </dl>
     </section>
   );
 }

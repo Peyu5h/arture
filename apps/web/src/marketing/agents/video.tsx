@@ -105,6 +105,7 @@ function Art() {
 
 const clock = (sec: number) => `0:${String(Math.round(sec)).padStart(2, "0")}`;
 
+const DONE = "Done. 30 seconds, tall, ready to post";
 async function play(s: Stage, show: Show) {
   const films = CLIPS.map((_, i) => s.el(`film-${i}`)!);
   const time = s.el("clock")!;
@@ -157,7 +158,7 @@ async function play(s: Stage, show: Show) {
   show({ say: "Adding captions, word by word", step: 2 });
   for (const [i] of CLIPS.entries()) {
     await s.go("agent", `cap-${i}`, 0.3, 0.7, 0.3);
-    await s.come(`cap-${i}`, 6);
+    void s.come(`cap-${i}`, 6).catch(() => {});
   }
   show({ say: "Opening with a title", step: 3 });
   await s.click("agent", "title-chip", 0.4, 0.6);
@@ -165,6 +166,7 @@ async function play(s: Stage, show: Show) {
   await s.to("agent", { opacity: 0 }, { duration: 0.2 });
 
   // and it plays
+  show({ mood: "happy", say: DONE, step: 4 });
   s.set("head", { opacity: 1 });
   const line = s.box("lane");
   const end = (i: number) => {
@@ -207,7 +209,7 @@ export const video: Flow = {
   make: "video",
   ask: "Cut this take into a 30 second short, with captions",
   steps: ["Listens to the take", "Cuts the silences", "Adds captions", "Adds a title"],
-  done: "Done. 30 seconds, tall, ready to post",
+  done: DONE,
   alt: "Arture listens to a clip about baking bread, cuts three silences, adds captions and a title, and plays the short",
   Art,
   play,
