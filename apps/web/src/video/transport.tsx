@@ -1,10 +1,11 @@
-import { cn, Tooltip } from "@arture/ui";
+import { cn, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Tooltip } from "@arture/ui";
 import { timecode } from "@arture/video";
-import { Minus, Pause, Play, Plus, SkipBack, SkipForward } from "lucide-react";
+import { Ellipsis, Minus, Pause, Play, Plus, SkipBack, SkipForward } from "lucide-react";
 import { useRef, useSyncExternalStore } from "react";
 import { iconBtn } from "@/editor/toolbar";
 import { type Ctx, command } from "./commands";
 import { keyLabel } from "./keys";
+import { MenuItems } from "./menu-items";
 import { useFrame, usePlaying, useSession } from "./use-session";
 
 const ic = { size: 16, strokeWidth: 1.25, absoluteStrokeWidth: true, "aria-hidden": true } as const;
@@ -37,6 +38,7 @@ export function Transport({ ctx }: { ctx: Ctx }) {
         <Tool ctx={ctx} id="marker" className="max-lg:hidden" />
         <Tool ctx={ctx} id="duplicate" className="max-md:hidden" />
         <Tool ctx={ctx} id="delete" />
+        <More ctx={ctx} />
       </div>
       <div className="flex items-center gap-0.5">
         <Tooltip label="Go to the start" keys="Home" side="top">
@@ -155,3 +157,37 @@ function Tool({
     </Tooltip>
   );
 }
+
+// what there is no room for beside the others on a small screen
+const REST = [
+  "trim-start",
+  "trim-end",
+  "freeze",
+  "?transition",
+  "-",
+  "copy",
+  "paste",
+  "?paste-settings",
+  "duplicate",
+  "?replace",
+  "?detach",
+  "?group",
+  "?ungroup",
+  "-",
+  "marker",
+  "range-start",
+  "range-end",
+  "?range-clear",
+  "loop",
+  "snap",
+];
+const More = ({ ctx }: { ctx: Ctx }) => (
+  <Menu>
+    <MenuTrigger aria-label="More tools" className={cn(iconBtn, "lg:hidden")}>
+      <Ellipsis {...ic} />
+    </MenuTrigger>
+    <MenuContent align="start" className="max-h-[60dvh] min-w-56 overflow-y-auto">
+      <MenuItems ctx={ctx} ids={REST} Item={MenuItem} Line={MenuSeparator} />
+    </MenuContent>
+  </Menu>
+);

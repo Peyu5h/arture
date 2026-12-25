@@ -42,7 +42,7 @@ export function Inspector({ ctx }: { ctx: Ctx }) {
         <Timing session={session} clip={clip} fps={cut.project.fps} />
       </Section>
       <TransitionProps session={session} clip={clip} />
-      {clip.type === "text" && <Words key={clip.id} clip={clip} {...edit} />}
+      {clip.type === "text" && <Words key={clip.id} session={session} clip={clip} {...edit} />}
       {clip.type === "caption" && <CaptionProps session={session} clip={clip} />}
       {clip.type === "text" && <Entrance session={session} clip={clip} />}
       {isVisual(clip) && <Placement session={session} clip={clip} {...edit} />}

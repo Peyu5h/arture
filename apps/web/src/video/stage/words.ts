@@ -16,6 +16,14 @@ export function pinned(session: Session, c: Words, props: Partial<Words>): Parti
   return { ...props, x: c.x + to.x, y: c.y + to.y };
 }
 
+// the letters as large as they are drawn, whatever the text was scaled to
+export const sizeSeen = (session: Session, c: Words) =>
+  Math.round(c.size * valueNow(session, c, "scale"));
+export const sized = (session: Session, c: Words, to: number) => {
+  const size = Math.max(4, Math.min(2000, to / valueNow(session, c, "scale")));
+  return pinned(session, c, { size });
+};
+
 // pulls a side of a text to where its lines should wrap. centred words stay where they are, the
 // others keep the far side in place
 export function widen(

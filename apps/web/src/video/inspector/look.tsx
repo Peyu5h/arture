@@ -37,7 +37,7 @@ export function LookProps({
   };
   return (
     <Fold title="Look" set={!isPlain(look)}>
-      <fieldset className="grid grid-cols-3 gap-x-1 gap-y-1.5">
+      <fieldset className="grid grid-cols-3 gap-x-1 gap-y-1.5 max-md:grid-cols-5">
         <legend className="sr-only">Filter</legend>
         <Samples session={session} clip={clip}>
           {TILES.map((f) => {

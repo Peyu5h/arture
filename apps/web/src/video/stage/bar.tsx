@@ -33,7 +33,7 @@ import type { Session } from "../session";
 import { setSpeed } from "../speed";
 import { valueNow } from "./geometry";
 import type { Area } from "./handles";
-import { pinned } from "./words";
+import { pinned, sized, sizeSeen } from "./words";
 
 const ic = { size: 15, strokeWidth: 1.5, absoluteStrokeWidth: true, "aria-hidden": true } as const;
 const btn = cn(iconBtn, "size-7 shrink-0");
@@ -132,11 +132,8 @@ const ALIGN = {
 } as const;
 
 function TextTools({ session, clip, set, live }: Tools<"text">) {
-  const scale = valueNow(session, clip, "scale");
-  // what is read off the picture: the letters as large as they are drawn
-  const size = Math.round(clip.size * scale);
-  const resize = (to: number) =>
-    set("Text size", pinned(session, clip, { size: Math.max(4, Math.min(2000, to / scale)) }));
+  const size = sizeSeen(session, clip);
+  const resize = (to: number) => set("Text size", sized(session, clip, to));
   const step = Math.max(1, Math.round(size * 0.08));
   const { Icon, next, label } = ALIGN[clip.align];
   return (

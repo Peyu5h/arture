@@ -22,9 +22,11 @@ const PLACES: { place: Place; label: string; at: [number, number, number, number
 ];
 
 export function Picture({ ctx }: { ctx: Ctx }) {
-  const { w, h } = ctx.session.tl.store.project;
+  const { project } = ctx.session.tl.store;
+  const { w, h } = project;
   // the shape of the project, no larger than its button
   const k = Math.min(26 / w, 18 / h);
+  const backdrop = command("backdrop");
   return (
     <Section title="Picture">
       <div className="grid grid-cols-5 gap-1">
@@ -72,6 +74,15 @@ export function Picture({ ctx }: { ctx: Ctx }) {
           </button>
         ))}
       </div>
+      <label className="flex h-7 items-center gap-2 px-2 text-xs">
+        <input
+          type="checkbox"
+          checked={project.backdrop === "blur"}
+          onChange={() => backdrop.run(ctx)}
+          className="size-3.5 accent-(--brand)"
+        />
+        {backdrop.label}
+      </label>
     </Section>
   );
 }

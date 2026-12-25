@@ -6,12 +6,14 @@ import {
   Maximize,
   Minimize,
   RotateCwSquare,
+  SquareDashedBottom,
 } from "lucide-react";
 import { chosen } from "../actions";
 import { cropInto } from "../choose";
 import { flip, footage, putAt, turnOver } from "../clip-actions";
 import type { Command, Ctx } from "./types";
 
+const blurred = ({ session }: Pick<Ctx, "session">) => session.tl.store.project.backdrop === "blur";
 const any = (c: Ctx) => footage(c).length > 0;
 
 export const PICTURE: Command[] = [
@@ -68,5 +70,18 @@ export const PICTURE: Command[] = [
     icon: RotateCwSquare,
     when: any,
     run: turnOver,
+  },
+  {
+    id: "backdrop",
+    label: "Blurred copy behind it",
+    name: (c) => (blurred(c) ? "Plain colour behind it" : "Blurred copy behind it"),
+    group: "Picture",
+    keys: "Shift B",
+    icon: SquareDashedBottom,
+    when: any,
+    run: ({ session }) =>
+      void session.apply("Backdrop", [
+        { op: "project", props: { backdrop: blurred({ session }) ? "color" : "blur" } },
+      ]),
   },
 ];

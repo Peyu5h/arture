@@ -60,7 +60,7 @@ export function Timing({ session, clip, fps }: { session: Session; clip: Clip; f
           </div>
         );
       })}
-      {"speed" in clip && (
+      {"speed" in clip && !("still" in clip && clip.still) && (
         <div title={speed}>
           <NumberField
             label={speed}

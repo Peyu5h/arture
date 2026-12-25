@@ -20,6 +20,7 @@ const CLIP = [
   "?flip-x",
   "?flip-y",
   "?turn",
+  "?backdrop",
   "-",
   "copy",
   "?paste-settings",
