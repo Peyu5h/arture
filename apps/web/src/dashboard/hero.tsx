@@ -15,6 +15,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { Card } from "@/components/cards";
 import { TemplateThumb } from "@/components/template-thumb";
+import { wantsDeck } from "@/editor/ask/brief";
+import { SHOWCASES } from "@/editor/ask/showcase";
 import { docHref, type LocalDoc, localDocs, sizeLabel } from "@/lib/local-docs";
 import { FORMATS, type Format, KINDS } from "@/lib/presets";
 import { ago } from "./ago";
@@ -25,27 +27,34 @@ const OWN: Partial<Record<(typeof KINDS)[number], Format>> = {
   Video: FORMATS.find((f) => f.id === "video")!,
 };
 const SIZES = FORMATS.filter((f) => f.ready && f.w && f !== OWN.Video);
-const IDEAS = [
-  { text: "Festive sale post", size: "square" },
-  { text: "Quarterly review title slide", size: "slides" },
-  { text: "Event story", size: "story" },
-  { text: "Hiring banner", size: "banner" },
-] as const;
+const SLIDE = FORMATS.find((f) => f.id === "slides")!;
+// what arture makes from a line; the others open empty
+const MADE = ["Design", "Slides"] as const;
+const PLACEHOLDER = {
+  Design: "Describe a design, for example a warm, minimal poster for a weekend sale",
+  Slides: "Say what the slides are about, for example how a city can plant more trees",
+};
+const kind =
+  "h-7 items-center rounded-sm text-xs transition-colors duration-(--duration-fast) focus-visible:outline-2 focus-visible:outline-ring";
+const quiet = "text-fg-muted hover:bg-surface-hover hover:text-fg active:bg-surface-active";
 
 export function Hero({
   last,
   ready,
   featured,
   onCreate,
+  onAsk,
   onUse,
 }: {
   last: LocalDoc | undefined;
   ready: boolean;
   featured: Card;
-  onCreate: (f: Format, title?: string) => void;
+  onCreate: (f: Format) => void;
+  onAsk: (w: number, h: number, text: string) => void;
   onUse: (t: Card) => void;
 }) {
   const [prompt, setPrompt] = useState("");
+  const [making, setMaking] = useState<(typeof MADE)[number]>("Design");
   const [size, setSize] = useState(SIZES[0]!);
   const input = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
@@ -62,7 +71,10 @@ export function Hero({
         onSubmit={(e) => {
           e.preventDefault();
           const t = prompt.trim();
-          if (t) onCreate(size, t.length > 60 ? `${t.slice(0, 57)}...` : t);
+          if (!t) return;
+          const slides = making === "Slides";
+          const { w, h } = slides ? SLIDE : size;
+          onAsk(w!, h!, slides && !wantsDeck(t, true) ? `Slides: ${t}` : t);
         }}
         className="flex flex-col lg:col-span-7"
       >
@@ -81,21 +93,36 @@ export function Hero({
               }
             }}
             rows={2}
-            placeholder="Describe a design, for example a warm, minimal poster for a weekend sale"
+            placeholder={PLACEHOLDER[making]}
             className="block min-h-20 w-full resize-none bg-transparent px-4 pt-3.5 text-base outline-none placeholder:text-fg-subtle"
           />
           <div className="flex items-center gap-1 px-2.5 pt-1 pb-2.5">
-            <span className="inline-flex h-7 items-center rounded-sm bg-highlight px-2.5 font-medium text-highlight-fg text-xs">
-              {KINDS[0]}
-            </span>
+            {MADE.map((k) => (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={k === making}
+                onClick={() => {
+                  setMaking(k);
+                  input.current?.focus();
+                }}
+                className={cn(
+                  kind,
+                  "inline-flex px-2.5",
+                  k === making ? "bg-highlight font-medium text-highlight-fg" : quiet,
+                )}
+              >
+                {k}
+              </button>
+            ))}
             <span aria-hidden className="mx-1 hidden h-4 w-px bg-border sm:block" />
-            {KINDS.slice(1).map((k) =>
+            {KINDS.slice(MADE.length).map((k) =>
               OWN[k] ? (
                 <Tooltip key={k} label={`Start a new ${OWN[k].label.toLowerCase()}`}>
                   <button
                     type="button"
                     onClick={() => onCreate(OWN[k]!)}
-                    className="hidden h-7 items-center rounded-sm px-2 text-fg-muted text-xs transition-colors duration-(--duration-fast) hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring active:bg-surface-active sm:inline-flex"
+                    className={cn(kind, quiet, "hidden px-2 sm:inline-flex")}
                   >
                     {k}
                   </button>
@@ -111,22 +138,28 @@ export function Hero({
                 </Tooltip>
               ),
             )}
-            <Select value={size.id} onValueChange={(v) => setSize(SIZES.find((s) => s.id === v)!)}>
-              <SelectTrigger
-                aria-label="Size"
-                className="ml-auto w-auto border-transparent bg-transparent text-fg-muted text-xs shadow-none hover:border-transparent hover:bg-surface-hover"
+            <span className="ml-auto" />
+            {making === "Design" && (
+              <Select
+                value={size.id}
+                onValueChange={(v) => setSize(SIZES.find((s) => s.id === v)!)}
               >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent align="end">
-                {SIZES.map((s) => (
-                  <SelectItem key={s.id} value={s.id}>
-                    {s.label} · {s.w}×{s.h}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Tooltip label="While the agent is in preview, this opens a blank design named after your prompt">
+                <SelectTrigger
+                  aria-label="Size"
+                  className="w-auto min-w-0 border-transparent bg-transparent text-fg-muted text-xs shadow-none hover:border-transparent hover:bg-surface-hover"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent align="end">
+                  {SIZES.map((s) => (
+                    <SelectItem key={s.id} value={s.id}>
+                      {s.label} · {s.w}×{s.h}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+            <Tooltip label="Make it with Arture">
               <Button
                 type="submit"
                 variant="primary"
@@ -140,18 +173,18 @@ export function Hero({
           </div>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          {IDEAS.map((idea) => (
+          {SHOWCASES.slice(0, 4).map((s) => (
             <button
-              key={idea.text}
+              key={s.id}
               type="button"
               onClick={() => {
-                setPrompt(idea.text);
-                setSize(SIZES.find((s) => s.id === idea.size)!);
+                setPrompt(s.prompt);
+                setMaking(s.wide ? "Slides" : "Design");
                 input.current?.focus();
               }}
               className="h-7 rounded-sm border border-border px-2.5 text-fg-muted text-xs transition-colors duration-(--duration-fast) hover:border-border-strong hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring"
             >
-              {idea.text}
+              {s.title}
             </button>
           ))}
         </div>

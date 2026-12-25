@@ -75,6 +75,21 @@ test("landing cta opens the app and a prompt link prefills", async ({ page }) =>
   await expect(page).toHaveURL(/\/app$/);
 });
 
+test("what is asked for on the dashboard is made, once", async ({ page }) => {
+  await page.goto("/app");
+  await page.getByRole("button", { name: "Shoe launch" }).click();
+  await expect(page.getByLabel("Describe what to make")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/app\/d\/[\w-]+$/);
+  const dock = page.getByRole("region", { name: "Ask Arture" });
+  await expect(dock.getByText("Saved example")).toBeVisible({ timeout: 25_000 });
+  await expect(page.getByLabel("Design title")).toHaveValue("Shoe launch");
+  await expect(dock.getByLabel("Message Arture")).toHaveValue("");
+  await page.reload();
+  await expect(dock.getByText("Saved example")).toHaveCount(1);
+  await expect(dock.getByLabel("Stop")).toHaveCount(0);
+});
+
 test("a template opens as an editable design", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));

@@ -44,6 +44,16 @@ const make = (page: Page) => card(page).getByRole("button", { name: "Make slides
 // every step of the slides somebody names waits, or fails, until the test lets go
 const at = (body: string | null) => (JSON.parse(body ?? "{}") as { at?: number }).at ?? 0;
 
+test("slides asked for on the dashboard start with their outline", async ({ page }) => {
+  await page.goto("/app");
+  await page.getByRole("button", { name: "Slides", exact: true }).click();
+  await expect(page.getByLabel("Size")).toHaveCount(0);
+  await page.getByLabel("Describe what to make").fill("How bees find their way home");
+  await page.getByRole("button", { name: "Start", exact: true }).click();
+  await expect(card(page).getByRole("button", { name: "Make slides" })).toBeEnabled();
+  await expect(page.getByText("Slides: How bees find their way home")).toBeVisible();
+});
+
 test("one line becomes an outline, and the outline becomes slides", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));

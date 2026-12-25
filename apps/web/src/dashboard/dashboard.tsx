@@ -15,6 +15,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Card } from "@/components/cards";
 import { LogoMark } from "@/components/logo";
+import { leaveAsk } from "@/lib/first-ask";
 import { docHref, localDocs, UNTITLED } from "@/lib/local-docs";
 import type { Format } from "@/lib/presets";
 import { handOver, isFootage, isWriting } from "@/video/handoff";
@@ -94,11 +95,17 @@ export function Dashboard({
     return () => removeEventListener("keydown", onKey);
   }, []);
 
-  const create = (f: Format, title?: string) => {
+  const create = (f: Format) => {
     if (f.id === "video") return router.push(docHref(localDocs.createVideo()));
     if (f.id === "doc") return router.push(docHref(localDocs.createDoc()));
     if (!f.w || !f.h) return setCustom(true);
-    open(f.w, f.h, title ?? `Untitled ${f.label.toLowerCase()}`);
+    open(f.w, f.h, `Untitled ${f.label.toLowerCase()}`);
+  };
+  // arture names it once it knows what it made
+  const ask = (w: number, h: number, text: string) => {
+    const doc = localDocs.create(w, h);
+    leaveAsk(doc.id, text);
+    router.push(docHref(doc));
   };
   const open = (w: number, h: number, title: string, template?: string) =>
     router.push(`/app/d/${localDocs.create(w, h, title, template).id}`);
@@ -204,7 +211,14 @@ export function Dashboard({
         </header>
 
         <main className="mx-auto w-full max-w-360 px-6 pt-8 pb-16 lg:px-8">
-          <Hero last={docs[0]} ready={ready} featured={featured} onCreate={create} onUse={use} />
+          <Hero
+            last={docs[0]}
+            ready={ready}
+            featured={featured}
+            onCreate={create}
+            onAsk={ask}
+            onUse={use}
+          />
           {docs.length > 0 && (
             <Recent
               docs={docs}

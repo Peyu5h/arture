@@ -207,6 +207,7 @@ export function Editor({ docId }: { docId: string }) {
                   />
                 ) : (
                   <AskShell
+                    docId={docId}
                     start={start === "chat" ? start : empty ? "new" : "made"}
                     early={early}
                     onTouch={live}

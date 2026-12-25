@@ -4,6 +4,7 @@ import { ContextChip, PromptInput } from "@arture/ui/agent";
 import { Layers } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
+import { takeAsk } from "@/lib/first-ask";
 import { AskEmpty } from "./ask/ask-empty";
 import { DockHeader, Loading } from "./ask/dock-chrome";
 import type { Start } from "./start";
@@ -20,12 +21,14 @@ export type Early = {
 
 // the panel as it opens, in the first html; the real one takes its place without a change
 export function AskShell({
+  docId,
   start,
   early,
   focus,
   onTouch,
   onClose,
 }: {
+  docId: string;
   start: Start;
   early: RefObject<Early>;
   focus: number;
@@ -48,10 +51,17 @@ export function AskShell({
     });
   const pick = () => {};
 
-  // what was typed or tapped in the html before react was here; start.ts kept the tap
+  // what was asked on the dashboard, or typed or tapped in the html before react was here;
+  // start.ts kept the tap
   const root = useRef<HTMLElement>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: once, on waking up
   useLayoutEffect(() => {
+    const ask = takeAsk(docId);
+    if (ask) {
+      setText(ask);
+      note({ text: ask, send: true });
+      return onTouch();
+    }
     const box = root.current?.querySelector("textarea");
     const page = document.documentElement.dataset;
     const { tap } = page;
