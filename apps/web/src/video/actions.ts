@@ -43,10 +43,13 @@ export function trimTo(c: Ctx, edge: "start" | "end") {
   const { session } = c;
   const at = session.player.frame;
   const clips = under(c);
+  // the captions over the main footage are trimmed with it
+  const main = clips.some((x) => x.trackId === mainTrack(c));
   session.apply(
     "Trim",
-    // captions stay with what is being said
-    clips.map((x) => ({ op: "trim", id: x.id, edge, to: at, ripple: x.type !== "caption" })),
+    clips
+      .filter((x) => !main || x.type !== "caption")
+      .map((x) => ({ op: "trim", id: x.id, edge, to: at, ripple: x.type !== "caption" })),
   );
   if (edge === "start" && clips[0]) session.player.seek(clips[0].start);
 }

@@ -1,5 +1,6 @@
 import {
   type Clip,
+  captionsOf,
   endOf,
   isFree,
   kindOf,
@@ -224,12 +225,15 @@ export function dragEdge(
   const source = asset ? sourceFrames(asset, store.project.fps) : Number.POSITIVE_INFINITY;
   const from = edge === "start" ? clip.start : endOf(clip);
   const siblings = store.clips(clip.trackId);
+  const main = clip.trackId === store.tracks("visual")[0]?.id;
   // on the main track a closed cut stays closed: the rest follows, so trimming leaves no black
   const joined =
     edge === "end"
       ? siblings.some((c) => c.start === from)
       : !from || siblings.some((c) => endOf(c) === from);
-  const ripple = joined && clip.trackId === store.tracks("visual")[0]?.id;
+  const ripple = joined && main;
+  // what the last clip loses at its end, the captions lose too
+  const last = main && edge === "end" && siblings.at(-1)?.id === id;
   const offset = from - view.frameAt(e.clientX);
   const skip = new Set([id]);
   let to = from;
@@ -249,7 +253,7 @@ export function dragEdge(
           [id, closing ? { ...next, start: to } : next],
         ]);
         if (ripple && !closing)
-          for (const c of siblings)
+          for (const c of [...siblings, ...captionsOf(session.tl)])
             if (c.start >= endOf(clip)) clips.set(c.id, { start: c.start + by });
         session.show({ clips, ...(hit && to === aim && { guide: hit.at }) });
         // the stage shows the frame the cut will fall on
@@ -258,7 +262,10 @@ export function dragEdge(
           session.player.look(edge === "start" ? shown.start : endOf(shown) - 1);
       },
       end(ok) {
-        if (ok && to !== from) session.apply("Trim", [{ op: "trim", id, edge, to, ripple }]);
+        if (ok && to !== from)
+          session.apply("Trim", [
+            { op: "trim", id, edge, to, ripple: ripple || (last && to < from) },
+          ]);
         else session.show(null);
         session.player.look(null);
       },

@@ -1,5 +1,5 @@
 import { cn, NumberField } from "@arture/ui";
-import { type Clip, endOf } from "@arture/video";
+import type { Clip } from "@arture/video";
 import { Clock, Gauge, MoveHorizontal } from "lucide-react";
 import type { Session } from "../session";
 
@@ -15,10 +15,8 @@ const Ramp = ({ down }: { down?: boolean }) => (
 export function Timing({ session, clip, fps }: { session: Session; clip: Clip; fps: number }) {
   const frames = (s: number) => Math.max(0, Math.round(s * fps));
   const { store } = session.tl;
-  // on the main track what follows a clip stays against its end, as when it is trimmed
-  const joined =
-    clip.trackId === store.tracks("visual")[0]?.id &&
-    store.clips(clip.trackId).some((c) => c.start === endOf(clip));
+  // on the main track what follows a clip, and what is said over it, stays with it
+  const main = clip.trackId === store.tracks("visual")[0]?.id;
   const speed = `Speed, 1 is as ${clip.type === "caption" ? "timed" : "filmed"}`;
   return (
     <div className="grid grid-cols-2 gap-1">
@@ -74,7 +72,7 @@ export function Timing({ session, clip, fps }: { session: Session; clip: Clip; f
             min={0.25}
             max={4}
             onCommit={(speed) =>
-              session.apply("Speed", [{ op: "speed", id: clip.id, speed, ripple: joined }])
+              session.apply("Speed", [{ op: "speed", id: clip.id, speed, ripple: main }])
             }
           />
         </div>
