@@ -67,7 +67,7 @@ export function Title({ id, editor }: { id: string; editor: Editor | null }) {
             editor?.commands.focus("start");
           }
         }}
-        className="doc-title mt-1 mb-5 block w-full resize-none overflow-hidden bg-transparent font-semibold text-4xl outline-none placeholder:text-fg-disabled max-md:text-3xl"
+        className="doc-title mt-1 mb-5 block w-full resize-none text-balance overflow-hidden bg-transparent font-semibold text-4xl outline-none placeholder:text-fg-disabled max-md:text-3xl"
       />
     </>
   );

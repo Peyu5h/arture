@@ -208,7 +208,6 @@ export function DocEditor({ id }: { id: string }) {
       />
       <div className="doc-frame-outer relative min-h-0 flex-1">
         {editor && finding && <FindBar editor={editor} onClose={() => setFinding(false)} />}
-        {editor && scroller && <Outline editor={editor} scroller={scroller} />}
         <Scroller page={open?.page ?? null} onRef={setScroller}>
           {open && <Cover page={open.page} onChange={() => ask("cover")} />}
           <div ref={setRoot} className="relative min-h-full pt-10 max-md:pt-4">
@@ -223,6 +222,7 @@ export function DocEditor({ id }: { id: string }) {
                 {editor && <Starts id={id} editor={editor} onImport={() => ask("file")} />}
               </div>
             </article>
+            {editor && scroller && <Outline editor={editor} scroller={scroller} />}
             {editor && root && (
               <Floating
                 editor={editor}

@@ -73,7 +73,10 @@ export const Design = Node.create({
         drawn = here.updatedAt;
         if (!image.src) image.src = localDocs.thumb(id) ?? "";
         const shot = await designShot(id);
-        if (!shot) return;
+        if (!shot) {
+          drawn = 0;
+          return;
+        }
         image.src = shot.url;
         size(shot.w, shot.h);
       };

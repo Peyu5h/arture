@@ -19,6 +19,7 @@ import {
   Type,
 } from "lucide-react";
 import { isList } from "./block-ops";
+import { undoStep } from "./replace";
 
 export type BlockId =
   | "text"
@@ -143,7 +144,10 @@ export function turnInto(editor: Editor, id: BlockId) {
     callout: () => c.setCallout(),
     code: () => c.setCodeBlock(),
   };
-  return (kinds[id]?.() ?? c).run();
+  undoStep(editor.state);
+  const done = (kinds[id]?.() ?? c).run();
+  undoStep(editor.state);
+  return done;
 }
 
 // takes the place of an empty line, or goes in after the block with the caret. a list holds only

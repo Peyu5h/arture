@@ -88,6 +88,8 @@ export async function fromDocx(
   tasks(root);
   for (const tone of ["note", "tip", "warning"])
     for (const el of root.querySelectorAll<HTMLElement>(`div.${tone}`)) el.dataset.callout = tone;
+  // the look of a header cell already says it
+  for (const b of root.querySelectorAll("th strong")) b.replaceWith(...b.childNodes);
   await storeInline(root);
   pictures(root);
   return { title, blocks: generateJSON(root.innerHTML, content).content ?? [] };

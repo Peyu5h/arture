@@ -79,7 +79,13 @@ export function SlashMenu({
   if (!slash) return null;
   const caret = editor.view.coordsAtPos(slash.from);
   const { x, y } = within(root, caret);
-  const room = window.innerHeight - caret.bottom > HEIGHT + 16 || caret.top < HEIGHT + 60;
+  // what the keyboard and the bar above it leave free on a phone
+  const phone = window.innerWidth < 768 ? 52 : 0;
+  const bottom = (window.visualViewport?.height ?? window.innerHeight) - phone;
+  const under = bottom - caret.bottom - 16;
+  const above = caret.top - 64;
+  const room = under >= HEIGHT || under >= above;
+  const height = Math.max(120, Math.min(HEIGHT, room ? under : above));
   return (
     <div
       style={{
@@ -98,7 +104,7 @@ export function SlashMenu({
         role="listbox"
         aria-label="Blocks"
         className="relative overflow-y-auto p-1"
-        style={{ maxHeight: HEIGHT }}
+        style={{ maxHeight: height }}
       >
         {found.map((b, i) => (
           // biome-ignore lint/a11y/useKeyWithClickEvents: the keys are answered in the text itself

@@ -42,7 +42,8 @@ export function PictureBar({
       const box = frame.getBoundingClientRect();
       const { x, y } = within(root, { left: box.left + box.width / 2, top: box.top });
       el.style.left = `${Math.max(8, Math.min(x - el.offsetWidth / 2, root.clientWidth - el.offsetWidth - 8))}px`;
-      el.style.top = `${y - el.offsetHeight - 10}px`;
+      // on the picture itself, where it hides no words, unless the picture is a strip
+      el.style.top = `${box.height > 140 ? y + 10 : y - el.offsetHeight - 10}px`;
     };
     place();
     const watch = new ResizeObserver(place);

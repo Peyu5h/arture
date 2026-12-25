@@ -12,6 +12,11 @@
   width: 100%;
   max-width: 96rem;
 }
+@media (min-width: 1240px) {
+  .doc-scroll[data-wide]:has(.doc-outline) .doc-column {
+    padding-right: 17rem;
+  }
+}
 @media (max-width: 767px) {
   .doc-scroll {
     --gutter: 1.25rem;
@@ -81,6 +86,13 @@
 }
 .dark .doc-body mark {
   background: var(--warning-border);
+}
+
+.doc-body > :is(blockquote, .tableWrapper, .doc-code, [data-callout]):not(:first-child),
+.doc-body
+  > :is(blockquote, .tableWrapper, .doc-code, [data-callout])
+  + :is(p, ul, ol, div, blockquote) {
+  margin-top: 1rem;
 }
 
 /* lists */

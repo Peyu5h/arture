@@ -18,6 +18,8 @@ export function BlockActions({
   const node = pos === null ? null : editor.state.doc.nodeAt(pos);
   if (!node || pos === null) return null;
   const now = blockAt(editor);
+  // no keys to press on a phone
+  const keys = matchMedia("(pointer: fine)").matches ? keyLabel : () => undefined;
   return (
     <MenuContent
       className="w-60"
@@ -49,21 +51,17 @@ export function BlockActions({
           <MenuSeparator />
         </>
       )}
-      <MenuItem shortcut={keyLabel("Mod Shift ↑")} onSelect={() => shiftBlock(editor, -1)}>
+      <MenuItem shortcut={keys("Mod Shift ↑")} onSelect={() => shiftBlock(editor, -1)}>
         <ArrowUp {...i} /> Move up
       </MenuItem>
-      <MenuItem shortcut={keyLabel("Mod Shift ↓")} onSelect={() => shiftBlock(editor, 1)}>
+      <MenuItem shortcut={keys("Mod Shift ↓")} onSelect={() => shiftBlock(editor, 1)}>
         <ArrowDown {...i} /> Move down
       </MenuItem>
-      <MenuItem shortcut={keyLabel("Mod D")} onSelect={() => duplicateBlock(editor, pos)}>
+      <MenuItem shortcut={keys("Mod D")} onSelect={() => duplicateBlock(editor, pos)}>
         <Copy {...i} /> Duplicate
       </MenuItem>
       <MenuSeparator />
-      <MenuItem
-        variant="danger"
-        shortcut={keyLabel("Del")}
-        onSelect={() => removeBlock(editor, pos)}
-      >
+      <MenuItem variant="danger" shortcut={keys("Del")} onSelect={() => removeBlock(editor, pos)}>
         <Trash2 {...i} /> Delete
       </MenuItem>
     </MenuContent>

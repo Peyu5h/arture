@@ -166,7 +166,9 @@ export function toDocx(
       rows: rows.map((r) => {
         const cells = kids(r);
         return new TableRow({
-          tableHeader: cells.length > 0 && cells.every((c) => c.type === "tableHeader"),
+          // written only when true: some readers take the bare presence of the mark for a yes
+          ...(cells.length > 0 &&
+            cells.every((c) => c.type === "tableHeader") && { tableHeader: true }),
           cantSplit: true,
           children: cells.map((c, i) => {
             const head = c.type === "tableHeader";

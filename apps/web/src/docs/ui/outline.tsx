@@ -42,29 +42,33 @@ export function Outline({ editor, scroller }: { editor: Editor; scroller: HTMLEl
     editor.commands.setTextSelection(h.pos + 1);
   };
   return (
-    <nav
-      aria-label="Outline"
+    <div
       data-chrome
-      className="absolute top-20 right-6 z-(--z-panel) hidden max-h-[60vh] w-52 overflow-y-auto min-[1240px]:block"
+      className="doc-outline pointer-events-none absolute inset-y-0 right-6 hidden w-52 pt-18 min-[1240px]:block"
     >
-      <ul className="border-border border-l">
-        {list.map((h, i) => (
-          <li key={h.pos}>
-            <button
-              type="button"
-              aria-current={i === on ? "location" : undefined}
-              onClick={() => go(h)}
-              style={{ paddingLeft: 12 + (h.level - top) * 12 }}
-              className={cn(
-                "-ml-px block w-full truncate border-transparent border-l py-1 pr-1 text-left text-fg-subtle text-xs hover:text-fg focus-visible:outline-2 focus-visible:outline-ring",
-                i === on && "border-fg text-fg",
-              )}
-            >
-              {h.text}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </nav>
+      <nav
+        aria-label="Outline"
+        className="pointer-events-auto sticky top-20 max-h-[60vh] overflow-y-auto"
+      >
+        <ul className="border-border border-l">
+          {list.map((h, i) => (
+            <li key={h.pos}>
+              <button
+                type="button"
+                aria-current={i === on ? "location" : undefined}
+                onClick={() => go(h)}
+                style={{ paddingLeft: 12 + (h.level - top) * 12 }}
+                className={cn(
+                  "-ml-px block w-full truncate border-transparent border-l py-1 pr-1 text-left text-fg-subtle text-xs hover:text-fg focus-visible:outline-2 focus-visible:outline-ring",
+                  i === on && "border-fg text-fg",
+                )}
+              >
+                {h.text}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </div>
   );
 }

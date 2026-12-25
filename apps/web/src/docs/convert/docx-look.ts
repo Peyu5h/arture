@@ -1,4 +1,4 @@
-import { BorderStyle, type IPropertiesOptions, LevelFormat, ShadingType } from "docx";
+import { BorderStyle, type IPropertiesOptions, LevelFormat, LineRuleType, ShadingType } from "docx";
 
 const INK = "1F1D1A";
 const SOFT = "6B6760";
@@ -26,7 +26,10 @@ export const HANG = 340;
 export const inset = (level: number) => 380 + level * 380;
 const heading = (size: number, before: number) => ({
   run: { size, bold: true, color: INK },
-  paragraph: { spacing: { before, after: 100, line: 264 }, keepNext: true },
+  paragraph: {
+    spacing: { before, after: 100, line: 264, lineRule: LineRuleType.AUTO },
+    keepNext: true,
+  },
 });
 const BULLETS = ["•", "◦", "▪"];
 const NUMBERS = [LevelFormat.DECIMAL, LevelFormat.LOWER_LETTER, LevelFormat.LOWER_ROMAN];
@@ -67,11 +70,11 @@ export const styles: NonNullable<IPropertiesOptions["styles"]> = {
   default: {
     document: {
       run: { font: "Calibri", size: 22, color: INK },
-      paragraph: { spacing: { after: 140, line: 288 } },
+      paragraph: { spacing: { after: 140, line: 288, lineRule: LineRuleType.AUTO } },
     },
     title: {
       run: { size: 52, bold: true, color: INK },
-      paragraph: { spacing: { after: 280, line: 264 } },
+      paragraph: { spacing: { after: 280, line: 264, lineRule: LineRuleType.AUTO } },
     },
     heading1: heading(34, 400),
     heading2: heading(27, 320),
@@ -97,7 +100,7 @@ export const styles: NonNullable<IPropertiesOptions["styles"]> = {
       paragraph: {
         border: air("F4F2EC"),
         shading: fill("F4F2EC"),
-        spacing: { line: 264, before: 200, after: 240 },
+        spacing: { line: 264, lineRule: LineRuleType.AUTO, before: 200, after: 240 },
         indent: { left: 120 },
       },
     },

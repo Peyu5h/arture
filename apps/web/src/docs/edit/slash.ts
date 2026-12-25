@@ -1,5 +1,6 @@
-import { Extension } from "@tiptap/core";
+import { type Editor, Extension } from "@tiptap/core";
 import { type EditorState, Plugin, PluginKey, type Transaction } from "@tiptap/pm/state";
+import { isItem } from "./block-ops";
 
 // `from` is where the slash is; null while the menu is closed
 export type Slash = { from: number; query: string } | null;
@@ -50,3 +51,17 @@ export const SlashMenu = Extension.create({
     }),
   ],
 });
+
+// opens the list of blocks in an empty line, or in a new one below a block that has something in it
+export function addBelow(editor: Editor, pos: number) {
+  const { state, view } = editor;
+  const node = state.doc.nodeAt(pos);
+  if (!node) return;
+  const own = node.type.name === "paragraph" && !node.content.size;
+  const line = state.schema.nodes.paragraph!.create();
+  const gap = pos + node.nodeSize;
+  if (!own) view.dispatch(state.tr.insert(gap, isItem(node) ? node.type.create(null, line) : line));
+  const caret = own ? pos + 1 : gap + (isItem(node) ? 2 : 1);
+  view.dispatch(typeSlash(editor.state, caret, caret).scrollIntoView());
+  view.focus();
+}

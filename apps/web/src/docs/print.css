@@ -57,10 +57,23 @@
     height: 45mm;
     margin-bottom: 8mm;
   }
+  /* the heading behind the field, which is real text in the pdf */
   .doc-app .doc-title {
-    margin-bottom: 6mm;
+    display: none;
+  }
+  .doc-app h1.sr-only {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0 0 6mm;
+    clip-path: none;
+    overflow: visible;
+    white-space: normal;
     font-size: 24pt;
+    font-weight: 600;
     line-height: 1.2;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
   }
   .doc-app .doc-body {
     min-height: 0;
@@ -86,7 +99,7 @@
     font-size: 11.5pt;
     line-height: 1.35;
   }
-  .doc-body :is(figure, tr, [data-callout], li > p, .doc-code) {
+  .doc-body :is(figure, .tableWrapper, tr, [data-callout], li > p, .doc-code) {
     break-inside: avoid;
   }
   .doc-body .doc-frame img {
@@ -110,6 +123,8 @@
     text-decoration-color: currentColor;
   }
   .doc-body .ProseMirror-selectednode,
+  .doc-body .doc-frame,
+  .doc-body .doc-frame a,
   .doc-held {
     outline: none !important;
     background: none !important;

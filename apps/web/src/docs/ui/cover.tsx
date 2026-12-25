@@ -60,7 +60,7 @@ export function Cover({ page, onChange }: { page: Page; onChange: () => void }) 
       )}
       <div
         data-chrome
-        className="absolute right-3 bottom-3 flex gap-1.5 opacity-0 transition-opacity duration-(--duration-fast) focus-within:opacity-100 group-hover:opacity-100 max-md:opacity-100"
+        className="absolute right-3 bottom-3 flex gap-1.5 opacity-0 transition-opacity duration-(--duration-fast) focus-within:opacity-100 group-hover:opacity-100"
       >
         <Button onClick={onChange}>Change cover</Button>
         <Button onClick={() => page.setCover(null)}>Remove</Button>

@@ -2,7 +2,8 @@ import { cn, Menu, MenuTrigger } from "@arture/ui";
 import type { Editor } from "@tiptap/core";
 import { Ellipsis, Keyboard, Link as LinkIcon, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
-import { typeSlash } from "../edit/slash";
+import { currentBlock } from "../edit/block-ops";
+import { addBelow } from "../edit/slash";
 import { BlockActions } from "./block-actions";
 import { MarkButtons, TurnMenu } from "./marks";
 import { chip, ic, useEditorValue } from "./use-editor";
@@ -40,12 +41,8 @@ export function PhoneBar({ editor, onLink }: { editor: Editor; onLink: () => voi
         type="button"
         aria-label="Add a block"
         onClick={() => {
-          const { from, $from } = editor.state.selection;
-          const tight =
-            $from.parentOffset && !/\s$/.test($from.parent.textBetween(0, $from.parentOffset));
-          if (tight) editor.view.dispatch(editor.state.tr.insertText(" ", from));
-          const at = editor.state.selection.from;
-          editor.view.dispatch(typeSlash(editor.state, at, at));
+          const pos = currentBlock(editor.state);
+          if (pos !== null) addBelow(editor, pos);
         }}
         className={tap}
       >

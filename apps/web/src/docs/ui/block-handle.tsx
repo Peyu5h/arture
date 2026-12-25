@@ -3,7 +3,7 @@ import type { Editor } from "@tiptap/core";
 import { GripVertical, Plus } from "lucide-react";
 import { type DragEvent, useEffect, useRef, useState } from "react";
 import { isItem, moveBlock } from "../edit/block-ops";
-import { typeSlash } from "../edit/slash";
+import { addBelow } from "../edit/slash";
 import { firstLine, type Spot, spotAt, spotOf } from "../edit/spots";
 import { BlockActions } from "./block-actions";
 import { chip, ic, within } from "./use-editor";
@@ -24,8 +24,9 @@ export function BlockHandle({
   onMenu: (open: boolean) => void;
 }) {
   const [at, setAt] = useState<At | null>(null);
-  const [line, setLine] = useState<{ x: number; y: number; w: number; to: number } | null>(null);
+  const [line, setLine] = useState<{ x: number; y: number; w: number } | null>(null);
   const drag = useRef<Spot | null>(null);
+  const target = useRef(0);
   const still = useRef(false);
   still.current = menu;
 
@@ -76,17 +77,14 @@ export function BlockHandle({
       const box = spot.dom.getBoundingClientRect();
       const after = e.clientY > box.top + box.height / 2;
       const { x, y } = within(root, { left: box.left, top: after ? box.bottom + 4 : box.top - 6 });
-      setLine({ x, y, w: box.width, to: spot.pos + (after ? spot.node.nodeSize : 0) });
+      target.current = spot.pos + (after ? spot.node.nodeSize : 0);
+      setLine({ x, y, w: box.width });
     };
     const drop = (e: globalThis.DragEvent) => {
       if (!drag.current) return;
       e.preventDefault();
       e.stopPropagation();
-      setLine((l) => {
-        const from = drag.current;
-        if (l && from) queueMicrotask(() => moveBlock(editor, from.pos, l.to));
-        return null;
-      });
+      moveBlock(editor, drag.current.pos, target.current);
     };
     root.addEventListener("dragover", over, true);
     root.addEventListener("drop", drop, true);
@@ -113,21 +111,6 @@ export function BlockHandle({
     setLine(null);
     setAt(null);
   };
-  const add = () => {
-    const node = editor.state.doc.nodeAt(at.pos);
-    if (!node) return;
-    const { state } = editor;
-    // an empty line is used as it is; anywhere else a new one opens below
-    const own = node.type.name === "paragraph" && !node.content.size;
-    const gap = at.pos + node.nodeSize;
-    const line = isItem(node)
-      ? node.type.create(null, state.schema.nodes.paragraph!.create())
-      : state.schema.nodes.paragraph!.create();
-    if (!own) editor.view.dispatch(state.tr.insert(gap, line));
-    const caret = own ? at.pos + 1 : gap + (isItem(node) ? 2 : 1);
-    editor.view.dispatch(typeSlash(editor.state, caret, caret));
-    editor.view.focus();
-  };
   const item = editor.state.doc.nodeAt(at.pos);
   const shift = item?.type.name === "listItem" ? 78 : 56;
   return (
@@ -136,7 +119,12 @@ export function BlockHandle({
         className={cn("absolute z-(--z-panel) flex max-md:hidden", line && "opacity-0")}
         style={{ left: at.x - shift, top: at.y - 14 }}
       >
-        <button type="button" aria-label="Add a block below" onClick={add} className={chip}>
+        <button
+          type="button"
+          aria-label="Add a block below"
+          onClick={() => addBelow(editor, at.pos)}
+          className={chip}
+        >
           <Plus {...ic} />
         </button>
         <button

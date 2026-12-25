@@ -17,6 +17,7 @@ import {
   Copy,
   Ellipsis,
   FileUp,
+  ImageOff,
   ImagePlus,
   Keyboard,
   type LucideIcon,
@@ -37,6 +38,8 @@ import { useCover } from "./cover";
 
 const i = { strokeWidth: 1.5, absoluteStrokeWidth: true, "aria-hidden": true } as const;
 
+type Row = [string, LucideIcon, () => void, boolean?];
+
 export function PageMenu({
   id,
   page,
@@ -56,9 +59,10 @@ export function PageMenu({
   const wide = useSyncExternalStore(page.subscribe, page.wide, page.wide);
   const cover = useCover(page);
   const dark = resolvedTheme === "dark";
-  const rows: ([string, LucideIcon, () => void, boolean?] | null)[] = [
+  const rows: (Row | null)[] = [
     ["Full width", MoveHorizontal, () => page.setWide(!wide), wide],
     [cover ? "Change cover" : "Add cover", ImagePlus, onCover],
+    ...(cover ? [["Remove cover", ImageOff, () => page.setCover(null)] as Row] : []),
     [dark ? "Light mode" : "Dark mode", dark ? Sun : Moon, () => setTheme(dark ? "light" : "dark")],
     null,
     ["Open a file here", FileUp, onImport],
