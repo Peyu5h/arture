@@ -40,19 +40,36 @@ const listeners = new Set<() => void>();
 let cache: LocalDoc[] | null = null;
 const NONE: LocalDoc[] = [];
 
+// entries a newer version wrote, kept as they are: a tab may be older than the list it reads
+let strange: unknown[] = [];
+
 function read(): LocalDoc[] {
   if (cache) return cache;
+  let list: unknown;
   try {
-    cache = z.array(Entry).parse(JSON.parse(localStorage.getItem(KEY) ?? "[]"));
-  } catch {
-    cache = [];
-  }
+    list = JSON.parse(localStorage.getItem(KEY) ?? "[]");
+  } catch {}
+  const all = (Array.isArray(list) ? list : []).map((d) => [d, Entry.safeParse(d)] as const);
+  strange = all.flatMap(([d, r]) => (r.success ? [] : [d]));
+  cache = all.flatMap(([, r]) => (r.success ? [r.data] : []));
   return cache;
+}
+
+// when the browser is full the oldest pictures go, since they can be drawn again
+function keep(docs: LocalDoc[]) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify([...docs, ...strange]));
+  } catch (e) {
+    const old = docs.findLast((d) => localStorage.getItem(THUMB + d.id));
+    if (!old) throw e;
+    localStorage.removeItem(THUMB + old.id);
+    keep(docs);
+  }
 }
 
 function write(docs: LocalDoc[]) {
   cache = [...docs].sort((a, b) => b.updatedAt - a.updatedAt);
-  localStorage.setItem(KEY, JSON.stringify(cache));
+  keep(cache);
   for (const l of listeners) l();
 }
 
