@@ -1,6 +1,7 @@
 import type * as Y from "yjs";
 import { type Cell, inside, type Rect } from "./a1";
 import { Axis, type AxisChange } from "./axis";
+import { leftOut } from "./filter";
 import { fromKept, keptRect, type Places, rectKept } from "./formula";
 import { Grid, keyOf } from "./grid";
 import { inputOf, type Value } from "./input";
@@ -180,8 +181,10 @@ export class Sheet {
       return f && b ? { ...f, ...b } : null;
     });
   }
-  // worked out apart, since it needs the values of formulas too
-  filteredOut: () => Set<number> | undefined = () => undefined;
+  // kept until the filter is touched again, as a row that no longer fits should not jump away
+  private filteredOut() {
+    return this.once("filteredOut", () => (this.filter ? leftOut(this) : undefined));
+  }
 
   private placed<T>(name: string, range: (v: T) => string) {
     return [...this.part<T>(name).entries()].flatMap(([id, v]) => {

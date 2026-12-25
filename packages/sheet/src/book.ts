@@ -10,7 +10,7 @@ const MAPS = ["cells", "looks", "sizes", "hide", "merges", "charts", "tables"] a
 const STALE: Record<string, string[]> = {
   sizes: ["rowTrack", "colTrack"],
   hide: ["rowTrack", "colTrack"],
-  filter: ["filter", "rowTrack"],
+  filter: ["filter", "filteredOut", "rowTrack"],
   merges: ["merges"],
   tables: ["tables"],
   charts: ["charts"],
@@ -144,6 +144,10 @@ export class Book implements Places {
   private saw(s: Sheet, keys: string[]) {
     if (keys.length > 2000 || keys.some((k) => s.cells.map.get(k) == null)) return s.forget("used");
     const { used } = s;
-    for (const k of keys) s.cells.cellsOf(k, (row, col) => s.see(used, row, col));
+    for (const k of keys)
+      s.cells.cellsOf(
+        k,
+        (row, col) => s.cells.get(row, col) !== undefined && s.see(used, row, col),
+      );
   }
 }

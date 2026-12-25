@@ -31,14 +31,7 @@ export type StylePatch = z.infer<typeof Style>;
 export type Style = { [K in keyof StylePatch]?: NonNullable<StylePatch[K]> };
 export const STYLE_KEYS = Object.keys(Style.shape) as (keyof Style)[];
 export const SIDES = ["top", "right", "bottom", "left"] as const;
-export type Side = (typeof SIDES)[number];
-
-// over what was there; nothing left means no style at all
-export function restyled(old: StylePatch | undefined, patch: StylePatch): StylePatch | undefined {
-  const next = { ...old, ...patch };
-  for (const k of STYLE_KEYS) if (next[k] === undefined || next[k] === null) delete next[k];
-  return Object.keys(next).length ? next : undefined;
-}
+export type EdgeSide = (typeof SIDES)[number];
 
 export const FORMATS = {
   number: "#,##0.00",
