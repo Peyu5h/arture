@@ -97,6 +97,7 @@ export function useDeck({ engine, vp, pageId }: Ctx, docId: string, around: Arou
 
   return {
     busy,
+    waiting: !!open && !writing,
     // slides that were on their way when the page was closed
     left: busy ? [] : unmade(engine),
     crew,

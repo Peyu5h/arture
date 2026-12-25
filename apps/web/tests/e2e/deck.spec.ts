@@ -51,6 +51,7 @@ test("one line becomes an outline, and the outline becomes slides", async ({ pag
   await expect(rows(page)).toHaveCount(5);
   // nothing is drawn before a yes
   await expect(page.getByText("Empty page.")).toBeVisible();
+  await expect(page.getByText("Waiting for you")).toBeVisible();
 
   const title = (n: number) => card(page).getByLabel(`Title of slide ${n}`);
   await title(2).fill("Bees like roofs");

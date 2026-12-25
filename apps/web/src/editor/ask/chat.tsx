@@ -125,7 +125,7 @@ export function Chat({
   const [mood, label]: [Mood, string] =
     down || error
       ? ["sad", down ? "Offline, reconnecting" : "Something went wrong"]
-      : ask
+      : ask || deck.waiting
         ? ["asking", "Waiting for you"]
         : s.writing || work || deck.layers.length
           ? ["working", "Editing the canvas"]
