@@ -84,13 +84,6 @@ for (const mode of ["light", "dark"]) {
     }),
   );
 
-  // the whole editor with the headline selected, and the canvas alone for phones
-  await press("Venue");
-  await page.mouse.move(700, 880);
-  await page.waitForTimeout(300);
-  await save("editor", await page.screenshot());
-  await save("canvas", await page.screenshot({ clip: { x: 413, y: 48, width: 764, height: 830 } }));
-
   // export options
   await page.getByRole("button", { name: "Export", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Export" });
@@ -122,4 +115,4 @@ for (const mode of ["light", "dark"]) {
   await page.close();
 }
 await browser.close();
-console.log(`wrote 12 shots to apps/web/${out}`);
+console.log(`wrote 8 shots to apps/web/${out}`);

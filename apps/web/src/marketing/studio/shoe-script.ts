@@ -1,43 +1,19 @@
-import type { Mood } from "@arture/ui/agent";
-import { DAY, NIGHT, PARTS, type Part } from "./loop-poster";
-import type { Stage } from "./script";
+import type { Stage } from "../script";
+import { DAY, LIGHT, NIGHT, PARTS } from "./shoe-poster";
+import type { Show, Tool, View } from "./work";
 
-export const STEPS = [
-  "Set up the page",
-  "Stack the name",
-  "Cut out the shoe",
-  "Hang it on the O",
-  "Lift the light",
-  "Set the line and date",
-  "Check the picture",
-];
-export const SWATCHES = [DAY, NIGHT];
-export const TOOLS = ["move", "frame", "text", "photo"] as const;
-export type Tool = (typeof TOOLS)[number];
-
-// what the panels around the canvas show; the canvas itself is moved directly
-export type View = {
-  mood: Mood;
-  say: string;
-  step: number;
-  tool: Tool;
-  layers: number;
-  picked: Part | null;
-};
 export const DONE: View = {
   mood: "happy",
   say: `Done, ${PARTS.length} layers to edit`,
-  step: STEPS.length,
+  step: 7,
   tool: "move",
   layers: PARTS.length,
   picked: "shoe",
 };
-// how far the exposure slider stands, from none to all of it
-export const LIGHT = 0.68;
 
-const count = (id: Part) => PARTS.findIndex((p) => p.id === id) + 1;
+const count = (id: string) => PARTS.findIndex((p) => p.id === id) + 1;
 
-export async function draw(s: Stage, show: (v: Partial<View>) => void) {
+export async function draw(s: Stage, show: Show) {
   const sheet = s.el("sheet")!;
   const tool = async (t: Tool) => {
     if (s.shows(`tool-${t}`)) await s.click("agent", `tool-${t}`);
@@ -99,6 +75,7 @@ export async function draw(s: Stage, show: (v: Partial<View>) => void) {
   await tool("photo");
   s.set("photo", { rotate: 0, scale: 0.72, x: 0, y: 0 });
   await s.click("agent", "sheet", 0.5, 0.45);
+  show({ layers: count("shoe"), picked: "shoe" });
   await s.to("photo", { opacity: [0, 1], scale: [0.6, 0.72] }, { duration: 0.35 });
   await s.wait(0.25);
   await Promise.all([
@@ -121,7 +98,7 @@ export async function draw(s: Stage, show: (v: Partial<View>) => void) {
     s.to("photo", { opacity: 0 }, { duration: 0.3 }),
     s.to("shade", { opacity: 0.4 }, { duration: 0.4 }),
   ]);
-  show({ layers: count("shoe"), picked: "shoe", step: 4, say: "Lifting the light" });
+  show({ step: 4, say: "Lifting the light" });
   await s.to("turned", { opacity: 1 }, { duration: 0.15 });
   await s.wait(0.05);
   light(0.18);

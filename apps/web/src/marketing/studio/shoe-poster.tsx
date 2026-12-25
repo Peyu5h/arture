@@ -1,6 +1,7 @@
 import { cn } from "@arture/ui";
 import Image from "next/image";
 import type { CSSProperties } from "react";
+import type { Part } from "./work";
 
 // "Shoe launch" from the example prompts, as parts a scene can build one by one: the same type,
 // cutout and places. data-s names each part
@@ -9,17 +10,30 @@ export const NIGHT = "#15122b";
 const CREAM = "#ffebe0";
 const [W, H] = [1080, 1350];
 
-export const PARTS = [
-  { id: "ground", name: "Page colour" },
-  { id: "lo", name: "Loop, L O" },
-  { id: "p", name: "Loop, P" },
-  { id: "o", name: "Loop, O" },
+// how far the exposure slider stands, from none to all of it
+export const LIGHT = 0.68;
+const type = (size: number, weight = 840): Part["facts"] => [
+  ["Font", "Outfit"],
+  ["Weight", `${weight}`],
+  ["Size", `${size}`],
+];
+export const PARTS: Part[] = [
+  {
+    id: "ground",
+    name: "Page colour",
+    facts: [
+      ["Size", "1080 × 1350"],
+      ["Format", "Poster, 4:5"],
+    ],
+  },
+  { id: "lo", name: "Loop, L O", facts: type(765) },
+  { id: "p", name: "Loop, P", facts: type(668) },
+  { id: "o", name: "Loop, O", facts: type(668) },
   { id: "shade", name: "Shoe shadow" },
-  { id: "shoe", name: "Running shoe" },
-  { id: "tag", name: "Tagline" },
-  { id: "date", name: "Launch date" },
-] as const;
-export type Part = (typeof PARTS)[number]["id"];
+  { id: "shoe", name: "Running shoe", photo: LIGHT },
+  { id: "tag", name: "Tagline", facts: type(105) },
+  { id: "date", name: "Launch date", facts: type(37, 700) },
+];
 
 const place = (x: number, y: number, w: number, h: number): CSSProperties => ({
   left: `${(x / W) * 100}%`,
@@ -27,6 +41,7 @@ const place = (x: number, y: number, w: number, h: number): CSSProperties => ({
   width: `${(w / W) * 100}%`,
   height: `${(h / H) * 100}%`,
 });
+export const SHOE_BOX = place(71, 229, 1030, 589);
 const letters = "loop-type absolute inset-0 size-full overflow-visible";
 const box = `0 0 ${W} ${H}`;
 const SHOE = "/showcase/runner-shoe-e_background_removal.webp";
@@ -47,7 +62,7 @@ function Shoe({ night, className }: { night?: boolean; className?: string }) {
   );
 }
 
-export function LoopPoster() {
+export function ShoePoster() {
   return (
     <>
       <span data-s="ground" className="absolute inset-0" style={{ background: DAY }} />
@@ -62,7 +77,7 @@ export function LoopPoster() {
       <span data-s="shade" className="loop-shoe loop-shade" style={place(109, 296, 1030, 589)}>
         <Shoe />
       </span>
-      <span data-s="heel" className="loop-shoe" style={place(71, 229, 1030, 589)}>
+      <span data-s="heel" className="loop-shoe" style={SHOE_BOX}>
         <Shoe />
         <Shoe night className="loop-night" />
       </span>
@@ -71,19 +86,11 @@ export function LoopPoster() {
           O
         </text>
       </svg>
-      <span
-        data-s="photo"
-        className="loop-photo"
-        style={{ ...place(71, 229, 1030, 589), opacity: 0 }}
-      >
+      <span data-s="photo" className="loop-photo" style={{ ...SHOE_BOX, opacity: 0 }}>
         <span data-s="backdrop" className="loop-backdrop" />
         <Shoe />
       </span>
-      <span
-        data-s="shoe"
-        className="loop-shoe"
-        style={{ ...place(71, 229, 1030, 589), clipPath: FRONT }}
-      >
+      <span data-s="shoe" className="loop-shoe" style={{ ...SHOE_BOX, clipPath: FRONT }}>
         <Shoe />
         <Shoe night className="loop-night" />
       </span>

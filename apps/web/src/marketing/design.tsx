@@ -2,7 +2,8 @@
 
 import { at } from "./at";
 import { Caption, Pinned, Word } from "./scene";
-import { Studio } from "./studio";
+import { Studio } from "./studio/studio";
+import { shoe } from "./studio/works";
 
 const art =
   "absolute inset-x-6 top-44 bottom-52 md:top-20 md:right-10 md:bottom-12 md:left-2/5 lg:left-[36%]";
@@ -20,7 +21,7 @@ export function DesignScene() {
       </Caption>
       <div className={art}>
         <div style={at(0, 0.3)} className="ramp tilt h-full">
-          <Studio className="h-full" />
+          <Studio work={shoe} className="h-full" />
         </div>
       </div>
     </Pinned>

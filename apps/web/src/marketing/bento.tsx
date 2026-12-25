@@ -4,11 +4,10 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 import { Reveal } from "./reveal";
 import { Caption, Word } from "./scene";
+import { CraftStudio } from "./studio/craft";
 
 // crops of the running editor from `pnpm --filter @arture/web shots:landing`; [width, height] at 2x
 const SHOTS = {
-  editor: [2880, 1800],
-  canvas: [1528, 1660],
   layers: [526, 872],
   brand: [526, 728],
   export: [576, 512],
@@ -81,31 +80,12 @@ export function BentoScene() {
       <div className="mx-auto flex max-w-360 flex-wrap items-end justify-between gap-8 px-6 md:px-10">
         <Word text="Craft" />
         <Caption n="03" word="Craft">
-          The editor as it is today, captured from the running app. No mockups.
+          A proper editor underneath, for the parts you would rather do by hand. The panels are
+          pictures of the running app.
         </Caption>
       </div>
       <div className="mx-auto mt-14 grid max-w-360 gap-px border-border border-y bg-border md:grid-cols-12 md:border-x">
-        <Cell
-          title="A real canvas"
-          className="md:col-span-8"
-          shot={
-            <>
-              <Shot
-                name="editor"
-                alt="The Arture editor with a jazz poster open: Arture on the left, the poster with its venue selected, the layers on the right"
-                sizes="60vw"
-                className="max-md:hidden"
-              />
-              {/* the whole window is unreadable on a phone, the canvas is not */}
-              <Shot
-                name="canvas"
-                alt="A jazz poster on the canvas with its venue selected and the text tools above it"
-                sizes="100vw"
-                className="md:hidden"
-              />
-            </>
-          }
-        >
+        <Cell title="A real canvas" className="md:col-span-8" shot={<CraftStudio />}>
           Type, shapes and images you can select, move and restyle. Every change undoes in one step,
           and your work saves on the device as you go.
         </Cell>
