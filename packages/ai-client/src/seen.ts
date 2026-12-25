@@ -6,12 +6,13 @@ export const Seen = z.looseObject({
   image: z.string().optional(),
   thumbs: z.array(z.string()).optional(),
 });
-export function picture({ image, thumbs: _, ...facts }: z.infer<typeof Seen>) {
+// words for the model with the picture they are about
+export function shown(text: string, image?: string) {
   const data = image?.split(",")[1];
   return {
     type: "content" as const,
     value: [
-      { type: "text" as const, text: JSON.stringify(facts) },
+      { type: "text" as const, text },
       ...(data
         ? [
             {
@@ -24,3 +25,5 @@ export function picture({ image, thumbs: _, ...facts }: z.infer<typeof Seen>) {
     ],
   };
 }
+export const picture = ({ image, thumbs: _, ...facts }: z.infer<typeof Seen>) =>
+  shown(JSON.stringify(facts), image);

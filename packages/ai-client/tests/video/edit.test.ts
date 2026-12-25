@@ -101,6 +101,16 @@ describe("the whole edit at once", () => {
 });
 
 describe("a batch as models write them", () => {
+  it("ends music where the picture ends by then", () => {
+    const { tl, host, talk, song } = edit();
+    const ops = [
+      { op: "trim", id: talk, edge: "end", to: 12 },
+      { op: "cut", ranges: [[0, 2]] },
+      { op: "trim", id: song, edge: "end", to: "picture" },
+    ];
+    expect(editTimeline(tl, batch(...ops), host)).toMatchObject({ ok: true, long: 10, issues: [] });
+  });
+
   it("takes loose props, files by name and scale by word", () => {
     const { tl, host, talk } = edit();
     const r = editTimeline(

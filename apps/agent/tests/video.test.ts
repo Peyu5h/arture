@@ -1,6 +1,7 @@
 import type { LanguageModelV4Prompt } from "@ai-sdk/provider";
 import { SYSTEM } from "@arture/ai-client/tools";
 import { VIDEO_SYSTEM } from "@arture/ai-client/video-tools";
+import type { UIMessage } from "ai";
 import { expect, it } from "vitest";
 import { openWork } from "../src/open-work";
 import { nextStep } from "../src/script";
@@ -26,6 +27,32 @@ it("gives a video its own prompt and tools, and everything else the design ones"
 it("cuts a very long timeline short instead of refusing it", () => {
   const { system } = openWork({ kind: "video", doc: "x".repeat(100_000) });
   expect(system.length).toBeLessThan(VIDEO_SYSTEM.length + 61_000);
+});
+
+it("forgets the timelines of earlier requests, and keeps those of this one", () => {
+  const said = (id: string, text: string): UIMessage => ({
+    id,
+    role: "user",
+    parts: [{ type: "text", text }],
+  });
+  const edited = (id: string): UIMessage => ({
+    id,
+    role: "assistant",
+    parts: [
+      {
+        type: "tool-edit_timeline",
+        toolCallId: id,
+        state: "output-available",
+        input: {},
+        output: { ok: true, long: 20, timeline },
+      },
+    ],
+  });
+  const all = [said("1", "Faster"), edited("2"), said("3", "Slower"), edited("4")];
+  const { messages } = openWork({ kind: "video", doc: timeline }, all);
+  expect(messages[1]?.parts[0]).toMatchObject({ output: { ok: true, long: 20 } });
+  expect(JSON.stringify(messages[1])).not.toContain("song.mp3");
+  expect(messages[3]).toEqual(all[3]);
 });
 
 const { system } = openWork({ kind: "video", doc: timeline });

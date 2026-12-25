@@ -1,4 +1,4 @@
-import { applyOps, type Clip, type Timeline, type TimelineOpInput } from "@arture/video";
+import { applyOps, type Clip, endOf, type Timeline, type TimelineOpInput } from "@arture/video";
 import { check, type Issue } from "./check";
 import type { Host } from "./host";
 import { outline } from "./read";
@@ -45,6 +45,13 @@ function scaled(raw: Raw, word: "fill" | "fit", tl: Timeline, ids: Ids): Raw | s
   return { ...raw, props: { x: 0, y: 0, ...props, scale } };
 }
 
+// an edge pulled to the end of the picture, wherever the ops before it have put that
+const FINAL = "picture";
+function pictureEnd(tl: Timeline) {
+  const seen = tl.store.tracks("visual").flatMap((t) => (t.hidden ? [] : tl.store.clips(t.id)));
+  return Math.max(0, ...seen.map(endOf)) / tl.store.project.fps;
+}
+
 // all of a batch on one timeline; ops that belong together stay in one batch of the document
 function run(tl: Timeline, ops: readonly Raw[], host: Host) {
   const ids: Ids = {};
@@ -76,11 +83,9 @@ function run(tl: Timeline, ops: readonly Raw[], host: Host) {
   };
   // what is wrong with an op, or null when it is on its way
   const take = (asked: Raw, at: number) => {
-    if (WHOLE.has(asked.op)) {
-      flush();
-      return wide(asked);
-    }
-    const raw = loosen(asked, tl);
+    if (WHOLE.has(asked.op) || asked.to === FINAL) flush();
+    if (WHOLE.has(asked.op)) return wide(asked);
+    const raw = loosen(asked.to === FINAL ? { ...asked, to: pictureEnd(tl) } : asked, tl);
     if (typeof raw === "string") return raw;
     const word = (raw.props as Record<string, unknown> | undefined)?.scale;
     if (word === "fill" || word === "fit") flush();

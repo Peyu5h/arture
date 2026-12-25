@@ -206,12 +206,12 @@ export class ArtureAgent extends AIChatAgent<Env> {
       const limited = await this.spend("turns");
       if (limited) return limited;
     }
-    const { video, system, blank, with: hands } = openWork(options?.body);
+    const { video, system, blank, messages, with: hands } = openWork(options?.body, this.messages);
     const design = isBigWork(this.messages);
     const role = await this.designer();
     // the fast model draws things badly and forgets to look for a photo
     const fast = role === "worker" || this.env.AI_ROLE_PRO === this.env.AI_ROLE_WORKER;
-    return this.step(role, system, this.messages, {
+    return this.step(role, system, messages, {
       with: hands,
       designing: !video && (blank || design),
       photo: fast && blank && design && !wantsDrawing(this.messages),
