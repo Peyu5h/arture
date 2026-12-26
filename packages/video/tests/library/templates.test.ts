@@ -10,6 +10,11 @@ const own = (id: string, more: Partial<Asset> = {}): Asset => ({
 });
 
 describe.each(TEMPLATES)("$title", (t) => {
+  it("goes in without a clash", () => {
+    const { tl, run } = project();
+    expect(run(...writeTemplate(tl, t)).errors).toEqual([]);
+  });
+
   it("is a whole video of its size and length", () => {
     const cut = templateCut(t);
     expect(cut.project).toMatchObject({ w: t.w, h: t.h, fps: 30 });

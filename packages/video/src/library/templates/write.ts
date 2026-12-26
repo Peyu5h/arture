@@ -104,7 +104,8 @@ export function writeTemplate(tl: Timeline, t: VideoTemplate): TimelineOpInput[]
   ops.push(...writeGroups(tl, plan.dim ? [[clipOf(dim, kit, length, FPS)], ...says] : says, start));
 
   const rows = store.tracks("audio").filter((r) => isFree(store.clips(r.id), start, length));
-  const hear = (list: readonly (readonly [string, number, number, number])[], name: string) => {
+  type Heard = readonly [id: string, from: number, volume: number, fadeOut: number];
+  const hear = (list: readonly Heard[], name: string) => {
     let trackId = rows.shift()?.id;
     if (!trackId) {
       trackId = `tmp_${name}`;
@@ -119,11 +120,18 @@ export function writeTemplate(tl: Timeline, t: VideoTemplate): TimelineOpInput[]
     }
   };
   hear([[plan.music[0], 0, plan.music[1], frames(1.5)]], "music");
-  if (plan.effects)
-    hear(
-      plan.effects.map(([id, from, volume]) => [id, frames(from), volume, 0]),
-      "effect",
-    );
+  // an effect that begins before another has faded goes in a row of its own
+  const apart: Heard[][] = [];
+  for (const [id, at, volume] of plan.effects ?? []) {
+    const free = apart.find((row) => {
+      const [last, from] = row.at(-1)!;
+      return from + frames(SOUNDS.find((s) => s.id === last)!.seconds) <= frames(at);
+    });
+    const one: Heard = [id, frames(at), volume, 0];
+    if (free) free.push(one);
+    else apart.push([one]);
+  }
+  for (const [i, row] of apart.entries()) hear(row, `effect${i}_`);
   return ops;
 }
 
