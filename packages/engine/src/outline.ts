@@ -22,6 +22,8 @@ export interface OutlineItem {
   locked?: true;
   cutout?: true;
   flip?: string;
+  // how many layers of a drawing are left out
+  layers?: number;
 }
 
 export function outline(store: DocStore, rootId: string | null = null, depth = 4): OutlineItem[] {
@@ -65,6 +67,25 @@ export function outline(store: DocStore, rootId: string | null = null, depth = 4
   };
   walk(rootId, 0);
   return out;
+}
+
+// a page of many layers read in short: a drawing without words or pictures counts as one layer,
+// unless something in it is needed by its id
+export function folded(items: OutlineItem[], keep: ReadonlySet<string>, most = 40) {
+  if (items.length <= most) return items;
+  const parts = new Map<string | null, OutlineItem[]>();
+  for (const i of items) parts.set(i.parent, [...(parts.get(i.parent) ?? []), i]);
+  const inside = (id: string): OutlineItem[] =>
+    (parts.get(id) ?? []).flatMap((i) => [i, ...inside(i.id)]);
+  const gone = new Set<string>();
+  return items.flatMap((i) => {
+    if (gone.has(i.id)) return [];
+    const all = i.type === "group" ? inside(i.id) : [];
+    if (!all.length || all.some((x) => x.type === "text" || x.type === "image" || keep.has(x.id)))
+      return [i];
+    for (const x of all) gone.add(x.id);
+    return [{ ...i, layers: all.length }];
+  });
 }
 
 function tint(p?: Paint) {

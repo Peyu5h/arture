@@ -109,7 +109,10 @@ export function lint(store: DocStore, pageId: string, ctx?: Ctx): LintIssue[] {
     }
     const decor = n.opacity < LINT.decorative;
     if (n.type !== "text") {
-      if ("fills" in n && n.fills[0]?.t === "solid" && !decor) colours.add(hex(n.fills[0].color));
+      // a drawing of several parts has colours of its own
+      const part = n.type === "path" && n.parentId !== pageId;
+      if ("fills" in n && n.fills[0]?.t === "solid" && !decor && !part)
+        colours.add(hex(n.fills[0].color));
       // near an edge without touching it reads as a mistake; touching it reads as a bleed
       const gaps = [at.x, at.y, page.w - at.x - at.w, page.h - at.y - at.h];
       const thin = short * 0.012;

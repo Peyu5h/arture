@@ -1,5 +1,5 @@
 import { choose, entries, SHAPES } from "@arture/assets";
-import { applyAll, type Engine, outline } from "@arture/engine";
+import { applyAll, type Engine, folded, outline } from "@arture/engine";
 import {
   AddElement,
   ApplyFonts,
@@ -82,7 +82,7 @@ export function runTool(
 
   if (name === "read_doc") {
     const { w, h, ...page } = engine.store.get(pageId) as NodeOf<"page">;
-    const items = outline(engine.store, pageId);
+    const items = folded(outline(engine.store, pageId), new Set(engine.selected));
     const ids = new Set(items.map((i) => i.id));
     const pages = engine.store
       .pages()
