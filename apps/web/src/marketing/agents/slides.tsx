@@ -112,11 +112,11 @@ export const slides: Flow = {
   id: "slides",
   name: "Slides",
   Icon: Presentation,
-  make: "slides",
   ask: "An investor deck for Warmloop. We heat flats with the warmth of server rooms",
   steps: ["Plans the story", "Draws every slide", "Writes the speaker notes"],
   done: "Done. Present it or take the PowerPoint file",
   alt: "Arture plans six slides from one sentence, draws each one and writes the speaker notes",
   Art,
+  speed: 1.9,
   play,
 };

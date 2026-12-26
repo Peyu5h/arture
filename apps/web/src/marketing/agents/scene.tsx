@@ -1,8 +1,7 @@
 "use client";
 
-import { DrawnCheck, Mascot, Shimmer, Spinner } from "@arture/ui/agent";
+import { Mascot, Shimmer } from "@arture/ui/agent";
 import { useLenis } from "lenis/react";
-import { ArrowRight } from "lucide-react";
 import {
   AnimatePresence,
   motion,
@@ -11,8 +10,7 @@ import {
   useScroll,
   type Variants,
 } from "motion/react";
-import Link from "next/link";
-import { type CSSProperties, useCallback, useRef, useState } from "react";
+import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
 import { Pointer } from "../pointer";
 import { Caption, Word } from "../scene";
 import { useScript } from "../script";
@@ -39,6 +37,17 @@ const slide: Variants = {
   }),
 };
 
+// a ring that turns while its step is worked on, then closes and draws its tick
+function Mark({ state }: { state: "next" | "now" | "done" }) {
+  return (
+    <svg viewBox="0 0 16 16" data-state={state} aria-hidden className="flow-mark">
+      <circle cx="8" cy="8" r="6.5" className="flow-mark-ring" />
+      <circle cx="8" cy="8" r="6.5" pathLength="1" className="flow-mark-arc" />
+      <path d="M5.2 8.3 7.2 10.3 10.9 6" pathLength="1" className="flow-mark-tick" />
+    </svg>
+  );
+}
+
 function Room({ flow, way, show }: { flow: Flow; way: number; show: Show }) {
   // on its way out it has nothing more to say
   const here = useIsPresent();
@@ -54,7 +63,7 @@ function Room({ flow, way, show }: { flow: Flow; way: number; show: Show }) {
       await flow.play(s, tell);
       tell(finished(flow));
     },
-    { speed: 2.6, once: true },
+    { speed: flow.speed, once: true },
   );
   return (
     <motion.div
@@ -106,6 +115,30 @@ export function AgentsScene() {
     if (lenis) lenis.scrollTo(top, { duration: 0.9 });
     else window.scrollTo({ top });
   };
+  // a finished one rests a moment, then the page rolls on to the next. scrolling puts that off, and
+  // so does reaching for the list
+  const onward = useRef(() => {});
+  onward.current = () => go(at + 1);
+  const rolls = !still && status.step === flow.steps.length && at < FLOWS.length - 1;
+  useEffect(() => {
+    if (!rolls) return;
+    let timer = 0;
+    const rest = () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        const p = scrollYProgress.get();
+        if (p <= 0 || p >= 1) return;
+        if (tabs.current?.matches(":hover, :has(:focus-visible)")) rest();
+        else onward.current();
+      }, 2200);
+    };
+    rest();
+    const off = scrollYProgress.on("change", rest);
+    return () => {
+      off();
+      clearTimeout(timer);
+    };
+  }, [rolls, scrollYProgress]);
   const busy = ["working", "looking", "thinking", "typing"].includes(status.mood);
 
   return (
@@ -149,26 +182,17 @@ export function AgentsScene() {
                         <ol className="space-y-2.5 px-4 pt-4 pb-5 text-sm">
                           {f.steps.map((step, i) => (
                             <li key={step} className="flex items-center gap-2.5">
-                              {status.step > i ? (
-                                <DrawnCheck className="size-3.5 shrink-0 text-success" />
-                              ) : status.step === i ? (
-                                <Spinner className="size-3.5 shrink-0 text-fg" />
-                              ) : (
-                                <span className="size-3.5 shrink-0 rounded-full border border-border-strong" />
-                              )}
+                              <Mark
+                                state={
+                                  status.step > i ? "done" : status.step === i ? "now" : "next"
+                                }
+                              />
                               <span className={status.step >= i ? "text-fg" : "text-fg-subtle"}>
                                 {step}
                               </span>
                             </li>
                           ))}
                         </ol>
-                        <Link
-                          href={`/app?${new URLSearchParams({ make: f.make, prompt: f.ask })}`}
-                          className="mb-5 ml-4 inline-flex items-center gap-1.5 border-border-strong border-b pb-0.5 text-fg text-sm transition-colors duration-(--duration-fast) hover:border-fg focus-visible:outline-2 focus-visible:outline-ring"
-                        >
-                          Try this one
-                          <ArrowRight size={14} strokeWidth={1.5} absoluteStrokeWidth />
-                        </Link>
                       </div>
                     </div>
                   </li>

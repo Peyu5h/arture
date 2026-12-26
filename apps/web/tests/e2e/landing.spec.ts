@@ -43,3 +43,16 @@ test("status sweeps and spinners animate in css, not script", async ({ page }) =
     expect(r, s).toEqual({ scripted: 0, css: 1 });
   }
 });
+
+test("a finished piece of agent work rolls on to the next by itself", async ({ page }) => {
+  await page.goto("/");
+  const scene = page.locator("#agents");
+  await scene.locator(".flow-pin").evaluate((el) => {
+    const top = scrollY + el.getBoundingClientRect().top;
+    scrollTo({ top: top + 40, behavior: "instant" });
+  });
+  const tab = (name: string) => scene.getByRole("button", { name });
+  await expect(tab("Invitations")).toHaveAttribute("aria-pressed", "true");
+  await expect(tab("Photos")).toHaveAttribute("aria-pressed", "true", { timeout: 25_000 });
+  await expect(tab("Invitations")).toHaveAttribute("aria-pressed", "false");
+});

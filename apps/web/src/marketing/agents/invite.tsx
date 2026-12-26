@@ -26,6 +26,7 @@ async function play(s: Stage, show: Show) {
   show({ mood: "looking", say: "Finding his outline, hands and all", step: 0 });
   await s.come("page", 14);
   await s.to("painting", { opacity: 1, scale: [0.92, 1] }, { duration: 0.45, ease: "backOut" });
+  await s.wait(0.7);
   await s.to("agent", { opacity: 1 }, { duration: 0.15 });
   await s.go("agent", "figure", 0.05, 0.12);
   show({ mood: "working", say: "Cutting him out of the painting" });
@@ -35,6 +36,7 @@ async function play(s: Stage, show: Show) {
     s.go("agent", s.spot("figure", 0.96, 0.3), 0, 0, 1),
   ]);
   s.hide("agent");
+  await s.wait(0.7);
 
   show({ say: "Building an arch around him", step: 1 });
   await Promise.all([
@@ -55,6 +57,8 @@ async function play(s: Stage, show: Show) {
     s.wait(0.7).then(() => s.to("border", { opacity: 1 }, { duration: 0.5 })),
   ]);
 
+  await s.wait(0.3);
+
   show({ say: "Setting every line in Hindi", step: 2 });
   await s.come("mantra", 20);
   await s.to(
@@ -69,6 +73,7 @@ async function play(s: Stage, show: Show) {
   show({ mood: "looking", say: "Looking at the page", step: 3 });
   await s.scan();
   show({ mood: "working", say: "The address reads too small" });
+  await s.wait(0.5);
   await s.to("place", { scale: 1 }, { duration: 0.5 });
 }
 
@@ -76,11 +81,11 @@ export const invite: Flow = {
   id: "invite",
   name: "Invitations",
   Icon: Flower2,
-  make: "design",
   ask: "Satyanarayan puja invite in Hindi. Saturday 20 February, 10 am, prasad 12.30 pm, 12 Shanti Kunj, Civil Lines, Jaipur",
   steps: ["Cuts out the picture", "Builds the arch", "Sets the Hindi", "Checks it reads"],
   done: "Done. Ready to print or send",
   alt: "Arture makes a Satyanarayan puja invitation in Hindi: it cuts the deity out of a painting, builds a gold arch around it, sets the text and makes the address easier to read",
   Art,
+  speed: 1.45,
   play,
 };

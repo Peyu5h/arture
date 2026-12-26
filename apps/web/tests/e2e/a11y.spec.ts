@@ -46,7 +46,12 @@ test("the agents scene opens each kind of work from the keyboard", async ({ page
   await page.keyboard.press("Enter");
   await expect(slides).toHaveAttribute("aria-pressed", "true");
   await expect(picture).toHaveAccessibleName(/deck|slides/i);
-  // closed ones keep their links out of reach
-  const reached = scene.locator(".flow-more:not([inert])").getByRole("link");
-  await expect(reached).toHaveAttribute("href", /make=slides/);
+  // the steps of the closed ones are not read out
+  const open = scene.locator(".flow-more:not([inert])");
+  await expect(open).toHaveCount(1);
+  await expect(open.getByRole("listitem")).toHaveText([
+    "Plans the story",
+    "Draws every slide",
+    "Writes the speaker notes",
+  ]);
 });

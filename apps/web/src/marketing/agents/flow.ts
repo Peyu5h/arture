@@ -11,12 +11,12 @@ export type Flow = {
   id: string;
   name: string;
   Icon: LucideIcon;
-  // where the dashboard starts it
-  make: "design" | "slides" | "video" | "photo";
   ask: string;
   steps: string[];
   done: string;
   alt: string;
   Art: () => ReactNode;
+  // how much faster than written it plays; slow enough to follow each step
+  speed: number;
   play: (s: Stage, show: Show) => Promise<void>;
 };

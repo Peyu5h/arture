@@ -206,11 +206,11 @@ export const video: Flow = {
   id: "video",
   name: "Video",
   Icon: Clapperboard,
-  make: "video",
   ask: "Cut this take into a 30 second short, with captions",
   steps: ["Listens to the take", "Cuts the silences", "Adds captions", "Adds a title"],
   done: DONE,
   alt: "Arture listens to a clip about baking bread, cuts three silences, adds captions and a title, and plays the short",
   Art,
+  speed: 1.8,
   play,
 };
