@@ -26,6 +26,7 @@ export function Tile({
   paint,
   seconds,
   rest,
+  size = TILE,
   load,
   thing,
   pressed,
@@ -38,9 +39,11 @@ export function Tile({
   seconds: number;
   // the moment shown while it stands still
   rest: number;
+  size?: { w: number; h: number };
   // what it cannot be drawn well without
   load?: () => Promise<unknown>;
-  thing: () => Carried;
+  // what is dragged out; without it the tile is only pressed
+  thing?: () => Carried;
   pressed?: boolean;
   onAdd: () => void;
   children?: ReactNode;
@@ -52,7 +55,7 @@ export function Tile({
     const ctx = ref.current?.getContext("2d");
     if (!ctx) return;
     ctx.resetTransform();
-    ctx.clearRect(0, 0, TILE.w, TILE.h);
+    ctx.clearRect(0, 0, size.w, size.h);
     latest.current(ctx, at);
   };
   const still = useRef(() => {});
@@ -88,7 +91,7 @@ export function Tile({
       onPointerLeave={leave}
       onFocus={play}
       onBlur={leave}
-      {...draggable(thing)}
+      {...(thing && draggable(thing))}
       className="group block w-full rounded-sm text-left outline-none"
     >
       <span
@@ -97,7 +100,7 @@ export function Tile({
           pressed && "outline-2 outline-selection",
         )}
       >
-        <canvas ref={ref} width={TILE.w} height={TILE.h} aria-hidden className="block w-full" />
+        <canvas ref={ref} width={size.w} height={size.h} aria-hidden className="block w-full" />
         {children}
       </span>
       <span className="mt-1 block truncate text-[11px] text-fg-muted group-hover:text-fg">

@@ -120,6 +120,9 @@ export async function addFiles(session: Session, files: File[], at?: Drop | "tim
     session.importing.delete(file.name);
     session.changed();
   }
+  // a template is waiting for them
+  if (!at && [...session.tl.store.allClips()].some((c) => c.type === "image" && c.slot))
+    return (await import("./panel/template")).fillIn(session, added);
   // a first import goes straight onto the timeline; later ones wait in the panel to be placed
   if (added.length && (at || wasEmpty)) place(session, added, at === "timeline" ? undefined : at);
 }

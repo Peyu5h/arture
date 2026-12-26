@@ -14,7 +14,7 @@ import dynamic from "next/dynamic";
 import { type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { typing } from "@/editor/on";
 import { iconBtn } from "@/editor/toolbar";
-import { asked } from "@/lib/first-ask";
+import { asked, takeFirst } from "@/lib/first-ask";
 import { localDocs } from "@/lib/local-docs";
 import { ACCEPT, addFiles } from "./add-media";
 import { isSubtitles, openSubtitles } from "./captions/files";
@@ -57,10 +57,6 @@ const AskPanel = dynamic(() => import("./ask/panel").then((m) => m.AskPanel), {
   loading: () => <PanelSkeleton />,
 });
 
-const CaptionsPanel = dynamic(() => import("./captions/panel").then((m) => m.CaptionsPanel), {
-  ssr: false,
-  loading: () => <PanelSkeleton />,
-});
 const Inspector = dynamic(() => import("./inspector").then((m) => m.Inspector), {
   ssr: false,
   loading: () => <PanelSkeleton />,
@@ -99,6 +95,11 @@ export function VideoEditor({ id }: { id: string }) {
         setSession(made.session);
         const files = takeOver(id);
         if (files.length) void addFiles(made.session, files);
+        const template = takeFirst(id)?.replace(/^template /, "");
+        if (template) {
+          setPanel(wide(768) ? "templates" : null);
+          void import("./panel/template").then((m) => m.startFrom(made.session, template));
+        }
       })
       .catch((e: unknown) => {
         if (!abort.signal.aborted) setError(e instanceof Error ? e.message : String(e));
@@ -195,9 +196,15 @@ export function VideoEditor({ id }: { id: string }) {
                 </div>
               )}
               {panel && panel !== "ask" && (
+                // biome-ignore lint/a11y/useKeyWithClickEvents: a key pressed on a tile clicks it too
                 <aside
                   aria-label={TITLES[panel]}
                   className={cn(SIDE, panel === "adjust" ? BELOW : OVER)}
+                  onClick={(e) => {
+                    // it covers the picture on a phone. transitions stay, to go on every cut
+                    if (wide(768) || panel === "transitions") return;
+                    if ((e.target as Element).closest("[data-tile]")) setPanel(null);
+                  }}
                 >
                   <div className="flex h-10 shrink-0 items-center justify-between pr-1 pl-3">
                     <h2 className="font-medium text-sm">{TITLES[panel]}</h2>
@@ -227,7 +234,12 @@ export function VideoEditor({ id }: { id: string }) {
                 {error ? (
                   <Failed error={error} />
                 ) : ctx ? (
-                  <Stage ctx={ctx} onImport={pick} onMore={() => setPanel("adjust")} />
+                  <Stage
+                    ctx={ctx}
+                    onImport={pick}
+                    onTemplates={() => setPanel("templates")}
+                    onMore={() => setPanel("adjust")}
+                  />
                 ) : (
                   <StageSkeleton />
                 )}

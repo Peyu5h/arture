@@ -10,5 +10,6 @@ export const SHELVES: Partial<Record<string, Shown>> = {
   stickers: load(() => import("./stickers").then((m) => m.StickersPanel)),
   transitions: load(() => import("./transitions").then((m) => m.TransitionsPanel)),
   sounds: load(() => import("./sounds").then((m) => m.SoundsPanel)),
+  templates: load(() => import("./templates").then((m) => m.TemplatesPanel)),
   captions: load(() => import("../captions/panel").then((m) => m.CaptionsPanel)),
 };

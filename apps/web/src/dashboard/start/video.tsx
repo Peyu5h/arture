@@ -1,9 +1,9 @@
+import { TEMPLATES } from "@arture/video/templates";
 import { Film } from "lucide-react";
 import { useRef } from "react";
 import { VIDEO_SIZES } from "@/lib/presets";
 import { useMaker } from "./make";
 import { Begin, BlankSheet, fit, row, Sheet } from "./sheet";
-import { VIDEO_TEMPLATES } from "./video-templates";
 
 export function VideoStarts() {
   const make = useMaker();
@@ -37,29 +37,25 @@ export function VideoStarts() {
           }}
         />
       </ul>
-      {VIDEO_TEMPLATES.length > 0 && (
-        <>
-          <h2 className="mt-9 font-semibold text-sm">Finished videos to fill in</h2>
-          <ul className={`${row} mt-5`}>
-            {VIDEO_TEMPLATES.map((t) => (
-              <Begin
-                key={t.slug}
-                name={t.title}
-                note={`${t.seconds} seconds`}
-                onClick={() => make.video(t, { template: t.slug, title: t.title })}
-              >
-                {/* biome-ignore lint/performance/noImgElement: small picture made at build time */}
-                <img
-                  src={t.thumbnail}
-                  alt=""
-                  style={fit(t.w, t.h)}
-                  className="object-cover ring-1 ring-border group-hover:ring-fg"
-                />
-              </Begin>
-            ))}
-          </ul>
-        </>
-      )}
+      <h2 className="mt-9 font-semibold text-sm">Finished videos to fill in</h2>
+      <ul className={`${row} mt-5`}>
+        {TEMPLATES.map((t) => (
+          <Begin
+            key={t.slug}
+            name={t.title}
+            note={`${t.seconds} seconds`}
+            onClick={() => make.video(t, { template: t.slug, title: t.title })}
+          >
+            {/* biome-ignore lint/performance/noImgElement: small picture made by scripts/thumbs.mjs */}
+            <img
+              src={t.thumbnail}
+              alt=""
+              style={fit(t.w, t.h)}
+              className="object-cover ring-1 ring-border group-hover:ring-fg"
+            />
+          </Begin>
+        ))}
+      </ul>
     </>
   );
 }

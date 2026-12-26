@@ -6,6 +6,7 @@ import {
   Captions,
   CaseSensitive,
   Clapperboard,
+  LayoutTemplate,
   Shapes,
   SlidersHorizontal,
 } from "lucide-react";
@@ -26,6 +27,7 @@ export type Shelf =
 export type Panel = "ask" | Shelf;
 const ITEMS: { id: Shelf; label: string; Icon: typeof Clapperboard }[] = [
   { id: "media", label: "Media", Icon: Clapperboard },
+  { id: "templates", label: "Templates", Icon: LayoutTemplate },
   { id: "text", label: "Text", Icon: CaseSensitive },
   { id: "stickers", label: "Stickers", Icon: Shapes },
   { id: "transitions", label: "Transitions", Icon: Blend },

@@ -4,6 +4,9 @@ const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
   "base64",
 );
+const PHOTO = { mimeType: "image/png" };
+// apart in size, or they would be one and the same file
+const apart = (i: number) => Buffer.concat([PNG, Buffer.alloc(i)]);
 const clips = (page: Page, type = "") =>
   page.locator(type ? `[data-clip][data-type=${type}]` : "[data-clip]");
 const shelf = (page: Page, name: string) =>
@@ -20,11 +23,10 @@ async function open(page: Page, files = 0) {
   await expect(page.getByText("Start with a clip")).toBeVisible();
   if (!files) return;
   await page.getByLabel("Choose media to import").setInputFiles(
-    // apart in size, or they would be one and the same file
     Array.from({ length: files }, (_, i) => ({
+      ...PHOTO,
       name: `photo-${i}.png`,
-      mimeType: "image/png",
-      buffer: Buffer.concat([PNG, Buffer.alloc(i)]),
+      buffer: apart(i),
     })),
   );
   await expect(clips(page)).toHaveCount(files);
@@ -83,4 +85,30 @@ test("music plays, fits the video and is one thing", async ({ page }) => {
   await expect(length).toHaveText(before!);
   await undo(page);
   await expect(clips(page, "audio")).toHaveCount(0);
+});
+
+test("a video starts from a template and takes your own pictures", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: "Start from a template" }).click();
+  await page.getByRole("button", { name: "Add Weekend reel" }).click();
+  await expect(clips(page, "image")).toHaveCount(5);
+  await expect(page.locator("[data-length]")).toHaveText(/15/);
+  await expect(page.getByRole("status").filter({ hasText: "5 sample pictures" })).toBeVisible();
+  await page
+    .getByLabel("Choose your own pictures")
+    .setInputFiles([0, 1].map((i) => ({ ...PHOTO, name: `mine-${i}.png`, buffer: apart(i) })));
+  await expect(page.getByRole("status").filter({ hasText: "3 sample pictures" })).toBeVisible();
+  await expect(clips(page, "image")).toHaveCount(5);
+  await expect(clips(page, "image").and(page.getByLabel(/mine-1/))).toHaveCount(1);
+  await undo(page);
+  await expect(page.getByRole("status").filter({ hasText: "5 sample pictures" })).toBeVisible();
+});
+
+test("a template picked on the start screen opens as a video", async ({ page }) => {
+  await page.goto("/app");
+  await page.getByRole("tab", { name: "Video" }).click();
+  await page.getByRole("button", { name: /^Three tips/ }).click();
+  await expect(page).toHaveURL(/\/app\/v\//);
+  await expect(clips(page, "image")).toHaveCount(4);
+  await expect(page.getByRole("button", { name: "Use your own" })).toBeVisible();
 });

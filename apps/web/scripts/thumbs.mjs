@@ -26,12 +26,18 @@ const drawn = await page
   .evaluateAll((els) =>
     els.map((e) => ({ slug: e.dataset.slug, hash: e.dataset.hash, src: e.getAttribute("src") })),
   );
+const videos = await page
+  .locator("img[data-video]")
+  .evaluateAll((els) => els.map((e) => ({ slug: e.dataset.video, src: e.getAttribute("src") })));
 await browser.close();
+
+const bytes = (src) => Buffer.from(src.split(",")[1], "base64");
+for (const { slug, src } of videos) writeFileSync(`public/assets/videos/${slug}.webp`, bytes(src));
 
 const manifest = {};
 for (const { slug, hash, src } of drawn) {
   if (!src.startsWith("data:image/webp")) throw new Error(`${slug} did not encode as webp`);
-  writeFileSync(`${out}/${slug}.webp`, Buffer.from(src.split(",")[1], "base64"));
+  writeFileSync(`${out}/${slug}.webp`, bytes(src));
   manifest[slug] = hash;
 }
 for (const f of readdirSync(out)) if (!manifest[f.replace(/\.webp$/, "")]) rmSync(`${out}/${f}`);

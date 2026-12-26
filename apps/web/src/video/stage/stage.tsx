@@ -11,10 +11,12 @@ import type { Overlay } from "./overlay";
 export function Stage({
   ctx,
   onImport,
+  onTemplates,
   onMore,
 }: {
   ctx: Ctx;
   onImport: () => void;
+  onTemplates: () => void;
   // opens every setting of what is chosen
   onMore: () => void;
 }) {
@@ -75,7 +77,7 @@ export function Stage({
             aria-label="Preview"
             className={cn("block size-full rounded-[2px]", empty && "opacity-0")}
           />
-          {empty && <Empty session={session} onImport={onImport} />}
+          {empty && <Empty session={session} onImport={onImport} onTemplates={onTemplates} />}
         </div>
       </div>
       {Tools && !empty && fit.w > 0 && (
@@ -85,7 +87,15 @@ export function Stage({
   );
 }
 
-function Empty({ session, onImport }: { session: Session; onImport: () => void }) {
+function Empty({
+  session,
+  onImport,
+  onTemplates,
+}: {
+  session: Session;
+  onImport: () => void;
+  onTemplates: () => void;
+}) {
   const busy = session.importing.size > 0;
   return (
     <div className="absolute inset-0 grid place-items-center rounded-md border border-border-control border-dashed text-center">
@@ -99,10 +109,15 @@ function Empty({ session, onImport }: { session: Session; onImport: () => void }
           <p className="mt-1 text-fg-muted text-sm">
             Drop video, photos or music here. Files stay on this device.
           </p>
-          <Button variant="primary" size="md" className="mt-4" onClick={onImport}>
-            <Import strokeWidth={1.5} absoluteStrokeWidth aria-hidden />
-            Import media
-          </Button>
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <Button variant="primary" size="md" onClick={onImport}>
+              <Import strokeWidth={1.5} absoluteStrokeWidth aria-hidden />
+              Import media
+            </Button>
+            <Button size="md" onClick={onTemplates}>
+              Start from a template
+            </Button>
+          </div>
         </div>
       )}
     </div>
