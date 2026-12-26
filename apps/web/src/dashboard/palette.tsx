@@ -23,8 +23,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
-import type { ReactNode } from "react";
-import type { Card } from "@/components/cards";
+import { type ReactNode, type RefObject, useEffect, useState } from "react";
 import { STARTS } from "@/docs/ui/start-art";
 import { docHref, type LocalDoc, sizeLabel } from "@/lib/local-docs";
 import { GROUPS, SIZES, type Size, sizeText, VIDEO_SIZES } from "@/lib/presets";
@@ -37,12 +36,19 @@ export function Palette({
   open,
   onOpenChange,
   docs,
+  typed,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   docs: LocalDoc[];
-  cards: Card[];
+  // what was typed before this was here
+  typed: RefObject<string | null>;
 }) {
+  const [query, setQuery] = useState("");
+  useEffect(() => {
+    if (open) setQuery(typed.current ?? "");
+    typed.current = null;
+  }, [open, typed]);
   const router = useRouter();
   const make = useMaker();
   const { setTheme: setMode } = useTheme();
@@ -61,7 +67,11 @@ export function Palette({
   );
   return (
     <CommandPalette open={open} onOpenChange={onOpenChange} label="Search or start something">
-      <CommandInput placeholder="A design of yours, a size, a template" />
+      <CommandInput
+        value={query}
+        onValueChange={setQuery}
+        placeholder="A design of yours, a size, a template"
+      />
       <CommandList>
         <CommandEmpty>No matches</CommandEmpty>
         {docs.length > 0 && (

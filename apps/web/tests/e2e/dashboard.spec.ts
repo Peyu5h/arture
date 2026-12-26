@@ -44,6 +44,8 @@ test("create from a preset, rename, and see it in recent", async ({ page }) => {
 
   await page.keyboard.press("ControlOrMeta+k");
   await page.keyboard.type("launch story copy");
+  // nothing typed goes to the button that had the focus, however early it was
+  await expect(page.getByPlaceholder("A design of yours")).toHaveValue("launch story copy");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/app\/d\//);
   await expect(page.getByLabel("Design title")).toHaveValue("Launch story copy");

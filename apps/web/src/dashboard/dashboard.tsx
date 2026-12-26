@@ -19,6 +19,7 @@ import { StartArea } from "./start/start";
 import { usePhoto } from "./start/use-photo";
 import { type Filters, TemplatesRow } from "./templates";
 import { useFileDrop } from "./use-file-drop";
+import { useSearchKey } from "./use-search-key";
 
 const Palette = dynamic(() => import("./palette").then((m) => m.Palette), { ssr: false });
 const icon = { size: 14, strokeWidth: 1.5, absoluteStrokeWidth: true };
@@ -37,7 +38,7 @@ export function Dashboard({ cards, filters }: { cards: Card[]; filters: Filters 
   const picker = useRef<HTMLInputElement>(null);
   useEffect(() => {
     setReady(true);
-    // here before the keys are pressed, so that nothing typed gets lost
+    // here before the keys are pressed
     const later = setTimeout(() => setPalette((o) => o ?? false), 1000);
     return () => clearTimeout(later);
   }, []);
@@ -77,16 +78,8 @@ export function Dashboard({ cards, filters }: { cards: Card[]; filters: Filters 
     else void make.files(files);
   });
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey)) {
-        e.preventDefault();
-        setPalette((o) => !o);
-      }
-    };
-    addEventListener("keydown", onKey);
-    return () => removeEventListener("keydown", onKey);
-  }, []);
+  const typed = useRef<string | null>(null);
+  useSearchKey(!!palette, setPalette, typed);
 
   return (
     <MakerContext value={make}>
@@ -174,7 +167,7 @@ export function Dashboard({ cards, filters }: { cards: Card[]; filters: Filters 
           }}
         />
         {palette !== undefined && (
-          <Palette open={palette} onOpenChange={setPalette} docs={docs} cards={cards} />
+          <Palette open={palette} onOpenChange={setPalette} docs={docs} typed={typed} />
         )}
 
         {dragging && (
