@@ -6,6 +6,7 @@ import { csrf } from "hono/csrf";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 import { agentHost } from "./agent";
+import { clips } from "./clips";
 import { server } from "./context";
 import { images } from "./images";
 import { library } from "./library";
@@ -76,6 +77,7 @@ export const api = new Hono()
   .route("/images", images)
   .route("/library", library)
   .route("/photos", photos)
+  .route("/clips", clips)
   .route("/uploads", uploads);
 
 export type Api = typeof api;

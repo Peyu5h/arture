@@ -1,6 +1,7 @@
 import { COLOURS, colourName } from "@arture/assets/colour";
 import type { Photo } from "./photos-schema";
 
+type Found = Pick<Photo, "alt" | "author" | "w" | "h" | "color"> & { provider: string };
 const words = (s: string) =>
   s
     .toLowerCase()
@@ -41,13 +42,13 @@ const named = (hex: string) => {
 // each source ranks well by its own means, so its order is only corrected by what the photo says
 // about itself: up when it names the search, has the colour or is plain enough to write on as
 // asked, down when it is a photo of written words
-function sorted(q: string, list: Photo[]) {
+function sorted<T extends Found>(q: string, list: T[]) {
   const roomy = q.includes("copy space");
   const terms = words(q.replace("copy space", ""))
     .filter((w) => !SMALL.has(w))
     .map(stem);
   const colour = COLOURS.find((c) => terms.includes(stem(c)));
-  const place = (p: Photo, i: number) => {
+  const place = (p: T, i: number) => {
     const says = new Set(words(p.alt).map(stem));
     const found = terms.filter((t) => says.has(t)).length / (terms.length || 1);
     return (
@@ -65,10 +66,10 @@ function sorted(q: string, list: Photo[]) {
 }
 
 // the sources take turns, and a photo its author put on two of them shows once
-export function merge(q: string, lists: Photo[][]) {
+export function merge<T extends Found>(q: string, lists: T[][]) {
   const turns = lists.map((l) => sorted(q, l));
-  const seen = new Map<string, Photo["provider"]>();
-  const out: Photo[] = [];
+  const seen = new Map<string, string>();
+  const out: T[] = [];
   for (let i = 0; i < Math.max(0, ...turns.map((l) => l.length)); i++)
     for (const p of turns.flatMap((l) => l[i] ?? [])) {
       const key = `${words(p.author).join(" ")} ${p.w}x${p.h}`;
