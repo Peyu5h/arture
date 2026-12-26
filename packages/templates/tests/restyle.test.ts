@@ -1,4 +1,4 @@
-import { applyOps, Engine, lint } from "@arture/engine";
+import { applyAll, applyOps, Engine, lint } from "@arture/engine";
 import { describe, expect, it } from "vitest";
 import { drawing, PALETTES, restyle, TEMPLATES } from "../src";
 
@@ -14,7 +14,7 @@ describe("restyle", () => {
         const page = engine.addPage(t.w, t.h, t.background);
         (await drawing(t))(engine, page);
         const p = PALETTES.find((x) => x.id === id)!;
-        const r = applyOps(engine, { label: "Restyle", ops: restyle(engine.store, page, p) });
+        const r = applyAll(engine, { label: "Restyle", ops: restyle(engine.store, page, p) });
         expect(r.errors).toEqual([]);
         expect(engine.store.get(page)).toMatchObject({ background: p.bg });
         for (const i of lint(engine.store, page))

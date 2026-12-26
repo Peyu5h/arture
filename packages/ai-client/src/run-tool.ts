@@ -1,5 +1,5 @@
 import { choose, entries, SHAPES } from "@arture/assets";
-import { applyOps, type Engine, outline } from "@arture/engine";
+import { applyAll, type Engine, outline } from "@arture/engine";
 import {
   AddElement,
   ApplyFonts,
@@ -70,7 +70,7 @@ export function runTool(
   const apply = (label: string, ops: Op[]) => {
     // nothing to restyle yet is fine: the layers made next can still use the choice
     if (!ops.length) return { ok: true, applied: 0, ids: {}, errors: [], issues: issues() };
-    const r = applyOps(engine, { label, ops }, { origin: "ai" });
+    const r = applyAll(engine, { label, ops }, { origin: "ai" });
     return {
       ok: r.errors.length === 0,
       applied: r.applied,

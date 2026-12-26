@@ -104,11 +104,17 @@ function loosen(raw: unknown) {
   return op;
 }
 
+// the most one batch takes
+export const MOST_OPS = 60;
+
 export const OpBatch = z.object({
   label: z.string().min(1).max(80),
   ops: z
     .array(z.preprocess(loosen, Op))
-    .refine((ops) => ops.length > 0 && ops.length <= 60, "a batch takes 1 to 60 ops"),
+    .refine(
+      (ops) => ops.length > 0 && ops.length <= MOST_OPS,
+      `a batch takes 1 to ${MOST_OPS} ops`,
+    ),
 });
 
 export type Op = z.infer<typeof Op>;

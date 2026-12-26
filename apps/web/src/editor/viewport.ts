@@ -1,4 +1,4 @@
-import { applyOps, type Engine, hitTest, LOCAL, renderPage } from "@arture/engine";
+import { applyAll, type Engine, hitTest, LOCAL, renderPage } from "@arture/engine";
 import type { Node } from "@arture/schema";
 import { onFontLoad } from "@/lib/font-catalogue";
 import { images } from "@/lib/images";
@@ -141,7 +141,7 @@ export class Viewport {
 
   // ids carries tmp ids over when one change takes more than one batch
   apply(label: string, ops: unknown[], ids: Record<string, string> = {}) {
-    const r = applyOps(this.engine, { label, ops }, { origin: LOCAL, measure: this.ctx, ids });
+    const r = applyAll(this.engine, { label, ops }, { origin: LOCAL, measure: this.ctx, ids });
     if (r.errors.length) console.warn("ops rejected", r.errors);
     return r;
   }

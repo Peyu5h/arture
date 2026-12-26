@@ -1,4 +1,4 @@
-import { isTmpId, type Node, Node as NodeSchema, type Op, OpBatch } from "@arture/schema";
+import { isTmpId, MOST_OPS, type Node, Node as NodeSchema, type Op, OpBatch } from "@arture/schema";
 import { alignPatches, distributePatches } from "./align";
 import type { Engine, Origin } from "./engine";
 import type { Ctx } from "./ground";
@@ -54,6 +54,24 @@ export function applyOps(
   }, opts.origin ?? "ai");
 
   return { applied, errors, ids };
+}
+
+// a long change, such as new colours over a rich page, goes in as many batches and undoes as one
+export function applyAll(
+  engine: Engine,
+  { label, ops }: { label: string; ops: readonly unknown[] },
+  opts: Parameters<typeof applyOps>[2] = {},
+): ApplyResult {
+  const all: ApplyResult = { applied: 0, errors: [], ids: opts.ids ?? {} };
+  engine.transact(() => {
+    for (let i = 0; i < ops.length; i += MOST_OPS) {
+      const part = { label, ops: ops.slice(i, i + MOST_OPS) };
+      const r = applyOps(engine, part, { ...opts, ids: all.ids });
+      all.applied += r.applied;
+      all.errors.push(...r.errors.map((e) => ({ ...e, index: e.index + i })));
+    }
+  }, opts.origin ?? "ai");
+  return all;
 }
 
 function applyOne(

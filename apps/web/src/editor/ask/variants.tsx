@@ -1,6 +1,6 @@
 "use client";
 
-import { applyOps, Engine, LOCAL } from "@arture/engine";
+import { applyAll, Engine, LOCAL } from "@arture/engine";
 import { applyPairing, PALETTES, pairingsFor, restyle } from "@arture/templates";
 import { Shuffle, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -28,9 +28,9 @@ function variantsOf(engine: Engine, pageId: string, round: number): Variant[] {
     Y.applyUpdate(doc, update);
     const scratch = new Engine(doc);
     const colours = restyle(scratch.store, pageId, palette);
-    applyOps(scratch, { label: "style", ops: colours });
+    applyAll(scratch, { label: "style", ops: colours });
     const fonts = applyPairing(scratch.store, pageId, pairing, measureContext());
-    applyOps(scratch, { label: "fonts", ops: fonts });
+    applyAll(scratch, { label: "fonts", ops: fonts });
     return { label: `${palette.name} · ${pairing.name}`, ops: [...colours, ...fonts], scratch };
   });
 }
@@ -68,7 +68,7 @@ export function Variants({
     };
   }, [engine, pageId, round]);
   const use = (v: Variant) => {
-    applyOps(engine, { label: `Style: ${v.label}`, ops: v.ops }, { origin: LOCAL });
+    applyAll(engine, { label: `Style: ${v.label}`, ops: v.ops }, { origin: LOCAL });
     onClose();
   };
   return (
