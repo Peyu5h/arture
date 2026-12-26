@@ -224,6 +224,8 @@ for (const scheme of ["light", "dark"] as const)
     await page.addInitScript((t) => localStorage.setItem("theme", t), scheme);
     await open(page);
     await title(page).click();
+    // shown by the pointer above it; half faded in is no state to judge
+    await expect(page.locator(".doc-add-cover")).toHaveCSS("opacity", "1");
     const look = async () =>
       (
         await new AxeBuilder({ page })
