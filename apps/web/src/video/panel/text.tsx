@@ -88,7 +88,7 @@ function TitleTile({ title, session }: { title: Title; session: Session }) {
   );
 }
 
-const FRAME = { w: 1200, h: (1200 * TILE.h) / TILE.w, fps: 30 };
+const FRAME = { w: 1200, h: Math.round((1200 * TILE.h) / TILE.w), fps: 30 };
 
 // the title as it moves, near enough to fill a tile
 function preview(title: Title): { cut: Cut; paint: Paint } {
