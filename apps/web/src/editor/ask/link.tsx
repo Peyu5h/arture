@@ -13,6 +13,7 @@ import {
 } from "react";
 import { z } from "zod";
 import { localDocs } from "@/lib/local-docs";
+import type { Start } from "./piece/start";
 import type { Session } from "./session";
 
 const Config = z.object({ agentHost: z.string().nullable() });
@@ -39,7 +40,12 @@ const quiet = (busy: boolean, since: number): Session => ({
 });
 
 // a request, with what is known about the piece it is for
-export type Request = { text: string; piece?: PieceBrief | undefined };
+export type Request = {
+  text: string;
+  piece?: PieceBrief | undefined;
+  // the library design on the page it begins from
+  start?: Start | undefined;
+};
 export type LineProps = {
   host: string;
   take: () => Request | null;
@@ -80,17 +86,16 @@ export function useLink(docId: string, line: (p: LineProps) => ReactNode) {
     host,
     wake,
     // sent, and not in the conversation yet
-    waiting: sending?.text,
-    facts: sending?.piece,
+    waiting: sending,
     // an earlier conversation on its way
     loading: past && !live && !first && host !== null && !failed,
     session: {
       ...session,
-      send(text: string, piece?: PieceBrief) {
+      send(text: string, piece?: PieceBrief, start?: Start) {
         localDocs.update(docId, { chat: true });
-        if (live) return live.send(text, piece);
-        waiting.current = { text, piece };
-        setFirst({ text, piece, since: Date.now() });
+        if (live) return live.send(text, piece, start);
+        waiting.current = { text, piece, start };
+        setFirst({ text, piece, start, since: Date.now() });
         setFailed(false);
         wake();
       },

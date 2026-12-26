@@ -7,6 +7,7 @@ import {
   pagesOf,
   type SlideBrief,
 } from "@arture/ai-client";
+import { leftOver, type Sample } from "@arture/ai-client/piece";
 import type { Engine } from "@arture/engine";
 import { isCutout } from "@arture/schema";
 import { ensureFont, ensureScripts } from "@/lib/font-catalogue";
@@ -28,6 +29,8 @@ export type Work = {
   request?: string;
   // everything they said and what was on the page before: a fact that is not in it is made up
   known?: string;
+  // the words of the library design it began from, by layer
+  samples?: readonly Sample[];
   // it began on an empty page, so all of its layout is the agent's
   fresh?: boolean;
   // the slide of a deck it is, with its numbers
@@ -97,7 +100,7 @@ export async function look(engine: Engine, open: string, input: unknown = {}, wo
 }
 
 // what the request asked for, wherever on its pages it is
-function wholeDesign(engine: Engine, pages: string[], { request = "", known }: Work) {
+function wholeDesign(engine: Engine, pages: string[], { request = "", known, samples = [] }: Work) {
   const issues: Issue[] = [];
   const add = (message: string) => issues.push({ id: pages[0]!, severity: "error", message });
   const all = [...engine.store.all()];
@@ -112,6 +115,12 @@ function wholeDesign(engine: Engine, pages: string[], { request = "", known }: W
           message: `nobody gave ${made.map((m) => `"${m}"`).join(" or ")}; use their facts as written or leave it out`,
         });
     }
+  for (const s of samples) {
+    const n = engine.store.get(s.id);
+    if (n?.type !== "text" || !leftOver(s, n.runs.map((r) => r.text).join(""))) continue;
+    const message = `"${s.words}" is still the sample's; put what they gave there or delete the layer`;
+    issues.push({ id: s.id, severity: "error", message });
+  }
   const texts = all.flatMap((n) => (n.type === "text" ? n.runs : []));
   const price = barePrice(request, texts.map((r) => r.text).join(" "));
   if (price) add(`the price ${price} has lost its currency; write it as it was asked for`);

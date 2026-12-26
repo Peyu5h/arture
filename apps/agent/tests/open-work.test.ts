@@ -1,6 +1,6 @@
 import type { UIMessage } from "ai";
 import { expect, test } from "vitest";
-import { factsPart, openWork } from "../src/open-work";
+import { openWork } from "../src/open-work";
 
 const said = (...parts: object[]) => [{ id: "u", role: "user", parts }] as unknown as UIMessage[];
 const page = { x: 0, y: 0, w: 1080, h: 1350, background: "#ffffff" };
@@ -19,14 +19,4 @@ test("a new piece is told how its kind is made, an edit is not", () => {
   const mine = openWork({ doc: doc(), piece: own }, ask);
   expect(mine.photo).toBe(false);
   expect(mine.system).toMatch(/photo:own-1/);
-});
-
-test("facts and stand-ins stay apart on their way to the model", () => {
-  const facts = { shop: "QuickFix", phone: "000 000 0000" };
-  const part = factsPart({
-    type: "data-facts",
-    data: { kind: "shop", facts, samples: ["phone"] },
-  });
-  expect(part?.text).toMatch(/^FACTS.*Shop: QuickFix.*STAND-INS.*Phone: 000 000 0000$/s);
-  expect(factsPart({ type: "data-other", data: {} })).toBeUndefined();
 });

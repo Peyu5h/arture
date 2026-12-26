@@ -203,7 +203,7 @@ export function Chat({
             </Fragment>
           ))}
           {link.loading && <Loading />}
-          {link.waiting && <UserBubble>{link.waiting}</UserBubble>}
+          {link.waiting && <UserBubble>{link.waiting.text}</UserBubble>}
           {busy && !last && <Thinking />}
           {more && !link.loading && (
             <FollowUps

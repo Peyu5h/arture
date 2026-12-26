@@ -9,6 +9,7 @@ import { made, touched } from "./focus";
 import { inOrder } from "./in-order";
 import type { Work } from "./look";
 import { knownBy, said } from "./piece/said";
+import type { Start } from "./piece/start";
 import { WRITES } from "./run";
 import { useTalk } from "./talk";
 import { perform, runTool, host as tools } from "./tools";
@@ -38,7 +39,9 @@ export function useSession(host: string, ctx: Ctx, docId: string) {
   const clear = useRef(false);
   const request = useRef("");
   const asked = useRef<PieceBrief>(undefined);
-  const about = useRef<Pick<Work, "known" | "fresh">>({});
+  const about = useRef<Pick<Work, "known" | "fresh" | "samples">>({});
+  // layers of the library design it began from are the agent's to change too
+  const laid = useRef<string[]>([]);
   const asks = (p: UIMessage["parts"][number]) =>
     isToolUIPart(p) &&
     p.state === "input-available" &&
@@ -63,7 +66,7 @@ export function useSession(host: string, ctx: Ctx, docId: string) {
     asks,
   );
   const { sendMessage, regenerate, error, addToolOutput } = chat;
-  mine.current = useMemo(() => made(messages), [messages]);
+  mine.current = useMemo(() => new Set([...made(messages), ...laid.current]), [messages]);
   const ask = last?.parts.filter(isToolUIPart).find(asks);
 
   // edits land on the canvas while the model is still writing them
@@ -111,20 +114,24 @@ export function useSession(host: string, ctx: Ctx, docId: string) {
           ...[...lives.current.values()].flatMap((l) => Object.values(l.ids)),
         ]
       : [],
-    send(text: string, piece?: PieceBrief) {
+    send(text: string, piece?: PieceBrief, start?: Start) {
       turn.begin();
       request.current = text;
       asked.current = piece;
       const fresh = !engine.store.childIds(c.current.pageId).length;
+      const samples = start?.samples;
+      laid.current = start?.ids ?? [];
       about.current = {
         fresh,
-        known: knownBy(engine, [
-          ...messages.filter((m) => m.role === "user"),
-          { parts: said(text, piece) },
-        ]),
+        samples,
+        known: knownBy(
+          engine,
+          [...messages.filter((m) => m.role === "user"), { parts: said(text, piece) }],
+          samples,
+        ),
       };
-      clear.current = fresh && (!!piece || saysEnough(text));
-      void sendMessage({ role: "user", parts: said(text, piece) }, body(piece));
+      clear.current = !!start || (fresh && (!!piece || saysEnough(text)));
+      void sendMessage({ role: "user", parts: said(text, piece, start) }, body(piece));
     },
     retry() {
       turn.begin();

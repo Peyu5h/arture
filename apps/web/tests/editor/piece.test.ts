@@ -3,7 +3,7 @@ import { type PieceBrief, sizeOf } from "@arture/ai-client/piece";
 import { Engine } from "@arture/engine";
 import { describe, expect, test, vi } from "vitest";
 import { shapePage } from "@/editor/ask/piece/begin";
-import { factsOf, knownBy, said } from "@/editor/ask/piece/said";
+import { factsOf, knownBy, said, startOf, typed } from "@/editor/ask/piece/said";
 import { withFacts } from "@/editor/ask/piece/use-piece";
 
 vi.mock("@/editor/ask/piece/photo", () => ({ pictureOf: () => undefined }));
@@ -17,7 +17,11 @@ const piece: PieceBrief = {
 describe("what a request carries", () => {
   test("facts travel with the words and come back out", () => {
     expect(said("hello")).toEqual([{ type: "text", text: "hello" }]);
-    expect(factsOf(said("Poster", piece))).toEqual(piece);
+    const parts = said("Poster", piece);
+    expect(factsOf(parts)).toEqual(piece);
+    // the model reads them in words, which are not shown
+    expect(parts.at(-1)).toMatchObject({ text: expect.stringMatching(/Shop: QuickFix/) });
+    expect(typed(parts)).toBe("Poster");
     expect(factsOf([{ type: "data-facts", data: { kind: "nothing" } }])).toBeUndefined();
   });
 
@@ -36,6 +40,20 @@ describe("what a request carries", () => {
     expect(invented("QuickFix, Friday, 555 0142, 000 000 0000", known)).toEqual([]);
     expect(invented("Saturday, 555 0199", known)).toHaveLength(2);
     expect(knownBy(engine, [{ parts: said("Translate it to French") }])).toBeUndefined();
+  });
+
+  test("the samples of the design it begins from are nobody's facts", () => {
+    const engine = new Engine();
+    const page = engine.addPage(1080, 1080);
+    const layer = { op: "create", id: "tmp_a", type: "text", parentId: page };
+    const ops = [{ ...layer, text: "Call 555 0142", props: { x: 9, y: 9, w: 400 } }];
+    runTool(engine, page, "apply_ops", { label: "Phone", ops });
+    const [id] = engine.store.childIds(page);
+    const samples = [{ id: id!, name: "Phone", words: "Call 555 0142" }];
+    const start = { slug: "diwali-invite", title: "Diwali evening", ids: [id!], samples };
+    const parts = said("Diwali invite on Friday", undefined, start);
+    expect(startOf(parts)).toEqual({ slug: "diwali-invite", title: "Diwali evening" });
+    expect(invented("555 0142", knownBy(engine, [{ parts }], samples)!)).toHaveLength(1);
   });
 });
 

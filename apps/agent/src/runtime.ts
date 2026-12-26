@@ -21,7 +21,7 @@ import type { z } from "zod";
 import type { Allowance } from "./allowance";
 import { DirectionsRequest, DraftRequest, directorPrompt, draftPrompt } from "./draft";
 import { type ModelEnv, type Role, resolveModel } from "./model";
-import { factsPart, openWork } from "./open-work";
+import { openWork } from "./open-work";
 import { LookRequest, lookPrompt, OutlineRequest, outlinePrompt } from "./outline";
 import { mockOutline } from "./script-deck";
 import { SlideRequest, slidePrompt } from "./slide";
@@ -100,10 +100,7 @@ export class ArtureAgent extends AIChatAgent<Env> {
     const result = streamText({
       model: resolved.model,
       system,
-      messages: await convertToModelMessages(freshPictures(messages), {
-        tools: hands,
-        convertDataPart: factsPart,
-      }),
+      messages: await convertToModelMessages(freshPictures(messages), { tools: hands }),
       tools: hands,
       // past the limit the agent must wrap up in words
       toolChoice:

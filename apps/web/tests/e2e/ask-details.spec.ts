@@ -78,3 +78,23 @@ test("a piece without facts is drawn at once", async ({ page }) => {
   await done();
   await expect(card).toHaveCount(0);
 });
+
+test("a request we have a finished design for begins from it", async ({ page }) => {
+  const { dock, say, done, errors } = await open(page, "start");
+  await say("Diwali invite, Friday 6 November, 7 pm, 14 Lake View Road. RSVP 555 0142");
+  await done();
+  await expect(dock.getByText("Starting from our Diwali evening design")).toBeVisible();
+  // what the model is told besides is not part of the conversation
+  await expect(dock.getByText(/samples/)).toHaveCount(0);
+  await page.reload();
+  await expect(dock.getByText("Starting from our Diwali evening design")).toBeVisible();
+  await expect(dock.getByText(/samples/)).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("their own idea of the page is drawn new", async ({ page }) => {
+  const { dock, say, done } = await open(page, "own");
+  await say("Minimal Diwali invite, Friday 6 November, 7 pm, 14 Lake View Road. RSVP 555 0142");
+  await done();
+  await expect(dock.getByText(/Starting from/)).toHaveCount(0);
+});

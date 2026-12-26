@@ -7,10 +7,13 @@ export function Asked({
   text,
   piece,
   picture = pictureOf(piece?.photo?.id),
+  start,
 }: {
   text: string;
   piece?: PieceBrief | undefined;
   picture?: string | undefined;
+  // the library design it begins from
+  start?: { slug: string; title: string } | undefined;
 }) {
   const rows = piece
     ? PIECE[piece.kind].fields.flatMap((f) => {
@@ -18,7 +21,7 @@ export function Asked({
         return said ? [{ ...f, said, sample: piece.samples?.includes(f.id) }] : [];
       })
     : [];
-  return (
+  const bubble = (
     <UserBubble>
       {text}
       {rows.length > 0 && (
@@ -36,5 +39,20 @@ export function Asked({
         <img src={picture} alt="Yours" className="mt-2 max-h-28 rounded-[6px]" />
       )}
     </UserBubble>
+  );
+  if (!start) return bubble;
+  return (
+    <>
+      {bubble}
+      <p className="flex items-center gap-2.5 text-fg-muted text-sm">
+        {/* biome-ignore lint/performance/noImgElement: a small file of our own */}
+        <img
+          src={`/thumbs/${start.slug}.webp`}
+          alt=""
+          className="h-11 rounded-[4px] ring-1 ring-border"
+        />
+        Starting from our {start.title} design
+      </p>
+    </>
   );
 }

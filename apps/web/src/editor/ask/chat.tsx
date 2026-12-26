@@ -4,7 +4,6 @@ import type { PieceBrief } from "@arture/ai-client/piece";
 import {
   CardAction,
   Conversation,
-  FollowUps,
   type Mood,
   QueueTray,
   Thinking,
@@ -25,9 +24,11 @@ import { instant } from "./intents";
 import { type Request, useLink } from "./link";
 import { type Local, LocalEntry, type Note } from "./locals";
 import { Message } from "./message";
+import { Next } from "./next";
 import { Asked } from "./piece/asked";
 import { shapePage } from "./piece/begin";
 import { cardModule, usePiece, withFacts } from "./piece/use-piece";
+import { useStart } from "./piece/use-start";
 import { describeBatch, drawBatch } from "./preview";
 import { useQueue } from "./queue";
 import { useRewind } from "./rewind";
@@ -66,6 +67,8 @@ export function Chat({
   const [typing, setTyping] = useState(false);
   const [styles, setStyles] = useState(false);
   const [draft, setDraft] = useState<Request | null>(null);
+  const start = useStart(engine, docId, s.send);
+  const { laying } = start;
   const [sent, setSent] = useState(0);
   const [begin, setBegin] = useState<{ text: string }>();
 
@@ -95,7 +98,7 @@ export function Chat({
     },
     drop: (id) => setLocal((all) => all.filter((l) => l.id !== id)),
   });
-  const busy = s.busy || !!work || deck.busy;
+  const busy = s.busy || !!work || deck.busy || !!laying;
   const layers = work?.layers ?? (deck.layers.length ? deck.layers : s.layers);
 
   const took = useRef(new Map<string, number>());
@@ -152,7 +155,7 @@ export function Chat({
   const note = (l: Omit<Note, "id" | "at">) =>
     setLocal((all) => [...all, { ...l, id: `local_${all.length}`, at: messages.length }]);
   const blank = engine.store.childIds(pageId).length === 0;
-  const start = (text: string) => {
+  const take = (text: string) => {
     const cmd = instant(text);
     if (cmd) {
       const can = () => cmd.when?.(ctx) ?? true;
@@ -170,6 +173,12 @@ export function Chat({
     draw(text, blank ? piece.brief(text) : undefined);
   };
   const draw = (text: string, brief?: PieceBrief) => {
+    const slug = blank && !wantsOptions(text) && start.find(pageId, text, brief);
+    if (slug) {
+      link.wake();
+      rewind.mark();
+      return void start.lay(slug, { text, piece: brief }, pageId);
+    }
     if (brief) shapePage(engine, pageId, text, brief);
     // asking for options on an empty page puts three designers on it instead of one
     if (blank && wantsOptions(text)) {
@@ -181,7 +190,7 @@ export function Chat({
   };
   const queue = useQueue(
     { idle: !busy && !ask && !down && !draft && !piece.held, failed: !!error },
-    start,
+    take,
   );
   // returns whether the text was taken, so the message box can clear
   const send = (text: string) => {
@@ -191,7 +200,7 @@ export function Chat({
     const wait = instant(t) ? s.writing || work : busy || queue.lined;
     if (!wait && down && !instant(t)) return false;
     if (wait) queue.add(t);
-    else start(t);
+    else take(t);
     setSent((n) => n + 1);
     return true;
   };
@@ -245,12 +254,20 @@ export function Chat({
     !busy &&
     !queue.items.length &&
     (show.begun || (story?.changed && !story.small && !undone.has(last!.id)));
-  const photo = [...engine.store.all()].some((n) => n.type === "image");
   const fresh =
     !messages.length &&
     !local.length &&
     !deck.left.length &&
-    !(show.loading || link.waiting || link.loading || draft || styles || down || host === null) &&
+    !(
+      show.loading ||
+      link.waiting ||
+      link.loading ||
+      draft ||
+      laying ||
+      styles ||
+      down ||
+      host === null
+    ) &&
     !piece.held;
   return (
     <>
@@ -295,28 +312,20 @@ export function Chat({
             );
           })}
           {link.loading && !piece.held && <Loading />}
-          {link.waiting && <Asked text={link.waiting} piece={link.facts} />}
+          {link.waiting && <Asked {...link.waiting} />}
+          {laying && <Asked {...laying} />}
           {piece.held && <UserBubble>{piece.held.text}</UserBubble>}
-          {s.busy && !last && <Thinking />}
+          {laying ? (
+            <Thinking>Finding a design to start from</Thinking>
+          ) : (
+            s.busy && !last && <Thinking />
+          )}
           {more && !link.loading && (
-            <FollowUps
-              items={
-                show.left.length
-                  ? show.left.map((t) => ({ label: t.label, onPick: () => send(t.prompt) }))
-                  : [
-                      { label: "Try other styles", onPick: () => setStyles(true) },
-                      photo
-                        ? { label: "Different photo", onPick: () => send("Use a different photo") }
-                        : {
-                            label: "Add a photo",
-                            onPick: () => send("Add a fitting photo to this"),
-                          },
-                      {
-                        label: "Bolder",
-                        onPick: () => send("Bolder: larger type, stronger contrast"),
-                      },
-                    ]
-              }
+            <Next
+              left={show.left}
+              photo={[...engine.store.all()].some((n) => n.type === "image")}
+              onStyles={() => setStyles(true)}
+              onPick={send}
             />
           )}
           {draft && (

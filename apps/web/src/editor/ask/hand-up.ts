@@ -9,6 +9,6 @@ export function useHandUp(s: Session, { take, onChange }: LineProps) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: send is made anew on every render
   useEffect(() => {
     const asked = s.up && take();
-    if (asked) s.send(asked.text, asked.piece);
+    if (asked) s.send(asked.text, asked.piece, asked.start);
   }, [s.up, take]);
 }

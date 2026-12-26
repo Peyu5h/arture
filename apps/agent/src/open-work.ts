@@ -1,4 +1,4 @@
-import { factsPrompt, PieceBrief } from "@arture/ai-client/piece";
+import { PieceBrief } from "@arture/ai-client/piece";
 import { piecePrompt, startsWithPhoto } from "@arture/ai-client/piece-prompt";
 import { ReadDocResult, SYSTEM, tools, withDesign } from "@arture/ai-client/tools";
 import { VideoBody, videoTools, withTimeline } from "@arture/ai-client/video-tools";
@@ -59,10 +59,3 @@ const saidLast = (messages: UIMessage[]) =>
     .findLast((m) => m.role === "user")
     ?.parts.map((p) => (p.type === "text" ? p.text : ""))
     .join(" ") ?? "";
-
-// what somebody filled in stays in the conversation, so later requests know it too
-export function factsPart(p: { type: string; data?: unknown }) {
-  const piece = p.type === "data-facts" && PieceBrief.safeParse(p.data).data;
-  const text = piece && factsPrompt(piece);
-  return text ? { type: "text" as const, text } : undefined;
-}
