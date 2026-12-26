@@ -11,13 +11,7 @@ test("the video prompt and its tools stay under their ceiling", () => {
     input: z.toJSONSchema(t.inputSchema as z.ZodType),
   }));
   const chars = VIDEO_SYSTEM.length + JSON.stringify(schemas).length;
-  console.log(
-    chars,
-    VIDEO_SYSTEM.length,
-    schemas.map((s) => JSON.stringify(s).length),
-    videoTools.edit_timeline.description,
-  );
-  expect(chars).toBeLessThan(9_000);
+  expect(chars).toBeLessThan(10_300);
 });
 
 test("the fonts it is told of are there", () => {

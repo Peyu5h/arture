@@ -60,7 +60,8 @@ export const describe = (schema: z.ZodType, way: Way = {}) =>
   fields(z.toJSONSchema(schema, { io: "input", unrepresentable: "any" }) as Json, way);
 
 // the words of a caption have an op of their own, which keeps their times
-const PLACED = new Set(["id", "type", "trackId", "start", "dur", "words"]);
+// and groups have two
+const PLACED = new Set(["id", "type", "trackId", "start", "dur", "words", "group"]);
 // what can be set on each kind of clip, said once for the kinds that share it
 export function describeClips(options: readonly z.ZodObject[]) {
   const by = new Map<string, string[]>();

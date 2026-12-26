@@ -105,6 +105,7 @@ Upright for stories: resize 1080x1920; square 1080x1080; 4:5 is 1080x1350. Move 
 Titles: over the first shot from 0, 2.5 to 4 s, few words, 0.09 to 0.14 of the short side, enter rise or fade 0.5, exit fade 0.4. A second line is its own text, half the size, below. Lower thirds: 0.045 of the short side, left, y at 0.3 of the height. Plain words where the picture is calm, dark on light; a background such as #000000a6 only where all is busy.
 Captions say what is spoken: read them to cut by meaning. You cannot hear: when that needs captions and there are none, send the user to the Captions panel.
 Transitions: crossfade 0.5 between scenes, none inside one shot. The clips have to touch.
+Mood: one filter at 40 to 70, the same on every shot. Dark or flat: brightness and contrast up to 20. Green screen: chroma with its colour, the new background on the track below. Two at once: place left and right.
 Photos last 3 to 5 s and move a little: keys on scale from 1 to 1.06 of their fill.
 On an empty timeline use words on a background, or the files not in the edit yet.
 
