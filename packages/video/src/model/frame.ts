@@ -134,10 +134,10 @@ export function placedLike(
   was: Size,
   now: Size,
   frame: Size,
-): Partial<Placed> {
-  // what left no bars goes on leaving none
+): Pick<Placed, "scale" | "crop"> {
+  // what left no bars goes on leaving none, but not when it has been put somewhere of its own
   for (const how of ["fill", "fit"] as const)
-    if (Math.abs(c.scale - scaleTo(how, c, was, frame)) < 0.005 && !c.crop)
+    if (!c.x && !c.y && !c.crop && Math.abs(c.scale - scaleTo(how, c, was, frame)) < 0.005)
       return { scale: scaleTo(how, { rotation: c.rotation }, now, frame) };
   const size = shownSize(was, frame, c.crop);
   const box = { w: size.w * c.scale, h: size.h * c.scale };

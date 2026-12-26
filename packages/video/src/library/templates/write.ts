@@ -21,7 +21,7 @@ const ALONG = 0.022;
 const PAST = 18;
 
 // how large a picture is to fill the frame, when 1 fits all of it in
-export const coverOf = (a: Pick<Asset, "w" | "h">, p: { w: number; h: number }) => {
+const coverOf = (a: Pick<Asset, "w" | "h">, p: { w: number; h: number }) => {
   const [x, y] = [p.w / a.w, p.h / a.h];
   return Math.max(x, y) / Math.min(x, y);
 };
@@ -57,7 +57,7 @@ function shotProps(s: Shot, asset: Asset, kit: Kit, dur: number) {
 }
 
 function madeOf(say: Say, kit: Kit, project: { w: number; h: number; fps: number }): Made[] {
-  const dur = frames(say.seconds);
+  const dur = frames(say.at + say.seconds) - frames(say.at);
   const title = "title" in say && TITLES.find((t) => t.id === say.title);
   const parts = title
     ? partsOf(title, project, { dur, words: "words" in say ? say.words : undefined, at: say.to })
@@ -87,10 +87,12 @@ export function writeTemplate(tl: Timeline, t: VideoTemplate): TimelineOpInput[]
   };
 
   const main = store.tracks("visual")[0]!.id;
+  let seconds = 0;
   let at = start;
   for (const [i, s] of plan.shots.entries()) {
     const asset = need(photoAsset(s.photo));
-    const dur = frames(s.seconds);
+    seconds += s.seconds;
+    const dur = start + frames(seconds) - at;
     const props = shotProps(s, asset, kit, dur);
     const as = `tmp_shot${i}`;
     ops.push({ op: "add", as, type: "image", trackId: main, start: at, dur, props });

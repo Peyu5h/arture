@@ -6,6 +6,8 @@ export interface VideoTemplate {
   w: number;
   h: number;
   seconds: number;
+  // the moment that shows best what it is
+  poster: number;
   thumbnail: string;
   tags: readonly string[];
 }
@@ -16,7 +18,7 @@ const of = (
   slug: string,
   title: string,
   [w, h]: readonly [number, number],
-  seconds: number,
+  [seconds, poster]: readonly [number, number],
   about: string,
   tags: string,
 ): VideoTemplate => ({
@@ -26,6 +28,7 @@ const of = (
   w,
   h,
   seconds,
+  poster,
   thumbnail: `/assets/videos/${slug}.webp`,
   tags: tags.split(", "),
 });
@@ -36,7 +39,7 @@ export const TEMPLATES: readonly VideoTemplate[] = [
     "weekend-reel",
     "Weekend reel",
     TALL,
-    15,
+    [15, 1.2],
     "Five quick shots on the beat with a time on each. Trips, days out, a day at work.",
     "reel, short, vertical, travel, vlog, day in the life, beach, fast",
   ),
@@ -44,7 +47,7 @@ export const TEMPLATES: readonly VideoTemplate[] = [
     "product-teaser",
     "Product teaser",
     WIDE,
-    14,
+    [14, 2.4],
     "One product on white, a name, three reasons and a date. Launches and shops.",
     "product, launch, advert, promo, shop, tech, clean, features",
   ),
@@ -52,7 +55,7 @@ export const TEMPLATES: readonly VideoTemplate[] = [
     "event-promo",
     "Event promo",
     TALL,
-    15,
+    [15, 9.4],
     "Lights, big letters, who is on, where and when. Concerts, parties, openings.",
     "event, concert, music, party, festival, date, tickets, story",
   ),
@@ -60,7 +63,7 @@ export const TEMPLATES: readonly VideoTemplate[] = [
     "quote",
     "Quote",
     [1080, 1080],
-    8,
+    [8, 4],
     "Calm words over one slow picture. A line from a talk, a review, a thought.",
     "quote, words, calm, review, testimonial, square, post",
   ),
@@ -68,7 +71,7 @@ export const TEMPLATES: readonly VideoTemplate[] = [
     "three-tips",
     "Three tips",
     TALL,
-    18,
+    [18, 1.8],
     "A hook, three numbered steps and a last word. Advice, recipes, how-tos.",
     "listicle, list, tips, how to, tutorial, steps, vertical, short",
   ),
@@ -76,7 +79,7 @@ export const TEMPLATES: readonly VideoTemplate[] = [
     "before-and-after",
     "Before and after",
     [1080, 1350],
-    9,
+    [9, 3.75],
     "A slow wipe from how it was to how it is now. Rooms, repairs, photo edits.",
     "before, after, compare, renovation, makeover, reveal, result",
   ),
@@ -84,7 +87,7 @@ export const TEMPLATES: readonly VideoTemplate[] = [
     "photo-story",
     "Photo story",
     WIDE,
-    24,
+    [24, 6.2],
     "Six photos that drift and melt into each other, with short captions. Holidays, families.",
     "slideshow, photos, memories, travel, family, wedding, album, calm",
   ),
@@ -92,7 +95,7 @@ export const TEMPLATES: readonly VideoTemplate[] = [
     "end-card",
     "End card",
     WIDE,
-    8,
+    [8, 4],
     "Thanks, what comes next and where to follow, beside a picture. The end of any video.",
     "end screen, outro, subscribe, follow, channel, thanks",
   ),

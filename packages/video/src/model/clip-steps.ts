@@ -103,15 +103,25 @@ function replace(tl: Timeline, clip: Clip, id: string): Step {
   if (!fits || !("asset" in clip)) return fail(`${asset.name} cannot take the place of ${clip.id}`);
   const type = clip.type === "audio" ? "audio" : asset.kind;
   const was = store.asset(clip.asset);
-  const speed = "speed" in clip ? clip.speed : 1;
-  const most = framesFrom(sourceFrames(asset, store.project.fps), { in: 0, speed });
+  const source = sourceFrames(asset, store.project.fps);
+  // in the place of a sample a short video is slowed down as far as it takes to last as long
+  const sample = clip.type === "image" && clip.slot;
+  const slow = Math.min(1, Math.max(0.25, source / clip.dur));
+  const speed = sample ? slow : "speed" in clip ? clip.speed : 1;
+  const most = framesFrom(source, { in: 0, speed });
   const dur = type === "image" ? clip.dur : Math.min(clip.dur, most);
-  const place = isFootage(clip) && was?.w && asset.w;
+  const place =
+    isFootage(clip) && was?.w && asset.w ? placedLike(clip, was, asset, store.project) : null;
+  const keys = without(clip, type === "image" ? ["volume"] : []) as Keys | null;
+  if (keys?.scale && place && "scale" in clip) {
+    const k = place.scale / clip.scale;
+    keys.scale = keys.scale.map((x) => ({ ...x, value: x.value * k }));
+  }
   const next = {
     ...clip,
-    ...{ type, asset: id, dur, in: 0, still: false },
-    ...(place && placedLike(clip, was, asset, store.project)),
-    ...(type === "image" && { keys: without(clip, ["volume"]) }),
+    ...{ type, asset: id, dur, speed, in: 0, still: false, slot: null, keys, ...place },
+    // its music is what is meant to be heard
+    ...(sample && { volume: 0 }),
   };
   tl.write(Clip.parse(Object.fromEntries(Object.entries(next).filter(([, v]) => v !== null))));
   return OK;
