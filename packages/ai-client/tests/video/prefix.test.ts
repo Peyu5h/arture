@@ -11,7 +11,7 @@ test("the video prompt and its tools stay under their ceiling", () => {
     input: z.toJSONSchema(t.inputSchema as z.ZodType),
   }));
   const chars = VIDEO_SYSTEM.length + JSON.stringify(schemas).length;
-  expect(chars).toBeLessThan(11_400);
+  expect(chars).toBeLessThan(12_900);
 });
 
 test("the fonts it is told of are there", () => {

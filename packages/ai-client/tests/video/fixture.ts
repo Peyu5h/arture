@@ -3,6 +3,7 @@ import {
   applyOps,
   type Clip,
   endOf,
+  heldBy,
   Timeline,
   type TimelineOpInput,
 } from "@arture/video";
@@ -59,9 +60,12 @@ export function edit() {
   const host: Host = {
     // half its size for each letter, wrapped at w
     size: (c) => {
-      if (c.type !== "text") return { w: 1920, h: 1080 };
-      const wide = c.text.length * c.size * 0.5;
-      return { w: Math.min(wide, c.w), h: Math.ceil(wide / c.w) * c.size * 1.15 };
+      if (c.type !== "text") return { w: 1920, h: 1080, dx: 0, dy: 0 };
+      const lines = c.text.split("\n").map((l) => l.length * c.size * 0.5);
+      const rows = lines.reduce((n, l) => n + Math.ceil(l / c.w), 0);
+      const [w, h] = [Math.min(Math.max(...lines), c.w), rows * c.size * (c.lineHeight ?? 1.15)];
+      const [across, down] = heldBy(c.anchor);
+      return { w, h, dx: (-across * w) / 2, dy: (-down * h) / 2 };
     },
     sound: (asset, from, to) => {
       const l = new Uint8Array(Math.round((to - from) * 100));

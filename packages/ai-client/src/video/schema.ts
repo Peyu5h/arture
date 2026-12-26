@@ -1,3 +1,14 @@
+import {
+  isMusic,
+  kitOf,
+  MUSIC_GROUPS,
+  PLANS,
+  SOUNDS,
+  TEMPLATES,
+  TITLE_GROUPS,
+  TITLES,
+  textsOf,
+} from "@arture/video/catalogue";
 import { TimelineOp } from "@arture/video/ops";
 import { z } from "zod";
 
@@ -37,9 +48,56 @@ export const ResizeOp = z.object({
   w: z.number().int().min(16).max(7680),
   h: z.number().int().min(16).max(7680),
 });
-export const WholeOp = z.discriminatedUnion("op", [CutOp, PaceOp, ResizeOp]);
+
+// what comes ready with the editor, by name; the names are listed once, in READY
+const oneOf = (all: readonly string[]) =>
+  z.string().refine((n) => all.includes(n), { error: (e) => `there is no "${e.input}"` });
+export const TitleOp = z.object({
+  op: z.literal("title"),
+  style: oneOf(TITLES.map((t) => t.id)),
+  words: z.array(z.string()).default([]).describe("all its texts; *stars* mark what matters most"),
+  start: z.number().min(0),
+  dur: z.number().min(0.3).optional(),
+  x: z.number().optional(),
+  y: z.number().optional().describe("from the middle, else where the style has it"),
+});
+export const SoundOp = z.object({
+  op: z.literal("sound"),
+  name: oneOf(SOUNDS.map((s) => s.id)),
+  start: z.number().min(0).default(0),
+  volume: z.number().min(0).max(1).default(0.8),
+});
+export const TemplateOp = z.object({
+  op: z.literal("template"),
+  name: oneOf(TEMPLATES.map((t) => t.slug)),
+  files: z.array(z.string()).default([]).describe("for its sample pictures, in the order shown"),
+});
+export const WholeOp = z.discriminatedUnion("op", [
+  CutOp,
+  PaceOp,
+  ResizeOp,
+  TitleOp,
+  SoundOp,
+  TemplateOp,
+]);
 export type WholeOp = z.infer<typeof WholeOp>;
 export const WHOLE: ReadonlySet<string> = new Set(WholeOp.options.map((o) => o.shape.op.value));
+
+const names = (all: readonly { id: string }[]) => all.map((x) => x.id).join(" ");
+const inGroups = (groups: readonly string[], all: readonly { id: string; group: string }[]) =>
+  groups.map((g) => `${g.toLowerCase()} ${names(all.filter((x) => x.group === g))}`).join("; ");
+// a style with more than one text says how many
+const styles = TITLES.map(({ group, ...t }) => {
+  const texts = textsOf({ group, ...t }).length;
+  return { id: texts > 1 ? `${t.id}/${texts}` : t.id, group };
+});
+export const READY = `styles, /how many texts: ${inGroups(TITLE_GROUPS, styles)}
+music: ${inGroups(MUSIC_GROUPS, SOUNDS)}
+effects: ${names(SOUNDS.filter((s) => !isMusic(s)))}
+templates, seconds/pictures: ${TEMPLATES.map((t) => {
+  const { shots } = PLANS[t.slug]!(kitOf({ ...t, fps: 30 }));
+  return `${t.slug} ${t.w}x${t.h} ${t.seconds}/${shots.length}`;
+}).join("; ")}`;
 
 export const EditTimeline = z.object({
   label: z.string().min(1).max(80).describe("what it does, 2 to 5 words, shown to the user"),

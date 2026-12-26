@@ -9,6 +9,7 @@
     "./ops": "./src/model/ops.ts",
     "./schema": "./src/model/schema.ts",
     "./library": "./src/library/index.ts",
+    "./catalogue": "./src/library/catalogue.ts",
     "./templates": "./src/library/templates/list.ts",
     "./media": "./src/media/index.ts",
     "./export": "./src/export/index.ts"

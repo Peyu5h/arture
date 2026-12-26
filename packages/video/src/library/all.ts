@@ -1,4 +1,5 @@
 import { CALLOUTS, ENDS } from "./callouts";
+import { kitOf } from "./kit";
 import { LISTS, SOCIAL } from "./lists";
 import { OPENERS, QUOTES } from "./openers";
 import { THIRDS } from "./thirds";
@@ -14,3 +15,9 @@ export const TITLES: readonly Title[] = [
   ...CALLOUTS,
   ...ENDS,
 ];
+
+// the sample words of a title, in the order its own are given
+export const textsOf = (t: Title) => {
+  const parts = t.parts(kitOf({ w: 1080, h: 1920, fps: 30 }));
+  return [...new Set(parts.flatMap((p) => (p.kind === "text" ? [p.text] : [])))];
+};

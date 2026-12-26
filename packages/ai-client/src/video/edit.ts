@@ -2,6 +2,7 @@ import { applyOps, type Clip, endOf, type Timeline, type TimelineOpInput } from 
 import { check, type Issue } from "./check";
 import type { Host } from "./host";
 import { outline } from "./read";
+import { writeReady } from "./ready";
 import { EditTimeline, OPS, WHOLE, WholeOp } from "./schema";
 import { inSeconds, secs, toFrames } from "./units";
 import { fillOf, writeOut } from "./whole";
@@ -72,14 +73,18 @@ function run(tl: Timeline, ops: readonly Raw[], host: Host) {
   const wide = (asked: Raw) => {
     const op = WholeOp.safeParse(asked);
     if (!op.success) return said(op.error);
-    const written = writeOut(tl, op.data, host);
-    const own: Ids = {};
-    for (let k = 0; k < written.length; k += MOST) {
-      const part = { label: "edit", ops: written.slice(k, k + MOST) };
-      const [e] = applyOps(tl, part, { origin: "ai", ids: own }).errors;
-      if (e) return inSeconds(e.message, fps);
-    }
-    return null;
+    const apply = (all: TimelineOpInput[]) => {
+      const own: Ids = {};
+      for (let k = 0; k < all.length; k += MOST) {
+        const part = { label: "edit", ops: all.slice(k, k + MOST) };
+        const [e] = applyOps(tl, part, { origin: "ai", ids: own }).errors;
+        if (e) return inSeconds(e.message, fps);
+      }
+      return null;
+    };
+    const written =
+      op.data.op === "template" ? writeReady(tl, op.data, apply) : writeOut(tl, op.data, host);
+    return typeof written === "string" ? written : apply(written);
   };
   // what is wrong with an op, or null when it is on its way
   const take = (asked: Raw, at: number) => {

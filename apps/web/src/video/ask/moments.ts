@@ -50,13 +50,14 @@ export const Ops = z.object({
   ),
 });
 
+const WHOLE = new Set(["resize", "project", "template"]);
 const CAPTIONS = new Set(["caption_style", "edit_caption", "replace_in_captions"]);
 const PLAIN = new Set(["volume", "in", "speed", "fadeIn", "fadeOut"]);
 // the frames that show what an edit did to words and pictures; none for a cut or a fade.
 // had are the clips there were before it
 export function momentsAfter(tl: Timeline, input: unknown, had: ReadonlySet<string>) {
   const ops = Ops.safeParse(input).data?.ops ?? [];
-  if (ops.some((o) => o.op === "resize" || o.op === "project")) return moments(tl);
+  if (ops.some((o) => WHOLE.has(o.op))) return moments(tl);
   const redone = new Set(
     ops.flatMap((o) =>
       o.op === "update" && Object.keys({ ...o.props }).some((k) => !PLAIN.has(k)) ? o.id : [],
@@ -69,7 +70,7 @@ export function momentsAfter(tl: Timeline, input: unknown, had: ReadonlySet<stri
     const own = all.filter((c) => captions.includes(c.id));
     return momentsOf((own.length ? own : all).slice(0, 3));
   }
-  const added = ops.some((o) => o.op === "add");
+  const added = ops.some((o) => o.op === "add" || o.op === "title");
   const clips = [...tl.store.allClips()].filter(isVisual);
   return momentsOf(
     clips.filter((c) => redone.has(c.id) || (added && !had.has(c.id) && c.type !== "video")),

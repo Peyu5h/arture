@@ -61,13 +61,16 @@ function holes(cut: Cut): Issue[] {
 }
 
 function boxOf(c: Words, { w, h }: Cut["project"], host: Host, at: number): Box {
-  const { w: bw, h: bh } = host.size(c);
+  const { w: bw, h: bh, dx, dy } = host.size(c);
   const k = valueAt(c, "scale", at);
   // turned words need the room of the box around them
   const a = (valueAt(c, "rotation", at) * Math.PI) / 180;
   const [cos, sin] = [Math.abs(Math.cos(a)), Math.abs(Math.sin(a))];
+  const offX = (dx * Math.cos(a) - dy * Math.sin(a)) * k;
+  const offY = (dx * Math.sin(a) + dy * Math.cos(a)) * k;
   const [rw, rh] = [(bw * cos + bh * sin) * k, (bw * sin + bh * cos) * k];
-  const [x, y] = [w / 2 + valueAt(c, "x", at), h / 2 + valueAt(c, "y", at)];
+  const x = w / 2 + valueAt(c, "x", at) + offX;
+  const y = h / 2 + valueAt(c, "y", at) + offY;
   return { x: x - rw / 2, y: y - rh / 2, w: rw, h: rh };
 }
 
