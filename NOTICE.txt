@@ -18,6 +18,7 @@ Arture is MIT licensed (see `LICENSE`). It ships or depends on the third-party w
 | Health icons (Resolve to Save Lives) | CC0 1.0 | asset library, from `@iconify-json/healthicons` |
 | Silhouettes from game-icons.net, by Lorc, Delapouite and contributors, a chosen few, some renamed | CC BY 3.0 | asset library, from `@iconify-json/game-icons`; each tile names its source |
 | Open Doodles (Pablo Stanley), from `react-open-doodles` (MIT), bodies filled white | CC0 1.0 | `packages/assets/art/doodles` |
+| Sounds of the video editor (`apps/web/public/assets/sounds`): our own, made by `scripts/sounds`, played with notes from VSCO 2 Community Edition (Versilian Studios; upright piano by Simon Dalzell of Ivy Audio) | CC0 1.0 (the notes) | video sounds panel |
 | Search tags from lucide-static (ISC), @tabler/icons, @phosphor-icons/core, emojilib and unicode-emoji-json (MIT) | ISC, MIT | `packages/assets/data/concepts.gen.ts` |
 
 ## Runtime libraries
