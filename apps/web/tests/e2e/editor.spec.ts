@@ -52,7 +52,9 @@ test("insert panel searches and adds an icon", async ({ page }) => {
   ).toBeVisible();
   await page.getByRole("button", { name: "Stickers", exact: true }).click();
   await page.getByLabel("Search stickers").fill("party");
-  await expect(page.getByRole("button", { name: "Add balloon", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Best matches" })).toBeVisible();
+  // a flat one and one with depth
+  await expect(page.getByRole("button", { name: "Add balloon", exact: true })).toHaveCount(2);
 });
 
 test("slide decks keep the slide strip: add, duplicate, switch, delete", async ({ page }) => {
