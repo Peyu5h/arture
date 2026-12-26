@@ -14,7 +14,7 @@ const DRAWN = 1400;
 
 // lays a finished design from the library on the empty page, for the agent to make theirs
 export async function layStart(engine: Engine, page: string, slug: string) {
-  const { getTemplate, opsOf } = await import("@arture/templates");
+  const { getTemplate, hug, opsOf } = await import("@arture/templates");
   const { applyAll } = await import("@arture/engine");
   const t = getTemplate(slug);
   if (!t) return undefined;
@@ -32,6 +32,7 @@ export async function layStart(engine: Engine, page: string, slug: string) {
     applyAll(engine, { label: `Start from ${t.title}`, ops: ops.slice(i, i + step) }, { ids });
     await pause((DRAWN * step) / ops.length);
   }
+  hug(engine, `Start from ${t.title}`);
   engine.history.endGroup();
   if (!engine.store.has(page)) return undefined;
   const pages = engine.store.pages().map((p) => p.id);

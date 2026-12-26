@@ -17,23 +17,26 @@ const SEEN = new Set(['pitch-deck "3" has contrast 1.0 on #f5f2ea; needs 3']);
 const AROUND = new Set(["diwali-invite", "garba-invite", "gurpurab"]);
 const DRAWN = TEMPLATES.filter((t) => "draw" in t).map((t) => [t.slug, t] as const);
 
+async function opened(t: (typeof TEMPLATES)[number]) {
+  const engine = new Engine();
+  const page = engine.addPage(t.w, t.h, t.background);
+  return { engine, page, store: engine.store, errors: (await drawing(t))(engine, page) };
+}
+
 describe("templates", () => {
   it("have unique slugs", () => {
     expect(new Set(TEMPLATES.map((t) => t.slug)).size).toBe(TEMPLATES.length);
   });
 
   it.each(TEMPLATES.map((t) => [t.slug, t] as const))("%s applies without errors", async (_, t) => {
-    const engine = new Engine();
-    const page = engine.addPage(t.w, t.h, t.background);
-    expect((await drawing(t))(engine, page)).toEqual([]);
+    const { engine, page, errors } = await opened(t);
+    expect(errors).toEqual([]);
     expect(engine.store.pages()).toHaveLength(t.pages ?? 1);
     expect(engine.store.get(page)).toMatchObject({ w: t.w, h: t.h });
   });
 
   it.each(DRAWN)("%s stays inside its page", async (_, t) => {
-    const engine = new Engine();
-    const page = engine.addPage(t.w, t.h, t.background);
-    (await drawing(t))(engine, page);
+    const { engine } = await opened(t);
     for (const n of engine.store.all()) {
       if (n.type === "page") continue;
       expect(n.x).toBeGreaterThanOrEqual(0);
@@ -44,9 +47,7 @@ describe("templates", () => {
   });
 
   it.each(TEMPLATES.map((t) => [t.slug, t] as const))("%s passes the design lint", async (_, t) => {
-    const engine = new Engine();
-    const page = engine.addPage(t.w, t.h, t.background);
-    (await drawing(t))(engine, page);
+    const { engine } = await opened(t);
     const pages = engine.store.pages().map((p) => p.id);
     const errors = pages
       .flatMap((p) => lint(engine.store, p))
@@ -54,6 +55,21 @@ describe("templates", () => {
       .filter((i) => !(AROUND.has(t.slug) && i.message.includes("contrast")));
     expect(errors.map((i) => i.message)).toEqual([]);
   });
+
+  it.each(TEMPLATES.map((t) => [t.slug, t] as const))(
+    "%s has groups as big as what is in them",
+    async (_, t) => {
+      const { store } = await opened(t);
+      const loose = [...store.all()].filter((g) => {
+        if (g.type !== "group" || g.rotation) return false;
+        const kids = store.childIds(g.id).map((id) => store.get(id)!);
+        const right = Math.max(...kids.map((k) => k.x + k.w));
+        const bottom = Math.max(...kids.map((k) => k.y + k.h));
+        return Math.abs(g.w - right) >= 1 || Math.abs(g.h - bottom) >= 1;
+      });
+      expect(loose.map((g) => g.name)).toEqual([]);
+    },
+  );
 
   it("looks up by slug", () => {
     expect(getTemplate("open-studio")?.format).toBe("portrait");

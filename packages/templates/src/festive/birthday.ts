@@ -1,6 +1,6 @@
 import { dice, type Ink, oval, type Pt, poly, put, times } from "@arture/assets/pen";
 import { card } from "./card";
-import { beads, GOLD, petal, wheel } from "./ornament";
+import { GOLD, petal, wheel } from "./ornament";
 
 const [CREAM, BERRY, INK] = ["#fff6ea", "#d6335c", "#4a1a3a"];
 const c = card(1240, 1754, { colors: ["#fff3e6", "#ffe1d3"], angle: 180 });

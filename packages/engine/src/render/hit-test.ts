@@ -11,6 +11,8 @@ export function hitTest(store: DocStore, pageId: string, x: number, y: number): 
       if (n.type === "frame" || n.type === "group") {
         const inner = visit(n.id, ax, ay);
         if (inner) return n.type === "group" ? n.id : inner;
+        // between its layers a group is not there
+        if (n.type === "group") continue;
       }
       if (x >= ax && y >= ay && x <= ax + n.w && y <= ay + n.h) return n.id;
     }

@@ -1,4 +1,4 @@
-import { applyAll, type Engine, type OpError } from "@arture/engine";
+import { applyAll, type Engine, hugGroups, type OpError } from "@arture/engine";
 import type { Op } from "@arture/schema";
 import { BOLD } from "./bold";
 import { CARDS } from "./cards";
@@ -175,6 +175,15 @@ export async function opsOf(t: Template) {
 // other pages it has, and returns what went wrong
 export async function drawing(t: Template) {
   const ops = await opsOf(t);
-  return (engine: Engine, pageId: string): OpError[] =>
-    applyAll(engine, { label: `Template: ${t.title}`, ops }, { ids: { page: pageId } }).errors;
+  return (engine: Engine, pageId: string): OpError[] => {
+    const label = `Template: ${t.title}`;
+    const { errors } = applyAll(engine, { label, ops }, { ids: { page: pageId } });
+    return [...errors, ...hug(engine, label)];
+  };
+}
+
+// the groups of a design just laid, as big as what is in them
+export function hug(engine: Engine, label: string) {
+  const ops = engine.store.pages().flatMap((p) => hugGroups(engine.store, p.id));
+  return ops.length ? applyAll(engine, { label, ops }).errors : [];
 }
