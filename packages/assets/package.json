@@ -8,7 +8,8 @@
     "./semantic": "./src/semantic.ts",
     "./colour": "./src/colour.ts",
     "./types": "./src/types.ts",
-    "./compose": "./scripts/compose.ts"
+    "./compose": "./scripts/compose.ts",
+    "./pen": "./drawn/pen.ts"
   },
   "scripts": {
     "build:library": "node scripts/build.ts",

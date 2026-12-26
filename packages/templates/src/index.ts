@@ -4,6 +4,7 @@ import { BOLD } from "./bold";
 import { CARDS } from "./cards";
 import { CELEBRATE } from "./celebrate";
 import { CREATOR } from "./creator";
+import { FESTIVE } from "./festive";
 import { INDIA_CIVIC } from "./india-civic";
 import { INDIA_ELECTION } from "./india-election";
 import { INDIA_FOOD } from "./india-food";
@@ -39,6 +40,7 @@ const ALL = [
   ...PRINT,
   ...CARDS,
   ...MADE,
+  ...FESTIVE,
 ];
 // mixed so neighbours in a rail never share a look
 const ORDER: [string, Look][] = [
@@ -72,6 +74,17 @@ const ORDER: [string, Look][] = [
   ["spring-glazes", "minimal"],
   ["festival-line-up", "retro"],
   ["orbit", "bold"],
+  ["satyanarayan-puja", "traditional"],
+  ["diwali-invite", "luxury"],
+  ["ganesh-chaturthi", "traditional"],
+  ["durga-puja", "editorial"],
+  ["garba-invite", "bold"],
+  ["eid-invite", "luxury"],
+  ["holi-invite", "playful"],
+  ["raksha-bandhan", "traditional"],
+  ["makar-sankranti", "playful"],
+  ["onam-invite", "traditional"],
+  ["pongal-invite", "bold"],
   // general designs, then festival and indic-script ones
   ["open-studio", "editorial"],
   ["night-shift", "bold"],
