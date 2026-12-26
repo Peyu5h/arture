@@ -76,6 +76,20 @@ export function cropMode(canvas: HTMLCanvasElement, vp: Viewport, engine: Engine
     return !!b && p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
   };
 
+  const enter = (n: Image) => {
+    id = n.id;
+    engine.select([n.id]);
+    canvas.style.cursor = "move";
+    vp.invalidate();
+  };
+  vp.startCrop = (which) => {
+    const n = engine.store.get(which);
+    if (n?.type !== "image" || n.locked) return;
+    if (n.fit !== "crop")
+      vp.apply("Image fit", [{ op: "update", id: which, props: { fit: "crop" } }]);
+    enter(n);
+  };
+
   const offs = [
     on(
       canvas,
@@ -84,10 +98,7 @@ export function cropMode(canvas: HTMLCanvasElement, vp: Viewport, engine: Engine
         const hit = engine.store.get(vp.hitAt(e) ?? "");
         if (hit?.type !== "image" || hit.fit !== "crop" || hit.locked) return;
         stop(e);
-        id = hit.id;
-        engine.select([hit.id]);
-        canvas.style.cursor = "move";
-        vp.invalidate();
+        enter(hit);
       },
       { capture: true },
     ),

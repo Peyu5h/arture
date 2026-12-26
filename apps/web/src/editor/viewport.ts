@@ -108,6 +108,13 @@ export class Viewport {
     };
   }
 
+  // a button that lies on the canvas scrolls it like the canvas itself
+  scrollFrom(el: HTMLElement) {
+    const scroll = (e: WheelEvent) => wheel(this, e);
+    el.addEventListener("wheel", scroll, { passive: false });
+    return () => el.removeEventListener("wheel", scroll);
+  }
+
   get busy() {
     return this.drag !== null && (this.drag.kind !== "move" || this.drag.moved);
   }
@@ -161,6 +168,9 @@ export class Viewport {
     if (id) this.engine.select([id]);
     this.emit({ editing: id });
   }
+
+  // starts dragging a photo in its frame; crop.ts sets it
+  startCrop: (id: string) => void = () => {};
 
   // live props drawn over a node until an op commits them; null clears
   setPreview(id: string, props: Partial<Node> | null) {

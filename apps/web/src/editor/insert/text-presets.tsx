@@ -17,7 +17,7 @@ export type TextPreset = {
 const f = (k: keyof typeof FONTS) => FONTS[k];
 
 // sizes are for a 1080 wide page and scale with it
-const BASICS: readonly TextPreset[] = [
+export const BASICS: readonly TextPreset[] = [
   { label: "Heading", text: "Add a heading", ...f("grotesk"), size: 96, w: 720 },
   { label: "Subheading", text: "Add a subheading", ...f("sans"), size: 48, w: 600 },
   {

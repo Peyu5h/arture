@@ -96,6 +96,7 @@ export function PageBar({ engine, vp, ui }: { engine: Engine; vp: Viewport; ui: 
 // a real button under the last page, scrolling with the stack like the page bar
 export function AddPage({ vp }: { vp: Viewport }) {
   const ref = useRef<HTMLButtonElement>(null);
+  useEffect(() => vp.scrollFrom(ref.current!), [vp]);
   useEffect(
     () =>
       vp.onPaint(() => {
