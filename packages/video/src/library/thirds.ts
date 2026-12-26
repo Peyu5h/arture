@@ -134,7 +134,7 @@ export const THIRDS: Title[] = [
         in: ["blur", 0.8],
         out: ["fade", 0.4],
       }),
-      words("Furniture maker", 2.3 * u, {
+      words("Furniture maker", 2.7 * u, {
         y: low + 2 * u,
         anchor: "top",
         weight: 560,
@@ -152,8 +152,8 @@ export const THIRDS: Title[] = [
     group: "Lower thirds",
     about: "Where and when, typed out in a fixed width face. Documentaries and vlogs.",
     seconds: 4,
-    parts: ({ u, left, low }) => [
-      words("Harbour, 6:40 am", 3.6 * u, {
+    parts: ({ s, left, low }) => [
+      words("Harbour, 6:40 am", 3.6 * s, {
         x: left,
         y: low,
         align: "left",

@@ -28,18 +28,22 @@ export function kitOf({ w, h }: Frame) {
   const short = Math.min(w, h) / 100;
   const tall = h / w > 1.2;
   const wide = w / h > 1.2;
+  // upright video is seen on a phone, under its buttons
+  const story = h / w > 1.5;
   const u = short * (wide ? 1.22 : 1);
   const side = wide ? 9 * short : 7 * short;
   return {
     u,
+    // small words, large enough for a phone
+    s: story ? 1.4 * u : u,
     w,
     h,
     tall,
     wide,
     left: side - w / 2,
     right: w / 2 - side,
-    top: (tall ? 25 : 10) * short - h / 2,
-    low: h / 2 - (tall ? 38 : 15) * short,
+    top: (story ? 25 : 10) * short - h / 2,
+    low: h / 2 - (story ? 38 : 15) * short,
     // the most room for a line of words
     room: Math.min(w - side * 2, 116 * u),
   };

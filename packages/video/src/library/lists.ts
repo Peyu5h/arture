@@ -43,10 +43,10 @@ export const LISTS: Title[] = [
     group: "Lists",
     about: "A numbered label with what to do now. One for every step of a tutorial.",
     seconds: 4,
-    parts: ({ u, left, low }) => [
-      words("Step 1", 3 * u, {
+    parts: ({ s, left, low, room }) => [
+      words("Step 1", 3 * s, {
         x: left,
-        y: low - 8.6 * u,
+        y: low - 8.6 * s,
         align: "left",
         anchor: "bottom-left",
         weight: 640,
@@ -57,15 +57,15 @@ export const LISTS: Title[] = [
         in: ["slide", 0.4],
         out: ["fade", 0.3],
       }),
-      words("Fold the dough and let it rest", 6.4 * u, {
+      words("Fold the dough and let it rest", 6.4 * s, {
         x: left,
-        y: low - 7 * u,
+        y: low - 7 * s,
         align: "left",
         anchor: "top-left",
         weight: 620,
         spacing: -0.025,
         lineHeight: 1.12,
-        w: 62 * u,
+        w: Math.min(room, 62 * s),
         from: 0.15,
         in: ["rise", 0.7, "line"],
         out: ["fade", 0.3],
@@ -130,9 +130,9 @@ export const SOCIAL: Title[] = [
     about: "Your name with a button to follow. Near the end or after a good moment.",
     seconds: 3.5,
     parts: ({ u, low }) => [
-      words("@yourname", 4.4 * u, {
+      words("@yourname", 4.6 * u, {
         y: low,
-        x: 1 * u,
+        x: 6 * u,
         anchor: "right",
         weight: 600,
         color: INK,
@@ -142,9 +142,9 @@ export const SOCIAL: Title[] = [
         in: ["wipe", 0.4, "right"],
         out: ["fade", 0.25],
       }),
-      words("Follow", 4.4 * u, {
+      words("Follow", 4.6 * u, {
         y: low,
-        x: 2.2 * u,
+        x: 7.2 * u,
         anchor: "left",
         weight: 640,
         background: "#ff3b5c",

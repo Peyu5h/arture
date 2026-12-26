@@ -19,6 +19,7 @@ export const calm: Record<string, PlanOf> = {
   }),
 
   "before-and-after": ({ left, low, top, u }) => ({
+    dim: 0.12,
     shots: [
       { photo: "kitchen-before", slot: "How it was", seconds: 3.75 },
       {
@@ -56,7 +57,8 @@ export const calm: Record<string, PlanOf> = {
   }),
 
   // 60 beats a minute: a photo for every four
-  "photo-story": () => ({
+  "photo-story": ({ w, h }) => ({
+    dim: 0.14,
     shots: [
       { photo: "fjord", slot: "Where it starts", seconds: 4, move: "in" },
       { photo: "boats", slot: "A place", seconds: 4, move: "left", cut: ["crossfade", 1.2] },
@@ -74,11 +76,41 @@ export const calm: Record<string, PlanOf> = {
     ],
     says: [
       { at: 0.5, seconds: 3, title: "quiet", words: ["Two weeks north"] },
-      { at: 4.7, seconds: 2.8, title: "name-serif", words: ["The old harbour", "Day two"] },
-      { at: 8.7, seconds: 2.8, title: "name-serif", words: ["Red doors, white hill", "Day five"] },
-      { at: 12.7, seconds: 2.8, title: "name-serif", words: ["Coffee at minus nine", "Day eight"] },
-      { at: 16.7, seconds: 2.8, title: "name-serif", words: ["One night outside", "Day eleven"] },
-      { at: 20.7, seconds: 2.6, title: "name-serif", words: ["And then this", "The last night"] },
+      {
+        at: 4.7,
+        seconds: 2.8,
+        title: "name-serif",
+        words: ["The old harbour", "Day two"],
+        to: { x: 0, y: -0.17 * h },
+      },
+      {
+        at: 8.7,
+        seconds: 2.8,
+        title: "name-serif",
+        words: ["Red doors, white hill", "Day five"],
+        to: { x: 0, y: -0.3 * h },
+      },
+      {
+        at: 12.7,
+        seconds: 2.8,
+        title: "name-serif",
+        words: ["Coffee at minus nine", "Day eight"],
+        to: { x: -0.22 * w, y: -0.3 * h },
+      },
+      {
+        at: 16.7,
+        seconds: 2.8,
+        title: "name-serif",
+        words: ["One night outside", "Day eleven"],
+        to: { x: 0, y: -0.3 * h },
+      },
+      {
+        at: 20.7,
+        seconds: 2.6,
+        title: "name-serif",
+        words: ["And then this", "The last night"],
+        to: { x: 0, y: -0.3 * h },
+      },
     ],
     music: ["horizon", 0.9],
   }),

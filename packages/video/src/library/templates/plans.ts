@@ -68,7 +68,7 @@ const loud: Record<string, PlanOf> = {
         slot: "Another side of it",
         seconds: 2,
         move: "right",
-        place: { x: -0.2, scale: 1 },
+        place: { x: -0.25, scale: 1 },
         cut: ["push", 0.5, "right"],
       },
       { photo: "case", slot: "A detail", seconds: 2, move: "in", cut: ["push", 0.5, "right"] },
@@ -77,7 +77,7 @@ const loud: Record<string, PlanOf> = {
         slot: "It in use",
         seconds: 6,
         move: "out",
-        place: { x: 0.12, scale: 1.24 },
+        place: { x: 0.2, scale: 1.42 },
         cut: ["push", 0.5, "right"],
       },
     ],
@@ -116,7 +116,7 @@ const loud: Record<string, PlanOf> = {
         at: 4.25,
         seconds: 1.6,
         parts: [
-          words("40 hours", 13 * u, {
+          words("40 hours", 11 * u, {
             x: right,
             y: 0,
             align: "right",
@@ -161,7 +161,7 @@ const loud: Record<string, PlanOf> = {
         at: 8.25,
         seconds: 2,
         parts: [
-          words("Light as a\npaperback", 10.5 * u, {
+          words("Light as a\npaperback", 9 * u, {
             x: left,
             y: 0,
             align: "left",
@@ -223,7 +223,7 @@ const loud: Record<string, PlanOf> = {
       { photo: "crowd", slot: "The best moment", seconds: 7.5, move: "in", cut: ["zoom", 0.5] },
     ],
     says: [
-      { at: 0.2, seconds: 3.4, title: "echo", words: ["LOW LIGHT"] },
+      { at: 0.2, seconds: 3.4, title: "echo", words: ["Tremor"] },
       {
         at: 3.85,
         seconds: 3.4,
@@ -247,8 +247,8 @@ const loud: Record<string, PlanOf> = {
         at: 7.6,
         seconds: 3.5,
         parts: [
-          words("Saturday", 6 * u, {
-            y: -26 * u,
+          words("Saturday", 7 * u, {
+            y: -37 * u,
             anchor: "bottom",
             weight: 600,
             in: ["fade", 0.3],
@@ -262,8 +262,8 @@ const loud: Record<string, PlanOf> = {
             in: ["pop", 0.45],
             out: ["fade", 0.25],
           }),
-          words("June", 6 * u, {
-            y: 36 * u,
+          words("June", 7 * u, {
+            y: 37 * u,
             anchor: "top",
             weight: 600,
             from: 0.3,
@@ -276,7 +276,7 @@ const loud: Record<string, PlanOf> = {
         at: 11.25,
         seconds: 3.75,
         parts: [
-          words("Low Light", 7 * u, {
+          words("Tremor", 7 * u, {
             x: left,
             y: top,
             align: "left",
@@ -333,7 +333,7 @@ const loud: Record<string, PlanOf> = {
 
   // 120 beats a minute: a tip every four seconds
   "three-tips": () => ({
-    dim: 0.12,
+    dim: 0.28,
     shots: [
       { photo: "plants", slot: "What it is about", seconds: 4, move: "in" },
       {
