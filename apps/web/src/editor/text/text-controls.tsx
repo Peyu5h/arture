@@ -1,50 +1,25 @@
 "use client";
 
-import { normalizeRuns } from "@arture/engine";
-import type { NodeOf, TextRun } from "@arture/schema";
+import type { NodeOf } from "@arture/schema";
 import { cn } from "@arture/ui";
 import { Bold, Italic, Minus, Plus, Underline } from "lucide-react";
-import { useSyncExternalStore } from "react";
 import { FontPicker } from "../font-picker";
 import type { Viewport } from "../viewport";
-import { activeText } from "./active";
-import { attrsOf, MARK, type RunAttrs } from "./doc";
-import { fitText } from "./fit";
+import { useTextStyle } from "./use-text-style";
 
 const ic = { size: 15, strokeWidth: 1.5, absoluteStrokeWidth: true } as const;
 
-// styles the selected characters while the text editor is open, the whole layer otherwise
 export function TextControls({ vp, n, btn }: { vp: Viewport; n: NodeOf<"text">; btn: string }) {
-  useSyncExternalStore(activeText.subscribe, activeText.version, () => 0);
-  const live = activeText.get();
-  const editor = live && !live.isDestroyed ? live : null;
-  const at = editor ? (editor.getAttributes(MARK) as Partial<RunAttrs>) : {};
-  const cur: RunAttrs = { ...attrsOf(n.runs[0]!) };
-  for (const [k, v] of Object.entries(at))
-    if (v !== null && v !== undefined) Object.assign(cur, { [k]: v });
-
-  const style = (label: string, patch: (r: RunAttrs) => Partial<RunAttrs>) => {
-    if (editor) {
-      const { from, to, empty } = editor.state.selection;
-      const p = patch(cur);
-      const chain = editor.chain().focus();
-      // a bare caret styles the whole text, as in other design tools
-      if (empty) chain.selectAll().setMark(MARK, p).setTextSelection({ from, to }).run();
-      else chain.setMark(MARK, p).run();
-      return;
-    }
-    const runs = normalizeRuns(n.runs.map((r): TextRun => ({ ...r, ...patch(attrsOf(r)) })));
-    vp.apply(label, [{ op: "update", id: n.id, props: { runs, ...fitText(n, runs) } }]);
-  };
+  const { cur, editing, style } = useTextStyle(vp, n);
   const size = (k: number) =>
     style("Text size", (r) => ({
-      size: Math.max(4, Math.round((editor ? cur.size : r.size) * k)),
+      size: Math.max(4, Math.round((editing ? cur.size : r.size) * k)),
     }));
   const toggle = (key: "italic" | "underline", label: string) =>
     style(label, () => ({ [key]: !cur[key] }));
   const bold = cur.weight >= 600;
   const flag = (on: boolean) =>
-    cn(btn, on && "bg-surface-active text-fg", !editor && "max-sm:hidden");
+    cn(btn, on && "bg-surface-active text-fg", !editing && "max-sm:hidden");
 
   return (
     <>
@@ -55,7 +30,7 @@ export function TextControls({ vp, n, btn }: { vp: Viewport; n: NodeOf<"text">; 
           aria-label="Text colour"
           value={cur.color.slice(0, 7)}
           onChange={(e) => style("Text colour", () => ({ color: e.target.value }))}
-          className="absolute inset-0 opacity-0"
+          className="absolute inset-0 size-full opacity-0"
         />
       </label>
       <FontPicker

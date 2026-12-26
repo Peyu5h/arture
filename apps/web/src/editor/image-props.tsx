@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { autoFocus } from "@/lib/focus";
 import { images } from "@/lib/images";
 import { isPhoto } from "./edit-image";
+import { Section } from "./panel-parts";
 import { PhotoAdjust } from "./photo-adjust";
 import { PhotoEdits } from "./photo-edits";
 
@@ -16,13 +17,12 @@ const CENTRE: Crop = { x: 0.5, y: 0.5, zoom: 1 };
 const icon = { size: 14, strokeWidth: 1.5, absoluteStrokeWidth: true };
 const clamp = (n: number) => Math.round(Math.min(1, Math.max(0, n)) * 100) / 100;
 
-export function ImageProps({
-  n,
-  onCommit,
-}: {
+type Props = {
   n: NodeOf<"image">;
   onCommit: (label: string, p: Record<string, unknown>) => void;
-}) {
+};
+
+function useSource(asset: string) {
   const [, redraw] = useState(0);
   useEffect(() => {
     const off = images.onLoad(() => redraw((v) => v + 1));
@@ -30,16 +30,32 @@ export function ImageProps({
       off();
     };
   }, []);
-  const src = images.get(n.asset);
+  return images.get(asset);
+}
+
+export function ImageProps({ n, onCommit }: Props) {
+  const src = useSource(n.asset);
+  if (!isPhoto(n)) return null;
+  return (
+    <>
+      <Section>
+        <PhotoEdits n={n} src={src} />
+      </Section>
+      <Section>
+        <PhotoAdjust n={n} onCommit={onCommit} />
+      </Section>
+    </>
+  );
+}
+
+// how the picture sits in its frame
+export function Framing({ n, onCommit }: Props) {
+  const src = useSource(n.asset);
   const crop = n.crop ?? CENTRE;
   const set = (label: string, c: Partial<Crop>) =>
     onCommit(label, { fit: "crop", crop: { ...crop, ...c } });
-
-  const photo = isPhoto(n);
-
   return (
-    <div className="space-y-2">
-      {photo && <PhotoEdits key={n.id} n={n} src={src} />}
+    <>
       <SegmentedControl
         label="Image fit"
         className="w-full [&>*]:flex-1"
@@ -73,13 +89,9 @@ export function ImageProps({
               Auto focus
             </button>
           </div>
-          <p className="text-fg-subtle text-xs">
-            Double-click the photo on the canvas to drag it in its frame.
-          </p>
         </>
       )}
-      {photo && <PhotoAdjust key={`tones ${n.id}`} n={n} onCommit={onCommit} />}
-    </div>
+    </>
   );
 }
 

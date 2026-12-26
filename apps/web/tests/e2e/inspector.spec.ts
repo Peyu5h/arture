@@ -22,9 +22,9 @@ test("rotation, corner radius, border and shadow edit a shape", async ({ page })
     return f;
   };
   await expect(await set("Rotation", "375")).toHaveValue("15");
-  // a radius past half the short side is clamped
-  const radius = await set("Corner radius", "9999");
-  await expect(radius).not.toHaveValue("9999");
+  const corners = inspector.getByRole("slider", { name: "Corners" });
+  await corners.fill("40");
+  await expect(corners).toHaveValue("40");
   const width = await set("Border width", "4");
   await expect(width).toHaveValue("4");
 
@@ -62,11 +62,18 @@ test("a drawing flips by its key and by its button", async ({ page }) => {
   await expect(across!).toHaveAttribute("aria-pressed", "false");
 });
 
-plain("settings stay away until asked for, then stay for good", async ({ page }) => {
+plain("the settings are there on a wide window until closed for good", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 800 });
   await page.goto("/app?template=night-shift");
   await page.waitForURL(/\/app\/d\//);
   await expect(page.getByText("Saved on this device")).toBeVisible();
   const inspector = page.getByLabel("Inspector");
+  await expect(inspector.getByRole("heading", { name: "Page" })).toBeVisible();
+  await expect(inspector.getByRole("region", { name: "Layers" })).toBeVisible();
+  await inspector.getByRole("button", { name: "Close settings" }).click();
+  await expect(inspector).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByText("Saved on this device")).toBeVisible();
   await expect(inspector).toHaveCount(0);
   await page.getByLabel("Design canvas").focus();
   await page.keyboard.press("ControlOrMeta+a");
@@ -75,11 +82,14 @@ plain("settings stay away until asked for, then stay for good", async ({ page })
   await expect(inspector.getByRole("heading", { name: /layers$/ })).toBeVisible();
   await page.reload();
   await expect(inspector).toBeVisible();
-  await inspector.getByRole("button", { name: "Close settings" }).click();
-  await expect(inspector).toHaveCount(0);
-  await page.reload();
+});
+
+plain("a smaller window starts with the canvas and the agent", async ({ page }) => {
+  await page.setViewportSize({ width: 1180, height: 800 });
+  await page.goto("/app?template=night-shift");
+  await page.waitForURL(/\/app\/d\//);
   await expect(page.getByText("Saved on this device")).toBeVisible();
-  await expect(inspector).toHaveCount(0);
+  await expect(page.getByLabel("Inspector")).toHaveCount(0);
 });
 
 plain("a tablet shows one panel at a time and keeps the whole page in view", async ({ page }) => {

@@ -1,12 +1,13 @@
 "use client";
 
 import type { Node } from "@arture/schema";
-import { cn, Tooltip } from "@arture/ui";
-import { Copy, SlidersHorizontal, Trash2 } from "lucide-react";
+import { cn, Popover, PopoverContent, PopoverTrigger, Tooltip } from "@arture/ui";
+import { Copy, Crop, SlidersHorizontal, SquareRoundCorner, Trash2 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { duplicate, remove } from "./actions";
 import type { Ctx } from "./commands";
 import { barTop } from "./geometry";
+import { Corners, editing } from "./look-props";
 import { MoreMenu } from "./menus";
 import { CutoutButton } from "./photo-edits";
 import { activeText } from "./text/active";
@@ -24,11 +25,14 @@ export function ContextBar({
   ctx,
   ui,
   onAsk,
+  settings,
   onSettings,
 }: {
   ctx: Ctx;
   ui: UiState;
   onAsk: () => void;
+  // they are open beside the canvas
+  settings: boolean;
   onSettings: () => void;
 }) {
   const { vp, engine } = ctx;
@@ -90,13 +94,41 @@ export function ContextBar({
             aria-label="Colour"
             value={color.slice(0, 7)}
             onChange={(e) => setColor(e.target.value)}
-            className="absolute inset-0 opacity-0"
+            className="absolute inset-0 size-full opacity-0"
           />
         </label>
       )}
-      {n?.type === "image" && <CutoutButton n={n} className={word} onFail={onSettings} />}
+      {n?.type === "image" && (
+        <>
+          <CutoutButton n={n} className={word} onFail={onSettings} />
+          {!n.locked && (
+            <Tooltip label="Crop">
+              <button
+                type="button"
+                aria-label="Crop"
+                className={btn}
+                onClick={() => vp.startCrop(n.id)}
+              >
+                <Crop {...ic} />
+              </button>
+            </Tooltip>
+          )}
+        </>
+      )}
+      {n && "radius" in n && (
+        <Popover>
+          <PopoverTrigger aria-label="Corners" title="Corners" className={btn}>
+            <SquareRoundCorner {...ic} />
+          </PopoverTrigger>
+          <PopoverContent align="center" className="w-60 px-3 py-2">
+            <Corners n={n} edit={editing(vp, n.id)} />
+          </PopoverContent>
+        </Popover>
+      )}
       {n?.type === "text" && <TextControls vp={vp} n={n} btn={btn} />}
-      {(color || n?.type === "text") && <span className="mx-0.5 h-5 w-px bg-border" />}
+      {(color || n?.type === "text" || n?.type === "image") && (
+        <span className="mx-0.5 h-5 w-px bg-border" />
+      )}
       <Tooltip label="Duplicate" keys="Mod D">
         <button
           type="button"
@@ -117,11 +149,13 @@ export function ContextBar({
           <Trash2 {...ic} />
         </button>
       </Tooltip>
-      <Tooltip label="All settings" keys="Mod .">
-        <button type="button" aria-label="All settings" className={btn} onClick={onSettings}>
-          <SlidersHorizontal {...ic} />
-        </button>
-      </Tooltip>
+      {!settings && (
+        <Tooltip label="All settings" keys="Mod .">
+          <button type="button" aria-label="All settings" className={btn} onClick={onSettings}>
+            <SlidersHorizontal {...ic} />
+          </button>
+        </Tooltip>
+      )}
       <MoreMenu ctx={ctx} className={btn} />
     </div>
   );

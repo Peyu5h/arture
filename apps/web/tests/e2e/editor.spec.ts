@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { showLayers, showSettings, test } from "./settings-open";
+import { test } from "./settings-open";
 
 test("draw a rectangle, edit it, undo, and keep it after reload", async ({ page }) => {
   const errors: string[] = [];
@@ -79,7 +79,6 @@ test("slide decks keep the slide strip: add, duplicate, switch, delete", async (
   await pages.getByRole("button", { name: "Slide 1 actions" }).click();
   await page.getByRole("menuitem", { name: "Duplicate slide" }).click();
   await expect(pages.getByRole("button", { name: /^Slide \d$/ })).toHaveCount(3);
-  await showLayers(page);
   await expect(page.getByRole("region", { name: "Layers" }).getByText("rect")).toBeVisible();
   await pages.getByRole("button", { name: "Slide 2", exact: true }).hover();
   await pages.getByRole("button", { name: "Slide 2 actions" }).click();
@@ -166,14 +165,16 @@ test("design check flags a layer moved off the page", async ({ page }) => {
   await page.goto("/app?template=wedding-invite");
   const check = page.getByRole("region", { name: "Design check" });
   await expect(check.getByText("No issues found.")).toBeVisible();
-  await showLayers(page);
   await page.getByRole("region", { name: "Layers" }).getByText("Couple", { exact: true }).click();
-  await showSettings(page);
   const x = page.getByLabel("Inspector").getByLabel("X", { exact: true });
   await x.fill("2000");
   await x.press("Enter");
   await expect(check.getByRole("button", { name: /Couple/ }).first()).toBeVisible();
   await page.getByRole("button", { name: "Undo" }).click();
+  // a layer with nothing wrong has no list, the page says so
+  await expect(check).toHaveCount(0);
+  await page.getByLabel("Design canvas").focus();
+  await page.keyboard.press("Escape");
   await expect(check.getByText("No issues found.")).toBeVisible();
 });
 
@@ -264,9 +265,11 @@ test("designs stack their pages with a page bar and an add page tile", async ({ 
   await expect(page.getByRole("navigation", { name: "Pages" })).toHaveCount(0);
   await expect(bar).toHaveAttribute("aria-label", "Page 1");
   await expect(bar.getByRole("button", { name: "Delete page" })).toBeDisabled();
-  // the empty hint stays above the page, clear of the add page button below it
-  const hint = (await page.getByText("Empty page.").boundingBox())!;
-  expect(hint.y + hint.height).toBeLessThanOrEqual((await bar.boundingBox())!.y);
+  // the ways to begin are on the page, and leave it to a tool that is about to draw
+  await expect(page.getByText("Empty page.")).toBeVisible();
+  await page.keyboard.press("r");
+  await expect(page.getByText("Empty page.")).toHaveCount(0);
+  await page.keyboard.press("v");
 
   // the add page button sits under the last page and scrolls with it
   const add = page.getByRole("button", { name: "Add page", exact: true });

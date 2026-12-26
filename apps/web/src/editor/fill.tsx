@@ -2,7 +2,8 @@
 
 import type { Gradient, Paint } from "@arture/schema";
 import { SegmentedControl } from "@arture/ui";
-import { Slider } from "./slider";
+import { ColorRow } from "./panel-parts";
+import { DragInput, Slider } from "./slider";
 
 type Fill = Exclude<Paint, { t: "image" }>;
 const GRADIENTS: [string, string][] = [
@@ -18,16 +19,22 @@ const pair = ([a, b]: [string, string]) => [
   { o: 1, c: b },
 ];
 
+const recoloured = (g: Gradient, i: number, c: string) =>
+  g.stops.map((s, j) => (j === i ? { ...s, c } : s));
+
 // one colour or a gradient, for whatever is filled with it
 export function FillControl({
   value: fill,
   typeLabel,
   colourLabel,
+  onMove,
   onChange,
 }: {
   value: Fill | undefined;
   typeLabel: string;
   colourLabel: string;
+  // shows a fill on the canvas while a colour or an angle is looked for
+  onMove: (fill: Fill) => void;
   onChange: (label: string, fill: Fill) => void;
 }) {
   const gradient = (props: Partial<Gradient>, label = "Gradient") =>
@@ -54,23 +61,12 @@ export function FillControl({
         }
       />
       {fill?.t === "solid" && (
-        <label className="relative flex h-7 items-center gap-2 rounded-sm px-1 hover:bg-surface-hover focus-within:ring-1 focus-within:ring-ring">
-          <span
-            aria-hidden
-            className="size-4 rounded-xs ring-1 ring-fg/20"
-            style={{ background: fill.color }}
-          />
-          <input
-            type="color"
-            aria-label={colourLabel}
-            value={fill.color.slice(0, 7)}
-            onChange={(e) => onChange("Fill", { t: "solid", color: e.target.value })}
-            className="absolute inset-0 size-full opacity-0"
-          />
-          <span className="font-mono text-fg-muted text-xs uppercase">
-            {fill.color.slice(0, 7)}
-          </span>
-        </label>
+        <ColorRow
+          label={colourLabel}
+          value={fill.color}
+          onMove={(color) => onMove({ t: "solid", color })}
+          onCommit={(color) => onChange("Fill", { t: "solid", color })}
+        />
       )}
       {fill && fill.t !== "solid" && (
         <>
@@ -88,27 +84,25 @@ export function FillControl({
           </div>
           <div className="flex items-center gap-2">
             {fill.stops.slice(0, 2).map((s, i) => (
-              <input
+              <DragInput
                 key={s.o}
                 type="color"
                 aria-label={i ? "End colour" : "Start colour"}
                 value={s.c.slice(0, 7)}
-                onChange={(e) =>
-                  gradient({
-                    stops: fill.stops.map((x, j) => (j === i ? { ...x, c: e.target.value } : x)),
-                  })
-                }
+                onMove={(c) => onMove({ ...fill, stops: recoloured(fill, i, c) })}
+                onDone={(c) => gradient({ stops: recoloured(fill, i, c) })}
                 className="h-6 w-8 shrink-0 cursor-default rounded-xs border border-border bg-transparent"
               />
             ))}
-            <Slider
-              label="Angle"
-              min={0}
-              max={360}
-              value={fill.angle ?? 90}
-              onChange={(angle) => gradient({ angle }, "Gradient angle")}
-            />
           </div>
+          <Slider
+            label="Angle"
+            min={0}
+            max={360}
+            value={fill.angle ?? 90}
+            onMove={(angle) => onMove({ ...fill, angle })}
+            onChange={(angle) => gradient({ angle }, "Gradient angle")}
+          />
         </>
       )}
     </>

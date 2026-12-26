@@ -158,7 +158,7 @@ test("sliders show the change while they move and undo in one step", async ({ pa
   await expect(gray).toHaveValue("0");
   await expect.poll(async () => (await seen(page)).green).toBe(before.green);
 
-  const light = inspector.getByRole("slider", { name: "Brightness" });
+  const light = inspector.getByRole("slider", { name: "Exposure" });
   await light.focus();
   for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowLeft");
   await expect(light).toHaveValue("-3");

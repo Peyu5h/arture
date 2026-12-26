@@ -91,7 +91,7 @@ export function PhotoEdits({ n, src }: { n: NodeOf<"image">; src: CanvasImageSou
   const toggle = (which: "erase" | "expand") => setOpen((o) => (o === which ? null : which));
 
   return (
-    <div className="space-y-1.5 border-border border-b pb-3">
+    <div className="space-y-1.5">
       <Button
         className="w-full text-xs"
         disabled={off || isCutout(n)}

@@ -21,7 +21,7 @@ import type { Ctx } from "./commands";
 import { EditorHeader } from "./header";
 import { type Panel, Rail } from "./rail";
 import { CanvasSkeleton, MAIN, PanelSkeleton } from "./skeletons";
-import { startOf } from "./start";
+import { SETTINGS, startOf } from "./start";
 import type { UiState } from "./viewport-types";
 import { warm } from "./warm";
 import type { Session } from "./workspace";
@@ -60,18 +60,19 @@ const EMPTY: UiState = {
 const side =
   "z-20 min-h-0 shrink-0 flex-col border-border bg-surface max-md:order-1 max-md:border-t";
 const noop = () => () => {};
-// people who like the settings open keep them open
-const SETTINGS = "arture:settings";
 const wide = () => matchMedia("(min-width: 768px)").matches;
 // the canvas keeps a useful width with a panel on both sides
-const roomy = () => window.matchMedia("(min-width: 1024px)").matches;
+const roomy = () => matchMedia("(min-width: 1024px)").matches;
+// and room for the settings to be there from the start, xl in the classes below
+const ample = () => matchMedia("(min-width: 1280px)").matches;
 
 // the frame is in the first html; the canvas, the agent and the other panels load into it
 export function Editor({ docId }: { docId: string }) {
   const [session, setSession] = useState<Session | null>(null);
   // the agent is there from the start; on a phone only while there is no design to cover
   const [panel, setPanel] = useState<Panel | null>("ask");
-  const [settings, setSettings] = useState(false);
+  // nobody knows before the first paint how wide the window is
+  const [settings, setSettings] = useState<boolean>();
   // how often the message box was asked for; each time it takes the caret
   const [asked, setAsked] = useState(0);
   const [exporting, setExporting] = useState(false);
@@ -86,8 +87,10 @@ export function Editor({ docId }: { docId: string }) {
 
   useLayoutEffect(() => {
     if (!wide() && startOf(docId) !== "new") setPanel(null);
-    setSettings(roomy() && localStorage.getItem(SETTINGS) === "open");
+    const kept = localStorage.getItem(SETTINGS);
+    setSettings(kept === "open" ? roomy() : kept !== "closed" && ample());
     delete document.documentElement.dataset.design;
+    delete document.documentElement.dataset.settings;
   }, [docId]);
   const showPanel = (p: Panel | null) => {
     setPanel(p);
@@ -182,7 +185,7 @@ export function Editor({ docId }: { docId: string }) {
             engine={engine}
             pageId={pageId}
             canExport={!!ctx}
-            settings={settings}
+            settings={!!settings}
             onSettings={() => showSettings(!settings)}
             onPalette={() => setPalette(true)}
             exporting={exporting}
@@ -247,13 +250,19 @@ export function Editor({ docId }: { docId: string }) {
             ui={ui}
             onOpen={onOpen}
             onAsk={() => showPanel("ask")}
+            onPanel={showPanel}
+            settings={!!settings}
             onSettings={() => showSettings(true)}
           />
 
-          {settings && (
+          {settings !== false && (
             <aside
               aria-label="Inspector"
-              className={cn(side, "flex max-md:h-[50%] md:w-[264px] md:border-l")}
+              className={cn(
+                side,
+                "flex max-md:h-[50%] md:w-[264px] md:border-l",
+                settings === undefined && "max-xl:hidden in-data-[settings=closed]:hidden",
+              )}
             >
               {ctx ? (
                 <SettingsPanel

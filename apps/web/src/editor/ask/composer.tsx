@@ -3,6 +3,7 @@
 import type { Engine } from "@arture/engine";
 import { Layers } from "lucide-react";
 import { useSyncExternalStore } from "react";
+import { nameOf } from "../name-of";
 import { MessageBox, type MessageBoxProps } from "./message-box";
 
 // the chip says what the next request applies to and follows the selection live
@@ -21,9 +22,7 @@ export function Composer({
     () => engine.selected,
   );
   const first = sel[0] ? engine.store.get(sel[0]) : undefined;
-  const scope = first
-    ? `${first.name || first.type}${sel.length > 1 ? ` +${sel.length - 1}` : ""}`
-    : null;
+  const scope = first ? `${nameOf(first)}${sel.length > 1 ? ` +${sel.length - 1}` : ""}` : null;
   return (
     <MessageBox
       {...box}

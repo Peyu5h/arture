@@ -8,7 +8,7 @@ type Tones = NonNullable<NodeOf<"image">["adjust"]>;
 // off is the value that changes nothing, low what the far left end means. below a quarter light or
 // contrast there is hardly a picture
 const SLIDERS = [
-  { key: "brightness", label: "Brightness", off: 1, low: 0.25 },
+  { key: "brightness", label: "Exposure", off: 1, low: 0.25 },
   { key: "contrast", label: "Contrast", off: 1, low: 0.25 },
   { key: "saturate", label: "Saturation", off: 1, low: 0 },
   { key: "gray", label: "Black and white", off: 0, low: 0 },
@@ -45,9 +45,9 @@ export function PhotoAdjust({
   const changed = SLIDERS.some((s) => (tones[s.key] ?? s.off) !== s.off);
 
   return (
-    <div className="space-y-1 border-border border-t pt-2">
-      <div className="flex h-5 items-center justify-between text-xs">
-        <h3 className="font-medium">Adjust</h3>
+    <div className="space-y-1">
+      <div className="mb-1 flex h-5 items-center justify-between text-xs">
+        <h3 className="font-medium">Light and colour</h3>
         {changed && (
           <button
             type="button"

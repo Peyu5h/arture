@@ -2,14 +2,10 @@
 
 import type { Node } from "@arture/schema";
 import { NumberField, Tooltip } from "@arture/ui";
-import {
-  FlipHorizontal2,
-  FlipVertical2,
-  RotateCw,
-  SquareDashed,
-  SquareRoundCorner,
-} from "lucide-react";
+import { FlipHorizontal2, FlipVertical2, RotateCw, SquareDashed } from "lucide-react";
 import { canFlip, turned } from "./actions";
+import type { Edit } from "./look-props";
+import { ColorRow } from "./panel-parts";
 
 const g = { size: 12, strokeWidth: 1.5, absoluteStrokeWidth: true } as const;
 
@@ -20,9 +16,8 @@ const FLIPS = [
   { axis: "y", label: "Flip vertical", keys: "Shift V", Icon: FlipVertical2 },
 ] as const;
 
-// rotation for every layer, corner radius where the shape has one, and what can be mirrored
-export function Shape({ n, onCommit }: { n: Node; onCommit: Commit }) {
-  const r = "radius" in n ? (typeof n.radius === "number" ? n.radius : n.radius[0]) : undefined;
+// rotation for every layer, and what can be mirrored
+export function Turn({ n, onCommit }: { n: Node; onCommit: Commit }) {
   return (
     <div className="grid grid-cols-2 gap-1">
       <NumberField
@@ -31,16 +26,6 @@ export function Shape({ n, onCommit }: { n: Node; onCommit: Commit }) {
         value={Math.round(n.rotation)}
         onCommit={(v) => onCommit({ rotation: ((v % 360) + 360) % 360 })}
       />
-      {r !== undefined && (
-        <NumberField
-          label="Corner radius"
-          glyph={<SquareRoundCorner {...g} />}
-          value={r}
-          min={0}
-          max={Math.floor(Math.min(n.w, n.h) / 2)}
-          onCommit={(radius) => onCommit({ radius })}
-        />
-      )}
       {canFlip(n) && (
         <div className="grid grid-cols-2 gap-1">
           {FLIPS.map(({ axis, label, keys, Icon }) => (
@@ -64,20 +49,17 @@ export function Shape({ n, onCommit }: { n: Node; onCommit: Commit }) {
 
 export function Border({
   n,
-  onCommit,
-  colorRow,
+  edit,
 }: {
   n: Node & { strokes: { paint: { t: string; color?: string }; width: number }[] };
-  onCommit: Commit;
-  colorRow: (value: string, onPick: (c: string) => void) => React.ReactNode;
+  edit: Edit;
 }) {
   const s = n.strokes[0];
   const color = s?.paint.t === "solid" && s.paint.color ? s.paint.color : "#1f1d1a";
   const width = s?.width ?? 0;
-  const set = (c: string, w: number) =>
-    onCommit({
-      strokes: w > 0 ? [{ paint: { t: "solid", color: c }, width: w, align: "inside" }] : [],
-    });
+  const line = (c: string, w: number) => ({
+    strokes: w > 0 ? [{ paint: { t: "solid", color: c }, width: w, align: "inside" }] : [],
+  });
   return (
     <div className="grid grid-cols-2 items-center gap-1">
       <NumberField
@@ -86,9 +68,14 @@ export function Border({
         value={width}
         min={0}
         max={200}
-        onCommit={(w) => set(color, w)}
+        onCommit={(w) => edit.set("Border", line(color, w))}
       />
-      {colorRow(color, (c) => set(c, width || 2))}
+      <ColorRow
+        label="Border colour"
+        value={color}
+        onMove={(c) => edit.show(line(c, width || 2))}
+        onCommit={(c) => edit.set("Border", line(c, width || 2))}
+      />
     </div>
   );
 }

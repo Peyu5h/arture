@@ -9,6 +9,7 @@ import {
   Eye,
   EyeOff,
   Frame,
+  Group,
   Image,
   Lock,
   LockOpen,
@@ -17,6 +18,7 @@ import {
   Type,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { nameOf } from "./name-of";
 import type { UiState, Viewport } from "./viewport";
 
 const ICON = {
@@ -26,25 +28,22 @@ const ICON = {
   text: Type,
   image: Image,
   path: Spline,
-  group: Frame,
+  group: Group,
 } as const;
 const ic = { size: 14, strokeWidth: 1.5, absoluteStrokeWidth: true } as const;
 
-// what a layer is called until someone names it
-function label(n: Node) {
-  if (n.name) return n.name;
-  if (n.type === "text")
-    return (
-      n.runs
-        .map((r) => r.text)
-        .join("")
-        .split("\n")[0]
-        ?.slice(0, 40) || "Text"
-    );
-  return n.type === "rect" ? "Rectangle" : n.type[0]?.toUpperCase() + n.type.slice(1);
-}
-
 const isParent = (n: Node) => n.type === "frame" || n.type === "group";
+
+const hasWords = (engine: Engine, id: string) =>
+  engine.store.descendants(id).some((d) => {
+    const type = engine.store.get(d)?.type;
+    return type === "text" || type === "image";
+  });
+const flipped = (set: ReadonlySet<string>, nodes: Node[]) => {
+  const next = new Set(set);
+  for (const { id } of nodes) if (!next.delete(id)) next.add(id);
+  return next;
+};
 
 // top of the stack first, like every design tool
 const DRAG = "application/x-arture-layer";
@@ -60,38 +59,43 @@ export function Layers({
   vp: Viewport;
   ui: UiState;
 }) {
-  const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
+  // a drawing starts closed: its parts say little. what is in here is the other way round
+  const [turned, setTurned] = useState<ReadonlySet<string>>(new Set());
+  const isOpen = (n: Node) => turned.has(n.id) !== hasWords(engine, n.id);
   const rows: [Node, number][] = [];
   const walk = (parent: string, depth: number) => {
     for (const id of [...engine.store.childIds(parent)].reverse()) {
       const n = engine.store.get(id);
       if (!n) continue;
       rows.push([n, depth]);
-      if (isParent(n) && !closed.has(id)) walk(id, depth + 1);
+      if (isParent(n) && isOpen(n)) walk(id, depth + 1);
     }
   };
   walk(pageId, 0);
   const [editing, setEditing] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
   const list = useRef<HTMLUListElement>(null);
+  const open = useRef(isOpen);
+  open.current = isOpen;
   const last = ui.selection.at(-1);
   // selecting on the canvas brings the row into view, and opens its parents
   useEffect(() => {
     if (!last) return;
-    const up: string[] = [];
-    let p = engine.store.get(last)?.parentId;
-    while (p && p !== pageId) {
-      up.push(p);
-      p = engine.store.get(p)?.parentId;
+    const shut: Node[] = [];
+    let p = engine.store.get(engine.store.get(last)?.parentId ?? "");
+    while (p && p.id !== pageId) {
+      if (!open.current(p)) shut.push(p);
+      p = engine.store.get(p.parentId ?? "");
     }
-    setClosed((c) =>
-      up.some((id) => c.has(id)) ? new Set([...c].filter((id) => !up.includes(id))) : c,
-    );
-    requestAnimationFrame(() =>
-      list.current
-        ?.querySelector(`[data-id="${CSS.escape(last)}"]`)
-        ?.scrollIntoView({ block: "nearest" }),
-    );
+    if (shut.length) setTurned((t) => flipped(t, shut));
+    requestAnimationFrame(() => {
+      const ul = list.current;
+      const row = ul?.querySelector(`[data-id="${CSS.escape(last)}"]`);
+      if (!ul || !row) return;
+      // the list alone: scrollIntoView would take a phone's whole panel along
+      const [box, r] = [ul.getBoundingClientRect(), row.getBoundingClientRect()];
+      ul.scrollTop += Math.min(0, r.top - box.top) + Math.max(0, r.bottom - box.bottom);
+    });
   }, [last, engine, pageId]);
   // rows are drawn top first, so dropping above a row puts the layer in front of it
   const drop = (dragged: string, target: Node) => {
@@ -102,7 +106,7 @@ export function Layers({
 
   return (
     <section aria-label="Layers" className="flex min-h-0 flex-1 flex-col">
-      <h2 className="px-3 pt-3 pb-1.5 font-medium text-xs">Layers</h2>
+      <h2 className="px-3 pt-2.5 pb-1.5 font-medium text-xs">Layers</h2>
       {rows.length === 0 ? (
         <p className="px-3 text-fg-subtle text-xs">
           Shapes, text and images you add are listed here.
@@ -152,15 +156,9 @@ export function Layers({
                 {isParent(n) ? (
                   <button
                     type="button"
-                    aria-label={closed.has(n.id) ? "Expand" : "Collapse"}
-                    aria-expanded={!closed.has(n.id)}
-                    onClick={() =>
-                      setClosed((c) => {
-                        const next = new Set(c);
-                        if (!next.delete(n.id)) next.add(n.id);
-                        return next;
-                      })
-                    }
+                    aria-label={isOpen(n) ? "Collapse" : "Expand"}
+                    aria-expanded={isOpen(n)}
+                    onClick={() => setTurned((t) => flipped(t, [n]))}
                     className="grid size-5 shrink-0 place-items-center rounded-xs text-fg-subtle hover:bg-surface-active hover:text-fg"
                   >
                     <ChevronRight
@@ -168,7 +166,7 @@ export function Layers({
                       strokeWidth={1.5}
                       className={cn(
                         "transition-transform duration-(--duration-fast)",
-                        !closed.has(n.id) && "rotate-90",
+                        isOpen(n) && "rotate-90",
                       )}
                     />
                   </button>
@@ -180,7 +178,7 @@ export function Layers({
                     aria-label="Layer name"
                     // biome-ignore lint/a11y/noAutofocus: rename starts from a double click on this row
                     autoFocus
-                    defaultValue={label(n)}
+                    defaultValue={nameOf(n)}
                     onFocus={(e) => e.currentTarget.select()}
                     onBlur={(e) => {
                       const name = e.target.value.trim();
@@ -210,7 +208,7 @@ export function Layers({
                     className="flex h-full min-w-0 flex-1 items-center gap-1.5 text-left focus-visible:outline-none"
                   >
                     <Icon {...ic} className="shrink-0" />
-                    <span className="truncate">{label(n)}</span>
+                    <span className="truncate">{nameOf(n)}</span>
                   </button>
                 )}
                 <button

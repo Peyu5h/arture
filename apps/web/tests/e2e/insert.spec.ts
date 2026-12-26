@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { showLayers, test } from "./settings-open";
+import { test } from "./settings-open";
 
 // the model and the photo sources never run here: their answers are canned
 const open = async (page: Page, tab: string) => {
@@ -69,7 +69,6 @@ test("drawings land where they belong: a corner in the corner, a scene behind it
   await page.getByLabel("Search elements").fill("sunset background");
   await page.getByRole("button", { name: "Add sunset sea" }).first().click();
   await expect(inspector.getByRole("heading", { name: "Sunset sea" })).toBeVisible();
-  await showLayers(page);
   // listed from the front to the back
   const layers = page.getByRole("region", { name: "Layers" }).getByRole("listitem");
   await expect(layers).toHaveText([/Leafy corner/, /Sunset sea/]);

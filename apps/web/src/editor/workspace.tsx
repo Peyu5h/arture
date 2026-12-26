@@ -11,6 +11,8 @@ import { type OpenDoc, openDoc } from "./doc";
 import { DRAG_TYPE } from "./insert/drag";
 import { CanvasMenu } from "./menus";
 import { AddPage, PageBar } from "./page-bar";
+import { QuietStart } from "./quiet-start";
+import type { Panel } from "./rail";
 import { bindCommands } from "./shortcuts";
 import { CanvasSkeleton, MAIN } from "./skeletons";
 import { loadRich, TextEditor } from "./text/text-editor";
@@ -35,6 +37,8 @@ export function Workspace({
   ui,
   onOpen,
   onAsk,
+  onPanel,
+  settings,
   onSettings,
 }: {
   docId: string;
@@ -42,6 +46,8 @@ export function Workspace({
   ui: UiState;
   onOpen: (s: Session) => void;
   onAsk: () => void;
+  onPanel: (p: Panel) => void;
+  settings: boolean;
   onSettings: () => void;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -107,6 +113,7 @@ export function Workspace({
   }, [selected]);
 
   const empty = ctx && ctx.engine.store.childIds(ctx.pageId).length === 0;
+  const first = ctx?.engine.store.pages().length === 1;
   return (
     <main
       className={MAIN}
@@ -157,22 +164,34 @@ export function Workspace({
               <span className="mx-0.5 h-5 w-px bg-border" />
               <Zoom vp={ctx.vp} ui={ui} />
             </div>
-            {empty && (
-              <p
-                className={cn(
-                  "pointer-events-none absolute inset-x-0 px-6 text-center text-fg-subtle text-xs max-md:hidden",
-                  // stacked pages put the add page tile at the bottom
-                  ctx.vp.stacked ? "top-2" : "bottom-3",
-                )}
-              >
-                Empty page. Press R for a rectangle, T for text.
-              </p>
-            )}
+            {empty &&
+              (first ? (
+                // out of the way of whatever is about to be drawn
+                ui.tool === "select" && <QuietStart {...ctx} onPanel={onPanel} />
+              ) : (
+                <p
+                  className={cn(
+                    "pointer-events-none absolute inset-x-0 px-6 text-center text-fg-subtle text-xs max-md:hidden",
+                    // stacked pages put the add page tile at the bottom
+                    ctx.vp.stacked ? "top-2" : "bottom-3",
+                  )}
+                >
+                  Empty page. Press R for a rectangle, T for text.
+                </p>
+              ))}
             {ui.editing && (
               <TextEditor key={ui.editing} vp={ctx.vp} engine={ctx.engine} id={ui.editing} />
             )}
             <AgentLayer vp={ctx.vp} engine={ctx.engine} />
-            {picked && <ContextBar ctx={ctx} ui={ui} onAsk={onAsk} onSettings={onSettings} />}
+            {picked && (
+              <ContextBar
+                ctx={ctx}
+                ui={ui}
+                onAsk={onAsk}
+                settings={settings}
+                onSettings={onSettings}
+              />
+            )}
             {ctx.vp.stacked && <PageBar engine={ctx.engine} vp={ctx.vp} ui={ui} />}
             {ctx.vp.stacked && <AddPage vp={ctx.vp} />}
           </>
