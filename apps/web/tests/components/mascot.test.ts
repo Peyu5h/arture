@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   type Body,
   hop,
+  roll,
   settled,
   shape,
   step,
@@ -36,6 +37,7 @@ describe("mascot", () => {
         for (let i = 0; i < 97; i++) step(b, wish(from), 1 / 60);
         let was = numbers(b);
         if (POSES[to].hop) hop(b, POSES[to].hop);
+        if (POSES[to].roll) roll(b);
         for (let i = 0; i < 120; i++) {
           step(b, wish(to), 1 / 60);
           const now = numbers(b);
@@ -47,15 +49,21 @@ describe("mascot", () => {
     expect(worst).toBeLessThan(2.2);
   });
 
-  it("goes round while it works and faces us again when it is done", () => {
+  it("faces its work the whole time, and turns over once when it is done", () => {
     const b = settled(wish("working"));
-    let hidden = 0;
+    const away = () => shape(b).eyes.every((e) => e.at.includes("scale(0 "));
     for (let i = 0; i < 240; i++) {
       step(b, wish("working"), 1 / 60);
-      if (shape(b).eyes.every((e) => e.at.includes("scale(0 "))) hidden++;
+      expect(away()).toBe(false);
     }
-    expect(hidden).toBeGreaterThan(10);
-    for (let i = 0; i < 180; i++) step(b, wish("happy"), 1 / 60);
+    hop(b, 1);
+    roll(b);
+    let hidden = 0;
+    for (let i = 0; i < 180; i++) {
+      step(b, wish("happy"), 1 / 60);
+      if (away()) hidden++;
+    }
+    expect(hidden).toBeGreaterThan(5);
     expect(Math.abs(Math.sin(b.turn))).toBeLessThan(0.03);
     expect(Math.cos(b.turn)).toBeGreaterThan(0.99);
     expect(b.up).toBe(0);

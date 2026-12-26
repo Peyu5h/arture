@@ -10,6 +10,7 @@ const FRONT = Math.cos(EYE);
 export type Body = {
   turn: number;
   turning: number;
+  rolling: boolean;
   phase: number;
   drift: number;
   squash: number;
@@ -41,6 +42,7 @@ export type Wish = {
 export const settled = (w: Wish): Body => ({
   turn: 0,
   turning: 0,
+  rolling: false,
   phase: 0,
   drift: 0,
   squash: 0,
@@ -63,13 +65,19 @@ export function hop(b: Body, push: number) {
   b.giving -= 2.4 * push;
 }
 
+// once round, like a globe
+export function roll(b: Body) {
+  if (b.turn > TURN - 0.5) b.turn -= TURN;
+  b.rolling = true;
+}
+
 export function step(b: Body, w: Wish, dt: number) {
   const near = (v: number, to: number, rate: number) => v + (to - v) * (1 - Math.exp(-rate * dt));
   const { pose } = w;
-  if (pose.spin) {
+  if (b.rolling) {
     // quick round the back, slower while the face is in front
-    const speed = pose.spin * TURN * (1.15 - 0.6 * Math.cos(b.turn));
-    b.turning = near(b.turning, speed, 5);
+    b.turning = near(b.turning, 6 * (1.15 - 0.6 * Math.cos(b.turn)), 6);
+    b.rolling = b.turn < 4;
   } else {
     // on to the next time it faces us, and no further
     const rest = TURN * Math.ceil((b.turn - 0.5) / TURN);

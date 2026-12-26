@@ -2,7 +2,7 @@
 
 import { useInView, useReducedMotion } from "motion/react";
 import { type RefObject, useEffect, useRef, useState } from "react";
-import { type Body, hop, settled, shape, step, type Wish } from "./mascot-body";
+import { type Body, hop, roll, settled, shape, step, type Wish } from "./mascot-body";
 import { type Mood, POSES } from "./mascot-moods";
 
 export type { Mood };
@@ -100,6 +100,7 @@ function useLife(
     let at: [number, number] = pose.gaze ?? [0, 0];
     const rests = mood === "idle" || mood === "asleep" || mood === "sad";
     if (pose.hop) hop(body.current, pose.hop);
+    if (pose.roll) roll(body.current);
 
     const lookAt = (x: number, y: number) => {
       const r = svg.getBoundingClientRect();
@@ -169,8 +170,8 @@ function useLife(
   }, [ref, body, mood, smile, on]);
 }
 
-// arture's mascot: an ink drop with eyes in a beret; flat, no glow. while it works it rolls and
-// stretches, and every mood flows into the next. watch is the thing its eyes stay on
+// arture's mascot: an ink drop with eyes in a beret; flat, no glow. while it works it
+// breathes and watches, and turns over once when something is done. watch is the thing its eyes stay on
 export function Mascot({
   mood: told = "idle",
   size = 24,
@@ -214,11 +215,7 @@ export function Mascot({
       style={{ overflow: "visible" }}
       onPointerEnter={() => setHover(true)}
       onPointerLeave={() => setHover(false)}
-      onPointerDown={() => {
-        // enough of a push to go all the way round
-        body.current.turning = 15;
-        setPoked(true);
-      }}
+      onPointerDown={() => setPoked(true)}
     >
       <g data-m="body" transform={first.body}>
         <path data-m="outline" d={first.outline} fill="var(--fg)" />
