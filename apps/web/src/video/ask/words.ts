@@ -11,12 +11,14 @@ export const VIDEO: Words = {
   thing: "clip",
   doing(name, input) {
     if (name === "find_silences") return "Listening for pauses";
+    if (name === "find_stock") return "Looking for pictures";
     if (name === "look") return "Checking how it looks";
     if (name === "read_timeline") return "Reading the timeline";
     return name === "edit_timeline" ? (label(input) ?? "Editing the timeline") : "Thinking";
   },
   did(name, input) {
     if (name === "find_silences") return "Listened for pauses";
+    if (name === "find_stock") return "Looked through pictures";
     if (name === "look") return "Checked how it looks";
     return label(input) ?? "Edited the timeline";
   },

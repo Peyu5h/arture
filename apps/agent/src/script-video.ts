@@ -7,9 +7,16 @@ type Result = ReturnType<typeof results>[number];
 const Found = z.object({
   clips: z.array(z.object({ pauses: z.array(z.tuple([z.number(), z.number()])).default([]) })),
 });
+const Stock = z.object({ photos: z.array(z.object({ id: z.string(), shot: z.string() })) });
 const json = (r: Result) => (r.output.type === "json" ? r.output.value : null);
+// what stands beside a picture
+const facts = (r: Result) => {
+  const said = r.output.type === "content" && r.output.value.find((v) => v.type === "text");
+  return said ? JSON.parse(said.text) : json(r);
+};
 
-// asks when the message is a question, else cuts pauses, fades music or puts the words on screen
+// asks when the message is a question, else cuts pauses, fades music, makes a promo or puts the
+// words on screen
 export function videoStep(
   system: string,
   ask: string,
@@ -30,6 +37,8 @@ export function videoStep(
         questions: [{ q: "What should it say?", options: ["Day one", "The harbour"] }],
       });
     if (/\bpauses?\b/i.test(ask)) return call("find_silences", {});
+    if (/\bpromo\b/i.test(ask))
+      return call("find_stock", { shots: [{ of: "warm oven" }, { of: "fresh bread" }] });
     const song = system.match(/^ {2}(\S+) audio /m)?.[1];
     if (/\bfade\b/i.test(ask) && song)
       return edit("Fade the music out", { op: "update", id: song, props: { fadeOut: 2 } });
@@ -41,6 +50,11 @@ export function videoStep(
     const ranges = Found.safeParse(json(last)).data?.clips.flatMap((c) => c.pauses) ?? [];
     if (!ranges.length) return text("There are no pauses to cut.");
     return edit("Cut the pauses", { op: "cut", ranges });
+  }
+  if (last.toolName === "find_stock") {
+    const all = Stock.safeParse(facts(last)).data?.photos ?? [];
+    const files = all.filter((p, i) => all[i - 1]?.shot !== p.shot).map((p) => p.id);
+    return edit("Make a promo", { op: "template", name: "event-promo", files });
   }
   if (last.toolName === "edit_timeline") return call("look", {});
   return text("Done. This is the offline model, so it only knows a few edits.");

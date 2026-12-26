@@ -45,6 +45,10 @@ export const Ops = z.object({
       op: z.string(),
       id: z.string().optional(),
       as: z.string().optional(),
+      // of a ready piece
+      style: z.string().optional().catch(undefined),
+      name: z.string().optional(),
+      texts: z.array(z.string()).optional().catch(undefined),
       props: Words.optional(),
     }),
   ),

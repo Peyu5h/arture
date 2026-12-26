@@ -4,7 +4,17 @@ import { z } from "zod";
 import { AskUser } from "../ask";
 import { picture, Seen, shown } from "../seen";
 import { describe, describeClips } from "./describe";
-import { EditTimeline, FindSilences, LookAt, OPS, READY, ReadTimeline, WholeOp } from "./schema";
+import {
+  EACH,
+  EditTimeline,
+  FindSilences,
+  FindStock,
+  LookAt,
+  OPS,
+  READY,
+  ReadTimeline,
+  WholeOp,
+} from "./schema";
 
 function lines(all: Iterable<readonly [string, z.ZodObject]>, times: boolean) {
   const way = { skip: ["op", "words"], times, told: new Map<string, string>() };
@@ -20,7 +30,7 @@ template is a finished video with music, in an empty timeline or after what is t
 cut takes the ranges out of the footage and closes up; words, captions and music stay with the picture they were on. resize refits every picture, text and caption.
 One thing at a time:
 ${lines(OPS, true)}
-id is from the timeline, or tmp_<name> given with as in this batch. asset is a file's name. trim to "picture" ends a clip where the picture ends by then.
+id is from the timeline, or tmp_<name> given with as in this batch. asset is a file's name or a stock id. trim to "picture" ends a clip where the picture ends by then.
 Props:
 ${describeClips(Clip.options)}
 all captions, by caption_style: ${describe(Track.shape.style.unwrap()).slice(1, -1).replaceAll("?", "")}
@@ -50,6 +60,12 @@ export const videoTools = {
     description: EDIT,
     inputSchema: EditTimeline,
     toModelOutput: ({ output }) => told(output),
+  }),
+  find_stock: tool({
+    description: `Stock photos and clips, by what each shot shows (hands kneading dough), never a topic (food). All shots in one call; ${EACH} of each come back on one numbered sheet, in the video's shape. The ids are files for template and asset for add: photo:<id>, clip:<id>.`,
+    inputSchema: FindStock,
+    outputSchema: Seen,
+    toModelOutput: ({ output }) => picture(output),
   }),
   find_silences: tool({
     description:
@@ -105,7 +121,7 @@ Faster: pace 1.25 unless a number is given; with speech, cut the pauses and pace
 Music out: fadeOut 2 to 3 on the last music clip. Music that would go on after the picture is trimmed to "picture" and faded out in the same batch, after the cuts. Leave volumes alone unless asked: lower music under a voice is 0.15 to 0.25.
 Upright for stories: resize 1080x1920; square 1080x1080; 4:5 is 1080x1350. Move x where the subject is cut off. Keep words out of the top 250 and the bottom 340 px of a story.
 Words: title, in one or two styles for the whole video. clean when unsure, hook for the first 2 s of a short, name-bar for who speaks, step for each step, quiet or cinema for calm films, impact or echo for loud ones. A text of your own only for what no style does, 0.045 to 0.14 of the short side, enter rise or fade 0.5.
-A reel, a short or a promo, or a video where there is none: the nearest template, with the user's files in the order that tells it best. Clips already in the timeline go in through files: delete them first in the same batch. Then one more batch: every sample text updated to the user's words, or deleted.
+A reel, a short or a promo, or a video where there is none: the nearest template, with the user's files in the order that tells it best. Clips already in the timeline go in through files: delete them first in the same batch. No files of theirs: find_stock first, a shot for each sample picture, in one look; stock is never shown as their own place, people or product. Then one more batch: every sample text updated to the user's words, as short, or deleted; its look, place and time stay. Say which files found no place.
 Sound: music when asked or in a template; an effect only where something happens.
 Captions say what is spoken: read them to cut by meaning. You cannot hear: when that needs captions and there are none, send the user to the Captions panel.
 Transitions: crossfade 0.5 between scenes, none inside one shot. The clips have to touch.

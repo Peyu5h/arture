@@ -127,6 +127,58 @@ test("cuts the pauses, fades and titles from words, and takes each back", async 
   expect(errors).toEqual([]);
 });
 
+test("a promo out of nothing shows stock pictures, and goes again with one undo", async ({
+  page,
+}) => {
+  await start(page);
+  // the same bytes twice would be one file
+  const shot = (x: number) =>
+    page.screenshot({ type: "jpeg", clip: { x, y: 0, width: 270, height: 480 } });
+  const [warm, fresh] = [await shot(0), await shot(300)];
+  const headers = { "access-control-allow-origin": "*" };
+  await page.route("https://images.pexels.com/**", (r) =>
+    // one of them is gone by the time it is asked for
+    r.request().url().includes("warm-0")
+      ? r.fulfill({ status: 404, headers })
+      : r.fulfill({
+          body: r.request().url().includes("warm") ? warm : fresh,
+          contentType: "image/jpeg",
+          headers,
+        }),
+  );
+  await page.route("**/api/photos?**", (r) => {
+    const q = new URL(r.request().url()).searchParams;
+    expect(q.get("shape")).toBe("wide");
+    const name = q.get("q")!.split(" ")[0];
+    const photos = [0, 1, 2, 3].map((n) => ({
+      id: `${name}-${n}`,
+      provider: "pexels",
+      w: 1080,
+      h: 1920,
+      thumb: `https://images.pexels.com/${name}-${n}/small`,
+      full: `https://images.pexels.com/${name}-${n}/full`,
+      alt: `${name} number ${n}`,
+      author: "Mara Lind",
+      authorUrl: "https://www.pexels.com/@mara",
+    }));
+    return r.fulfill({ json: { ok: true, photos, errors: [], missing: [] } });
+  });
+  await page.getByRole("button", { name: "Ask Arture" }).click();
+  await ask(page, "A promo for our bakery");
+  await expect(dock(page).getByText(/offline model/)).toBeVisible({ timeout: 30_000 });
+  // the first of each that could be drawn, in the places of the template's samples
+  const shots = page.locator("[data-clip][data-type=image]");
+  await expect(shots.and(page.getByLabel(/warm number 1/i))).toHaveCount(1);
+  await expect(shots.and(page.getByLabel(/fresh number 0/i))).toHaveCount(1);
+  await expect(total(page)).toHaveText(/00:15:00/);
+  const card = dock(page).getByRole("region", { name: "Make a promo" });
+  await card.getByRole("button", { name: "Show steps" }).click();
+  await expect(card.getByRole("listitem").first()).toContainText("Looked through pictures");
+
+  await card.getByRole("button", { name: "Undo" }).click();
+  await expect(clips(page)).toHaveCount(0);
+});
+
 test("the conversation and the edit are there after a reload", async ({ page }) => {
   await start(page);
   // nothing of the agent is loaded for somebody who only looks

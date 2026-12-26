@@ -94,6 +94,11 @@ it("the scripted editor fades, cuts, asks and looks", () => {
   expect(step("A title?", ["ask_user", answers])).toMatchObject({
     input: expect.stringContaining("Day one"),
   });
+  expect(step("A promo")).toMatchObject({ toolName: "find_stock" });
+  const photos = ["a", "b", "c"].map((id) => ({ id: `photo:${id}`, shot: id === "c" ? "2" : "1" }));
+  expect(step("A promo", ["find_stock", { ok: true, photos }])).toMatchObject({
+    input: expect.stringContaining('["photo:a","photo:c"]'),
+  });
   expect(step("Harbour", ["edit_timeline", { ok: true }])).toMatchObject({ toolName: "look" });
   expect(step("Harbour", ["look", { ok: true }])).toMatchObject({ type: "text-start" });
 });

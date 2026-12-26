@@ -1,19 +1,33 @@
 import { runVideoTool } from "@arture/ai-client/video";
 import { type Clip, endOf } from "@arture/video";
+import { partsOf, TEMPLATES, TITLES, templateCut } from "@arture/video/library";
 import { z } from "zod";
 import { ensureFont, ensureScripts } from "@/lib/font-catalogue";
 import type { Session } from "../session";
 import { hostOf, listen, soon } from "./host";
 import { look, sheetOf } from "./look";
 import { momentsAfter, Ops } from "./moments";
+import { findStock, withStock } from "./stock";
 
 // letters are measured the moment they are placed, so their fonts have to be there first
-async function lettering(input: unknown) {
-  const words = Ops.safeParse(input).data?.ops.flatMap((o) => [o, o.props ?? {}]) ?? [];
-  const fonts = words.flatMap((w) => w.font ?? []);
-  const texts = words.flatMap((w) => w.text ?? []);
-  if (texts.length || fonts.length)
-    await soon(Promise.all([...fonts.map(ensureFont), ensureScripts(texts)]), 6000);
+async function lettering({ tl }: Session, input: unknown) {
+  const ops = Ops.safeParse(input).data?.ops ?? [];
+  const ready = ops.flatMap((o) => {
+    const [title, whole] = [
+      TITLES.find((t) => o.op === "title" && t.id === o.style),
+      TEMPLATES.find((t) => o.op === "template" && t.slug === o.name),
+    ];
+    const cut = whole && templateCut(whole);
+    return [
+      ...(title ? partsOf(title, tl.store.project).map((p) => p.props) : []),
+      ...(cut ? cut.tracks.flatMap((t) => t.clips) : []),
+    ].flatMap((p) => ("font" in p ? [String(p.font)] : []));
+  });
+  const words = ops.flatMap((o) => [o, o.props ?? {}]);
+  const fonts = new Set([...ready, ...words.flatMap((w) => w.font ?? [])]);
+  const texts = ops.flatMap((o) => [o.text ?? [], o.props?.text ?? [], o.texts ?? []].flat());
+  if (texts.length || fonts.size)
+    await soon(Promise.all([...[...fonts].map(ensureFont), ensureScripts(texts)]), 6000);
 }
 
 // where a clip can be judged: words that arrive have to be there first
@@ -39,7 +53,12 @@ export async function perform(
   known: ReadonlySet<string>,
 ) {
   if (name === "look") return look(session, input, known);
-  if (name === "edit_timeline") await lettering(input);
+  if (name === "find_stock") return findStock(session, input);
+  if (name === "edit_timeline") {
+    const [stocked] = await Promise.all([withStock(session, input), lettering(session, input)]);
+    if (!stocked.ok) return stocked;
+    input = stocked.input;
+  }
   if (name === "find_silences") {
     const { id } = z.object({ id: z.string().optional() }).safeParse(input).data ?? {};
     await listen(session, 90_000, id);

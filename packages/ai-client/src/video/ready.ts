@@ -20,20 +20,20 @@ import type { SoundOp, TemplateOp, TitleOp } from "./schema";
 export function writeTitled(tl: Timeline, op: z.infer<typeof TitleOp>): Op[] | string {
   const title = TITLES.find((t) => t.id === op.style)!;
   const sample = textsOf(title);
-  const { words } = op;
+  const { texts } = op;
   // a countdown says its numbers by itself
-  if (words.length !== sample.length && !(title.id === "countdown" && !words.length))
-    return `${op.style} takes ${sample.length} texts, such as ${JSON.stringify(sample)}, and got ${words.length}`;
+  if (texts.length !== sample.length && !(title.id === "countdown" && !texts.length))
+    return `${op.style} takes ${sample.length} texts, such as ${JSON.stringify(sample)}, and got ${texts.length}`;
   const { fps } = tl.store.project;
   const f = (s: number) => Math.round(s * fps);
   const at = op.x === undefined && op.y === undefined ? undefined : { x: op.x ?? 0, y: op.y ?? 0 };
   const ops = writeTitle(tl, title, {
     start: f(op.start),
     dur: op.dur === undefined ? undefined : f(op.dur),
-    words: words.map((w) => w.replaceAll("*", "")),
+    words: texts.map((w) => w.replaceAll("*", "")),
     at,
   });
-  const on = /\*([^*]+)\*/.exec(words.join(" "))?.[1];
+  const on = /\*([^*]+)\*/.exec(texts.join(" "))?.[1];
   return ops.map((o) => {
     const mark = o.op === "add" && (o.props as { mark?: object } | undefined)?.mark;
     return mark && on ? { ...o, props: { ...o.props, mark: { ...mark, on } } } : o;
@@ -55,7 +55,9 @@ export function writeReady(
   op: z.infer<typeof TemplateOp>,
   apply: (ops: Op[]) => string | null,
 ): Op[] | string {
-  const files = op.files.map((name) => tl.store.assets().find((a) => a.name === name));
+  const files = op.files.map(
+    (f) => tl.store.asset(f) ?? tl.store.assets().find((a) => a.name === f),
+  );
   const lost = op.files.filter((_, i) => !files[i]);
   if (lost[0]) return `no file "${lost[0]}"`;
   if (files.some((a) => a?.kind === "audio")) return "files are the videos and pictures to show";

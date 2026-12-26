@@ -131,15 +131,17 @@ function stepsOf(work: Tool[], n: number) {
   });
 }
 
+// the tools that put a photo they were shown to use
+const PLACES = new Set(["apply_ops", "edit_timeline"]);
 function photosOf(tools: Tool[]) {
   const placed = JSON.stringify(
-    tools.filter((p) => getToolName(p) === "apply_ops").map((p) => p.input),
+    tools.filter((p) => PLACES.has(getToolName(p))).map((p) => p.input),
   );
   return (p: Tool) => {
     const { photos = [], thumbs = [] } = read(Out, "output" in p ? p.output : null);
     return thumbs.map((src, i) => ({
       src,
-      picked: !!photos[i] && placed.includes(`photo:${photos[i].id}"`),
+      picked: !!photos[i] && placed.includes(`:${photos[i].id}"`),
     }));
   };
 }

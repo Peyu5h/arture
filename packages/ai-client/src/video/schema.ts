@@ -52,25 +52,28 @@ export const ResizeOp = z.object({
 // what comes ready with the editor, by name; the names are listed once, in READY
 const oneOf = (all: readonly string[]) =>
   z.string().refine((n) => all.includes(n), { error: (e) => `there is no "${e.input}"` });
-export const TitleOp = z.object({
+export const TitleOp = z.strictObject({
   op: z.literal("title"),
   style: oneOf(TITLES.map((t) => t.id)),
-  words: z.array(z.string()).default([]).describe("all its texts; *stars* mark what matters most"),
+  texts: z.array(z.string()).default([]).describe("all of them; *stars* mark what matters most"),
   start: z.number().min(0),
   dur: z.number().min(0.3).optional(),
   x: z.number().optional(),
   y: z.number().optional().describe("from the middle, else where the style has it"),
 });
-export const SoundOp = z.object({
+export const SoundOp = z.strictObject({
   op: z.literal("sound"),
   name: oneOf(SOUNDS.map((s) => s.id)),
   start: z.number().min(0).default(0),
   volume: z.number().min(0).max(1).default(0.8),
 });
-export const TemplateOp = z.object({
+export const TemplateOp = z.strictObject({
   op: z.literal("template"),
   name: oneOf(TEMPLATES.map((t) => t.slug)),
-  files: z.array(z.string()).default([]).describe("for its sample pictures, in the order shown"),
+  files: z
+    .array(z.string())
+    .default([])
+    .describe("names or stock ids, for its sample pictures in the order shown"),
 });
 export const WholeOp = z.discriminatedUnion("op", [
   CutOp,
@@ -85,14 +88,14 @@ export const WHOLE: ReadonlySet<string> = new Set(WholeOp.options.map((o) => o.s
 
 const names = (all: readonly { id: string }[]) => all.map((x) => x.id).join(" ");
 const inGroups = (groups: readonly string[], all: readonly { id: string; group: string }[]) =>
-  groups.map((g) => `${g.toLowerCase()} ${names(all.filter((x) => x.group === g))}`).join("; ");
+  groups.map((g) => `${g.toLowerCase()}: ${names(all.filter((x) => x.group === g))}`).join("; ");
 // a style with more than one text says how many
 const styles = TITLES.map(({ group, ...t }) => {
   const texts = textsOf({ group, ...t }).length;
   return { id: texts > 1 ? `${t.id}/${texts}` : t.id, group };
 });
-export const READY = `styles, /how many texts: ${inGroups(TITLE_GROUPS, styles)}
-music: ${inGroups(MUSIC_GROUPS, SOUNDS)}
+export const READY = `styles by kind, /how many texts. ${inGroups(TITLE_GROUPS, styles)}
+music by mood. ${inGroups(MUSIC_GROUPS, SOUNDS)}
 effects: ${names(SOUNDS.filter((s) => !isMusic(s)))}
 templates, seconds/pictures: ${TEMPLATES.map((t) => {
   const { shots } = PLANS[t.slug]!(kitOf({ ...t, fps: 30 }));
@@ -108,6 +111,19 @@ export const EditTimeline = z.object({
 export const ReadTimeline = z.object({
   from: z.number().optional(),
   to: z.number().optional(),
+});
+// how many of each search the agent is shown
+export const EACH = 3;
+export const FindStock = z.object({
+  shots: z
+    .array(
+      z.object({
+        of: z.string().min(2).max(80),
+        kind: z.enum(["photo", "clip"]).default("photo"),
+      }),
+    )
+    .min(1)
+    .max(8),
 });
 export const FindSilences = z.object({
   id: z.string().optional().describe("a clip, else all with sound"),

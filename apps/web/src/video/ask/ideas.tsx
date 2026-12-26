@@ -13,10 +13,11 @@ const NEW: Idea[] = [
     prompt: "A five second opening title for the Mill Square market, Saturdays 8 to 1",
   },
   {
-    title: "Announcement for stories",
-    note: "Upright, a few words at a time",
+    title: "Promo for an opening",
+    note: "Upright, with pictures and music",
     icon: <Megaphone {...ic} />,
-    prompt: "An upright story that says the reading room is open late on Fridays, until 9",
+    prompt:
+      "An upright promo for the opening of Northside Bakery, Saturday 12 June from 8, free coffee for the first 50",
   },
   {
     title: "Countdown",
@@ -25,6 +26,12 @@ const NEW: Idea[] = [
     prompt: "A countdown from 5 to 1, one big number a second",
   },
 ];
+const REEL: Idea = {
+  title: "Make a reel of these",
+  note: "Cut to music, with titles",
+  icon: <Clapperboard {...ic} />,
+  prompt: "Make a short upright reel of these clips",
+};
 const EDIT: Idea[] = [
   {
     title: "Cut the pauses",
@@ -52,8 +59,14 @@ const EDIT: Idea[] = [
   },
 ];
 
-export function AskEmpty({ empty, onPick }: { empty: boolean; onPick: (text: string) => void }) {
-  const starters = (empty ? NEW : EDIT).map(({ prompt, ...s }) => ({
+export function AskEmpty({ tl, onPick }: { tl: Timeline; onPick: (text: string) => void }) {
+  const empty = !tl.store.end;
+  const shots = [...tl.store.allClips()].flatMap((c) =>
+    c.type === "video" || c.type === "image" ? c.asset : [],
+  );
+  // several files are material for a reel, one is something to tidy
+  const edits = new Set(shots).size > 2 ? [REEL, ...EDIT.slice(1)] : EDIT;
+  const starters = (empty ? NEW : edits).map(({ prompt, ...s }) => ({
     ...s,
     onPick: () => onPick(prompt),
   }));

@@ -14,7 +14,11 @@ describe("a ready title", () => {
     (style, own) => {
       const { tl, host } = edit();
       const words = own.map((_, i) => `Word ${i}`);
-      const r = editTimeline(tl, batch({ op: "title", style, words, start: 2, dur: 5 }), host);
+      const r = editTimeline(
+        tl,
+        batch({ op: "title", style, texts: words, start: 2, dur: 5 }),
+        host,
+      );
       expect(r).toMatchObject({ ok: true });
       const said = texts(tl);
       expect(new Set(said.map((c) => c.text))).toEqual(new Set(words));
@@ -27,7 +31,7 @@ describe("a ready title", () => {
 
   it("marks the words between stars", () => {
     const { tl, host } = edit();
-    const title = { op: "title", style: "marked", words: ["Only *two days* left"], start: 0 };
+    const title = { op: "title", style: "marked", texts: ["Only *two days* left"], start: 0 };
     editTimeline(tl, batch(title), host);
     expect(texts(tl)[0]).toMatchObject({ text: "Only two days left", mark: { on: "two days" } });
   });
@@ -36,13 +40,13 @@ describe("a ready title", () => {
     const { tl, host } = edit();
     const r = editTimeline(
       tl,
-      batch({ op: "title", style: "name-bar", words: ["Ana"], start: 0 }),
+      batch({ op: "title", style: "name-bar", texts: ["Ana"], start: 0 }),
       host,
     );
     expect(JSON.stringify(r)).toContain("takes 2 texts");
     const odd = editTimeline(
       tl,
-      batch({ op: "title", style: "neon", words: ["A"], start: 0 }),
+      batch({ op: "title", style: "neon", texts: ["A"], start: 0 }),
       host,
     );
     expect(JSON.stringify(odd)).toContain('there is no \\"neon\\"');
