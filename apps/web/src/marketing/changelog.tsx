@@ -1,8 +1,8 @@
 // built in the open: the latest shipped changes, newest first; keep each line true of the live app
 const CHANGES = [
+  { date: "2026-12-26", text: "Ready videos, animated titles, transitions, stickers and music" },
+  { date: "2026-12-26", text: "Invitations for eighteen festivals and family occasions" },
   { date: "2026-12-25", text: "Arture edits short videos: cuts, titles, captions and sound" },
-  { date: "2026-12-25", text: "Captions for videos in five looks, with subtitle files in and out" },
-  { date: "2026-12-25", text: "Ninety templates, with posters and decks Arture drew" },
   { date: "2026-12-24", text: "Documents with slash commands, and Word files in and out" },
 ];
 
