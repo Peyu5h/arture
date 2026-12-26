@@ -170,6 +170,11 @@ function resize(tl: Timeline, { w, h }: { w: number; h: number }, host: Host) {
       }
       return place(c, kx, ky, 1, { w: wrap, size: Math.round(letters) });
     }
+    if (c.type === "shape") {
+      const all = c.w >= was.w && c.h >= was.h;
+      const k = Math.min(to.w, to.h) / Math.min(was.w, was.h);
+      return place(c, kx, ky, 1, all ? to : { w: c.w * k, h: c.h * k });
+    }
     const asset = store.asset(c.asset);
     if (!asset?.w || !asset.h) return place(c, kx, ky, 1);
     const [before, after] = [fillOf(asset, was), fillOf(asset, to)];

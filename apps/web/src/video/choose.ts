@@ -1,4 +1,4 @@
-import { atRest, type Clip, restAt } from "@arture/video";
+import { atRest, type Clip, restAt, withGroup } from "@arture/video";
 import { flushSync } from "react-dom";
 import type { Session, Tool } from "./session";
 
@@ -15,7 +15,7 @@ export function choose(session: Session, id: string, add = false) {
   const clip = tl.store.clip(id);
   if (!clip) return;
   const { selected } = tl;
-  const all = groupOf(session, id);
+  const all = withGroup(tl.store, [id]);
   if (add)
     return tl.select(
       selected.includes(id)
@@ -26,13 +26,6 @@ export function choose(session: Session, id: string, add = false) {
   const alone = selected.includes(id) && selected.length === all.length;
   tl.select(alone ? [id] : all);
   bring(session, clip);
-}
-
-// a clip and those that go with it
-export function groupOf({ tl }: Session, id: string) {
-  const group = tl.store.clip(id)?.group;
-  if (!group) return [id];
-  return [...tl.store.allClips()].filter((c) => c.group === group).map((c) => c.id);
 }
 
 // puts the caret in a text on the picture. it is drawn before this returns, since a phone only

@@ -49,11 +49,11 @@ export function part(tl: Timeline, joined: Pairs) {
   }
 }
 
-// video and pictures go to the back track; words and sound take the first free layer, if any
+// video and pictures go to the back track; the rest take the first free layer, if any
 export function usualTrack(tl: Timeline, type: ClipType, start: number, dur: number) {
   const tracks = tl.store.tracks(kindOf(type));
   if (type === "video" || type === "image") return tracks[0];
-  return (type === "text" ? tracks.slice(1) : tracks).find((t) =>
+  return (type === "audio" ? tracks : tracks.slice(1)).find((t) =>
     isFree(tl.store.clips(t.id), start, dur),
   );
 }

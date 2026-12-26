@@ -12,8 +12,9 @@ import {
   type TimelineOpInput,
   type TrackKind,
   trimmed,
+  withGroup,
 } from "@arture/video";
-import { bring, choose, groupOf } from "../choose";
+import { bring, choose } from "../choose";
 import type { Session } from "../session";
 import { drag } from "./drag";
 import type { TimelineView } from "./view";
@@ -105,7 +106,7 @@ export function dragClip(
   const { tl } = session;
   const was = tl.selected;
   if (e.shiftKey || e.metaKey || e.ctrlKey) return choose(session, id, true);
-  if (!was.includes(id)) tl.select(groupOf(session, id));
+  if (!was.includes(id)) tl.select(withGroup(tl.store, [id]));
   const clips = tl.selected.flatMap((x) => tl.store.clip(x) ?? []);
   const grabbed = view.frameAt(e.clientX);
   const click = () => {

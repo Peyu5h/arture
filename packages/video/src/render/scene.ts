@@ -71,7 +71,7 @@ export class Scene {
     if (needsShader(cut)) await loadShader();
     const failed = await Promise.all(
       clipsAt(cut, frame).map(async (c) => {
-        if (c.type === "text") return null;
+        if (c.type === "text" || c.type === "shape") return null;
         let ok = true;
         if (c.type === "video") {
           const r = this.reader(c);

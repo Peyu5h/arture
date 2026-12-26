@@ -32,9 +32,11 @@ export function spotOf(session: Session, c: VisualClip, fit: Fit): Spot {
   const size = clipSize(measure(), c, cut.project, "asset" in c ? cut.assets[c.asset] : undefined);
   const now = (p: Prop) => valueNow(session, c, p);
   const k = now("scale") * fit.k;
+  // words can be held by a side, so their middle is not where x and y are
+  const off = turned(size.dx * k, size.dy * k, now("rotation"));
   return {
-    x: fit.w / 2 + now("x") * fit.k,
-    y: fit.h / 2 + now("y") * fit.k,
+    x: fit.w / 2 + now("x") * fit.k + off.x,
+    y: fit.h / 2 + now("y") * fit.k + off.y,
     w: size.w * k,
     h: size.h * k,
     turn: now("rotation"),

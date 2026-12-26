@@ -1,4 +1,5 @@
-import type { Clip, ClipOf } from "./schema";
+import { type Clip, isVisual } from "./schema";
+import type { Loop, Motion } from "./style";
 
 const clamp = (t: number) => Math.max(0, Math.min(1, t));
 
@@ -14,16 +15,21 @@ function ends(dur: number, up: number, down: number, at: number) {
 export const fadeAt = (c: Pick<Clip, "dur" | "fadeIn" | "fadeOut">, at: number) =>
   Math.min(...ends(c.dur, c.fadeIn, c.fadeOut, at));
 
-// the entrance or exit a text is in the middle of; `p` is 0 when it is not there and 1 when it is
-export function textMotionAt(c: Pick<ClipOf<"text">, "dur" | "enter" | "exit">, at: number) {
+type Ends = { dur: number; enter?: Motion | undefined; exit?: Motion | undefined };
+// `p` is 0 when it is not there and 1 when it is
+export type Moment = Omit<Motion, "dur"> & { p: number; leaving: boolean };
+
+// the entrance or exit a clip is in the middle of
+export function motionAt(c: Ends, at: number): Moment | null {
   const [here, left] = ends(c.dur, c.enter?.dur ?? 0, c.exit?.dur ?? 0, at);
-  if (c.enter && here < 1) return { type: c.enter.type, p: here, leaving: false };
-  if (c.exit && left < 1) return { type: c.exit.type, p: left, leaving: true };
+  const moment = ({ dur: _, ...m }: Motion, p: number, leaving: boolean) => ({ ...m, p, leaving });
+  if (c.enter && here < 1) return moment(c.enter, here, false);
+  if (c.exit && left < 1) return moment(c.exit, left, true);
   return null;
 }
 
 const sides = (c: Clip) => {
-  const [enter, exit] = c.type === "text" ? [c.enter?.dur ?? 0, c.exit?.dur ?? 0] : [0, 0];
+  const [enter, exit] = isVisual(c) ? [c.enter?.dur ?? 0, c.exit?.dur ?? 0] : [0, 0];
   return [Math.max(c.fadeIn, enter), Math.max(c.fadeOut, exit)] as const;
 };
 // the first frame a clip is all there, past its entrance; its middle when it never is
@@ -36,4 +42,28 @@ export const atRest = (c: Clip, at: number) => {
   return at === restAt(c) || (at >= into && at < c.dur - away);
 };
 // what takes a clip's comings and goings away, for working on it as it stands
-export const STILL = { fadeIn: 0, fadeOut: 0, enter: undefined, exit: undefined } as const;
+export const STILL = {
+  ...{ fadeIn: 0, fadeOut: 0 },
+  ...{ enter: undefined, exit: undefined, loop: undefined },
+} as const;
+// where a loop has got to: moves in parts of the clip's own measure, a turn in degrees
+export function loopAt(loop: Loop | undefined, at: number) {
+  const rest = { x: 0, y: 0, scale: 1, turn: 0, alpha: 1 };
+  if (!loop) return rest;
+  const round = at / loop.dur;
+  const wave = (k = 1) => Math.sin(round * Math.PI * 2 * k);
+  switch (loop.type) {
+    case "pulse":
+      return { ...rest, scale: 1 + 0.04 * wave() };
+    case "drift":
+      return { ...rest, x: 0.16 * wave(), y: 0.07 * wave(2) };
+    case "bob":
+      return { ...rest, y: -0.12 * wave() };
+    case "sway":
+      return { ...rest, turn: 4 * wave() };
+    case "spin":
+      return { ...rest, turn: 360 * round };
+    case "blink":
+      return { ...rest, alpha: 0.5 + 0.5 * Math.cos(round * Math.PI * 2) };
+  }
+}

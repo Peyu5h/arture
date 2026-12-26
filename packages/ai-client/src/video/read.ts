@@ -8,6 +8,7 @@ import {
 } from "@arture/video";
 import { Clip as ClipSchema } from "@arture/video/schema";
 import { z } from "zod";
+import { DRAWING } from "./describe";
 import type { Host } from "./host";
 import { heard, levelsOf, outlineOf, pausesOf } from "./sound";
 import { inSecondsDeep, secs } from "./units";
@@ -32,12 +33,16 @@ const plain = new Map(
 const STYLE = CaptionStyle.parse({}) as Record<string, unknown>;
 const differs = (o: object, from: Record<string, unknown> = {}) =>
   Object.fromEntries(Object.entries(o).filter(([k, v]) => v !== undefined && v !== from[k]));
-const SAID = new Set(["id", "type", "trackId", "start", "dur", "asset", "in", "words", "text"]);
+const SAID = new Set<string>([
+  ...["id", "type", "trackId", "start", "dur", "asset", "in", "words", "text", "name"],
+  ...DRAWING,
+]);
 
 const short = (t: string) => JSON.stringify(t.length > 120 ? `${t.slice(0, 117)}...` : t);
 export function wordsOf(c: Clip): string | null {
   if (c.type === "text") return c.text;
   if (c.type === "caption") return captionText(c);
+  if (c.type === "shape") return c.name ?? c.shape;
   return null;
 }
 

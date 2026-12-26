@@ -1,6 +1,6 @@
 import { cn } from "@arture/ui";
-import { type Asset, type Clip, captionText, clock } from "@arture/video";
-import { CaseSensitive, FileWarning, Image, Link2, Music, VolumeX } from "lucide-react";
+import { type Asset, type Clip, captionText, clock, withGroup } from "@arture/video";
+import { CaseSensitive, FileWarning, Image, Link2, Music, Shapes, VolumeX } from "lucide-react";
 import { memo, useSyncExternalStore } from "react";
 import { agentFocus } from "@/editor/ask/focus-store";
 import { choose, typeInto } from "../choose";
@@ -18,12 +18,23 @@ const ic = {
   className: "shrink-0",
 } as const;
 
+const ICONS = {
+  text: CaseSensitive,
+  shape: Shapes,
+  audio: Music,
+  video: Image,
+  image: Image,
+  caption: CaseSensitive,
+};
+
 export const nameOf = (c: Clip, asset: Asset | undefined) =>
   c.type === "text"
     ? c.text.split("\n")[0] || "Text"
     : c.type === "caption"
       ? captionText(c)
-      : (asset?.name ?? "Media");
+      : c.type === "shape"
+        ? (c.name ?? (c.shape === "ellipse" ? "Ellipse" : "Shape"))
+        : (c.type === "image" && c.slot) || asset?.name || "Media";
 
 export const ClipBox = memo(function ClipBox({
   clip,
@@ -62,8 +73,8 @@ export const ClipBox = memo(function ClipBox({
   if (left > to || left + width < from) return null;
   const name = nameOf(clip, asset);
   const silent = "volume" in clip && clip.volume === 0 && asset?.sound;
-  const words = clip.type === "text" || clip.type === "caption";
-  const Icon = clip.type === "text" ? CaseSensitive : clip.type === "audio" ? Music : Image;
+  const words = clip.type === "text" || clip.type === "caption" || clip.type === "shape";
+  const Icon = ICONS[clip.type];
   // a row of captions is all the same kind, so only the words are worth the room
   const icon = clip.type !== "video" && clip.type !== "caption";
   const onPicture = clip.type === "video" || clip.type === "image";
@@ -88,7 +99,8 @@ export const ClipBox = memo(function ClipBox({
         if (!session.tl.selected.includes(clip.id) && !session.gesture) choose(session, clip.id);
       }}
       onContextMenu={() => {
-        if (!session.tl.selected.includes(clip.id)) session.tl.select([clip.id]);
+        if (!session.tl.selected.includes(clip.id))
+          session.tl.select(withGroup(session.tl.store, [clip.id]));
       }}
       onDoubleClick={() => words && typeInto(session, clip.id)}
       onKeyDown={(e) => {

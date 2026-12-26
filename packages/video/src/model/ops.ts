@@ -17,7 +17,7 @@ const Props = z.record(z.string(), z.unknown());
 export const AddOp = z.object({
   op: z.literal("add"),
   as: Tmp.optional(),
-  type: z.enum(["video", "audio", "image", "text"]),
+  type: z.enum(["video", "audio", "image", "text", "shape"]),
   trackId: Id.optional().describe("omit to use the usual track for this kind of clip"),
   start: Frame.default(0),
   dur: z.number().int().min(1).optional().describe("omit for the source's own length"),

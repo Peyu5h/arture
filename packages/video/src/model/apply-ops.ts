@@ -47,19 +47,31 @@ export function applyOps(
   let applied = 0;
   const filled = new Set(used(tl));
   const joined = joins(tl);
+  // copies made in one batch belong together, apart from what they were made of
+  const copies = new Map<string, string[]>();
   tl.transact(() => {
     parsed.data.ops.forEach((op, index) => {
-      const r = applyOne(tl, op, ids, joined);
+      const r = applyOne(tl, op, ids, joined, copies);
       if (r.ok) applied++;
       else errors.push({ index, message: r.error });
     });
+    for (const made of copies.values()) {
+      const group = made.length > 1 ? tl.newId() : undefined;
+      if (group) for (const id of made) tl.patch(id, { group });
+    }
     prune(tl, filled);
     part(tl, joined);
   }, opts.origin ?? "ai");
   return { applied, errors, ids };
 }
 
-function applyOne(tl: Timeline, op: TimelineOp, ids: Ids, joined: Pairs): Step {
+function applyOne(
+  tl: Timeline,
+  op: TimelineOp,
+  ids: Ids,
+  joined: Pairs,
+  copies: Map<string, string[]>,
+): Step {
   const { store } = tl;
   const real = (id: string) => (isTmpId(id) ? (ids[id] ?? id) : id);
   const claim = (as?: string) => {
@@ -74,9 +86,10 @@ function applyOne(tl: Timeline, op: TimelineOp, ids: Ids, joined: Pairs): Step {
     case "add": {
       const raw = typeof op.props.asset === "string" ? real(op.props.asset) : undefined;
       const asset = raw ? store.asset(raw) : undefined;
+      const drawn = op.type === "text" || op.type === "shape";
       // the sound of a video can be a clip of its own
       const suits = asset?.kind === op.type || (op.type === "audio" && asset?.sound);
-      if (op.type !== "text" && !suits)
+      if (!drawn && !suits)
         return fail(`${op.type} clips need props.asset, the id of a ${op.type} in the project`);
       const available = asset && !op.props.still ? sourceFrames(asset, store.project.fps) : 0;
       const start = Number(op.props.in ?? 0);
@@ -84,7 +97,7 @@ function applyOne(tl: Timeline, op: TimelineOp, ids: Ids, joined: Pairs): Step {
         op.dur ??
         (available
           ? framesFrom(available, { in: start, speed: Number(op.props.speed ?? 1) })
-          : store.project.fps * (op.type === "text" ? 3 : 5));
+          : store.project.fps * (drawn ? 3 : 5));
       const track = op.trackId
         ? store.track(real(op.trackId))
         : usualTrack(tl, op.type, op.start, dur);
@@ -223,14 +236,13 @@ function applyOne(tl: Timeline, op: TimelineOp, ids: Ids, joined: Pairs): Step {
       shift(tl, siblings, endOf(clip), -clip.dur, clip.id);
       lead(tl, clip.trackId, (all) => captionsWithout(all, [[clip.start, endOf(clip)]]));
       return OK;
-    case "duplicate":
-      tl.write({
-        ...first(clip),
-        group: undefined,
-        id: claim(op.as),
-        start: nextFree(siblings, endOf(clip), clip.dur),
-      });
+    case "duplicate": {
+      const id = claim(op.as);
+      const start = nextFree(siblings, endOf(clip), clip.dur);
+      tl.write({ ...first(clip), group: undefined, id, start });
+      if (clip.group) copies.set(clip.group, [...(copies.get(clip.group) ?? []), id]);
       return OK;
+    }
   }
 }
 

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { CaptionPlace, CaptionStyle, Words } from "../captions/style";
 import { Blend, Border, Crop } from "./frame";
 import { Chroma, Look } from "./look";
+import { motions, Side, shapeLook, textLook } from "./style";
 
 // every time in the document is a whole number of project frames, so cuts never drift
 export const Frame = z.number().int().min(0);
@@ -55,12 +56,30 @@ export const Asset = z.object({
   h: z.number().int().min(0).default(0),
   sound: z.boolean().default(false),
   addedAt: z.number().default(0),
+  // who made it and where it is from, for what came from a stock library
+  credit: z.object({ name: z.string(), url: z.url(), from: z.string() }).optional(),
 });
 
-export const TransitionType = z.enum(["crossfade", "fade-black", "slide", "push", "wipe", "zoom"]);
+export const TransitionType = z.enum([
+  "crossfade",
+  "fade-black",
+  "slide",
+  "push",
+  "wipe",
+  "zoom",
+  "fade-white",
+  "blur",
+  "luma",
+  "circle",
+  "split",
+  "clock",
+  "whip",
+  "page",
+]);
 export const Transition = z.object({
   type: TransitionType,
   dur: Length.describe("length in frames, centred on the cut"),
+  from: Side.optional().describe("side the new clip comes from"),
 });
 
 const placed = {
@@ -70,7 +89,7 @@ const placed = {
   dur: Length.describe("length in frames"),
   fadeIn: Frame.default(0).describe("frames it takes to appear, sound included"),
   fadeOut: Frame.default(0).describe("frames it takes to go, sound included"),
-  group: z.string().optional(),
+  group: z.string().max(40).optional().describe("clips of one group are moved together"),
 };
 
 export const Ease = z.enum(["linear", "in", "out", "in-out", "hold"]);
@@ -120,6 +139,7 @@ const visual = {
   transition: Transition.optional().describe(
     "how the clip before gives way to this one; only while the two touch",
   ),
+  ...motions,
 };
 const footage = {
   crop: Crop.optional().describe("0 to 1 cut off each side"),
@@ -160,11 +180,10 @@ export const ImageClip = z.object({
   ...footage,
   type: z.literal("image"),
   asset: z.string(),
+  // a sample picture waiting for footage, with what belongs in its place
+  slot: z.string().max(80).optional(),
   keys: keys(lookKeys),
 });
-export const TextMotionType = z.enum(["fade", "rise", "type-on", "words", "pop"]);
-export const TextMotion = z.object({ type: TextMotionType, dur: Length });
-
 export const TextClip = z.object({
   ...placed,
   ...visual,
@@ -178,8 +197,14 @@ export const TextClip = z.object({
   align: z.enum(["left", "center", "right"]).default("center"),
   w: z.number().min(16).max(7680).default(1200).describe("width lines wrap at, in px"),
   background: Color.optional().describe("a box behind the words"),
-  enter: TextMotion.optional().describe("how the words arrive at the clip's start"),
-  exit: TextMotion.optional().describe("how they leave before its end"),
+  ...textLook,
+});
+export const ShapeClip = z.object({
+  ...placed,
+  ...visual,
+  type: z.literal("shape"),
+  keys: keys(lookKeys),
+  ...shapeLook,
 });
 
 export const CaptionClip = z.object({
@@ -197,6 +222,7 @@ export const Clip = z.discriminatedUnion("type", [
   AudioClip,
   ImageClip,
   TextClip,
+  ShapeClip,
   CaptionClip,
 ]);
 export const Item = z.discriminatedUnion("type", [
@@ -207,6 +233,7 @@ export const Item = z.discriminatedUnion("type", [
   AudioClip,
   ImageClip,
   TextClip,
+  ShapeClip,
   CaptionClip,
 ]);
 
@@ -218,7 +245,6 @@ export type Ease = z.infer<typeof Ease>;
 export type Key = z.infer<typeof Key>;
 export type TransitionType = z.infer<typeof TransitionType>;
 export type Transition = z.infer<typeof Transition>;
-export type TextMotionType = z.infer<typeof TextMotionType>;
 export type Clip = z.infer<typeof Clip>;
 export type ClipType = Clip["type"];
 export type ClipOf<T extends ClipType> = Extract<Clip, { type: T }>;

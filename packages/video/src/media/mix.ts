@@ -16,6 +16,9 @@ export interface Segment {
   speed: number;
   // how loud it is at a timeline sample
   gain: (at: number) => number;
+  // a loop goes straight on from the part before, or into the part after
+  before?: boolean;
+  after?: boolean;
 }
 type Sound = Extract<Clip, { volume: number }>;
 
@@ -61,7 +64,10 @@ export function segments(cut: Cut): Segment[] {
         return;
       }
       const offset = Math.round(0 - timelineAt(c, 0) * per);
-      last = { key, asset: c.asset, start, end: stop, offset, speed, gain, clip: c };
+      const before = !!last && last.end === start && loops(last.clip, c, sourceFrames(asset, fps));
+      if (before) last!.after = true;
+      const seg = { key, asset: c.asset, start, end: stop, offset, speed, gain, clip: c };
+      last = before ? { ...seg, before } : seg;
       out.push(last);
     });
   }
@@ -70,6 +76,8 @@ export function segments(cut: Cut): Segment[] {
 
 // nothing changes at the cut, so there is no click to hide
 const runsOn = (a: Sound, b: Sound) => Math.abs(loudness(a, b.start) - loudness(b, b.start)) < 1e-6;
+const loops = (a: Sound, b: Sound, source: number) =>
+  a.asset === b.asset && b.in === 0 && sourceAt(a, endOf(a)) === source && runsOn(a, b);
 
 // between two parts of one take the sound just runs on
 const sounding = (j: Join | null) =>
@@ -110,7 +118,11 @@ export async function mix(
           g0 = s.gain(at - into);
           g1 = s.gain(at - into + STEP);
         }
-        const edge = Math.min(1, (at - s.start + 1) / EDGE, (s.end - at) / EDGE);
+        const edge = Math.min(
+          1,
+          s.before ? 1 : (at - s.start + 1) / EDGE,
+          s.after ? 1 : (s.end - at) / EDGE,
+        );
         const g = (g0 + ((g1 - g0) * into) / STEP) * edge;
         const o = at - from;
         out[0][o]! += src[0][i]! * g;

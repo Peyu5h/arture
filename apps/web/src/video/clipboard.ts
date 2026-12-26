@@ -8,6 +8,7 @@ import {
   isVisual,
   nextFree,
   type TimelineOpInput,
+  textLook,
 } from "@arture/video";
 import { chosen } from "./actions";
 import { reveal } from "./add-media";
@@ -72,31 +73,38 @@ function linesAt(taken: CaptionClip[], said: CaptionClip[], by: number) {
 export const canPaste = () => !!copied;
 
 export function duplicate(c: Ctx) {
-  const clips = chosen(c);
-  const as = (x: Clip) => `tmp_${clips.indexOf(x)}`;
-  const groups = new Map<string, Clip[]>();
-  for (const x of clips) if (x.group) groups.set(x.group, [...(groups.get(x.group) ?? []), x]);
-  const r = c.session.apply("Duplicate", [
-    ...clips.map((x) => ({ op: "duplicate" as const, id: x.id, as: as(x) })),
-    // the copies belong together as the ones they came from do
-    ...[...groups.values()].map((g) => ({ op: "group" as const, ids: g.map(as) })),
-  ]);
+  const r = c.session.apply(
+    "Duplicate",
+    chosen(c).map((x, i) => ({ op: "duplicate", id: x.id, as: `tmp_${i}` })),
+  );
   reveal(c.session, Object.values(r.ids));
 }
 
 // what a clip looks and sounds like, without what it is and when it plays
 const PLACE = ["x", "y", "scale", "rotation", "opacity", "blend"];
 const FOOTAGE = ["crop", "flipX", "flipY", "look", "chroma", "radius", "border", "shadow"];
-const TEXT = ["font", "weight", "size", "color", "align", "w", "background", "enter", "exit"];
+const MOVES = ["enter", "exit", "loop"];
+const TEXT = [
+  "font",
+  "weight",
+  "size",
+  "color",
+  "align",
+  "w",
+  "background",
+  ...Object.keys(textLook),
+];
+const SHAPE = ["color", "stroke", "radius"];
 export function pasteSettings(c: Ctx) {
   const from = copied?.clips[0] as (Clip & Record<string, unknown>) | undefined;
   if (!from) return;
   const ops = chosen(c).flatMap((to): TimelineOpInput[] => {
     const both = (is: (x: Clip) => boolean) => is(from) && is(to);
     const names = [
-      ...(both(isVisual) ? PLACE : []),
+      ...(both(isVisual) ? [...PLACE, ...MOVES] : []),
       ...(both(isFootage) ? FOOTAGE : []),
       ...(both((x) => x.type === "text") ? TEXT : []),
+      ...(both((x) => x.type === "shape") ? SHAPE : []),
       ...(both((x) => "volume" in x) ? ["volume"] : []),
     ];
     if (!names.length) return [];

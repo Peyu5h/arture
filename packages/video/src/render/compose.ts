@@ -1,7 +1,7 @@
 import type { VideoSample } from "mediabunny";
 import { shownSize } from "../model/frame";
 import { type Prop, valueAt } from "../model/keys";
-import { fadeAt } from "../model/motion";
+import { fadeAt, motionAt } from "../model/motion";
 import {
   type ClipOf,
   type Cut,
@@ -12,8 +12,10 @@ import {
   type VisualClip,
 } from "../model/schema";
 import { type Join, joinAt } from "../model/transition";
+import { arrive, sway } from "./arrive";
 import { captionsAt, drawCaption } from "./caption";
-import { drawBackdrop, drawFootage, MIXES } from "./picture";
+import { drawBackdrop, drawFootage, MIXES, sizeOf } from "./picture";
+import { drawShape } from "./shape";
 import { block, drawWords } from "./text";
 import { transit } from "./transit";
 
@@ -59,14 +61,14 @@ export function compose(ctx: Ctx, cut: Cut, frame: number, picture: PictureOf) {
     if (join) {
       // the middle of the frame, so the first and last are as far from done as each other
       const p = (frame - join.from + 0.5) / join.dur;
-      transit(ctx, join.type, p, project, draw(join.out), draw(join.into));
+      transit(ctx, join, p, project, draw(join.out), draw(join.into));
     } else draw(clip)(ctx);
   for (const { clip, style } of captionsAt(cut, frame))
     drawCaption(ctx, project, style, clip, frame - clip.start + 0.5);
 }
 
 function drawClip(ctx: Ctx, project: Project, c: VisualClip, frame: number, picture: PictureOf) {
-  const { w, h } = project;
+  const { w, h, fps } = project;
   const at = frame - c.start;
   const now = (prop: Prop) => valueAt(c, prop, at);
   const alpha = now("opacity") * fadeAt(c, at + 0.5);
@@ -77,15 +79,23 @@ function drawClip(ctx: Ctx, project: Project, c: VisualClip, frame: number, pict
   ctx.translate(w / 2 + now("x"), h / 2 + now("y"));
   ctx.rotate((now("rotation") * Math.PI) / 180);
   ctx.scale(now("scale"), now("scale"));
-  if (c.type === "text") drawWords(ctx, c, at + 0.5);
+  if (c.type === "text") drawWords(ctx, c, at + 0.5, fps);
   else {
-    const p = picture(c);
-    if (p) drawFootage(ctx, c, p, project);
+    const p = c.type === "shape" ? undefined : picture(c);
+    const box = c.type === "shape" ? c : p && shownSize(sizeOf(p), project, c.crop);
+    if (box) {
+      const unit = Math.min(box.w, box.h) * 0.5;
+      sway(ctx, c.loop, at, unit);
+      arrive(ctx, motionAt(c, at + 0.5), box, unit, () =>
+        c.type === "shape" ? drawShape(ctx, c) : drawFootage(ctx, c, p!, project),
+      );
+    }
   }
   ctx.restore();
 }
 
-// size of a clip's box in project pixels before its own scale, for outlines and hit tests
+// a clip's box in project pixels before its own scale, for outlines and hit tests. dx and dy go
+// from its x and y to the middle of the box
 export function clipSize(
   ctx: Ctx,
   c: VisualClip,
@@ -93,8 +103,10 @@ export function clipSize(
   source?: { w: number; h: number },
 ) {
   if (c.type === "text") {
-    const { width, height, pad } = block(ctx, c);
-    return { w: width + pad[0] * 2, h: height + pad[1] * 2 };
+    const { width, height, pad, dx, dy } = block(ctx, c);
+    return { w: width + pad[0] * 2, h: height + pad[1] * 2, dx, dy };
   }
-  return shownSize(source ?? { w: 0, h: 0 }, project, c.crop);
+  const mid = { dx: 0, dy: 0 };
+  if (c.type === "shape") return { w: c.w, h: c.h, ...mid };
+  return { ...shownSize(source ?? { w: 0, h: 0 }, project, c.crop), ...mid };
 }

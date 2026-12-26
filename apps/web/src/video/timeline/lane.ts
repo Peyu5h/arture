@@ -1,4 +1,4 @@
-import { groupOf } from "../choose";
+import { withGroup } from "@arture/video";
 import type { Session } from "../session";
 import { drag } from "./drag";
 import type { TimelineView } from "./view";
@@ -55,7 +55,10 @@ export function enclose(
             b.bottom - top > box.top
           );
         });
-        const all = met.flatMap((el) => groupOf(session, el.dataset.clip!));
+        const all = withGroup(
+          session.tl.store,
+          met.map((el) => el.dataset.clip!),
+        );
         tl.select([...new Set([...kept, ...all])]);
       },
       end() {

@@ -1,10 +1,12 @@
 import { type Clip, endOf, isVisual, type TransitionType, type VisualClip } from "./schema";
+import type { Side } from "./style";
 
 // two clips that touch, while one gives way to the other
 export interface Join {
   out: VisualClip;
   into: VisualClip;
   type: TransitionType;
+  side: Side | undefined;
   // first frame and length on the timeline, centred on the cut
   from: number;
   dur: number;
@@ -21,9 +23,9 @@ export function joinInto(clips: readonly Clip[], i: number): Join | null {
   if (!into || !isVisual(into) || !into.transition) return null;
   const out = touching(clips, i);
   if (!out || !isVisual(out)) return null;
-  const { type, dur: wanted } = into.transition;
+  const { type, dur: wanted, from: side } = into.transition;
   const dur = Math.min(wanted, out.dur, into.dur);
-  return { out, into, type, from: into.start - Math.floor(dur / 2), dur };
+  return { out, into, type, side, from: into.start - Math.floor(dur / 2), dur };
 }
 
 // the transition going on at a frame, on a track whose clip there is clips[i]

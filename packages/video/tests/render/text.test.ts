@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { type ClipOf, TextClip, textMotionAt } from "../../src";
+import { type ClipOf, motionAt, TextClip } from "../../src";
 import type { Ctx } from "../../src/render/compose";
-import { drawWords } from "../../src/render/text";
+import { block, drawWords } from "../../src/render/text";
 import { project } from "../model/fixture";
 
 // ten wide for every letter, and a list of what was drawn how strongly
@@ -56,15 +56,15 @@ const said = (c: ClipOf<"text">, at: number) =>
 describe("entrances and exits", () => {
   it("run at either end and leave the middle alone", () => {
     const c = clip({ enter: { type: "rise", dur: 10 }, exit: { type: "pop", dur: 20 } });
-    expect(textMotionAt(c, 5)).toEqual({ type: "rise", p: 0.5, leaving: false });
-    expect(textMotionAt(c, 50)).toBeNull();
-    expect(textMotionAt(c, 90)).toEqual({ type: "pop", p: 0.5, leaving: true });
+    expect(motionAt(c, 5)).toEqual({ type: "rise", p: 0.5, leaving: false });
+    expect(motionAt(c, 50)).toBeNull();
+    expect(motionAt(c, 90)).toEqual({ type: "pop", p: 0.5, leaving: true });
   });
 
   it("fit a clip shorter than both", () => {
     const c = clip({ dur: 12, enter: { type: "fade", dur: 10 }, exit: { type: "fade", dur: 20 } });
-    expect(textMotionAt(c, 9)).toMatchObject({ p: 0.9, leaving: false });
-    expect(textMotionAt(c, 11)).toMatchObject({ p: 0.5, leaving: true });
+    expect(motionAt(c, 9)).toMatchObject({ p: 0.9, leaving: false });
+    expect(motionAt(c, 11)).toMatchObject({ p: 0.5, leaving: true });
   });
 
   it("types letter by letter, each where it will stay", () => {
@@ -90,6 +90,28 @@ describe("entrances and exits", () => {
     expect(strong[0]).toBeGreaterThan(strong[1]!);
     expect(strong[1]).toBeGreaterThan(strong[2] ?? 0);
     expect(frame(c, 19.9).every((d) => d.alpha > 0.99)).toBe(true);
+  });
+
+  it("brings lines in one after another and takes the first away first", () => {
+    const by = { type: "fade", by: "line", dur: 20 } as const;
+    const c = clip({ text: "One\ntwo\nthree", enter: by, exit: by });
+    const [first, , third] = frame(c, 8).map((d) => d.alpha);
+    expect(first).toBeGreaterThan(third ?? 0);
+    const out = frame(c, 92);
+    expect(out.at(-1)!.alpha).toBeGreaterThan(out[0]!.alpha);
+  });
+
+  it("holds words by the side they are anchored to", () => {
+    const { ctx } = paper();
+    const at = (text: string, anchor?: "left" | "bottom-right") => {
+      const c = clip({ text, ...(anchor && { anchor }) });
+      const { width, height, dx, dy } = block(ctx, c);
+      return [dx - width / 2, dy + height / 2].map((n) => n + 0);
+    };
+    expect(at("Hi", "left")[0]).toBe(0);
+    expect(at("Hello there", "left")[0]).toBe(0);
+    expect(at("Hello there", "bottom-right")[1]).toBe(0);
+    expect(at("Hi")[0]).toBe(-10);
   });
 
   it("rises into place and leaves upwards", () => {

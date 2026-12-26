@@ -31,7 +31,7 @@ it("reads as one line for each clip, with what differs from plain", () => {
     "  gap 0 to 2",
     `  ${talk} video "talk.mp4" 2 to 20; from 2 of 20 s; loudness per 1 s 807888808888888888; pauses [[3.14,4.1],[9.14,9.9]]`,
     `${text!.trackId} (visual)`,
-    `  ${text!.id} text "Day one" 1 to 3.5; {"size":150,"enter":{"type":"rise","dur":0.5}}; 525x173 px`,
+    `  ${text!.id} text "Day one" 1 to 3.5; {"enter":{"type":"rise","dur":0.5},"size":150}; 525x173 px`,
     "files:",
     '  "photo.mp4" image 3000x4000, not in the edit',
     '  "song.mp4" audio 60 s',
