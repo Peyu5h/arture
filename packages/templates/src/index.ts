@@ -1,4 +1,4 @@
-import { applyOps, type Engine, type OpError } from "@arture/engine";
+import { applyAll, type Engine, type OpError } from "@arture/engine";
 import type { Op } from "@arture/schema";
 import { BOLD } from "./bold";
 import { CARDS } from "./cards";
@@ -85,6 +85,13 @@ const ORDER: [string, Look][] = [
   ["makar-sankranti", "playful"],
   ["onam-invite", "traditional"],
   ["pongal-invite", "bold"],
+  ["janmashtami", "luxury"],
+  ["dussehra-mela", "bold"],
+  ["gurpurab", "editorial"],
+  ["baisakhi-mela", "playful"],
+  ["shubh-vivah", "luxury"],
+  ["shop-opening", "traditional"],
+  ["griha-pravesh", "playful"],
   // general designs, then festival and indic-script ones
   ["open-studio", "editorial"],
   ["night-shift", "bold"],
@@ -118,20 +125,15 @@ const ORDER: [string, Look][] = [
   ["records-fair", "retro"],
   ["diwali-dhamaka", "traditional"],
   ["ward-banner-telugu", "civic"],
-  ["griha-pravesh-invite", "traditional"],
-  ["voter-awareness-kannada", "civic"],
   ["tiffin-menu", "traditional"],
-  ["blood-donation-camp", "civic"],
+  ["voter-awareness-kannada", "civic"],
   ["aaj-ki-thali", "traditional"],
-  ["holi-hai", "playful"],
+  ["blood-donation-camp", "civic"],
   ["onam-offer", "traditional"],
   ["ward-banner-malayalam", "civic"],
-  ["ganeshotsav-marathi", "traditional"],
   ["poha-recipe-thumbnail", "playful"],
-  ["pongal-greeting", "traditional"],
   ["ward-banner-tamil", "civic"],
   ["match-analysis-thumbnail", "bold"],
-  ["sharodiya-bengali", "traditional"],
   ["jan-sabha-hindi", "civic"],
   ["fafda-jalebi-gujarati", "playful"],
   ["wedding-invite", "luxury"],
@@ -156,9 +158,6 @@ export function getTemplate(slug: string) {
   return TEMPLATES.find((t) => t.slug === slug);
 }
 
-const REFS = new Set(["id", "parentId", "to", "before", "after"]);
-// the most a batch takes
-const MOST = 60;
 type Steps = { start: { steps: { input: { ops?: Op[] } }[] } };
 
 async function opsOf(t: Template) {
@@ -175,17 +174,6 @@ async function opsOf(t: Template) {
 // other pages it has, and returns what went wrong
 export async function drawing(t: Template) {
   const ops = await opsOf(t);
-  return (engine: Engine, pageId: string) => {
-    const real = new Map([["page", pageId]]);
-    const errors: OpError[] = [];
-    for (let i = 0; i < ops.length; i += MOST) {
-      const part = JSON.parse(JSON.stringify(ops.slice(i, i + MOST)), (k, v) =>
-        REFS.has(k) ? (real.get(v) ?? v) : v,
-      );
-      const r = applyOps(engine, { label: `Template: ${t.title}`, ops: part });
-      for (const [name, id] of Object.entries(r.ids)) real.set(name, id);
-      errors.push(...r.errors);
-    }
-    return errors;
-  };
+  return (engine: Engine, pageId: string): OpError[] =>
+    applyAll(engine, { label: `Template: ${t.title}`, ops }, { ids: { page: pageId } }).errors;
 }

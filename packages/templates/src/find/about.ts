@@ -48,7 +48,7 @@ talk-title | talk title slide speaker webinar | conference keynote | design tech
 designer-profile-cover | profile header personal cover | | designer portfolio freelancer | quiet refined | spark letters
 quarterly-review | quarterly report chart sales results slide | quarter | business finance | clean calm clear | bar chart growth
 form-follows | exhibition poster museum | exhibition | art museum gallery design | geometric modernist bright | bauhaus shapes squares circle
-short-film-festival | film festival poster cinema | film festival | film cinema theatre | grainy cultured | film reel dots
+short-film-festival | film festival programme movie screening | film festival movie night | cinema movies arts | moody cinematic night | projector film reel
 birthday-invite | birthday party invitation | birthday fifth children | | cheerful sweet fun | bunting star
 weekend-sale | sale discount promotion | weekend sale | retail shop store | loud urgent simple | stripes
 study-timetable-thumbnail | video thumbnail study vlog | exams finals | student school education | tidy friendly light | timetable planner
@@ -63,20 +63,15 @@ coaching-admissions | admissions open enrolment | admissions exam | coaching tui
 records-fair | market fair announcement | sunday market | music vinyl records shop | warm nostalgic seventies | sun stripes
 diwali-dhamaka | festival sale offer discount | diwali deepavali hindu festival of lights | sweets shop | rich warm festive | lamps diya
 ward-banner-telugu | election campaign banner candidate | local election | politics council | clear strong | star
-griha-pravesh-invite | housewarming invitation | housewarming new home hindu ceremony | | warm homely ceremonial | pot flowers garland
 voter-awareness-kannada | public awareness campaign voting | election voting day | government ngo community | clear civic | ballot box
 tiffin-menu | restaurant menu price list | breakfast | south indian restaurant food | fresh homely | leaf banana leaf
 blood-donation-camp | public notice health campaign charity | blood donation drive | hospital health ngo community | clear urgent caring | blood drop
 aaj-ki-thali | daily special menu lunch | lunch | indian restaurant food vegetarian | warm simple homely | plate of food bowls
-holi-hai | party invitation event | holi hindu festival of colours spring | events | joyful bright wild | paint splashes blobs
 onam-offer | festival sale offer discount | onam harvest festival | fashion saree clothing textile shop | warm festive | flower carpet pookalam
 ward-banner-malayalam | election campaign banner candidate | local election | politics council | clear plain | diamond
-ganeshotsav-marathi | festival event poster | ganesh chaturthi hindu festival | community temple | devotional rich | marigold arch
 poha-recipe-thumbnail | recipe video thumbnail cooking | breakfast | food blog cooking channel | sunny quick fresh | bowl plate leaf
-pongal-greeting | festival greeting card | pongal harvest hindu festival | | sunny warm joyful | sun pot sugarcane
 ward-banner-tamil | election campaign banner candidate | local election | politics council | formal strong | star compass
 match-analysis-thumbnail | video thumbnail sports analysis | match day | cricket sport channel | loud dramatic | question mark
-sharodiya-bengali | festival greeting card | durga puja hindu festival | community | devotional graceful | flower
 jan-sabha-hindi | election rally public meeting notice | local election rally | politics | strong direct | list
 fafda-jalebi-gujarati | snack offer weekend special | sunday breakfast | street food snacks shop | sunny cheerful | badge burst
 wedding-invite | wedding invitation | wedding marriage hindu | | elegant formal rich | mandala gold border
@@ -91,4 +86,22 @@ ward-banner-kannada | election campaign banner candidate | local election | poli
 dhaba-menu-punjabi | restaurant menu price list | | north indian restaurant roadside food | hearty homely | awning
 chai-tapri | menu board price list chalkboard | | tea stall street food cafe | rustic casual handwritten | chalkboard
 budget-setup-thumbnail | video thumbnail review | | gadgets desk technology channel | loud electric | arrow price tag
+satyanarayan-puja | puja invitation katha religious ceremony | satyanarayan puja katha pooja housewarming | hindu temple religious family | devotional ornate rich premium | vishnu narayan god arch gold border banana leaves
+diwali-invite | diwali party invitation greeting | diwali deepavali festival of lights lakshmi puja | hindu family | rich glowing festive premium | diya oil lamp rangoli mandala lantern stars
+ganesh-chaturthi | ganesh festival invitation | ganesh chaturthi ganeshotsav ganpati visarjan aarti | hindu temple mandal | joyful devotional bright | ganesha ganpati idol marigold toran sun
+durga-puja | durga puja invitation programme | durga puja navratri dussehra pujo ashtami | hindu temple club bengal | bold devotional red | durga goddess face crown alpona
+garba-invite | garba dandiya invitation | navratri garba dandiya raas | dance event gujarat | colourful lively folk | ghagra skirt mandala mirror work dandiya sticks
+eid-invite | eid dinner invitation greeting | eid ramadan ramzan iftar | muslim family feast | calm elegant night | mosque crescent moon lantern arch window
+holi-invite | holi party invitation | holi rang panchami festival of colours | hindu family society club | playful loud colourful | colour splash powder paint ink clouds
+raksha-bandhan | rakhi invitation greeting | raksha bandhan rakhi brother sister | hindu family | warm crafted fresh | rakhi thread beads block print flower
+makar-sankranti | kite festival invitation | makar sankranti uttarayan lohri kite flying | family rooftop | fresh playful sunny | kites sky clouds rooftops
+onam-invite | onam feast invitation greeting | onam sadhya thiruvonam | kerala family | fresh floral traditional | pookalam flower carpet kasavu gold border
+pongal-invite | pongal invitation greeting | pongal thai pongal harvest festival | tamil family | sunny warm bold | clay pot rice sugarcane sun kolam
+janmashtami | janmashtami invitation bhajan evening | krishna janmashtami gokulashtami dahi handi | hindu temple religious | calm devotional night premium | peacock feather flute moon krishna
+dussehra-mela | dussehra fair poster invitation | dussehra vijayadashami ramlila ravan dahan | community fair ground | bold fiery loud | ravana ten heads fire sun
+gurpurab | gurpurab invitation kirtan langar | gurpurab guru nanak jayanti prakash parv | sikh gurdwara religious | serene golden night premium | golden temple amritsar water reflection
+baisakhi-mela | baisakhi fair invitation | baisakhi vaisakhi harvest festival | punjab community dance bhangra | joyful sunny lively | dhol drum wheat sun
+shubh-vivah | wedding invitation indian hindu card | wedding marriage vivah shaadi lagna | wedding family hotel palace | royal elegant romantic premium | palace arch gate lotus marigold jasmine
+shop-opening | shop opening invitation inauguration | grand opening shubharambh launch udghatan | saree shop store retail showroom | proud festive bright | red ribbon bow scissors marigold toran
+griha-pravesh | housewarming invitation | griha pravesh housewarming new home vastu puja | hindu family home | warm welcoming homely | open door kalash coconut toran footprints
 `;

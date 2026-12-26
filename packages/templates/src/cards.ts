@@ -97,31 +97,6 @@ export const CARDS: TemplateDef[] = [
     },
   },
   {
-    slug: "pongal-greeting",
-    title: "Pongal greeting",
-    format: "square",
-    w: 1080,
-    h: 1080,
-    background: "#fff6e0",
-    tags: ["pongal", "festive", "greeting", "tamil", "harvest", "family"],
-    draw: (k) => {
-      const cane = "#2f6b2f";
-      k.shape({ shape: "sun", x: 420, y: 70, w: 240, h: 240, fill: "#f2a900" });
-      k.rect({ name: "Cane left", x: 300, y: 300, w: 24, h: 400, fill: cane, rotation: -12 });
-      k.rect({ name: "Cane right", x: 756, y: 300, w: 24, h: 400, fill: cane, rotation: 12 });
-      k.shape({ shape: "leaf", x: 240, y: 250, w: 100, h: 130, fill: cane, rotation: -30 });
-      k.shape({ shape: "leaf", x: 740, y: 250, w: 100, h: 130, fill: cane, rotation: 30 });
-      k.shape({ shape: "kalash", x: 390, y: 330, w: 300, h: 360, fill: "#b85400" });
-      line(k, "இனிய பொங்கல்\nநல்வாழ்த்துகள்", "tamilHand", [80, 730, 920, 220], 86, "#7a2e00", {
-        align: "center",
-        lh: 1.15,
-      });
-      line(k, "Happy Pongal from the Raman family", "clean", [80, 970, 920, 44], 30, "#5c4a2e", {
-        align: "center",
-      });
-    },
-  },
-  {
     slug: "garba-night-story",
     title: "Garba night story",
     format: "story",

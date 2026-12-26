@@ -69,7 +69,7 @@ it("answers a mood or a theme by meaning when no word fits", () => {
     ["healthy food", "aaj-ki-thali"],
     ["medical checkup", "health-camp-malayalam"],
     ["movie night", "short-film-festival"],
-    ["celebration", "holi-hai"],
+    ["celebration", "dinosaur-party"],
     ["ocean", "pitch-deck"],
   ] as const) {
     const at = recorded.queries.indexOf(q) * 1024;

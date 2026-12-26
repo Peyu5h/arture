@@ -133,68 +133,6 @@ export const CELEBRATE: TemplateDef[] = [
     },
   },
   {
-    slug: "holi-hai",
-    title: "Holi party",
-    format: "square",
-    w: 1080,
-    h: 1080,
-    background: "#fff7fb",
-    tags: ["holi", "party", "festive", "hindi", "colourful", "event"],
-    draw: (k) => {
-      k.shape({ shape: "blob", x: 0, y: 0, w: 440, h: 400, fill: "#d6247a" });
-      k.shape({ shape: "blob soft", x: 660, y: 660, w: 420, h: 420, fill: "#00a7a0" });
-      k.shape({ shape: "blob", x: 780, y: 80, w: 220, h: 200, fill: "#ffc83d", rotation: 40 });
-      k.shape({ shape: "confetti", x: 460, y: 90, w: 280, h: 200, fill: "#d6247a" });
-      k.text({
-        name: "Headline",
-        text: "होली है!",
-        font: "hindiRetro",
-        x: 80,
-        y: 380,
-        w: 920,
-        h: 220,
-        size: 190,
-        color: "#2a1033",
-      });
-      k.text({
-        text: "Colours, thandai and\na dhol that never stops",
-        font: "round",
-        weight: 600,
-        x: 84,
-        y: 620,
-        w: 760,
-        h: 110,
-        size: 38,
-        lh: 1.25,
-        color: "#2a1033",
-      });
-      k.text({
-        text: "Sat 13 March · 10 am\nTerrace, Koregaon Park, Pune",
-        font: "clean",
-        x: 84,
-        y: 800,
-        w: 600,
-        h: 90,
-        size: 30,
-        lh: 1.4,
-        color: "#5d3a66",
-      });
-      k.rect({ name: "Button", x: 84, y: 930, w: 300, h: 76, radius: 38, fill: "#2a1033" });
-      k.text({
-        text: "₹799 entry",
-        font: "round",
-        x: 84,
-        y: 930,
-        w: 300,
-        h: 76,
-        size: 28,
-        color: "#fff7fb",
-        align: "center",
-        valign: "middle",
-      });
-    },
-  },
-  {
     slug: "chai-tapri",
     title: "Chai stall board",
     format: "portrait",

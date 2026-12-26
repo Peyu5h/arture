@@ -104,60 +104,6 @@ export const PRINT: TemplateDef[] = [
     },
   },
   {
-    slug: "griha-pravesh-invite",
-    title: "Housewarming invite",
-    format: "invite",
-    w: 1050,
-    h: 1500,
-    background: "#fff1d6",
-    tags: ["invitation", "housewarming", "puja", "hindi", "family", "festive"],
-    draw: (k) => {
-      const brown = "#4a1c0c";
-      k.shape({ shape: "toran", x: 0, y: 0, w: 1050, h: 170, fill: "#b85400" });
-      k.shape({ shape: "kalash", x: 400, y: 230, w: 250, h: 300, fill: "#b85400" });
-      line(k, "गृह प्रवेश", "hindiSlab", [80, 570, 890, 170], 130, brown, C);
-      line(
-        k,
-        "शर्मा परिवार आपको सादर आमंत्रित करता है",
-        "hindiSerif",
-        [80, 760, 890, 60],
-        40,
-        brown,
-        C,
-      );
-      k.shape({ shape: "divider diamond", x: 375, y: 850, w: 300, h: 30, fill: "#b85400" });
-      line(
-        k,
-        "Sunday, 9 March 2027\nPuja at 10 am, lunch at 1 pm",
-        "clean",
-        [80, 920, 890, 110],
-        34,
-        brown,
-        {
-          ...C,
-          lh: 1.5,
-        },
-      );
-      line(
-        k,
-        "Flat 1204, Gulmohar Heights\nSector 21, Gurugram",
-        "hindiSerif",
-        [80, 1080, 890, 130],
-        44,
-        brown,
-        {
-          ...C,
-          lh: 1.25,
-        },
-      );
-      line(k, "RSVP · RAKESH 98110 22334", "clean", [80, 1300, 890, 40], 26, "#8a3f00", {
-        ...C,
-        weight: 600,
-        spacing: 2,
-      });
-    },
-  },
-  {
     slug: "birthday-invite",
     title: "Kids birthday invite",
     format: "invite",

@@ -4,13 +4,13 @@ import { petal, wheel } from "./ornament";
 
 const [INK, CREAM, CLAY, LEAF, SUN] = ["#5c140c", "#fff4d8", "#b8431c", "#2f7a35", "#ffc22e"];
 const c = card(1240, 1754, { colors: ["#ffb52b", "#ff8a1e"], angle: 180 });
-const at = { x: 620, y: 790 };
+const at = { x: 620, y: 850 };
 
 c.group("Sun", () => {
-  c.draw("Long rays", wheel(16, petal(230, 74, 0.9, 0.3), { ...at, r: 416 }), "#fff0b8");
+  c.draw("Long rays", wheel(16, petal(150, 74, 0.9, 0.3), { ...at, r: 416 }), "#fff0b8");
   c.draw(
     "Short rays",
-    wheel(16, petal(140, 58, 0.9, 0.3), { ...at, r: 416, from: 11.25 }),
+    wheel(16, petal(100, 58, 0.9, 0.3), { ...at, r: 416, from: 11.25 }),
     "#e8431f",
   );
   c.draw("Sun rim", oval(at.x, at.y, 414), "#e8431f");
@@ -52,8 +52,8 @@ function cane(foot: Pt, top: Pt, side: 1 | -1) {
     );
   });
 }
-cane([-10, 1420], [214, 560], 1);
-cane([1250, 1420], [1026, 560], -1);
+cane([-10, 1420], [196, 640], 1);
+cane([1250, 1420], [1044, 640], -1);
 
 c.group("Pot", () => {
   c.draw(
@@ -183,7 +183,7 @@ c.group("Kolam", () => {
 
 const TEXT = "Tiro Tamil";
 c.write("Title", "பொங்கல்!", "Arima", 168, [620, 214, 1120], INK);
-c.write("Welcome", "விருந்துக்கு அன்புடன் அழைக்கிறோம்", TEXT, 42, [620, 300, 1000], INK);
+c.write("Welcome", "விருந்துக்கு அன்புடன் அழைக்கிறோம்", TEXT, 42, [620, 306, 1000], INK);
 c.group("Date and time", () => {
   c.draw("Dividers", "M428 1402V1502M812 1402V1502", null, {
     stroke: { color: "#ffc22e99", width: 2.4 },
