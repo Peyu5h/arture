@@ -131,7 +131,7 @@ test("text edits in place with mixed styles and undoes in one step", async ({ pa
   const editor = page.getByLabel("Edit text");
   await expect(editor).toBeFocused();
   await page.keyboard.type("Hello world");
-  const bold = page.getByRole("button", { name: "Bold", exact: true });
+  const bold = page.getByLabel("Inspector").getByRole("button", { name: "Bold", exact: true });
   const before = await bold.getAttribute("aria-pressed");
   const flipped = before === "true" ? "false" : "true";
   for (let i = 0; i < 5; i++) await page.keyboard.press("Shift+ArrowLeft");
