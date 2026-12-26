@@ -1,19 +1,26 @@
 import { toast } from "@arture/ui";
-import type { Asset } from "@arture/video";
 import { type ReactNode, useDeferredValue, useState } from "react";
 import { keyOf, PhotoGrid } from "@/editor/insert/photo-grid";
 import { searchPhotos } from "@/lib/stock";
-import { fetchClip, fileFor, searchClips } from "@/lib/stock-clips";
+import { searchClips } from "@/lib/stock-clips";
 import type { Clip } from "@/server/clips-schema";
 import type { Photo } from "@/server/photos-schema";
-import { type Drop, place, read } from "../add-media";
+import { type Drop, place } from "../add-media";
 import type { Session } from "../session";
+import {
+  clipFile,
+  FROM,
+  fetchStock,
+  photoFile,
+  type StockFile,
+  shapeOf,
+  titleOf,
+} from "../stock-file";
 import { useSession } from "../use-session";
 import { byArrows, Nothing, SearchField } from "./shelf";
-import { FROM, titleOf, VideoTile } from "./stock-video";
+import { VideoTile } from "./stock-video";
 import { useResults } from "./use-results";
 
-type Credit = NonNullable<Asset["credit"]>;
 const HOME = {
   pexels: "https://www.pexels.com",
   pixabay: "https://pixabay.com",
@@ -21,27 +28,12 @@ const HOME = {
 } as const;
 
 // brings a file onto this device and puts it on the timeline in one step
-async function bring(
-  session: Session,
-  o: { name: string; credit: Credit; get: () => Promise<Blob>; type: string },
-  to?: Partial<Drop>,
-) {
+async function bring(session: Session, file: StockFile, to?: Partial<Drop>) {
   const at = { ...to, start: to?.start ?? session.player.frame };
-  session.importing.add(o.name);
-  session.changed();
-  try {
-    const r = await read(session, new File([await o.get()], o.name, { type: o.type }), {
-      credit: o.credit,
-    });
-    if (!r.ok) return void toast("That could not be added", { description: r.error });
-    place(session, [r.asset], at, r.ops);
-    session.found(r.asset.id);
-  } catch {
-    toast("That could not be fetched", { description: "Check your connection and try again." });
-  } finally {
-    session.importing.delete(o.name);
-    session.changed();
-  }
+  const r = await fetchStock(session, file);
+  if (!r.ok) return void toast("That could not be added", { description: r.error });
+  place(session, [r.asset], at, r.ops);
+  session.found(r.asset.id);
 }
 
 export function StockPanel({ session, kind }: { session: Session; kind: "videos" | "photos" }) {
@@ -116,14 +108,9 @@ function List({
   );
 }
 
-const shapeOf = (session: Session) => {
-  const { w, h } = session.tl.store.project;
-  return w / h > 1.15 ? "wide" : w / h < 0.87 ? "tall" : "square";
-};
-
 const FACING = { wide: "16 / 9", tall: "9 / 16", square: "1" } as const;
 function Videos({ session, q }: { session: Session; q: string }) {
-  const shape = shapeOf(session);
+  const shape = shapeOf(session.tl.store.project);
   const r = useResults<Clip>(
     q,
     (c) => `${c.provider}:${c.id}`,
@@ -134,16 +121,7 @@ function Videos({ session, q }: { session: Session; q: string }) {
     },
   );
   const add = (c: Clip, to?: Partial<Drop>) =>
-    void bring(
-      session,
-      {
-        name: `${titleOf(c)}.mp4`,
-        type: "video/mp4",
-        credit: { name: c.author, url: c.page, from: FROM[c.provider] },
-        get: () => fetchClip(fileFor(c.files, session.tl.store.project).url),
-      },
-      to,
-    );
+    void bring(session, clipFile(c, session.tl.store.project), to);
   return (
     <List what="videos" from={["pexels", "pixabay"]} empty={!r.items.length} {...r}>
       <ul className="grid grid-cols-2 gap-2">
@@ -175,29 +153,12 @@ function Videos({ session, q }: { session: Session; q: string }) {
 function Photos({ session, q }: { session: Session; q: string }) {
   const [busy, setBusy] = useState<string | null>(null);
   const r = useResults<Photo>(q, keyOf, async (q, page, signal) => {
-    const got = await searchPhotos(q, page, signal, shapeOf(session));
+    const got = await searchPhotos(q, page, signal, shapeOf(session.tl.store.project));
     return { items: got.photos, failed: got.errors.length > 0, missing: got.missing.length === 3 };
   });
   const add = async (p: Photo) => {
     setBusy(keyOf(p));
-    // large enough for a full hd frame, where the size can be asked for
-    const url = p.full.replace(/([?&]w=)1080\b/, "$12160");
-    if (p.track)
-      void fetch("/api/clips/used", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ track: p.track }),
-      }).catch(() => {});
-    await bring(session, {
-      name: `Photo by ${p.author}.jpg`,
-      type: "image/jpeg",
-      credit: { name: p.author, url: p.authorUrl, from: FROM[p.provider] },
-      get: async () => {
-        const got = await fetch(url);
-        if (!got.ok) throw new Error(`photo ${got.status}`);
-        return got.blob();
-      },
-    });
+    await bring(session, photoFile(p));
     setBusy(null);
   };
   return (

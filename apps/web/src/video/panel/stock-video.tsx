@@ -3,14 +3,8 @@ import { clock } from "@arture/video";
 import { useEffect, useState } from "react";
 import type { Clip } from "@/server/clips-schema";
 import type { Drop } from "../add-media";
+import { FROM, titleOf } from "../stock-file";
 import { draggable } from "./carry";
-
-export const FROM = { pexels: "Pexels", pixabay: "Pixabay", unsplash: "Unsplash" } as const;
-
-export const titleOf = (c: Clip) => {
-  const words = c.alt.split(",").slice(0, 2).join(" ").replace(/\s+/g, " ").trim();
-  return `${words[0]?.toUpperCase() ?? ""}${words.slice(1, 48)}` || `Video ${c.id}`;
-};
 
 export function VideoTile({
   clip: c,

@@ -12,6 +12,7 @@ import { measureContext } from "../design-check";
 import { agentEdit } from "../photo-tools";
 import { swapAsset, sync } from "../upload";
 import { jpeg, look, searched, soon, type Work } from "./look";
+import { load, sheet } from "./sheet";
 
 // photos the agent has been shown, under the short ids it places them by
 const shown = new Map<string, Photo>();
@@ -76,16 +77,6 @@ export function fontsIn(name: string, input: unknown): string[] {
   return [...new Set(asked)];
 }
 
-function load(src: string) {
-  return new Promise<HTMLImageElement | null>((resolve) => {
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
-    img.src = src;
-  });
-}
-
 async function findElements(engine: Engine, pageId: string, input: unknown) {
   const q = FindElements.safeParse(input);
   if (!q.success) return { ok: false as const, error: q.error.message };
@@ -146,32 +137,6 @@ function small(img: HTMLImageElement) {
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(img, 0, 0, w, h);
   return ctx.getImageData(0, 0, w, h);
-}
-
-// numbered tiles, whole photos, so the agent judges the real framing
-function sheet(pics: HTMLImageElement[]) {
-  const [cols, size, gap] = [Math.min(3, pics.length), 340, 10];
-  const canvas = document.createElement("canvas");
-  canvas.width = cols * (size + gap) + gap;
-  canvas.height = Math.ceil(pics.length / cols) * (size + gap) + gap;
-  const ctx = canvas.getContext("2d")!;
-  ctx.fillStyle = "#808080";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  pics.forEach((img, i) => {
-    const x = gap + (i % cols) * (size + gap);
-    const y = gap + Math.floor(i / cols) * (size + gap);
-    const k = Math.min(size / img.naturalWidth, size / img.naturalHeight);
-    const [w, h] = [img.naturalWidth * k, img.naturalHeight * k];
-    ctx.drawImage(img, x + (size - w) / 2, y + (size - h) / 2, w, h);
-    ctx.fillStyle = "#000000";
-    ctx.fillRect(x, y, 40, 40);
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "700 26px sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(String(i + 1), x + 20, y + 21);
-  });
-  return canvas;
 }
 
 // photos the agent placed from their source, copied into our library in the background
