@@ -64,7 +64,7 @@ describe("templates", () => {
 describe("catalogue", () => {
   it("lists every template exactly once", () => {
     expect(TEMPLATES.every(Boolean)).toBe(true);
-    expect(TEMPLATES).toHaveLength(103);
+    expect(TEMPLATES).toHaveLength(104);
   });
 
   it("spreads across looks", () => {

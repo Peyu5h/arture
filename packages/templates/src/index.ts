@@ -90,6 +90,7 @@ const ORDER: [string, Look][] = [
   ["gurpurab", "editorial"],
   ["baisakhi-mela", "playful"],
   ["shubh-vivah", "luxury"],
+  ["balloon-birthday", "playful"],
   ["shop-opening", "traditional"],
   ["griha-pravesh", "playful"],
   // general designs, then festival and indic-script ones
@@ -160,7 +161,7 @@ export function getTemplate(slug: string) {
 
 type Steps = { start: { steps: { input: { ops?: Op[] } }[] } };
 
-async function opsOf(t: Template) {
+export async function opsOf(t: Template) {
   if ("draw" in t) {
     const k = kit("page");
     t.draw(k);

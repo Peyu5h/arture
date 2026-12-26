@@ -21,6 +21,7 @@ const FACES = {
   "Tiro Gurmukhi": [0.755, 0.245, 400],
   "Baloo Paaji 2": [1.157, 0.614, 700],
   "Noto Nastaliq Urdu": [1.904, 0.596, 600],
+  Outfit: [1, 0.26, 500],
   "Cormorant Garamond": [0.924, 0.287, 500],
 } as const;
 export type FaceName = keyof typeof FACES;

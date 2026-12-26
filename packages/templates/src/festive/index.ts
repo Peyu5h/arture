@@ -164,4 +164,13 @@ export const FESTIVE: TemplateDef[] = [
     tags: ["festive", "invitation", "housewarming", "hindi"],
     load: () => import("./home"),
   },
+  {
+    slug: "balloon-birthday",
+    title: "Balloon birthday",
+    format: "invite",
+    w: 1240,
+    h: 1754,
+    tags: ["invitation", "birthday", "kids", "party"],
+    load: () => import("./birthday"),
+  },
 ];

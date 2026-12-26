@@ -68,13 +68,13 @@ c.group("Garland", () => {
   c.draw("Rose hearts", roses[2], "#ff7c8f");
 });
 
-c.write("Title", "गणपती बाप्पा मोरया!", "Modak", 132, [620, 1376, 1120], CREAM);
+c.write("Title", "गणपती बाप्पा मोरया!", "Modak", 132, [620, 1388, 1120], CREAM);
 c.write(
   "Welcome",
   "श्रींच्या आगमनानिमित्त आपणास सहकुटुंब निमंत्रण",
   "Tiro Devanagari Hindi",
   42,
-  [620, 1452, 1080],
+  [620, 1458, 1080],
   GOLD,
 );
 c.group("Date and time", () => {

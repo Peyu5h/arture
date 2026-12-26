@@ -1,10 +1,10 @@
 // what people type and the templates that answer it, best among the first three. written from
 // the pictures before any tuning
 export const QUERIES: [query: string, right: string][] = [
-  ["birthday", "dinosaur-party birthday-invite"],
-  ["birthday invitation for a 5 year old", "dinosaur-party birthday-invite"],
-  ["bday party", "dinosaur-party birthday-invite"],
-  ["brithday invte", "dinosaur-party birthday-invite"],
+  ["birthday", "balloon-birthday dinosaur-party birthday-invite"],
+  ["birthday invitation for a 5 year old", "balloon-birthday dinosaur-party birthday-invite"],
+  ["bday party", "balloon-birthday dinosaur-party birthday-invite"],
+  ["brithday invte", "balloon-birthday dinosaur-party birthday-invite"],
   ["wedding", "shubh-vivah garden-wedding wedding-invite engagement-invite"],
   ["weding card", "shubh-vivah garden-wedding wedding-invite engagement-invite"],
   ["save the date", "shubh-vivah garden-wedding wedding-invite engagement-invite"],
