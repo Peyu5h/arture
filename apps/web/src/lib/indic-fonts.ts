@@ -57,6 +57,12 @@ export const SCRIPTS = {
     test: /[਀-੿]/,
     range: "U+0951-0952,U+0964-0965,U+0A01-0A76,U+200C-200D,U+20B9,U+25CC,U+262C,U+A830-A839",
   },
+  arabic: {
+    sample: "سلام",
+    label: "Urdu, Arabic",
+    test: /[\u0600-\u06ff\u0750-\u077f\ufb50-\ufdff\ufe70-\ufeff]/,
+    range: "U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200F,U+25CC,U+FB50-FDFF,U+FE70-FEFF",
+  },
 } as const;
 export type Script = keyof typeof SCRIPTS;
 
@@ -87,6 +93,14 @@ const font = (
     { family, file: `ind-${slug}-${script}`, range: SCRIPTS[script].range },
     { family, file: `ind-${slug}-latin`, range: LATIN },
   ],
+});
+
+// one family for two scripts
+const ARIMA = font("Arima", "arima", "tamil", "display", "100 700");
+ARIMA.faces.push({
+  family: "Arima",
+  file: "ind-arima-malayalam",
+  range: SCRIPTS.malayalam.range,
 });
 
 // baloo is rounded and friendly (menus, festivals); anek is firm and even (banners, body);
@@ -120,6 +134,13 @@ export const INDIC: readonly IndicFont[] = [
   font("Manjari", "manjari", "malayalam", "text"),
   font("Galada", "galada", "bengali", "display", "400"),
   font("Rasa", "rasa", "gujarati", "text", "300 700"),
+  font("Amita", "amita", "devanagari", "display", "700"),
+  font("Modak", "modak", "devanagari", "display", "400"),
+  font("Shrikhand", "shrikhand", "gujarati", "display", "400"),
+  ARIMA,
+  font("Tiro Bangla", "tiro-bangla", "bengali", "text"),
+  font("Tiro Gurmukhi", "tiro-gurmukhi", "gurmukhi", "text"),
+  font("Noto Nastaliq Urdu", "noto-nastaliq-urdu", "arabic", "fallback", "400 700"),
 ];
 
 // the face that draws a script when a run's own font has no glyphs for it
