@@ -12,6 +12,8 @@ export interface Drop {
   insert?: boolean;
   // makes a track for it
   newTrack?: Exclude<TrackKind, "caption">;
+  // where on the picture, in project pixels from its middle
+  at?: { x: number; y: number };
 }
 
 const PHOTO_SECONDS = 5;
@@ -30,13 +32,19 @@ function shapeFor(session: Session, a: Asset): TimelineOpInput[] {
 }
 
 // puts media on the timeline: where it was dropped, or at the playhead if there is room
-export function place(session: Session, assets: Asset[], at?: Drop) {
+export function place(
+  session: Session,
+  assets: Asset[],
+  at?: Drop,
+  // what has to be done for them in the same step
+  before: TimelineOpInput[] = [],
+) {
   const { store } = session.tl;
   const { fps } = store.project;
   const from = at?.start ?? session.player.frame;
   // pictures follow each other; music starts with them, not after them
   let next = from;
-  const ops: TimelineOpInput[] = assets[0] ? shapeFor(session, assets[0]) : [];
+  const ops = [...before, ...(assets[0] ? shapeFor(session, assets[0]) : [])];
   if (at?.newTrack) ops.push({ op: "add_track", as: "tmp_track", kind: at.newTrack });
   const trackId = at?.newTrack ? "tmp_track" : at?.trackId;
   assets.forEach((a, i) => {
@@ -73,33 +81,42 @@ export function reveal(session: Session, ids: string[]) {
     session.player.seek(first.start);
 }
 
-// keeps a file on this device and says what it is; null, and a word about it, when it is no media
-export async function readFile(session: Session, file: File): Promise<Asset | null> {
+// reads one file and keeps it on this device. it is in the project once `ops` are applied
+export async function read(session: Session, file: File, more: Partial<Asset> = {}) {
   const [id, r] = await Promise.all([fingerprint(file), probe(file)]);
-  if (!r.ok) {
-    toast(`${file.name} was not added`, { description: r.error });
-    return null;
-  }
+  if (!r.ok) return r;
   void media.put(id, file).then((kept) => {
     if (!kept.ok) toast(file.name, { description: kept.error });
   });
   session.found(id);
   const known = session.tl.store.asset(id);
   const { name, size: bytes } = file;
-  return known ?? { ...r.media, id, type: "asset", name, bytes, addedAt: Date.now() };
+  const asset: Asset = known ?? {
+    ...{ ...r.media, id, type: "asset", name, bytes, addedAt: Date.now() },
+    ...more,
+  };
+  const ops: TimelineOpInput[] = known ? [] : [{ op: "add_asset", asset }];
+  return { ok: true as const, asset, ops };
 }
 
-// reads files, keeps them on this device and lists them in the project
+// the same for a file of the person's own, with a word about it when it is no media
+export async function readFile(session: Session, file: File) {
+  const r = await read(session, file);
+  if (r.ok) return r;
+  toast(`${file.name} was not added`, { description: r.error });
+  return null;
+}
+
+// reads files and lists them in the project
 export async function addFiles(session: Session, files: File[], at?: Drop | "timeline") {
-  const { store } = session.tl;
-  const wasEmpty = !store.end;
+  const wasEmpty = !session.tl.store.end;
   const added: Asset[] = [];
   for (const f of files) session.importing.add(f.name);
   session.changed();
   for (const file of files) {
-    const asset = await readFile(session, file);
-    if (asset && !store.asset(asset.id)) session.apply("Import", [{ op: "add_asset", asset }]);
-    if (asset) added.push(asset);
+    const r = await readFile(session, file);
+    if (r?.ops.length) session.apply("Import", r.ops);
+    if (r) added.push(r.asset);
     session.importing.delete(file.name);
     session.changed();
   }

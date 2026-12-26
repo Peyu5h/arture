@@ -3,7 +3,7 @@ import type { Ctx } from "./commands";
 import { cutOf, setTransition } from "./transitions";
 
 export const some = (c: Ctx) => c.session.tl.selected.length > 0;
-export const chosen = ({ session }: Ctx) =>
+export const chosen = ({ session }: Pick<Ctx, "session">) =>
   session.tl.selected.flatMap((id) => session.tl.store.clip(id) ?? []);
 
 // the selected clips under the playhead, or else the main footage there
@@ -72,7 +72,7 @@ export function jump({ session }: Ctx, dir: 1 | -1) {
 }
 
 // the clip whose start is the cut to work on: a selected one's, or the nearest to the playhead
-export function cutNear(c: Ctx) {
+export function cutNear(c: Pick<Ctx, "session">) {
   const { session } = c;
   const f = session.player.frame;
   const all = [...session.tl.store.allClips()].sort(

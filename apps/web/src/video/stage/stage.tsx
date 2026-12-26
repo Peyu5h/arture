@@ -2,6 +2,7 @@ import { Button, cn } from "@arture/ui";
 import { Import } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Ctx } from "../commands";
+import { carry } from "../panel/carry";
 import type { Session } from "../session";
 import { useSession } from "../use-session";
 import type { Fit } from "./geometry";
@@ -49,7 +50,21 @@ export function Stage({
 
   const empty = session.tl.store.end === 0;
   return (
-    <div className="absolute inset-0 p-4 max-md:p-2">
+    // biome-ignore lint/a11y/noStaticElementInteractions: drop target; a click in the panel adds the same thing
+    <div
+      className="absolute inset-0 p-4 max-md:p-2"
+      onDragOver={(e) => {
+        if (carry.now && !carry.now.onCut) e.preventDefault();
+      }}
+      onDrop={(e) => {
+        const thing = carry.now;
+        if (!thing || thing.onCut) return;
+        e.preventDefault();
+        const b = canvas.current!.getBoundingClientRect();
+        const [x, y] = [e.clientX - b.left - fit.w / 2, e.clientY - b.top - fit.h / 2];
+        thing.drop({ start: session.player.frame, at: { x: x / fit.k, y: y / fit.k } });
+      }}
+    >
       <div ref={room} className="grid size-full place-items-center">
         <div
           className="relative"

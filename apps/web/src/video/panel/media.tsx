@@ -6,25 +6,55 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
   cn,
+  SegmentedControl,
+  toast,
 } from "@arture/ui";
 import { type Asset, clock } from "@arture/video";
 import { FileWarning, Import, Plus, Trash2 } from "lucide-react";
-import { useEffect, useRef } from "react";
-import { place } from "../add-media";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lengthOf, place } from "../add-media";
 import type { Session } from "../session";
 import { useSession } from "../use-session";
+import { draggable } from "./carry";
 
-// what is being dragged to the timeline; browsers hide a drag's data until it is dropped
-export const carried: { asset: Asset | null } = { asset: null };
-export const MEDIA_DRAG = "application/x-arture-media";
+const StockPanel = lazy(() => import("./stock").then((m) => ({ default: m.StockPanel })));
+const TABS = [
+  { value: "yours", label: "Yours" },
+  { value: "videos", label: "Videos" },
+  { value: "photos", label: "Photos" },
+] as const;
 
 export function MediaPanel({ session, onImport }: { session: Session; onImport: () => void }) {
+  const [tab, setTab] = useState<(typeof TABS)[number]["value"]>("yours");
+  return (
+    <>
+      <div className="shrink-0 px-3 pb-3">
+        <SegmentedControl
+          label="Where from"
+          items={TABS}
+          value={tab}
+          onChange={setTab}
+          className="w-full [&>*]:flex-1"
+        />
+      </div>
+      {tab === "yours" ? (
+        <Yours session={session} onImport={onImport} />
+      ) : (
+        <Suspense>
+          <StockPanel key={tab} session={session} kind={tab} />
+        </Suspense>
+      )}
+    </>
+  );
+}
+
+function Yours({ session, onImport }: { session: Session; onImport: () => void }) {
   useSession(session);
   const assets = session.tl.store.assets();
   const reading = [...session.importing];
   return (
     <>
-      <div className="shrink-0 border-border border-b p-3">
+      <div className="shrink-0 border-border border-b px-3 pb-3">
         <Button className="w-full" onClick={onImport}>
           <Import strokeWidth={1.5} absoluteStrokeWidth aria-hidden />
           Import media
@@ -51,8 +81,30 @@ export function MediaPanel({ session, onImport }: { session: Session; onImport: 
             ))}
           </ul>
         )}
+        <Credits assets={assets} />
       </div>
     </>
+  );
+}
+
+// who made what came from a stock library, ready to go under a video
+function Credits({ assets }: { assets: Asset[] }) {
+  const lines = assets.flatMap(({ kind, credit: c }) =>
+    c ? `${kind === "video" ? "Video" : "Photo"} by ${c.name} on ${c.from}: ${c.url}` : [],
+  );
+  if (!lines.length) return null;
+  return (
+    <Button
+      className="mt-4 w-full"
+      onClick={() =>
+        navigator.clipboard.writeText([...new Set(lines)].join("\n")).then(
+          () => toast("Credits copied"),
+          () => toast("The credits could not be copied"),
+        )
+      }
+    >
+      Copy credits
+    </Button>
   );
 }
 
@@ -74,15 +126,12 @@ function Tile({
           <button
             type="button"
             aria-label={missing ? `Find ${a.name}` : `Add ${a.name} to the timeline`}
-            draggable={!missing}
-            onDragStart={(e) => {
-              carried.asset = a;
-              e.dataTransfer.setData(MEDIA_DRAG, a.id);
-              e.dataTransfer.effectAllowed = "copy";
-            }}
-            onDragEnd={() => {
-              carried.asset = null;
-            }}
+            {...(!missing &&
+              draggable(() => ({
+                kind: a.kind === "audio" ? "audio" : "visual",
+                dur: lengthOf(a, session.tl.store.project.fps),
+                drop: (to) => place(session, [a], to),
+              })))}
             onClick={() => (missing ? onImport() : place(session, [a]))}
             className="group relative block aspect-video w-full overflow-hidden rounded-sm bg-surface-active outline-none ring-inset focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-1"
           >
@@ -129,7 +178,7 @@ function Tile({
         </ContextMenuContent>
       </ContextMenu>
       <p
-        title={a.name}
+        title={a.credit ? `${a.name}, by ${a.credit.name} on ${a.credit.from}` : a.name}
         className={cn("mt-1 truncate text-[11px]", uses.length ? "text-fg" : "text-fg-muted")}
       >
         {a.name}

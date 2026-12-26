@@ -12,11 +12,11 @@ const ic = { size: 14, strokeWidth: 1.5, absoluteStrokeWidth: true, "aria-hidden
 const btn =
   "grid size-6 place-items-center rounded-sm text-fg-muted transition-colors duration-(--duration-fast) hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring active:bg-surface-active";
 
-// words need less room than pictures
+// words and shapes need less room than pictures
 export const heightOf = (t: Row) => {
   if (t.kind === "audio") return 44;
   if (t.kind === "caption") return 28;
-  return t.clips.length && t.clips.every((c) => c.type === "text") ? 28 : 60;
+  return t.clips.length && t.clips.every((c) => c.type === "text" || c.type === "shape") ? 28 : 60;
 };
 
 export function TrackRow({

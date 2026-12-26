@@ -1,5 +1,6 @@
 import { Button } from "@arture/ui";
 import { type Clip, isFootage, isVisual, keyed } from "@arture/video";
+import { lazy, Suspense } from "react";
 import { type Ctx, command } from "./commands";
 import { Section } from "./controls";
 import { CaptionProps } from "./inspector/caption";
@@ -17,6 +18,16 @@ import { headIn } from "./playhead";
 import { nameOf } from "./timeline/clip";
 import { useSession } from "./use-session";
 
+const TitleProps = lazy(() =>
+  import("./panel/title-props").then((m) => ({ default: m.TitleProps })),
+);
+const MusicProps = lazy(() =>
+  import("./panel/music-props").then((m) => ({ default: m.MusicProps })),
+);
+const ShapeProps = lazy(() =>
+  import("./panel/shape-props").then((m) => ({ default: m.ShapeProps })),
+);
+const TextLook = lazy(() => import("./inspector/text-look").then((m) => ({ default: m.TextLook })));
 export function Inspector({ ctx }: { ctx: Ctx }) {
   const { session } = ctx;
   useSession(session);
@@ -27,7 +38,18 @@ export function Inspector({ ctx }: { ctx: Ctx }) {
   );
   const clip = clips[0];
   if (!clip) return <ProjectProps session={session} project={cut.project} end={store.end} />;
-  if (clips.length > 1) return <Several ctx={ctx} count={clips.length} />;
+  if (clips.length > 1) {
+    const one = !!clip.group && clips.every((c) => c.group === clip.group);
+    const sound = one && clips.every((c) => c.type === "audio");
+    const title = one && clips.some((c) => c.type === "text" || c.type === "shape");
+    if (!sound && !title) return <Several ctx={ctx} count={clips.length} />;
+    const Props = sound ? MusicProps : TitleProps;
+    return (
+      <Suspense>
+        <Props key={clip.group} ctx={ctx} clips={clips} />
+      </Suspense>
+    );
+  }
   const asset = "asset" in clip ? cut.assets[clip.asset] : undefined;
   // what has keys gets one at the playhead instead of a new plain value
   const at = (props: Partial<Clip>) => keyed(clip, props, headIn(session, clip));
@@ -42,10 +64,26 @@ export function Inspector({ ctx }: { ctx: Ctx }) {
         <Timing session={session} clip={clip} fps={cut.project.fps} />
       </Section>
       <TransitionProps session={session} clip={clip} />
-      {clip.type === "text" && <Words key={clip.id} session={session} clip={clip} {...edit} />}
+      {clip.type === "text" && (
+        <>
+          <Words key={clip.id} session={session} clip={clip} {...edit} />
+          <Suspense>
+            <TextLook key={`${clip.id} look`} clip={clip} {...edit} />
+          </Suspense>
+        </>
+      )}
+      {clip.type === "shape" && (
+        <Suspense>
+          <ShapeProps clip={clip} {...edit} />
+        </Suspense>
+      )}
       {clip.type === "caption" && <CaptionProps session={session} clip={clip} />}
-      {clip.type === "text" && <Entrance session={session} clip={clip} />}
-      {isVisual(clip) && <Placement session={session} clip={clip} {...edit} />}
+      {isVisual(clip) && (
+        <>
+          <Entrance session={session} clip={clip} />
+          <Placement session={session} clip={clip} {...edit} />
+        </>
+      )}
       {isFootage(clip) && (
         <>
           <Picture ctx={ctx} />
@@ -56,6 +94,11 @@ export function Inspector({ ctx }: { ctx: Ctx }) {
       )}
       {"volume" in clip && asset?.sound && !("still" in clip && clip.still) && (
         <Sound ctx={ctx} clip={clip} {...edit} />
+      )}
+      {clip.type === "audio" && (
+        <Suspense>
+          <MusicProps key={clip.id} ctx={ctx} clips={[clip]} />
+        </Suspense>
       )}
     </>
   );

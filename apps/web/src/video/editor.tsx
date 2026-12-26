@@ -11,7 +11,7 @@ import {
 } from "@arture/ui";
 import { X } from "lucide-react";
 import dynamic from "next/dynamic";
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { typing } from "@/editor/on";
 import { iconBtn } from "@/editor/toolbar";
 import { asked } from "@/lib/first-ask";
@@ -26,7 +26,7 @@ import { Header } from "./header";
 import { bindKeys } from "./keys";
 import { MediaPanel } from "./panel/media";
 import { type Panel, Rail, type Shelf } from "./panel/rail";
-import { TextPanel } from "./panel/text";
+import { SHELVES } from "./panel/shelves";
 import { openSession, type Session } from "./session";
 import { Stage } from "./stage/stage";
 import { watchThumbnail } from "./thumbnail";
@@ -38,7 +38,11 @@ const wide = (px: number) => matchMedia(`(min-width: ${px}px)`).matches;
 const TITLES: Record<Shelf, string> = {
   media: "Media",
   text: "Text",
+  stickers: "Stickers and shapes",
+  transitions: "Transitions",
+  sounds: "Sounds",
   captions: "Captions",
+  templates: "Templates",
   adjust: "Adjust",
 };
 const SIDE =
@@ -112,6 +116,7 @@ export function VideoEditor({ id }: { id: string }) {
   );
   useEffect(() => bindKeys(() => ctx), [ctx]);
 
+  const Shown = panel && SHELVES[panel];
   const pick = useCallback(() => picker.current?.click(), []);
   useEffect(
     () =>
@@ -209,10 +214,10 @@ export function VideoEditor({ id }: { id: string }) {
                     <PanelSkeleton />
                   ) : panel === "media" ? (
                     <MediaPanel session={session} onImport={pick} />
-                  ) : panel === "text" ? (
-                    <TextPanel session={session} />
-                  ) : panel === "captions" ? (
-                    <CaptionsPanel session={session} />
+                  ) : Shown ? (
+                    <Suspense fallback={<PanelSkeleton />}>
+                      <Shown session={session} />
+                    </Suspense>
                   ) : (
                     <div className="min-h-0 overflow-y-auto">{ctx && <Inspector ctx={ctx} />}</div>
                   )}

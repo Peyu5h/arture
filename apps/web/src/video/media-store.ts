@@ -26,6 +26,17 @@ async function run<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRe
   });
 }
 
+// sounds and pictures that come with the editor are read from the site and need no copy
+const OURS = /^arture:([a-z]+\/[a-z0-9-]+\.[a-z0-9]+)$/;
+export const urlOf = (id: string) => {
+  const path = OURS.exec(id)?.[1];
+  return path && `/assets/${path}`;
+};
+async function ours(url: string) {
+  const r = await fetch(url).catch(() => null);
+  return r?.ok ? r.blob() : undefined;
+}
+
 // files picked in this tab are used directly, before and whether or not the copy succeeds
 const live = new Map<string, Blob>();
 
@@ -33,7 +44,10 @@ export const media = {
   async get(id: string): Promise<Blob | undefined> {
     const hit = live.get(id);
     if (hit) return hit;
-    const stored = await run<Blob | undefined>("readonly", (s) => s.get(id));
+    const url = urlOf(id);
+    const stored = url
+      ? await ours(url)
+      : await run<Blob | undefined>("readonly", (s) => s.get(id));
     if (stored) live.set(id, stored);
     return stored;
   },

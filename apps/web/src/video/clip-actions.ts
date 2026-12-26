@@ -67,13 +67,9 @@ export function replaceFile(c: Ctx) {
   input.click();
 }
 export async function replaceWith(session: Session, id: string, file: File) {
-  const asset = await readFile(session, file);
-  if (!asset) return;
-  const known = session.tl.store.asset(asset.id);
-  const r = session.apply("Replace", [
-    ...(known ? [] : [{ op: "add_asset" as const, asset }]),
-    { op: "replace", id, asset: asset.id },
-  ]);
+  const got = await readFile(session, file);
+  if (!got) return;
+  const r = session.apply("Replace", [...got.ops, { op: "replace", id, asset: got.asset.id }]);
   if (r.errors[0]) toast("That could not be replaced", { description: r.errors[0].message });
 }
 

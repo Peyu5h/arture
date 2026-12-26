@@ -1,16 +1,35 @@
 import { cn } from "@arture/ui";
 import { Face } from "@arture/ui/agent";
-import { Captions, CaseSensitive, Clapperboard, SlidersHorizontal } from "lucide-react";
+import {
+  AudioLines,
+  Blend,
+  Captions,
+  CaseSensitive,
+  Clapperboard,
+  Shapes,
+  SlidersHorizontal,
+} from "lucide-react";
 import dynamic from "next/dynamic";
 import { type ReactNode, useSyncExternalStore } from "react";
 import { agentFocus } from "@/editor/ask/focus-store";
 
 // what the left side shows: the agent, or a shelf of things to add
-export type Shelf = "media" | "text" | "captions" | "adjust";
+export type Shelf =
+  | "media"
+  | "text"
+  | "stickers"
+  | "transitions"
+  | "sounds"
+  | "captions"
+  | "templates"
+  | "adjust";
 export type Panel = "ask" | Shelf;
 const ITEMS: { id: Shelf; label: string; Icon: typeof Clapperboard }[] = [
   { id: "media", label: "Media", Icon: Clapperboard },
   { id: "text", label: "Text", Icon: CaseSensitive },
+  { id: "stickers", label: "Stickers", Icon: Shapes },
+  { id: "transitions", label: "Transitions", Icon: Blend },
+  { id: "sounds", label: "Sounds", Icon: AudioLines },
   { id: "captions", label: "Captions", Icon: Captions },
   // the inspector has its own column on wide screens
   { id: "adjust", label: "Adjust", Icon: SlidersHorizontal },
@@ -43,7 +62,7 @@ export function Rail({
       data-anim={id === "text" ? "text-panel" : id}
       onClick={() => onPanel(panel === id ? null : id)}
       className={cn(
-        "rail-btn anim flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-sm text-fg-muted transition-colors duration-(--duration-fast) hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2 md:w-[60px] md:flex-none",
+        "rail-btn anim flex h-14 shrink-0 flex-col items-center justify-center gap-1 rounded-sm text-fg-muted transition-colors duration-(--duration-fast) hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2 min-w-[60px] md:h-[52px] md:w-[60px]",
         panel === id && "bg-surface-active text-fg",
         id === "adjust" && "lg:hidden",
       )}
@@ -55,10 +74,10 @@ export function Rail({
   return (
     <nav
       aria-label="Insert"
-      className="flex gap-0.5 border-border bg-surface max-md:order-last max-md:justify-around max-md:border-t max-md:px-1 max-md:pb-[env(safe-area-inset-bottom)] md:flex-col md:border-r md:px-1.5 md:py-2"
+      className="flex gap-0.5 overflow-auto border-border bg-surface [scrollbar-width:none] max-md:order-last max-md:border-t max-md:px-1 max-md:pb-[env(safe-area-inset-bottom)] md:flex-col md:border-r md:px-1.5 md:py-2"
     >
       {item("ask", "Arture", met ? <Mascot mood={feels} size={24} /> : <Face />, "Ask Arture")}
-      <span aria-hidden className="mx-2 my-1 h-px bg-border max-md:hidden" />
+      <span aria-hidden className="mx-2 my-1 h-px shrink-0 bg-border max-md:hidden" />
       {ITEMS.map(({ id, label, Icon }) =>
         item(
           id,

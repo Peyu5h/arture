@@ -355,8 +355,17 @@ test("the export shows and sounds like the preview", async ({ page }) => {
 test("a headline keeps its typeface after a reload and in the export", async ({ page }) => {
   await open(page);
   await page.getByRole("button", { name: "Text", exact: true }).click();
-  await page.getByRole("button", { name: "Add headline" }).click();
+  await page.getByRole("button", { name: "Add Tall letters" }).click();
+  await expect(clips(page)).toHaveCount(1);
   await page.keyboard.press("Escape");
+  // a second in, when all its letters have come up
+  const settle = async () => {
+    // in the panel the arrows go from title to title
+    await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+    await page.keyboard.press("Home");
+    await page.keyboard.press("Shift+ArrowRight");
+  };
+  await settle();
   await page.addScriptTag({ path: BUNDLE });
   // how much of the picture the white words cover, as parts of its width and height
   const words = `(source) => {
@@ -390,6 +399,7 @@ test("a headline keeps its typeface after a reload and in the export", async ({ 
   await expect(page.getByText("Saved on this device")).toBeVisible();
   await page.reload();
   await expect(clips(page)).toHaveCount(1);
+  await settle();
   await expect.poll(anton).toBe(true);
   await expect.poll(shown).toEqual(first);
 
