@@ -35,6 +35,15 @@ function loosen(raw: Raw, tl: Timeline): Raw | string {
   return { op, ...Object.fromEntries(known), props: all };
 }
 
+// ids are twelve random letters: one that is a single letter off can only mean its neighbour
+function meant(id: unknown, tl: Timeline, ids: Ids) {
+  if (typeof id !== "string" || id.length < 12 || ids[id] || tl.store.clip(id)) return id;
+  const near = [...tl.store.allClips()].filter(
+    (c) => c.id.length === id.length && [...id].filter((l, i) => l !== c.id[i]).length === 1,
+  );
+  return near.length === 1 ? near[0]!.id : id;
+}
+
 // "fill" and "fit" stand for the scale that does it in the shape the video has by then
 function scaled(raw: Raw, word: "fill" | "fit", tl: Timeline, ids: Ids): Raw | string {
   const props = raw.props as Record<string, unknown>;
@@ -87,7 +96,8 @@ function run(tl: Timeline, ops: readonly Raw[], host: Host) {
     return typeof written === "string" ? written : apply(written);
   };
   // what is wrong with an op, or null when it is on its way
-  const take = (asked: Raw, at: number) => {
+  const take = (given: Raw, at: number) => {
+    const asked = "id" in given ? { ...given, id: meant(given.id, tl, ids) } : given;
     if (WHOLE.has(asked.op) || asked.to === FINAL) flush();
     if (WHOLE.has(asked.op)) return wide(asked);
     const raw = loosen(asked.to === FINAL ? { ...asked, to: pictureEnd(tl) } : asked, tl);

@@ -5,6 +5,20 @@ import { edit } from "./fixture";
 
 const batch = (...ops: object[]) => ({ label: "Edit", ops });
 
+it("knows a clip by an id with one letter wrong, not by one with two", () => {
+  const { tl, host } = edit();
+  let n = 0;
+  tl.newId = () => `letters${String(++n).padStart(5, "0")}`;
+  const title = { op: "add", type: "text", start: 2, dur: 4, text: "Hello there" };
+  const r = editTimeline(tl, batch(title), host);
+  const id = r.ok ? r.changed[0]! : "";
+  const slip = (n: number) => `${"~".repeat(n)}${id.slice(n)}`;
+  const gone = (n: number) => editTimeline(tl, batch({ op: "delete", id: slip(n) }), host);
+  expect(gone(2)).toMatchObject({ ok: false });
+  expect(gone(1)).toMatchObject({ ok: true });
+  expect(tl.store.clip(id)).toBeUndefined();
+});
+
 describe("the whole edit at once", () => {
   it("cuts pauses out of the footage and ends the music with the picture", () => {
     const { tl, host, show } = edit();
