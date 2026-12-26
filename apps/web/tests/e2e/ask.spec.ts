@@ -390,16 +390,17 @@ test("an idle dock settles instead of animating forever", async ({ page }) => {
   const dock = page.getByRole("region", { name: "Ask Arture" });
   await expect(dock).toBeVisible();
   await page.waitForTimeout(11_000);
-  const writes = await dock.evaluate(async (el) => {
+  // the observer is called once for each frame that moved something
+  const frames = await dock.evaluate(async (el) => {
     let n = 0;
-    const mo = new MutationObserver((ms) => {
-      n += ms.length;
+    const mo = new MutationObserver(() => {
+      n++;
     });
     mo.observe(el, { subtree: true, attributes: true });
     await new Promise((r) => setTimeout(r, 3000));
     mo.disconnect();
     return n;
   });
-  // a blink or two is fine; a bob is one write per frame
-  expect(writes).toBeLessThan(60);
+  // a blink or two is fine; a bob is 180 of them
+  expect(frames).toBeLessThan(60);
 });
