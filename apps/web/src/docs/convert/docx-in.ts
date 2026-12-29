@@ -3,6 +3,7 @@ import { generateJSON } from "@tiptap/core";
 import mammoth from "mammoth";
 import { storeInline } from "../pictures";
 import { content } from "../schema";
+import { readFrame, tagFrames } from "./docx-frames";
 
 // word's own styles, and the ones our export writes, as the blocks they stand for
 const STYLES = [
@@ -61,7 +62,9 @@ function tasks(root: HTMLElement) {
 function pictures(root: HTMLElement) {
   for (const img of root.querySelectorAll("img")) {
     const line = img.closest("p, h1, h2, h3");
-    const figure = make("figure", { picture: "" });
+    const { width, alt } = readFrame(img);
+    img.alt = alt;
+    const figure = make("figure", { picture: "", ...(width && { width: String(width) }) });
     const words = make("figcaption");
     const next = line?.nextElementSibling;
     if (next?.matches("p.caption")) {
@@ -74,11 +77,19 @@ function pictures(root: HTMLElement) {
   }
 }
 
-export async function fromDocx(
-  file: Blob,
-): Promise<{ title: string | null; blocks: JSONContent[] }> {
+// a banner above everything is the cover of the page, not a picture in it
+function coverOf(root: HTMLElement): string | null {
+  const img = root.querySelector("img");
+  if (!img || !readFrame(img).cover) return null;
+  (img.closest("p") ?? img).remove();
+  return img.getAttribute("src");
+}
+
+type Opened = { title: string | null; blocks: JSONContent[]; cover: string | null };
+
+export async function fromDocx(file: Blob): Promise<Opened> {
   const { value } = await mammoth.convertToHtml(
-    { arrayBuffer: await file.arrayBuffer() },
+    { arrayBuffer: tagFrames(await file.arrayBuffer()) },
     { styleMap: STYLES },
   );
   const root = new DOMParser().parseFromString(value, "text/html").body;
@@ -91,6 +102,7 @@ export async function fromDocx(
   // the look of a header cell already says it
   for (const b of root.querySelectorAll("th strong")) b.replaceWith(...b.childNodes);
   await storeInline(root);
+  const cover = coverOf(root);
   pictures(root);
-  return { title, blocks: generateJSON(root.innerHTML, content).content ?? [] };
+  return { title, cover, blocks: generateJSON(root.innerHTML, content).content ?? [] };
 }

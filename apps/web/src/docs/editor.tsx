@@ -88,7 +88,7 @@ export function DocEditor({ id }: { id: string }) {
     setEditor(e);
     const [file] = takeOver(id);
     const first = takeFirst(id);
-    if (file) void openFile(id, e, file).then((r) => !r.ok && toast.error(r.error));
+    if (file) void openFile(id, e, open.page, file).then((r) => !r.ok && toast.error(r.error));
     else if (first) void fill(id, e, first);
     else if (matchMedia("(pointer: fine)").matches && e.isEmpty)
       document.querySelector<HTMLElement>(".doc-title")?.focus();
@@ -142,9 +142,9 @@ export function DocEditor({ id }: { id: string }) {
       onDragOver={(e) => e.dataTransfer.types.includes("Files") && e.preventDefault()}
       onDrop={(e) => {
         const file = [...e.dataTransfer.files].find(isWriting);
-        if (!file || !editor) return;
+        if (!file || !editor || !open) return;
         e.preventDefault();
-        void openFile(id, editor, file).then((r) => !r.ok && toast.error(r.error));
+        void openFile(id, editor, open.page, file).then((r) => !r.ok && toast.error(r.error));
       }}
     >
       <Header id={id} editor={editor} page={open?.page ?? null} named={named}>

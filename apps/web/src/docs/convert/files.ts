@@ -3,6 +3,8 @@ import type { Doc } from "yjs";
 import { download, safeName } from "@/editor/export/files";
 import { localDocs, UNTITLED_DOC } from "@/lib/local-docs";
 import { replaceAll } from "../edit/replace";
+import { coverWith } from "../pictures";
+import type { Page } from "../session";
 
 type Result = { ok: true; name: string } | { ok: false; error: string };
 
@@ -62,13 +64,22 @@ export async function print() {
   window.print();
 }
 
-export async function openFile(id: string, editor: Editor, file: File): Promise<Result> {
+export async function openFile(
+  id: string,
+  editor: Editor,
+  page: Page,
+  file: File,
+): Promise<Result> {
   const read = /\.docx$/i.test(file.name)
     ? import("./docx-in").then((m) => m.fromDocx(file))
-    : Promise.all([import("./markdown"), file.text()]).then(([m, t]) => m.openMarkdown(t));
+    : Promise.all([import("./markdown"), file.text()]).then(([m, t]) => ({
+        ...m.openMarkdown(t),
+        cover: null,
+      }));
   const made = await read.catch(() => null);
   if (!made) return { ok: false, error: `${file.name} could not be read` };
   replaceAll(editor, made.blocks.length ? made.blocks : [{ type: "paragraph" }]);
+  if (made.cover) void coverWith(page, made.cover);
   const title = made.title ?? file.name.replace(/\.\w+$/, "");
   localDocs.update(id, { title });
   return { ok: true, name: title };

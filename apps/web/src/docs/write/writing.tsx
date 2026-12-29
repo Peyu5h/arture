@@ -15,21 +15,16 @@ import { titleOf, useWriter } from "./use-writer";
 import "./write.css";
 
 const GAP = 8;
-const MARKS = ".doc-new, .doc-was, .doc-fading";
 
-// where the words are that it is about, on the screen
+// where the words are that it is about, on the screen. a suggestion keeps some room free below it
 function boundsOf(editor: Editor) {
-  const now = proposalOf(editor);
-  const { from, to } = now?.swap ?? editor.state.selection;
+  const { dom, state } = editor.view;
+  const gap = dom.querySelector(".doc-gap")?.getBoundingClientRect();
+  if (gap) return { top: gap.top, bottom: gap.top, left: gap.left };
+  const { from, to } = proposalOf(editor)?.swap ?? state.selection;
   const start = editor.view.coordsAtPos(from);
   const end = editor.view.coordsAtPos(to, to > from ? -1 : 1);
-  const marks = now ? [...editor.view.dom.querySelectorAll(MARKS)] : [];
-  const boxes = marks.map((m) => m.getBoundingClientRect());
-  return {
-    top: Math.min(start.top, ...boxes.map((b) => b.top)),
-    bottom: Math.max(end.bottom, ...boxes.map((b) => b.bottom)),
-    left: now ? editor.view.dom.getBoundingClientRect().left : start.left,
-  };
+  return { top: start.top, bottom: end.bottom, left: start.left };
 }
 
 // writing with Arture, in the page itself: first what to do, then the suggestion and an answer to it
@@ -112,8 +107,11 @@ export default function Writing({
     const under = at.bottom + GAP;
     const y = under <= room ? under : above >= view.top + GAP && !proposalOf(editor) ? above : room;
     const spot = within(root, { left: at.left, top: y });
-    el.style.left = `${Math.max(GAP, Math.min(spot.x, root.clientWidth - el.offsetWidth - GAP))}px`;
-    el.style.top = `${spot.y}px`;
+    el.style.setProperty(
+      "--x",
+      `${Math.max(GAP, Math.min(spot.x, root.clientWidth - el.offsetWidth - GAP))}px`,
+    );
+    el.style.setProperty("--y", `${spot.y}px`);
   }, [editor, root]);
   useLayoutEffect(place);
   useEffect(() => {

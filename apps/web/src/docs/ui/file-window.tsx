@@ -5,7 +5,7 @@ import { useCallback, useRef } from "react";
 import { UPLOAD_MIME } from "@/server/uploads-schema";
 import { openFile } from "../convert/files";
 import { addPictures } from "../edit/files";
-import { backUp, storePicture } from "../pictures";
+import { coverWith, storePicture } from "../pictures";
 import type { Page } from "../session";
 
 // what the file window was opened for
@@ -28,18 +28,12 @@ export function useFileWindow(id: string, editor: Editor | null, page: Page | nu
     if (!editor || !page || !file) return;
     if (want.current === "picture") return void addPictures(editor, files);
     if (want.current === "file") {
-      const r = await openFile(id, editor, file);
+      const r = await openFile(id, editor, page, file);
       return void (r.ok || toast.error(r.error));
     }
     const made = await storePicture(file);
     if (typeof made === "string") return void toast("Could not add picture", { description: made });
-    if (want.current === "cover") {
-      const cover = { src: made.src, url: made.url, y: 0.5 };
-      page.setCover(cover);
-      const url = await backUp(made.src);
-      if (url && page.cover()?.src === made.src) page.setCover({ ...page.cover()!, url });
-      return;
-    }
+    if (want.current === "cover") return void coverWith(page, made.src);
     const { selection, tr } = editor.state;
     if (!(selection instanceof NodeSelection)) return;
     const { width, alt } = selection.node.attrs;

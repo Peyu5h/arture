@@ -3,8 +3,9 @@ import type { Transaction } from "@tiptap/pm/state";
 import { ySyncPluginKey } from "@tiptap/y-tiptap";
 import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import type * as Y from "yjs";
+import { useEditorValue } from "../ui/use-editor";
 import { locate, type Range, seek, tieOf } from "./anchor";
-import { mark } from "./layer";
+import { mark, markedIn } from "./layer";
 import { type Thread, threadsIn, watch } from "./store";
 
 // words picked for a comment that is still being written
@@ -59,7 +60,12 @@ export function useThreads(editor: Editor, ydoc: Y.Doc, on: string | null, draft
       if (!editor.isDestroyed) mark(editor, new Map(), null);
     };
   }, [editor]);
-  const places = placesNow();
+  // words come and go while the person writes
+  const here = useEditorValue(editor, (e) => {
+    const marked = markedIn(e)?.places ?? new Map<string, Range>();
+    return [...marked].map(([id, { from, to }]) => [id, { from, to }] as const);
+  });
+  const places = new Map(here);
   const sorted = threads.toSorted(byPlace(places));
   return {
     places,

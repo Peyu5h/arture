@@ -1,5 +1,7 @@
 /* a suggestion in the page. nothing here is in the document */
 .doc-write {
+  top: var(--y);
+  left: var(--x);
   width: 20rem;
 }
 .doc-write-bar {
@@ -11,16 +13,22 @@
 @media (max-width: 767px) {
   .doc-write {
     position: fixed;
-    inset: auto 0.5rem calc(0.5rem + var(--lift)) !important;
+    inset: auto 0.5rem calc(0.5rem + var(--lift));
     width: auto;
   }
+  .doc-gap {
+    display: none;
+  }
+}
+.doc-gap {
+  height: 3.75rem;
 }
 .doc-fading {
   opacity: 0.45;
 }
 .doc-was,
 .doc-was * {
-  color: var(--fg-subtle);
+  color: var(--fg-muted);
   text-decoration: line-through;
   text-decoration-color: var(--danger-text);
 }
@@ -32,6 +40,14 @@ hr.doc-was {
   text-decoration: none;
   background: var(--success-subtle);
   color: var(--success-text);
+}
+ins.doc-new {
+  margin-inline-start: 0.2em;
+  border-radius: 2px;
+}
+/* what was selected is marked by its changes now */
+.doc-body:has(.doc-gap) .doc-held {
+  background: none;
 }
 .doc-new:not(ins) {
   color: var(--fg);
@@ -58,8 +74,8 @@ hr.doc-was {
 }
 /* paper shows the page as it is, without what is only suggested */
 @media print {
-  .doc-body .doc-new {
-    display: none !important;
+  .doc-body :is(.doc-new, .doc-gap) {
+    display: none;
   }
   .doc-was,
   .doc-was *,

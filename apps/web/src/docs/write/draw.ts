@@ -84,3 +84,15 @@ export const drawDraft = (doc: Node, { from, to, next }: Swap) => [
 ];
 
 export const drawAnswer = ({ to, next }: Swap) => add(to, next);
+
+// room below the block for the bar that answers it, so it covers nothing
+export function drawGap(doc: Node, { to }: Swap) {
+  const $to = doc.resolve(to);
+  const gap = () => {
+    const el = document.createElement("div");
+    el.className = "doc-gap";
+    el.contentEditable = "false";
+    return el;
+  };
+  return Decoration.widget($to.depth ? $to.after(1) : to, gap, { side: 2, ignoreSelection: true });
+}

@@ -1,6 +1,7 @@
 import { blobs, LOCAL_PREFIX, localRef } from "@/lib/blobs";
 import { cloudCopy } from "@/lib/cloud-copy";
 import { storeFile } from "@/lib/store-file";
+import type { Page } from "./session";
 
 export type PictureAttrs = {
   // a file in this browser, or a web address
@@ -50,6 +51,14 @@ export async function storePicture(file: File): Promise<PictureAttrs | string> {
 export async function backUp(src: string) {
   const f = src.startsWith(LOCAL_PREFIX) && (await blobs.get(src.slice(LOCAL_PREFIX.length)));
   return f ? cloudCopy(f) : undefined;
+}
+
+// shown at once; its cloud copy follows, unless another one was chosen meanwhile
+export async function coverWith(page: Page, src: string) {
+  page.setCover({ src, y: 0.5 });
+  const url = await backUp(src);
+  const now = page.cover();
+  if (url && now?.src === src) page.setCover({ ...now, url });
 }
 
 // pasted pages and word files carry pictures inside their text; they become stored files

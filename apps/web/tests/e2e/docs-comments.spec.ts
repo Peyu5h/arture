@@ -100,9 +100,10 @@ test("on a phone it opens from below", async ({ browser }) => {
   await pick(page);
   await page.getByRole("button", { name: "Comment", exact: true }).tap();
   await page.getByLabel("Add a comment").fill("Which one?");
-  await page.getByRole("button", { name: "Comment", exact: true }).last().tap();
-  await expect(noted(page)).toHaveText("hall");
   const sheet = page.getByRole("region", { name: "Comment" });
+  await sheet.getByRole("button", { name: "Comment", exact: true }).tap();
+  await expect(sheet).toContainText("Which one?");
+  await expect(noted(page)).toHaveText("hall");
   const box = (await sheet.boundingBox())!;
   expect(box.y + box.height).toBeGreaterThan(740);
   await sheet.getByRole("button", { name: "Close comments" }).tap();

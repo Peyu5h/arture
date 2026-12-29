@@ -41,6 +41,7 @@ const ready = (page: Page) =>
 test("a suggestion shows what changes, and accepting it is one step", async ({ page }) => {
   await open(page, "In teh hall is a very big place.\nAnother line.");
   await text(page).locator("p").first().click();
+  await page.keyboard.press("End");
   await choose(page, "Improve the writing");
   await ready(page);
   await expect(text(page).locator("del").first()).toHaveText("teh");
@@ -83,14 +84,17 @@ test("writing goes on elsewhere; a change under the suggestion makes it out of d
 }) => {
   await open(page, "In teh hall is big.\nSecond");
   await text(page).locator("p").first().click();
+  await page.keyboard.press("End");
   await choose(page, "Improve the writing");
   await ready(page);
   await text(page).locator("p").last().click();
   await page.keyboard.press("End");
   await page.keyboard.type(" line");
   await expect(bar(page).getByRole("button", { name: "Accept" })).toBeVisible();
-  await text(page).locator("p").first().click();
-  await page.keyboard.press("Home");
+  await text(page)
+    .locator("p")
+    .first()
+    .click({ position: { x: 1, y: 12 } });
   await page.keyboard.type("So: ");
   await expect(bar(page).getByText("out of date").last()).toBeVisible();
   await expect(bar(page).getByRole("button", { name: "Accept" })).toHaveCount(0);

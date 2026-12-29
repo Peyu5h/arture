@@ -5,6 +5,7 @@ import { strFromU8, unzipSync } from "fflate";
 const text = (page: Page) => page.getByRole("textbox", { name: "Document text" });
 const title = (page: Page) => page.getByRole("textbox", { name: "Document title" });
 
+const WORD = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const MD = `# The garden plan
 
 Some **bold** words and [a link](https://example.com).
@@ -62,12 +63,65 @@ test("a document goes out to word and markdown and comes back the same", async (
   expect(xml).toContain("The garden plan");
   await bring(page, {
     name: word.name,
-    mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    mimeType: WORD,
     buffer: word.bytes,
   });
   await expect(title(page)).toHaveValue("The garden plan");
   await expect(text(page).locator("td").first()).toHaveText("May");
   expect(await outline(page)).toEqual(before);
+});
+
+// a green field, drawn in the page
+const field = async (page: Page, w: number, h: number) => ({
+  name: "field.png",
+  mimeType: "image/png",
+  buffer: Buffer.from(
+    await page.evaluate(
+      ([w, h]) => {
+        const c = Object.assign(document.createElement("canvas"), { width: w, height: h });
+        const ctx = c.getContext("2d")!;
+        ctx.fillStyle = "#7a8f6a";
+        ctx.fillRect(0, 0, w!, h!);
+        return c.toDataURL("image/png").split(",")[1]!;
+      },
+      [w, h],
+    ),
+    "base64",
+  ),
+});
+
+test("word keeps the width of a picture and the cover", async ({ page }) => {
+  await bring(page, { name: "plan.md", mimeType: "text/markdown", buffer: Buffer.from(MD) });
+  page.on("filechooser", () => {});
+  const choose = async (open: () => Promise<void>, w: number, h: number) => {
+    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), open()]);
+    await chooser.setFiles(await field(page, w, h));
+  };
+  const menu = async (item: string) => {
+    await page.getByRole("button", { name: "Page menu" }).click();
+    await page.getByRole("menuitem", { name: item }).click();
+  };
+  await choose(() => menu("Add cover"), 1600, 900);
+  await expect(page.locator(".doc-cover img")).toBeVisible();
+  await text(page).locator("p").first().click();
+  await page.keyboard.press("End");
+  await page.keyboard.type(" /picture");
+  await choose(() => page.keyboard.press("Enter"), 800, 400);
+  const picture = text(page).locator("figure img");
+  await expect(picture).toHaveJSProperty("naturalWidth", 800);
+  await picture.click();
+  await page.getByRole("button", { name: "Half" }).click();
+  const word = await save(page, "Word");
+
+  await bring(page, { name: word.name, mimeType: WORD, buffer: word.bytes });
+  await expect(page.locator(".doc-cover img")).toBeVisible();
+  await expect(picture).toHaveCount(1);
+  const share = await picture.evaluate(
+    (el) =>
+      el.getBoundingClientRect().width / el.closest(".doc-body")!.getBoundingClientRect().width,
+  );
+  expect(share).toBeCloseTo(0.5, 1);
+  await expect(picture).toHaveAttribute("alt", "field");
 });
 
 test("on paper there is only the document", async ({ page }) => {

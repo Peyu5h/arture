@@ -5,7 +5,7 @@ import type { Layer } from "../edit/late";
 import { undoStep } from "../edit/replace";
 import { proposals } from "../edit/slots";
 import { changes } from "./diff";
-import { drawAnswer, drawChanges, drawDraft } from "./draw";
+import { drawAnswer, drawChanges, drawDraft, drawGap } from "./draw";
 import type { Swap } from "./fit";
 import type { Target } from "./target";
 
@@ -45,7 +45,7 @@ const layer = (editor: Editor): Layer<Proposal> => ({
         given.state === "writing"
           ? drawDraft(tr.doc, swap)
           : drawChanges(tr.doc, changes(swap.old, swap.next, swap.from));
-      return { ...given, drawn: DecorationSet.create(tr.doc, all) };
+      return { ...given, drawn: DecorationSet.create(tr.doc, [...all, drawGap(tr.doc, swap)]) };
     }
     if (!now || !tr.docChanged) return now;
     const swap = moved(tr, now.swap);
@@ -53,7 +53,7 @@ const layer = (editor: Editor): Layer<Proposal> => ({
     if (now.state !== "stale" && tr.doc.slice(swap.from, swap.to).content.eq(swap.old))
       return { ...now, swap, target, drawn: now.drawn.map(tr.mapping, tr.doc) };
     // the text under it is not what the answer was written for
-    const drawn = DecorationSet.create(tr.doc, drawAnswer(swap));
+    const drawn = DecorationSet.create(tr.doc, [...drawAnswer(swap), drawGap(tr.doc, swap)]);
     return { target, swap, state: "stale", drawn };
   },
   draw: (now) => now?.drawn ?? null,
