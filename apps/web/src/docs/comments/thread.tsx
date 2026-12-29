@@ -1,8 +1,8 @@
 import { cn, Tooltip } from "@arture/ui";
 import { Check, RotateCcw, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
+import { ago } from "@/lib/ago";
 import { chip, ic } from "../ui/use-editor";
-import { ago } from "./ago";
 import { Composer } from "./composer";
 import { isMe, nameOf } from "./me";
 import type { By, Thread } from "./store";
@@ -19,7 +19,6 @@ export function ThreadCard({
   me,
   on,
   gone,
-  now,
   onOpen,
   acts,
 }: {
@@ -28,7 +27,6 @@ export function ThreadCard({
   on: boolean;
   // the words it was about are not in the page any more
   gone: boolean;
-  now: number;
   onOpen: () => void;
   acts: Acts;
 }) {
@@ -86,7 +84,7 @@ export function ThreadCard({
                 title={new Date(n.at).toLocaleString()}
                 className="shrink-0 text-fg-subtle text-xs"
               >
-                {ago(n.at, now)}
+                {ago(n.at)}
               </time>
             </p>
             <p className={cn("mt-0.5 whitespace-pre-wrap break-words", !on && "line-clamp-3")}>

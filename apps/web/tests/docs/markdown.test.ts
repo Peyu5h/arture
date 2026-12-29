@@ -21,6 +21,11 @@ describe("markdown", () => {
     ["tasks", "- [ ] open\n- [x] done"],
     ["quote", "> quoted\n>\n> twice"],
     ["callout", "> [!WARNING]\n> Mind the step"],
+    ["toggle", "<details open>\n<summary>**More** here</summary>\n\nInside\n\n- a\n\n</details>"],
+    [
+      "toggles in each other, and one with a heading",
+      "<details>\n<summary><h2>Top</h2></summary>\n\n<details open>\n<summary>In</summary>\n\nDeep\n\n</details>\n\n</details>",
+    ],
     ["divider", "above\n\n---\n\nbelow"],
     ["code", "```typescript\nconst a = 1 < 2;\n\nlet b;\n```"],
     ["table", "| Name | Count |\n| ---- | ----- |\n| A    | 1     |"],

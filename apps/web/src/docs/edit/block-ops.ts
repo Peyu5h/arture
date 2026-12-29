@@ -7,10 +7,14 @@ const LISTS = new Set(["bulletList", "orderedList", "taskList"]);
 export const isList = (n: Node) => LISTS.has(n.type.name);
 export const isItem = (n: Node) => n.type.name === "listItem" || n.type.name === "taskItem";
 
+// under the line of a toggle each block is one of its own; the line itself is the toggle
+const inToggle = ($pos: ResolvedPos, d: number) =>
+  d > 1 && $pos.node(d - 1).type.name === "toggle" && $pos.index(d - 1) > 0;
+
 // the block a position belongs to: its list item, or else the piece of the page it is in
 export function blockPos($pos: ResolvedPos) {
   for (let d = $pos.depth; d > 0; d--) {
-    if (isItem($pos.node(d))) return $pos.before(d);
+    if (isItem($pos.node(d)) || inToggle($pos, d)) return $pos.before(d);
     if (d === 1) return $pos.before(1);
   }
   return $pos.nodeAfter ? $pos.pos : null;
@@ -98,7 +102,8 @@ export function shiftBlock(editor: Editor, by: -1 | 1) {
   const i = $pos.index();
   const other = $pos.parent.maybeChild(i + by);
   const node = $pos.nodeAfter;
-  if (!other || !node) return true;
+  // nothing takes the place of a toggle's line
+  if (!other || !node || ($pos.parent.type.name === "toggle" && i + by === 0)) return true;
   moveBlock(editor, pos, by < 0 ? pos - other.nodeSize : pos + node.nodeSize + other.nodeSize);
   return true;
 }

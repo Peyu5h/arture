@@ -54,7 +54,7 @@ test("markdown becomes blocks while typing, and a reload keeps them", async ({ p
 test("the slash menu finds a block and the keys choose it", async ({ page }) => {
   await open(page, "/");
   const list = page.getByRole("listbox", { name: "Blocks" });
-  await expect(list.getByRole("option")).toHaveCount(15);
+  await expect(list.getByRole("option")).toHaveCount(16);
   await page.keyboard.type("head");
   await expect(list.getByRole("option")).toHaveCount(3);
   await page.keyboard.press("ArrowDown");
@@ -70,6 +70,37 @@ test("the slash menu finds a block and the keys choose it", async ({ page }) => 
   await page.keyboard.press("Escape");
   await expect(list).toHaveCount(0);
   await expect(text(page).locator("p").last()).toHaveText("half a / b /zz");
+});
+
+test("a toggle hides what is under it, and finding opens it again", async ({ page }) => {
+  await open(page, ">> Packing");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("woollen socks");
+  const toggle = text(page).locator(".doc-toggle");
+  const inside = toggle.getByText("woollen socks");
+  await expect(inside).toBeVisible();
+  await toggle.getByRole("button", { name: "Packing" }).click();
+  await expect(inside).toBeHidden();
+  // a shut toggle grows a neighbour rather than text nobody sees
+  await toggle.getByText("Packing").click();
+  await page.keyboard.press("End");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("Tickets");
+  await expect(toggle).toHaveCount(2);
+  await page.waitForTimeout(400);
+  await page.reload();
+  await expect(inside).toBeHidden();
+  await page.getByRole("button", { name: "Find in this document" }).click();
+  await page.keyboard.type("woollen");
+  await expect(inside).toBeVisible();
+  // at the start of the line it becomes plain text again, with all it held
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(300);
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("Home");
+  await page.keyboard.press("Backspace");
+  await expect(toggle).toHaveCount(1);
+  expect(await words(page, "p")).toEqual(["Packing", "woollen socks", "Tickets"]);
 });
 
 test("a table grows, shrinks and takes a header", async ({ page }) => {

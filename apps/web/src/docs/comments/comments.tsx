@@ -51,7 +51,8 @@ export default function Comments({
   const [tab, setTab] = useState<"open" | "done">("open");
   const [draft, setDraft] = useState<Draft | null>(null);
   const { open, done, places } = useThreads(editor, ydoc, on, draft);
-  const [now, setNow] = useState(Date.now);
+  // the times move on
+  const [, setNow] = useState(0);
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 60_000);
     return () => clearInterval(t);
@@ -89,14 +90,12 @@ export default function Comments({
     const id = key();
     const notes = [{ id: key(), by: me, at: Date.now(), text }];
     put(ydoc, { ...draft, id, done: null, notes });
-    setNow(Date.now());
     setDraft(null);
     setOn(id);
   };
   const acts: Acts = {
     onReply(id, text) {
       reply(ydoc, id, { id: key(), by: me, at: Date.now(), text });
-      setNow(Date.now());
     },
     onDone(t, is) {
       setDone(ydoc, t.id, is ? Date.now() : null);
@@ -125,7 +124,6 @@ export default function Comments({
       me={me}
       on={on === t.id}
       gone={!places.has(t.id)}
-      now={now}
       onOpen={() => (move ? goTo(t) : setOn(t.id))}
       acts={acts}
     />

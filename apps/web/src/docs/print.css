@@ -61,6 +61,12 @@
   .doc-app .doc-title {
     display: none;
   }
+  .doc-toggle[data-open="false"] > div > :not(:first-child) {
+    display: revert;
+  }
+  .doc-turn svg {
+    rotate: 90deg;
+  }
   .doc-app h1.sr-only {
     position: static;
     width: auto;

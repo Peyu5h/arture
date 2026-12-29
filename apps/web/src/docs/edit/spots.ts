@@ -40,6 +40,11 @@ export function spotAt(view: EditorView, y: number, items = true) {
     if (inner.dom.getBoundingClientRect().top > y) break;
     spot = inner;
   }
+  while (items && spot?.node.type.name === "toggle" && spot.node.attrs.open !== false) {
+    const inner = childAt(view, spot.node, spot.pos + 1, y);
+    if (!inner || inner.pos === spot.pos + 1) break;
+    spot = inner;
+  }
   return spot;
 }
 

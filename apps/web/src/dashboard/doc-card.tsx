@@ -24,9 +24,9 @@ import { Copy, Ellipsis, ExternalLink, Pencil, Star, Trash2 } from "lucide-react
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ComponentProps, type ReactNode, useState } from "react";
+import { ago } from "@/lib/ago";
 import { duplicateDoc } from "@/lib/duplicate";
 import { docHref, type LocalDoc, localDocs, sizeLabel } from "@/lib/local-docs";
-import { ago } from "./ago";
 
 const icon = { size: 14, strokeWidth: 1.5, absoluteStrokeWidth: true };
 

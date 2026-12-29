@@ -42,7 +42,7 @@
   font-variant-ligatures: none;
 }
 .doc-body > * + *,
-.doc-body :is(blockquote, td, th, [data-callout] > div) > * + * {
+.doc-body :is(blockquote, td, th, .doc-toggle > div, [data-callout] > div) > * + * {
   margin-top: 0.625rem;
 }
 .doc-body :is(h1, h2, h3) {
@@ -177,6 +177,44 @@
   color: var(--fg-subtle);
   text-decoration: line-through;
   text-decoration-color: var(--n-8);
+}
+
+/* a line that opens and shuts what is under it */
+.doc-toggle {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+}
+.doc-turn {
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.21875rem;
+  border-radius: 2px;
+  color: var(--fg-muted);
+}
+.doc-turn:hover {
+  background: var(--surface-hover);
+  color: var(--fg);
+}
+.doc-turn svg {
+  width: 0.875rem;
+  transition: rotate var(--duration-fast);
+}
+.doc-toggle[data-open="true"] > .doc-turn svg {
+  rotate: 90deg;
+}
+.doc-toggle[data-open="false"] > div > :not(:first-child) {
+  display: none;
+}
+.doc-toggle > div > :first-child {
+  margin-top: 0;
+}
+.doc-toggle:has(> div > h1:first-child) > .doc-turn {
+  margin-top: 0.5rem;
+}
+.doc-toggle:has(> div > h2:first-child) > .doc-turn {
+  margin-top: 0.3125rem;
 }
 
 /* quote, callout, divider */

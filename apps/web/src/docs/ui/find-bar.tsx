@@ -2,6 +2,7 @@ import type { Editor } from "@tiptap/core";
 import { ChevronDown, ChevronUp, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { find, foundIn, step } from "../edit/find";
+import { reveal } from "../nodes/toggle";
 import { chip, ic, useEditorValue } from "./use-editor";
 
 export function FindBar({ editor, onClose }: { editor: Editor; onClose: () => void }) {
@@ -19,6 +20,7 @@ export function FindBar({ editor, onClose }: { editor: Editor; onClose: () => vo
   }, [editor]);
   useEffect(() => {
     if (now.from === undefined) return;
+    reveal(editor, now.from);
     const { node } = editor.view.domAtPos(now.from);
     const el = node instanceof Element ? node : node.parentElement;
     el?.scrollIntoView({ block: "center" });

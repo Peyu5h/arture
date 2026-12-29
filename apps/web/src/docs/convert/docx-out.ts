@@ -210,6 +210,14 @@ export function toDocx(
         return blocks(kids(n), { ...p, box: "quote" });
       case "callout":
         return blocks(kids(n), { ...p, box: (n.attrs?.tone as Tone) ?? "note" });
+      case "toggle": {
+        // word has nothing that folds: the line, and what was under it moved in
+        const [first, ...rest] = kids(n);
+        return [
+          ...blocks(first ? [first] : [], p),
+          ...blocks(rest, { ...p, level: Math.max(0, p.level + 1) }),
+        ];
+      }
       case "codeBlock": {
         const lines = (kids(n)[0]?.text ?? "").split("\n");
         const children = lines.map((text, i) => new TextRun({ text, ...(i && { break: 1 }) }));

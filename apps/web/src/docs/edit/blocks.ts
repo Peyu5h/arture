@@ -10,6 +10,7 @@ import {
   Image,
   Info,
   List,
+  ListCollapse,
   ListOrdered,
   ListTodo,
   type LucideIcon,
@@ -32,6 +33,7 @@ export type BlockId =
   | "todo"
   | "quote"
   | "callout"
+  | "toggle"
   | "code"
   | "divider"
   | "table"
@@ -94,6 +96,14 @@ export const BLOCKS: readonly Block[] = [
     Icon: Info,
     text: true,
   },
+  {
+    id: "toggle",
+    label: "Toggle",
+    hint: ">>",
+    words: "collapse fold hide details accordion",
+    Icon: ListCollapse,
+    text: true,
+  },
   { id: "code", label: "Code", hint: "```", words: "snippet pre", Icon: Code2, text: true },
   {
     id: "divider",
@@ -134,6 +144,7 @@ export function blockAt(e: Editor): BlockId {
   if (e.isActive("orderedList")) return "numbered";
   if (e.isActive("bulletList")) return "bullet";
   if (e.isActive("callout")) return "callout";
+  if (e.isActive("toggle")) return "toggle";
   if (e.isActive("blockquote")) return "quote";
   return "text";
 }
@@ -160,6 +171,7 @@ export function turnInto(editor: Editor, id: BlockId) {
     todo: () => c.toggleTaskList(),
     quote: () => c.setBlockquote(),
     callout: () => c.setCallout(),
+    toggle: () => c.setToggle(),
     code: () => c.setCodeBlock(),
   };
   undoStep(editor.state);

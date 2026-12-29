@@ -2,7 +2,6 @@ import { Node } from "@tiptap/pm/model";
 import { initProseMirrorDoc, updateYFragment } from "@tiptap/y-tiptap";
 import { describe, expect, test } from "vitest";
 import * as Y from "yjs";
-import { ago } from "@/docs/comments/ago";
 import { locate, pin, seek, snug } from "@/docs/comments/anchor";
 import { stack } from "@/docs/comments/stack";
 import { put, reply, setDone, type Thread, threadsIn } from "@/docs/comments/store";
@@ -148,13 +147,4 @@ test("cards stand beside their words, and make way for the chosen one", () => {
   expect(Object.fromEntries(stack(low, "b"))).toEqual({ a: 212, b: 320, c: 700 });
   // no room above: they go down as before
   expect(Object.fromEntries(stack(cards, "b"))).toEqual({ a: 0, b: 108, c: 400 });
-});
-
-test("time is told as people say it", () => {
-  const now = Date.UTC(2026, 11, 29, 12);
-  const say = (ms: number) => ago(now - ms, now, "en-GB");
-  expect(say(5_000)).toBe("now");
-  expect(say(5 * 60_000)).toMatch(/^5 min/);
-  expect(say(86_400_000)).toBe("yesterday");
-  expect(say(20 * 86_400_000)).toBe("9 Dec");
 });

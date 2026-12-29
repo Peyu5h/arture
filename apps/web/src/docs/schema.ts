@@ -24,6 +24,7 @@ import { Callout, Quote } from "./nodes/callout";
 import { CodeBlock } from "./nodes/code";
 import { Design } from "./nodes/design";
 import { Picture } from "./nodes/picture";
+import { Toggle } from "./nodes/toggle";
 
 // everything a document can hold: the editor, the converters and the tests share it
 export const content: Extensions = [
@@ -47,6 +48,7 @@ export const content: Extensions = [
   TaskItem.configure({ nested: true }),
   Quote,
   Callout,
+  Toggle,
   HorizontalRule,
   CodeBlock,
   Table.extend({

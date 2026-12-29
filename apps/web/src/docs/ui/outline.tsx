@@ -8,8 +8,11 @@ type Entry = { pos: number; level: number; text: string };
 const headings = (e: Editor) => {
   const out: Entry[] = [];
   e.state.doc.forEach((n, pos) => {
-    if (n.type.name === "heading" && n.textContent.trim())
-      out.push({ pos, level: n.attrs.level, text: n.textContent });
+    // the line of a toggle can be a heading too
+    const inside = n.type.name === "toggle";
+    const h = inside ? n.firstChild! : n;
+    if (h.type.name === "heading" && h.textContent.trim())
+      out.push({ pos: inside ? pos + 1 : pos, level: h.attrs.level, text: h.textContent });
   });
   return out;
 };
