@@ -1,17 +1,16 @@
 import type { Editor } from "@tiptap/core";
 import dynamic from "next/dynamic";
+import { useState } from "react";
 import type { Doc } from "yjs";
 import type { Block } from "../edit/blocks";
 import type { Mode } from "../write/choices";
 import { BlockHandle } from "./block-handle";
-import { PhoneBar } from "./phone-bar";
-import { PictureBar } from "./picture-bar";
-import { SelectionBar } from "./selection-bar";
 import { SlashMenu } from "./slash-menu";
-import { TableTools } from "./table-tools";
 import type { useComments } from "./use-comments";
+import { useEditorValue } from "./use-editor";
 
 const Comments = dynamic(() => import("../comments/comments"), { ssr: false });
+const TextTools = dynamic(() => import("./text-tools"), { ssr: false });
 const Writing = dynamic(() => import("../write/writing"), { ssr: false });
 
 // everything that hovers over the page, placed in its coordinates
@@ -45,11 +44,12 @@ export function Floating({
   writing: Mode | null;
   onWriting: (mode: Mode | null) => void;
 }) {
+  const focused = useEditorValue(editor, (e) => e.isFocused);
+  const [used, setUsed] = useState(false);
+  if (focused && !used) setUsed(true);
   return (
     <div data-chrome>
       <BlockHandle editor={editor} root={root} menu={menu} onMenu={onMenu} />
-      <TableTools editor={editor} root={root} />
-      <PictureBar editor={editor} root={root} onReplace={onReplace} />
       <SlashMenu id={id} editor={editor} root={root} onPick={onPick} />
       {comments.used && (
         <Comments
@@ -71,22 +71,17 @@ export function Floating({
           onDone={() => onWriting(null)}
         />
       ) : (
-        <>
-          <SelectionBar
+        used && (
+          <TextTools
             editor={editor}
             root={root}
             linking={linking}
             onLinking={onLinking}
+            onReplace={onReplace}
             onWrite={() => onWriting("change")}
             onComment={comments.add}
           />
-          <PhoneBar
-            editor={editor}
-            onLink={() => onLinking(true)}
-            onWrite={() => onWriting("change")}
-            onComment={comments.add}
-          />
-        </>
+        )
       )}
     </div>
   );

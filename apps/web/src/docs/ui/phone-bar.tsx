@@ -11,7 +11,7 @@ import {
 import { useState } from "react";
 import { currentBlock } from "../edit/block-ops";
 import { addBelow } from "../edit/slash";
-import { BlockActions } from "./block-actions";
+import BlockActions from "./block-actions";
 import { AlignMenu, InkMenu } from "./look-menus";
 import { MarkButtons, TurnMenu } from "./marks";
 import { chip, ic, useLift, useNear } from "./use-editor";

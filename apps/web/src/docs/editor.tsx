@@ -24,7 +24,6 @@ import { linkTo } from "./nodes/page-link";
 import { watchPage } from "./thumbnail";
 import { CommentsButton } from "./ui/comments-button";
 import { AddCover, Cover } from "./ui/cover";
-import { DesignPicker } from "./ui/design-picker";
 import { useFileWindow } from "./ui/file-window";
 import { FindBar } from "./ui/find-bar";
 import { Floating } from "./ui/floating";
@@ -39,6 +38,8 @@ import { useComments } from "./ui/use-comments";
 import { useDocument } from "./ui/use-document";
 import type { Mode } from "./write/choices";
 
+// read when they are asked for
+const DesignPicker = dynamic(() => import("./ui/design-picker"), { ssr: false });
 const Pages = dynamic(() => import("./ui/pages"), { ssr: false });
 
 export function DocEditor({ id }: { id: string }) {
@@ -230,7 +231,7 @@ export function DocEditor({ id }: { id: string }) {
           </Scroller>
         </div>
       </div>
-      <DesignPicker open={designs} onOpenChange={setDesigns} onPick={place} />
+      {designs && <DesignPicker open={designs} onOpenChange={setDesigns} onPick={place} />}
     </div>
   );
 }

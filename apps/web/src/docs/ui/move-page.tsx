@@ -8,7 +8,7 @@ import { ic } from "./use-editor";
 const row =
   "flex h-9 w-full items-center gap-2 rounded-sm px-2 text-left text-sm hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-ring disabled:text-fg-disabled disabled:hover:bg-transparent";
 
-export function MovePage({ id, onDone }: { id: string; onDone: () => void }) {
+export default function MovePage({ id, onDone }: { id: string; onDone: () => void }) {
   const [query, setQuery] = useState("");
   const docs = localDocs.list();
   const now = localDocs.get(id)?.parent;

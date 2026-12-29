@@ -11,7 +11,7 @@ const i = { strokeWidth: 1.5, absoluteStrokeWidth: true, "aria-hidden": true } a
 const FIXED = new Set(["table", "picture", "design", "horizontalRule"]);
 
 // everything that can happen to the block that is selected
-export function BlockActions({
+export default function BlockActions({
   editor,
   ...props
 }: { editor: Editor } & ComponentProps<typeof MenuContent>) {

@@ -1,12 +1,14 @@
 import { cn, Menu, MenuTrigger } from "@arture/ui";
 import type { Editor } from "@tiptap/core";
 import { GripVertical, Plus } from "lucide-react";
+import dynamic from "next/dynamic";
 import { type DragEvent, useEffect, useRef, useState } from "react";
 import { isItem, moveBlock } from "../edit/block-ops";
 import { addBelow } from "../edit/slash";
 import { firstLine, type Spot, spotAt, spotOf } from "../edit/spots";
-import { BlockActions } from "./block-actions";
 import { chip, ic, within } from "./use-editor";
+
+const BlockActions = dynamic(() => import("./block-actions"), { ssr: false });
 
 type At = { pos: number; x: number; y: number };
 

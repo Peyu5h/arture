@@ -2,7 +2,7 @@ import { Button, Dialog, DialogContent, Input } from "@arture/ui";
 import { useState, useSyncExternalStore } from "react";
 import { type LocalDoc, localDocs } from "@/lib/local-docs";
 
-export function DesignPicker({
+export default function DesignPicker({
   open,
   onOpenChange,
   onPick,
