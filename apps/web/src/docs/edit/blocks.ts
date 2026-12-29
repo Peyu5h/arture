@@ -14,6 +14,7 @@ import {
   ListTodo,
   type LucideIcon,
   Minus,
+  PenLine,
   Quote,
   Table,
   Type,
@@ -35,7 +36,8 @@ export type BlockId =
   | "divider"
   | "table"
   | "picture"
-  | "design";
+  | "design"
+  | "write";
 
 export type Block = {
   id: BlockId;
@@ -49,6 +51,13 @@ export type Block = {
 };
 
 export const BLOCKS: readonly Block[] = [
+  {
+    id: "write",
+    label: "Write with Arture",
+    words: "ai ask draft continue summarise outline",
+    Icon: PenLine,
+    text: false,
+  },
   { id: "text", label: "Text", words: "paragraph plain body", Icon: Type, text: true },
   { id: "h1", label: "Heading 1", hint: "#", words: "title h1 big", Icon: Heading1, text: true },
   { id: "h2", label: "Heading 2", hint: "##", words: "h2 section", Icon: Heading2, text: true },

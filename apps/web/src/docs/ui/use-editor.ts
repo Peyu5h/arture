@@ -60,3 +60,21 @@ export function within(root: HTMLElement, at: { left: number; top: number }) {
 export const chip =
   "grid size-7 shrink-0 place-items-center rounded-sm text-fg-muted transition-colors duration-(--duration-fast) hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2 active:bg-surface-active disabled:text-fg-disabled disabled:hover:bg-transparent";
 export const ic = { size: 15, strokeWidth: 1.5, absoluteStrokeWidth: true, "aria-hidden": true };
+
+// how far the keyboard of a phone covers the page
+export function useLift() {
+  const [lift, setLift] = useState(0);
+  useEffect(() => {
+    const v = window.visualViewport;
+    if (!v) return;
+    const place = () => setLift(Math.max(0, window.innerHeight - v.height - v.offsetTop));
+    place();
+    v.addEventListener("resize", place);
+    v.addEventListener("scroll", place);
+    return () => {
+      v.removeEventListener("resize", place);
+      v.removeEventListener("scroll", place);
+    };
+  }, []);
+  return lift;
+}

@@ -1,7 +1,7 @@
 import { cn, Tooltip } from "@arture/ui";
 import type { Editor } from "@tiptap/core";
 import { NodeSelection } from "@tiptap/pm/state";
-import { ExternalLink, Link as LinkIcon, Pencil } from "lucide-react";
+import { ExternalLink, Link as LinkIcon, Pencil, PenLine } from "lucide-react";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { keyLabel } from "@/editor/key-label";
 import { LinkField } from "./link-field";
@@ -27,11 +27,13 @@ export function SelectionBar({
   root,
   linking,
   onLinking,
+  onWrite,
 }: {
   editor: Editor;
   root: HTMLElement;
   linking: boolean;
   onLinking: (on: boolean) => void;
+  onWrite: () => void;
 }) {
   const at = useEditorValue(editor, look);
   const near = useNear();
@@ -96,6 +98,16 @@ export function SelectionBar({
         <LinkField editor={editor} onDone={() => onLinking(false)} />
       ) : kind === "marks" ? (
         <>
+          <Tooltip label="Write with Arture" keys={keyLabel("Mod J")!} side="top">
+            <button
+              type="button"
+              onClick={onWrite}
+              className={cn(chip, "flex w-auto items-center gap-1.5 px-2 text-fg text-xs")}
+            >
+              <PenLine {...ic} size={14} /> Arture
+            </button>
+          </Tooltip>
+          <Rule />
           <TurnMenu editor={editor} />
           <Rule />
           <MarkButtons editor={editor} />

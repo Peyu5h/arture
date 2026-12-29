@@ -1,61 +1,10 @@
-import type { Editor } from "@tiptap/core";
-import { getSchema } from "@tiptap/core";
-import { Node } from "@tiptap/pm/model";
-import { EditorState, TextSelection, type Transaction } from "@tiptap/pm/state";
 import { describe, expect, test } from "vitest";
-import { fromMarkdown, toMarkdown } from "@/docs/convert/markdown";
+import { fromMarkdown } from "@/docs/convert/markdown";
 import { duplicateBlock, moveBlock, removeBlock, shiftBlock } from "@/docs/edit/block-ops";
 import { findBlocks } from "@/docs/edit/blocks";
 import { hitsIn } from "@/docs/edit/find";
 import { replaceRange } from "@/docs/edit/replace";
-import { content } from "@/docs/schema";
-
-const schema = getSchema(content);
-
-// the commands need a state and somewhere to send changes, not a page
-function page(md: string) {
-  const doc = Node.fromJSON(schema, { type: "doc", content: fromMarkdown(md) });
-  const editor = {
-    state: EditorState.create({ doc }),
-    steps: 0,
-    view: {
-      focus() {},
-      dispatch(tr: Transaction) {
-        editor.state = editor.state.apply(tr);
-        editor.steps++;
-        editor.state.doc.check();
-      },
-    },
-  };
-  const at = (text: string) => {
-    let found = -1;
-    editor.state.doc.descendants((n, pos) => {
-      if (found < 0 && n.isText && n.text!.includes(text)) found = pos + n.text!.indexOf(text);
-    });
-    return found;
-  };
-  // the block or list item the words are in
-  const block = (text: string) => {
-    const $p = editor.state.doc.resolve(at(text));
-    for (let d = $p.depth; d > 1; d--) if (/Item$/.test($p.node(d).type.name)) return $p.before(d);
-    return $p.before(1);
-  };
-  return {
-    editor: editor as unknown as Editor,
-    at,
-    block,
-    steps: () => editor.steps,
-    end: (text: string) => {
-      const pos = block(text);
-      return pos + editor.state.doc.nodeAt(pos)!.nodeSize;
-    },
-    caret(text: string) {
-      const { state } = editor;
-      editor.state = state.apply(state.tr.setSelection(TextSelection.create(state.doc, at(text))));
-    },
-    md: () => toMarkdown(editor.state.doc.toJSON()).trim(),
-  };
-}
+import { page } from "./kit";
 
 describe("swapping text for new text", () => {
   test("words inside a sentence, in one step", () => {

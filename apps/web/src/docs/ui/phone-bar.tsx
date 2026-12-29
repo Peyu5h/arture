@@ -1,32 +1,28 @@
 import { cn, Menu, MenuTrigger } from "@arture/ui";
 import type { Editor } from "@tiptap/core";
-import { Ellipsis, Keyboard, Link as LinkIcon, Plus } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Ellipsis, Keyboard, Link as LinkIcon, PenLine, Plus } from "lucide-react";
+import { useState } from "react";
 import { currentBlock } from "../edit/block-ops";
 import { addBelow } from "../edit/slash";
 import { BlockActions } from "./block-actions";
 import { MarkButtons, TurnMenu } from "./marks";
-import { chip, ic, useNear } from "./use-editor";
+import { chip, ic, useLift, useNear } from "./use-editor";
 
 const tap = `${chip} size-10`;
 
 // on a phone the tools sit on top of the keyboard, where a hovering bar and handles cannot
-export function PhoneBar({ editor, onLink }: { editor: Editor; onLink: () => void }) {
+export function PhoneBar({
+  editor,
+  onLink,
+  onWrite,
+}: {
+  editor: Editor;
+  onLink: () => void;
+  onWrite: () => void;
+}) {
   const [menu, setMenu] = useState(false);
   const near = useNear();
-  const [lift, setLift] = useState(0);
-  useEffect(() => {
-    const v = window.visualViewport;
-    if (!v) return;
-    const place = () => setLift(Math.max(0, window.innerHeight - v.height - v.offsetTop));
-    place();
-    v.addEventListener("resize", place);
-    v.addEventListener("scroll", place);
-    return () => {
-      v.removeEventListener("resize", place);
-      v.removeEventListener("scroll", place);
-    };
-  }, []);
+  const lift = useLift();
   if (!near && !menu) return null;
   return (
     <div
@@ -47,6 +43,9 @@ export function PhoneBar({ editor, onLink }: { editor: Editor; onLink: () => voi
         className={tap}
       >
         <Plus {...ic} />
+      </button>
+      <button type="button" aria-label="Write with Arture" onClick={onWrite} className={tap}>
+        <PenLine {...ic} />
       </button>
       <TurnMenu editor={editor} />
       <MarkButtons editor={editor} />

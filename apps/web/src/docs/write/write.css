@@ -1,0 +1,71 @@
+/* a suggestion in the page. nothing here is in the document */
+.doc-write {
+  width: 20rem;
+}
+.doc-write-bar {
+  width: min(32rem, calc(100% - 1rem));
+}
+.doc-write-list {
+  max-height: 16.5rem;
+}
+@media (max-width: 767px) {
+  .doc-write {
+    position: fixed;
+    inset: auto 0.5rem calc(0.5rem + var(--lift)) !important;
+    width: auto;
+  }
+}
+.doc-fading {
+  opacity: 0.45;
+}
+.doc-was,
+.doc-was * {
+  color: var(--fg-subtle);
+  text-decoration: line-through;
+  text-decoration-color: var(--danger-text);
+}
+figure.doc-was,
+hr.doc-was {
+  opacity: 0.4;
+}
+.doc-new {
+  text-decoration: none;
+  background: var(--success-subtle);
+  color: var(--success-text);
+}
+.doc-new:not(ins) {
+  color: var(--fg);
+  box-shadow: 0 0 0 0.25rem var(--success-subtle);
+}
+.doc-body .doc-new-mark {
+  display: grid;
+  place-items: center;
+  height: 1.6875rem;
+}
+.doc-new img {
+  max-width: 100%;
+  margin-inline: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .doc-new {
+    animation: doc-new var(--duration-base) var(--ease-out);
+  }
+}
+@keyframes doc-new {
+  from {
+    opacity: 0;
+  }
+}
+/* paper shows the page as it is, without what is only suggested */
+@media print {
+  .doc-body .doc-new {
+    display: none !important;
+  }
+  .doc-was,
+  .doc-was *,
+  .doc-fading {
+    opacity: 1;
+    color: inherit;
+    text-decoration: inherit;
+  }
+}

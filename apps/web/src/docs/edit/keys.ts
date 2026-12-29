@@ -46,7 +46,7 @@ const toggleTask = (editor: Editor) => {
 };
 
 // what the keys open around the text
-export type Outside = Record<"link" | "find" | "blockMenu" | "title", () => void>;
+export type Outside = Record<"link" | "find" | "blockMenu" | "title" | "write", () => void>;
 
 // up from the first line, or back from an empty one, goes to the title
 function toTitle(editor: Editor, back: boolean, go: () => void) {
@@ -60,7 +60,13 @@ function toTitle(editor: Editor, back: boolean, go: () => void) {
 export const Keys = Extension.create<Outside>({
   name: "docKeys",
   priority: 1050,
-  addOptions: () => ({ link: () => {}, find: () => {}, blockMenu: () => {}, title: () => {} }),
+  addOptions: () => ({
+    link: () => {},
+    find: () => {},
+    blockMenu: () => {},
+    title: () => {},
+    write: () => {},
+  }),
   addKeyboardShortcuts() {
     const { editor, options } = this;
     const open = (fn: () => void) => () => {
@@ -80,6 +86,7 @@ export const Keys = Extension.create<Outside>({
       "Mod-Shift-x": () => editor.commands.toggleStrike(),
       "Mod-a": () => selectAll(editor),
       "Mod-k": open(options.link),
+      "Mod-j": open(options.write),
       "Mod-f": open(options.find),
       "Mod-/": open(options.blockMenu),
       ArrowUp: () => toTitle(editor, false, options.title),
