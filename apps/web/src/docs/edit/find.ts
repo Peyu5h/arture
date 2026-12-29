@@ -2,6 +2,7 @@ import { type Editor, Extension } from "@tiptap/core";
 import type { Node } from "@tiptap/pm/model";
 import { type EditorState, Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import { undoStep } from "./replace";
 
 type Hit = { from: number; to: number };
 export type Found = { query: string; hits: Hit[]; at: number };
@@ -66,6 +67,30 @@ export function find(e: Editor, query: string) {
   const { from } = e.state.selection;
   const first = hitsIn(e.state.doc, query).findIndex((h) => h.from >= from);
   send(e, { query, at: Math.max(0, first) });
+}
+
+// all in one step back. from the last to the first, so the places before stay right
+function swap(e: Editor, hits: readonly Hit[], text: string) {
+  const { tr } = e.state;
+  for (const h of hits.toReversed()) tr.insertText(text, h.from, h.to);
+  undoStep(e.state);
+  e.view.dispatch(tr);
+  undoStep(e.state);
+}
+export function replaceHit(e: Editor, text: string) {
+  const { hits, at } = foundIn(e.state);
+  const hit = hits[at];
+  if (!hit) return;
+  swap(e, [hit], text);
+  // on to the next one, past a new word that holds the old one
+  const now = foundIn(e.state).hits;
+  const next = now.findIndex((h) => h.from >= hit.from + text.length);
+  send(e, { at: Math.max(0, next) });
+}
+export function replaceHits(e: Editor, text: string) {
+  const { hits } = foundIn(e.state);
+  if (hits.length) swap(e, hits, text);
+  return hits.length;
 }
 
 export function step(e: Editor, by: 1 | -1) {

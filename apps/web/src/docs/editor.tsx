@@ -21,7 +21,6 @@ import { fill } from "./edit/fill";
 import { makeEditor } from "./edit/make";
 import { openPages } from "./edit/slash";
 import { linkTo } from "./nodes/page-link";
-import { type OpenDocument, openDocument } from "./session";
 import { watchPage } from "./thumbnail";
 import { CommentsButton } from "./ui/comments-button";
 import { AddCover, Cover } from "./ui/cover";
@@ -37,15 +36,15 @@ import { usePages } from "./ui/pages-button";
 import { Starts } from "./ui/starts";
 import { Title } from "./ui/title";
 import { useComments } from "./ui/use-comments";
+import { useDocument } from "./ui/use-document";
 import type { Mode } from "./write/choices";
 
 const Pages = dynamic(() => import("./ui/pages"), { ssr: false });
 
 export function DocEditor({ id }: { id: string }) {
-  const [open, setOpen] = useState<OpenDocument | null>(null);
+  const { open, error } = useDocument(id);
   const [editor, setEditor] = useState<Editor | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [finding, setFinding] = useState(false);
+  const [finding, setFinding] = useState<"find" | "replace" | null>(null);
   const [linking, setLinking] = useState(false);
   const [menu, setMenu] = useState(false);
   const [designs, setDesigns] = useState(false);
@@ -62,29 +61,10 @@ export function DocEditor({ id }: { id: string }) {
   const { ask, input } = useFileWindow(id, editor, open?.page ?? null);
 
   useEffect(() => {
-    const abort = new AbortController();
-    let doc: OpenDocument | undefined;
-    if (!localDocs.get(id)) localDocs.createDoc({ id });
-    openDocument(id, abort.signal)
-      .then((d) => {
-        doc = d;
-        setOpen(d);
-      })
-      .catch((e: unknown) => {
-        if (!abort.signal.aborted) setError(e instanceof Error ? e.message : String(e));
-      });
-    return () => {
-      abort.abort();
-      setOpen(null);
-      doc?.close();
-    };
-  }, [id]);
-
-  useEffect(() => {
     if (!open || !mount.current) return;
     const e = makeEditor(mount.current, open.ydoc, {
       link: () => setLinking(true),
-      find: () => setFinding(true),
+      find: () => setFinding((f) => f ?? "find"),
       blockMenu: () => setMenu(true),
       write: () => setWriting("change"),
       comment,
@@ -122,7 +102,8 @@ export function DocEditor({ id }: { id: string }) {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.defaultPrevented || !(e.metaKey || e.ctrlKey)) return;
-      if (e.key.toLowerCase() === "f") setFinding(true);
+      // with alt held a mac types another sign
+      if (e.code === "KeyF") setFinding((f) => (e.altKey ? "replace" : (f ?? "find")));
       else if (e.key === "\\") showPages(!pages);
       else return;
       e.preventDefault();
@@ -177,7 +158,7 @@ export function DocEditor({ id }: { id: string }) {
             type="button"
             aria-label="Find in this document"
             disabled={!editor}
-            onClick={() => setFinding(true)}
+            onClick={() => setFinding("find")}
             className={`${iconBtn} max-sm:hidden`}
           >
             <Search size={16} strokeWidth={1.25} absoluteStrokeWidth aria-hidden />
@@ -203,7 +184,14 @@ export function DocEditor({ id }: { id: string }) {
       <div className="flex min-h-0 flex-1">
         {pages && <Pages id={id} onClose={() => showPages(false)} />}
         <div className="doc-frame-outer relative min-w-0 flex-1">
-          {editor && finding && <FindBar editor={editor} onClose={() => setFinding(false)} />}
+          {editor && finding && (
+            <FindBar
+              editor={editor}
+              replacing={finding === "replace"}
+              onReplacing={(on) => setFinding(on ? "replace" : "find")}
+              onClose={() => setFinding(null)}
+            />
+          )}
           <Scroller page={open?.page ?? null} onRef={setScroller}>
             {open && <Cover page={open.page} onChange={() => ask("cover")} />}
             <div ref={setRoot} className="doc-sheet relative min-h-full">
