@@ -169,6 +169,7 @@ const KEYS: Record<string, [string, string][]> = {
     ["Strikethrough", "Mod Shift X"],
     ["Code", "Mod E"],
     ["Highlight", "Mod Shift H"],
+    ["Centre the line", "Mod Shift E"],
     ["Link", "Mod K"],
   ],
   "While typing": [
@@ -186,6 +187,7 @@ const KEYS: Record<string, [string, string][]> = {
     ["Write with Arture", "Mod J"],
     ["Comment", "Mod Alt M"],
     ["Find", "Mod F"],
+    ["Replace", "Mod Alt F"],
     ["Undo", "Mod Z"],
     ["Redo", "Mod Shift Z"],
   ],

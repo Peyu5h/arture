@@ -71,6 +71,21 @@ test("a document goes out to word and markdown and comes back the same", async (
   expect(await outline(page)).toEqual(before);
 });
 
+test("word keeps the side a line stands on, and the colour of its words", async ({ page }) => {
+  const md = Buffer.from('Plain\n\nIn the <span data-ink="blue">middle</span>\n');
+  await bring(page, { name: "side.md", mimeType: "text/markdown", buffer: md });
+  await text(page).getByText("middle").click();
+  await page.keyboard.press("ControlOrMeta+Shift+e");
+  await expect(text(page).locator("p").nth(1)).toHaveCSS("text-align", "center");
+  const word = await save(page, "Word");
+  const xml = strFromU8(unzipSync(new Uint8Array(word.bytes))["word/document.xml"]!);
+  expect(xml).toContain('<w:color w:val="1F5FA8"/>');
+  await bring(page, { name: word.name, mimeType: WORD, buffer: word.bytes });
+  await expect(text(page).locator("p").nth(1)).toHaveText("In the middle");
+  await expect(text(page).locator("p").nth(1)).toHaveCSS("text-align", "center");
+  await expect(text(page).locator("p").first()).toHaveCSS("text-align", "start");
+});
+
 // a green field, drawn in the page
 const field = async (page: Page, w: number, h: number) => ({
   name: "field.png",

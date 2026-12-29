@@ -87,6 +87,24 @@
   background: var(--surface-active);
   font-size: 0.875em;
 }
+[data-ink="grey"] {
+  color: var(--fg-muted);
+}
+[data-ink="red"] {
+  color: light-dark(#b3261e, #f2928a);
+}
+[data-ink="orange"] {
+  color: light-dark(#9a5200, #eda75a);
+}
+[data-ink="green"] {
+  color: light-dark(#2b6e3f, #85cc99);
+}
+[data-ink="blue"] {
+  color: light-dark(#1f5fa8, #8bbcf2);
+}
+[data-ink="purple"] {
+  color: light-dark(#7a3fa0, #cda2ea);
+}
 .doc-body mark {
   padding-block: 0.125rem;
   background: var(--warning-border);

@@ -23,6 +23,7 @@ import { Underline } from "@tiptap/extension-underline";
 import { Callout, Quote } from "./nodes/callout";
 import { CodeBlock } from "./nodes/code";
 import { Design } from "./nodes/design";
+import { Aligned, InkMark } from "./nodes/look";
 import { PageLink } from "./nodes/page-link";
 import { Picture } from "./nodes/picture";
 import { Toggle } from "./nodes/toggle";
@@ -41,6 +42,8 @@ export const content: Extensions = [
   Strike,
   Code,
   Highlight,
+  InkMark,
+  Aligned,
   Link.configure({ openOnClick: false, HTMLAttributes: { target: null, rel: "noopener" } }),
   BulletList,
   OrderedList,

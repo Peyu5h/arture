@@ -16,6 +16,7 @@ describe("markdown", () => {
     ["headings", "# One\n\n## Two\n\n### Three"],
     ["marks", "Some **bold**, *italic*, ~~struck~~, `code` and [a link](https://example.com)."],
     ["marks without a sign of their own", "==marked== and <u>under</u>"],
+    ["a colour", 'Some <span data-ink="red">**red** words</span> here'],
     ["nested lists", "- one\n- two\n  - deep\n- three"],
     ["a numbered list with its start", "3. three\n4. four"],
     ["tasks", "- [ ] open\n- [x] done"],

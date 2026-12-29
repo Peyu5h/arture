@@ -97,6 +97,15 @@ function settle(nodes: JSONContent[], take: (n: number) => JSONContent | null): 
   });
 }
 
+// lines that stayed as many keep the side they stood on
+function sides(old: JSONContent[], next: JSONContent[]) {
+  if (old.length !== next.length) return;
+  old.forEach((o, i) => {
+    const n = next[i]!;
+    if (o.attrs?.align && n.type === o.type) n.attrs = { ...n.attrs, align: o.attrs.align };
+  });
+}
+
 // a table that kept its columns keeps their widths
 function widths(old: JSONContent[], next: JSONContent[]) {
   const tables = (all: JSONContent[]) => all.filter((n) => n.type === "table");
@@ -136,5 +145,6 @@ export function unpack(answer: string, { kept }: Pack, old: JSONContent[], whole
       if (!used.has(i + 1)) blocks.splice(Math.min(at, blocks.length), 0, node);
     });
   widths(old, blocks);
+  sides(old, blocks);
   return { ok: true, blocks };
 }

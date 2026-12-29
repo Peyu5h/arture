@@ -12,6 +12,7 @@ import { useState } from "react";
 import { currentBlock } from "../edit/block-ops";
 import { addBelow } from "../edit/slash";
 import { BlockActions } from "./block-actions";
+import { AlignMenu, InkMenu } from "./look-menus";
 import { MarkButtons, TurnMenu } from "./marks";
 import { chip, ic, useLift, useNear } from "./use-editor";
 
@@ -58,6 +59,8 @@ export function PhoneBar({
       </button>
       <TurnMenu editor={editor} />
       <MarkButtons editor={editor} />
+      <InkMenu editor={editor} />
+      <AlignMenu editor={editor} />
       <button type="button" aria-label="Link" onClick={onLink} className={tap}>
         <LinkIcon {...ic} />
       </button>

@@ -223,6 +223,42 @@ test("find counts the matches and walks through them", async ({ page }) => {
   await expect(text(page)).toHaveText("A tree and a bush and no more");
 });
 
+test("replace changes one match or all of them, and one undo brings them back", async ({
+  page,
+}) => {
+  await open(page, "A tree, a treehouse and one tree");
+  await page.keyboard.press("ControlOrMeta+Alt+f");
+  await page.getByLabel("Find in this document").last().fill("tree");
+  const bar = page.getByRole("search");
+  await bar.getByLabel("Replace with").fill("tree top");
+  await bar.getByLabel("Replace with").press("Enter");
+  await expect(text(page)).toHaveText("A tree top, a treehouse and one tree");
+  await expect(bar.getByRole("status")).toHaveText("2 of 3");
+  await bar.getByLabel("Replace with").fill("bush");
+  await bar.getByRole("button", { name: "All" }).click();
+  await expect(text(page)).toHaveText("A bush top, a bushhouse and one bush");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(text(page)).toHaveText("A tree top, a treehouse and one tree");
+});
+
+test("words take a colour and lines a side, and keep them", async ({ page }) => {
+  await open(page, "Blue words");
+  await page.keyboard.press("ControlOrMeta+a");
+  const bar = page.getByRole("toolbar", { name: "Selected text" });
+  await bar.getByRole("button", { name: "Text colour" }).click();
+  await page.getByRole("menuitem", { name: "Blue" }).click();
+  await bar.getByRole("button", { name: "Alignment" }).click();
+  await page.getByRole("menuitem", { name: "Centre" }).click();
+  const check = async () => {
+    await expect(text(page).locator("[data-ink=blue]")).toHaveText("Blue words");
+    await expect(text(page).locator("p")).toHaveCSS("text-align", "center");
+  };
+  await check();
+  await page.waitForTimeout(400);
+  await page.reload();
+  await check();
+});
+
 test("a starting point fills the page and one undo empties it", async ({ page }) => {
   await open(page);
   await title(page).click();

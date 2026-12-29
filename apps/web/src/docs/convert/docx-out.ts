@@ -15,8 +15,9 @@ import {
   TextRun,
   WidthType,
 } from "docx";
+import type { Ink } from "../nodes/look";
 import { pageName } from "../nodes/page-link";
-import { box, bullets, fill, HANG, inset, numbers, styles } from "./docx-look";
+import { box, bullets, fill, HANG, INK_HEX, inset, numbers, styles } from "./docx-look";
 import { type Note, wordNotes } from "./docx-notes";
 
 export type Shot = { data: Uint8Array; type: "png" | "jpg" | "gif"; w: number; h: number };
@@ -36,6 +37,15 @@ const LETTER = { width: 12240, height: 15840 };
 const MARGIN = 1304;
 const HEADINGS = [HeadingLevel.HEADING_1, HeadingLevel.HEADING_2, HeadingLevel.HEADING_3];
 const kids = (n: JSONContent) => n.content ?? [];
+const SIDES = {
+  center: AlignmentType.CENTER,
+  right: AlignmentType.RIGHT,
+  justify: AlignmentType.JUSTIFIED,
+};
+const side = (n: JSONContent) => {
+  const alignment = SIDES[n.attrs?.align as keyof typeof SIDES];
+  return alignment && { alignment };
+};
 const cap = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 
 export function toDocx(
@@ -53,6 +63,7 @@ export function toDocx(
   const run = (n: JSONContent, p: Place): TextRun => {
     if (n.type === "hardBreak") return new TextRun({ break: 1 });
     const has = (type: string) => n.marks?.some((m) => m.type === type);
+    const ink = n.marks?.find((m) => m.type === "ink")?.attrs?.ink as Ink | undefined;
     return new TextRun({
       text: n.text ?? "",
       // left out when off, or it would take the bold away from a heading
@@ -60,6 +71,7 @@ export function toDocx(
       ...(has("italic") && { italics: true }),
       ...(has("strike") && { strike: true }),
       ...(has("underline") && { underline: {} }),
+      ...(ink && { color: INK_HEX[ink] }),
       ...(has("highlight") && { highlight: "yellow" as const }),
       ...(has("code") && { font: "Consolas", size: 20, shading: fill("EFECE4") }),
       ...(has("link") && { style: "Hyperlink" }),
@@ -201,6 +213,7 @@ export function toDocx(
           new Paragraph({
             heading: HEADINGS[(n.attrs?.level ?? 1) - 1] ?? HeadingLevel.HEADING_3,
             ...around(p),
+            ...side(n),
             children: words(n, p),
           }),
         ];
@@ -237,7 +250,12 @@ export function toDocx(
       default: {
         const style = styleOf(p);
         return [
-          new Paragraph({ ...(style && { style }), ...around(p, !!style), children: words(n, p) }),
+          new Paragraph({
+            ...(style && { style }),
+            ...around(p, !!style),
+            ...side(n),
+            children: words(n, p),
+          }),
         ];
       }
     }

@@ -5,6 +5,22 @@ import { storeInline } from "../pictures";
 import { content } from "../schema";
 import { readFrame, tagFrames } from "./docx-frames";
 
+const ALIGNED = "Arture aligned ";
+const SIDES: Record<string, string> = {
+  center: "center",
+  right: "right",
+  end: "right",
+  both: "justify",
+};
+type Part = { type: string; alignment?: string; styleName?: string | null; children?: Part[] };
+// a plain line that does not stand on the left is carried through as a style of its own
+function sides(p: Part): Part {
+  const side = p.type === "paragraph" && SIDES[p.alignment ?? ""];
+  const plain = !p.styleName || p.styleName === "Normal";
+  if (side && plain) return { ...p, styleName: ALIGNED + side };
+  return p.children ? { ...p, children: p.children.map(sides) } : p;
+}
+
 // word's own styles, and the ones our export writes, as the blocks they stand for
 const STYLES = [
   "p[style-name='Title'] => h1.title:fresh",
@@ -21,6 +37,7 @@ const STYLES = [
   "p[style-name='heading 4'] => h3:fresh",
   "p[style-name='heading 5'] => h3:fresh",
   "p[style-name='heading 6'] => h3:fresh",
+  ...["center", "right", "justify"].map((s) => `p[style-name='${ALIGNED}${s}'] => p.${s}:fresh`),
   "u => u",
   "strike => s",
   "highlight => mark",
@@ -90,7 +107,7 @@ type Opened = { title: string | null; blocks: JSONContent[]; cover: string | nul
 export async function fromDocx(file: Blob): Promise<Opened> {
   const { value } = await mammoth.convertToHtml(
     { arrayBuffer: tagFrames(await file.arrayBuffer()) },
-    { styleMap: STYLES },
+    { styleMap: STYLES, transformDocument: sides },
   );
   const root = new DOMParser().parseFromString(value, "text/html").body;
   const first = root.querySelector("h1.title");
@@ -99,6 +116,8 @@ export async function fromDocx(file: Blob): Promise<Opened> {
   tasks(root);
   for (const tone of ["note", "tip", "warning"])
     for (const el of root.querySelectorAll<HTMLElement>(`div.${tone}`)) el.dataset.callout = tone;
+  for (const s of ["center", "right", "justify"])
+    for (const el of root.querySelectorAll<HTMLElement>(`p.${s}`)) el.style.textAlign = s;
   // the look of a header cell already says it
   for (const b of root.querySelectorAll("th strong")) b.replaceWith(...b.childNodes);
   await storeInline(root);

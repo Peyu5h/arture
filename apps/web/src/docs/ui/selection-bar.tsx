@@ -5,6 +5,7 @@ import { ExternalLink, Link as LinkIcon, MessageSquarePlus, Pencil, PenLine } fr
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { keyLabel } from "@/editor/key-label";
 import { LinkField } from "./link-field";
+import { AlignMenu, InkMenu } from "./look-menus";
 import { MarkButtons, TurnMenu } from "./marks";
 import { chip, ic, useEditorValue, useNear, within } from "./use-editor";
 
@@ -113,6 +114,8 @@ export function SelectionBar({
           <TurnMenu editor={editor} />
           <Rule />
           <MarkButtons editor={editor} />
+          <InkMenu editor={editor} />
+          <AlignMenu editor={editor} />
           <Rule />
           <Tooltip label="Link" keys={keyLabel("Mod K")!} side="top">
             <button

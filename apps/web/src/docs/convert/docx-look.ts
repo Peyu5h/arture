@@ -1,4 +1,5 @@
 import { BorderStyle, type IPropertiesOptions, LevelFormat, LineRuleType, ShadingType } from "docx";
+import type { Ink } from "../nodes/look";
 
 const INK = "1F1D1A";
 const SOFT = "6B6760";
@@ -21,6 +22,16 @@ export const box = (kind: "quote" | Tone) =>
   kind === "quote"
     ? { border: edge("C9C4B8") }
     : { border: edge(EDGE[kind]), shading: fill(FILL[kind]) };
+
+// the colours of the light page, which is what paper is
+export const INK_HEX: Record<Ink, string> = {
+  grey: "6B6760",
+  red: "B3261E",
+  orange: "9A5200",
+  green: "2B6E3F",
+  blue: "1F5FA8",
+  purple: "7A3FA0",
+};
 
 export const HANG = 340;
 export const inset = (level: number) => 380 + level * 380;
