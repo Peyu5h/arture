@@ -179,6 +179,32 @@
   text-decoration-color: var(--n-8);
 }
 
+/* the name of another page */
+.doc-body a.doc-page[class] {
+  border-radius: 2px;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 0.2em;
+}
+.doc-page-sign {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.25em;
+  color: var(--fg-muted);
+  vertical-align: -0.125em;
+}
+.doc-page[href]:hover {
+  background: var(--surface-hover);
+}
+.doc-body a.doc-page:not([href]) {
+  color: var(--fg-muted);
+  cursor: default;
+  text-decoration-style: dotted;
+}
+
 /* a line that opens and shuts what is under it */
 .doc-toggle {
   display: grid;

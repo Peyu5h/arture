@@ -118,3 +118,6 @@
 .ProseMirror-focused .ProseMirror-gapcursor {
   display: block;
 }
+.doc-pages {
+  width: 15rem;
+}

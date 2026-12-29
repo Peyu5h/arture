@@ -15,6 +15,7 @@ import {
   TextRun,
   WidthType,
 } from "docx";
+import { pageName } from "../nodes/page-link";
 import { box, bullets, fill, HANG, inset, numbers, styles } from "./docx-look";
 import { type Note, wordNotes } from "./docx-notes";
 
@@ -65,7 +66,8 @@ export function toDocx(
     });
   };
   const words = (n: JSONContent, p: Place): ParagraphChild[] =>
-    kids(n).flatMap((c) => {
+    kids(n).flatMap((one) => {
+      const c = one.type === "pageLink" ? pageName(one) : one;
       const link = c.marks?.find((m) => m.type === "link")?.attrs?.href as string | undefined;
       const piece = link ? new ExternalHyperlink({ link, children: [run(c, p)] }) : run(c, p);
       return notes.around(c, piece);

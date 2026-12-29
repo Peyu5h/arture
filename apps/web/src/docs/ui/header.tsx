@@ -8,7 +8,8 @@ import { keyLabel } from "@/editor/key-label";
 import { iconBtn } from "@/editor/toolbar";
 import { print, saveMarkdown, saveWord } from "../convert/files";
 import type { Page } from "../session";
-import { useTitle } from "./title";
+import { PagesButton } from "./pages-button";
+import { Path } from "./path";
 import { useEditorValue } from "./use-editor";
 
 const icon = { size: 16, strokeWidth: 1.25, absoluteStrokeWidth: true, "aria-hidden": true };
@@ -19,15 +20,19 @@ export function Header({
   page,
   // the title has scrolled away, so the bar says what this is
   named,
+  pages,
+  onPages,
   children,
 }: {
   id: string;
   editor: Editor | null;
   page: Page | null;
   named: boolean;
+  // the list of all documents beside this one
+  pages: boolean;
+  onPages: (open: boolean) => void;
   children: ReactNode;
 }) {
-  const title = useTitle(id);
   return (
     <header
       data-chrome
@@ -41,15 +46,8 @@ export function Header({
             </Link>
           </Button>
         </Tooltip>
-        <span
-          aria-hidden
-          className={cn(
-            "truncate px-1.5 font-medium text-sm transition-opacity duration-(--duration-base)",
-            named ? "opacity-100" : "doc-unnamed opacity-0",
-          )}
-        >
-          {title}
-        </span>
+        <PagesButton open={pages} onClick={() => onPages(!pages)} />
+        <Path id={id} named={named} />
         <span
           title={editor ? "Saved on this device" : "Opening"}
           className="flex shrink-0 items-center gap-1.5 text-fg-subtle text-xs"

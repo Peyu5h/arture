@@ -1,8 +1,11 @@
 import { cn } from "@arture/ui";
 import type { Editor } from "@tiptap/core";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { localDocs } from "@/lib/local-docs";
 import { type Block, findBlocks } from "../edit/blocks";
 import { closeSlash, slashKeys, slashOf } from "../edit/slash";
+import { linkTo } from "../nodes/page-link";
+import { pageRows, type Row } from "./page-rows";
 import { useEditorValue, within } from "./use-editor";
 
 const WIDTH = 256;
@@ -10,10 +13,12 @@ const HEIGHT = 336;
 const LIST = "doc-slash-menu";
 
 export function SlashMenu({
+  id,
   editor,
   root,
   onPick,
 }: {
+  id: string;
   editor: Editor;
   root: HTMLElement;
   onPick: (b: Block) => void;
@@ -21,18 +26,36 @@ export function SlashMenu({
   const slash = useEditorValue(editor, (e) => slashOf(e.state));
   const [on, setOn] = useState(0);
   const list = useRef<HTMLDivElement>(null);
+  const docs = useSyncExternalStore(localDocs.subscribe, localDocs.list, localDocs.serverList);
   const inTable = editor.isActive("table");
-  const found = slash ? findBlocks(slash.query).filter((b) => !(inTable && b.id === "table")) : [];
+  const pages = !!slash && slash.sign !== "/";
+  const put = (what: Parameters<typeof editor.commands.insertContent>[0]) =>
+    editor.chain().insertContent(what).insertContent(" ").focus().run();
+  const found: Row[] = !slash
+    ? []
+    : pages
+      ? pageRows(
+          docs.filter((d) => d.id !== id),
+          slash.query,
+          {
+            link: (d) => put(linkTo(d)),
+            say: (text) => put(text),
+            make: (title) => put(linkTo(localDocs.createDoc({ title, parent: id }))),
+          },
+        )
+      : findBlocks(slash.query)
+          .filter((b) => !(inTable && b.id === "table"))
+          .map((b) => ({ ...b, run: () => onPick(b) }));
   const at = Math.min(on, Math.max(0, found.length - 1));
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new search starts at the top
   useEffect(() => setOn(0), [slash?.query, slash?.from]);
 
-  const pick = (b: Block) => {
+  const pick = (row: Row) => {
     const now = slashOf(editor.state);
     if (!now) return;
     const { tr, selection } = editor.state;
     editor.view.dispatch(closeSlash(tr.delete(now.from, selection.from)));
-    onPick(b);
+    row.run();
   };
   const state = useRef({ found, at, pick });
   state.current = { found, at, pick };
@@ -102,7 +125,7 @@ export function SlashMenu({
         ref={list}
         id={LIST}
         role="listbox"
-        aria-label="Blocks"
+        aria-label={pages ? "Pages" : "Blocks"}
         className="relative overflow-y-auto p-1"
         style={{ maxHeight: height }}
       >
@@ -122,9 +145,21 @@ export function SlashMenu({
               i === at && "bg-surface-hover text-fg",
             )}
           >
-            <b.Icon size={15} strokeWidth={1.5} absoluteStrokeWidth aria-hidden />
-            <span className="text-fg">{b.label}</span>
-            {b.hint && <span className="ml-auto font-mono text-2xs text-fg-subtle">{b.hint}</span>}
+            <b.Icon
+              size={15}
+              className="shrink-0"
+              strokeWidth={1.5}
+              absoluteStrokeWidth
+              aria-hidden
+            />
+            <span className="truncate text-fg">{b.label}</span>
+            {b.hint && (
+              <span
+                className={cn("ml-auto shrink-0 text-2xs text-fg-subtle", !pages && "font-mono")}
+              >
+                {b.hint}
+              </span>
+            )}
           </div>
         ))}
         {!found.length && <p className="px-2 py-1.5 text-fg-muted">No block called that</p>}

@@ -17,6 +17,7 @@ import {
   Copy,
   Ellipsis,
   FileUp,
+  FolderInput,
   ImageOff,
   ImagePlus,
   Keyboard,
@@ -35,6 +36,7 @@ import { duplicateDoc } from "@/lib/duplicate";
 import { docHref, localDocs } from "@/lib/local-docs";
 import type { Page } from "../session";
 import { useCover } from "./cover";
+import { MovePage } from "./move-page";
 
 const i = { strokeWidth: 1.5, absoluteStrokeWidth: true, "aria-hidden": true } as const;
 
@@ -55,9 +57,10 @@ export function PageMenu({
 }) {
   const router = useRouter();
   const { resolvedTheme, setTheme } = useTheme();
-  const [dialog, setDialog] = useState<"keys" | "delete" | null>(null);
+  const [dialog, setDialog] = useState<"keys" | "move" | "delete" | null>(null);
   const wide = useSyncExternalStore(page.subscribe, page.wide, page.wide);
   const cover = useCover(page);
+  const held = localDocs.list().some((d) => d.parent === id);
   const dark = resolvedTheme === "dark";
   const rows: (Row | null)[] = [
     ["Full width", MoveHorizontal, () => page.setWide(!wide), wide],
@@ -75,6 +78,7 @@ export function PageMenu({
         else toast.error(r.error);
       },
     ],
+    ["Move to", FolderInput, () => setDialog("move")],
     ["Keyboard shortcuts", Keyboard, () => setDialog("keys")],
     null,
   ];
@@ -112,10 +116,13 @@ export function PageMenu({
       <Dialog open={dialog === "keys"} onOpenChange={() => setDialog(null)}>
         <Shortcuts />
       </Dialog>
+      <Dialog open={dialog === "move"} onOpenChange={() => setDialog(null)}>
+        <MovePage id={id} onDone={() => setDialog(null)} />
+      </Dialog>
       <Dialog open={dialog === "delete"} onOpenChange={() => setDialog(null)}>
         <DialogContent
           title={`Delete "${localDocs.get(id)?.title}"?`}
-          description="It is removed from this device. This cannot be undone."
+          description={`It is removed from this device. This cannot be undone.${held ? " The pages in it are kept." : ""}`}
         >
           <DialogFooter>
             <DialogClose asChild>
@@ -124,8 +131,10 @@ export function PageMenu({
             <Button
               variant="danger"
               onClick={() => {
+                const up = localDocs.get(id)?.parent;
+                const next = up && localDocs.get(up);
                 localDocs.remove(id);
-                router.push("/app");
+                router.push(next ? docHref(next) : "/app");
               }}
             >
               Delete
@@ -168,6 +177,8 @@ const KEYS: Record<string, [string, string][]> = {
     ["Numbered list", "1."],
     ["Task", "[]"],
     ["Quote", ">"],
+    ["Toggle", ">>"],
+    ["Link to a page", "@"],
     ["Code", "```"],
     ["Divider", "---"],
   ],

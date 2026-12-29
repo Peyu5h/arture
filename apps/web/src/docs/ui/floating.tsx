@@ -50,7 +50,7 @@ export function Floating({
       <BlockHandle editor={editor} root={root} menu={menu} onMenu={onMenu} />
       <TableTools editor={editor} root={root} />
       <PictureBar editor={editor} root={root} onReplace={onReplace} />
-      <SlashMenu editor={editor} root={root} onPick={onPick} />
+      <SlashMenu id={id} editor={editor} root={root} onPick={onPick} />
       {comments.used && (
         <Comments
           editor={editor}

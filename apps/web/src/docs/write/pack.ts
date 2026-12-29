@@ -66,7 +66,7 @@ export function pack(blocks: JSONContent[]): Pack {
   return { text, kept };
 }
 
-const INLINE = new Set(["text", "hardBreak"]);
+const INLINE = new Set(["text", "hardBreak", "pageLink"]);
 
 // puts what was kept back at its signs. a sign in the middle of a line splits the line
 function settle(nodes: JSONContent[], take: (n: number) => JSONContent | null): JSONContent[] {

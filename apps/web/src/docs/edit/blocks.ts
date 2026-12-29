@@ -3,6 +3,8 @@ import type { ResolvedPos } from "@tiptap/pm/model";
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import {
   Code2,
+  FilePlus2,
+  FileSymlink,
   Frame,
   Heading1,
   Heading2,
@@ -39,6 +41,8 @@ export type BlockId =
   | "table"
   | "picture"
   | "design"
+  | "page"
+  | "pageLink"
   | "write";
 
 export type Block = {
@@ -120,6 +124,21 @@ export const BLOCKS: readonly Block[] = [
     label: "Arture design",
     words: "poster canvas embed live",
     Icon: Frame,
+    text: false,
+  },
+  {
+    id: "page",
+    label: "Page",
+    words: "subpage nested child new",
+    Icon: FilePlus2,
+    text: false,
+  },
+  {
+    id: "pageLink",
+    label: "Link to a page",
+    hint: "@",
+    words: "mention reference wiki",
+    Icon: FileSymlink,
     text: false,
   },
 ];

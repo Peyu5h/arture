@@ -21,6 +21,8 @@ const Entry = z.object({
   blank: z.optional(z.literal(true)),
   // absent for a design
   kind: z.optional(z.enum(["video", "doc"])),
+  // the document this one is kept under
+  parent: z.optional(z.string()),
   // the agent has worked on it, so there is a conversation to load
   chat: z.optional(z.literal(true)),
   // the finished example it began as: the layers by their names, the turns played and where
@@ -162,8 +164,15 @@ export const localDocs = {
   star(id: string, starred: boolean) {
     write(read().map((d) => (d.id === id ? { ...d, starred } : d)));
   },
+  // under another document, or on its own
+  move(id: string, parent: string | undefined) {
+    write(read().map((d) => (d.id === id ? { ...d, parent } : d)));
+  },
+  // what was kept under it moves up in its place
   remove(id: string) {
-    write(read().filter((d) => d.id !== id));
+    const parent = localDocs.get(id)?.parent;
+    const rest = read().filter((d) => d.id !== id);
+    write(rest.map((d) => (d.parent === id ? { ...d, parent } : d)));
     localStorage.removeItem(THUMB + id);
     indexedDB.deleteDatabase(`arture:doc:${id}`);
   },

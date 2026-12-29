@@ -1,5 +1,6 @@
 import type { JSONContent } from "@tiptap/core";
 import { MarkdownManager } from "@tiptap/markdown";
+import { linkTo, pageAt } from "../nodes/page-link";
 import { content } from "../schema";
 
 let manager: MarkdownManager | undefined;
@@ -38,7 +39,7 @@ export function toMarkdown(doc: JSONContent) {
   return `${PLAIN.reduce((t, [, sign, as]) => t.replaceAll(sign, as), said)}\n`;
 }
 
-const TEXT = new Set(["text", "hardBreak"]);
+const TEXT = new Set(["text", "hardBreak", "pageLink"]);
 
 const trim = (p: JSONContent): JSONContent => ({
   ...p,
@@ -49,6 +50,14 @@ const trim = (p: JSONContent): JSONContent => ({
     }),
   }),
 });
+
+// the address of a page on this device stands for the page
+function pages(n: JSONContent): JSONContent {
+  const href = n.marks?.find((m) => m.type === "link")?.attrs?.href;
+  const page = href && pageAt(String(href));
+  if (page) return linkTo(page);
+  return n.content ? { ...n, content: n.content.map(pages) } : n;
+}
 
 // a picture in the middle of a line has no place in our paragraphs: it becomes a block of its own
 function lift(nodes: JSONContent[]): JSONContent[] {
@@ -69,7 +78,7 @@ function lift(nodes: JSONContent[]): JSONContent[] {
 }
 
 export const fromMarkdown = (text: string): JSONContent[] =>
-  lift(md().parse(text.replace(/^---\n[\s\S]*?\n---\n/, "")).content ?? []);
+  lift((md().parse(text.replace(/^---\n[\s\S]*?\n---\n/, "")).content ?? []).map(pages));
 
 // a file whose first line is a heading is named by it
 export function openMarkdown(text: string): { title: string | null; blocks: JSONContent[] } {

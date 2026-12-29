@@ -3,6 +3,7 @@ import { type Editor, Extension } from "@tiptap/core";
 import { DOMParser } from "@tiptap/pm/model";
 import { Plugin } from "@tiptap/pm/state";
 import { isImageFile } from "@/lib/store-file";
+import { linkTo, pageAt } from "../nodes/page-link";
 import { backUp, storeInline, storePicture } from "../pictures";
 import { insertBlock } from "./blocks";
 import { replaceRange } from "./replace";
@@ -58,6 +59,8 @@ function paste(editor: Editor, data: DataTransfer) {
     return true;
   }
   const text = data.getData("text/plain");
+  const page = editor.isActive("codeBlock") ? undefined : pageAt(text);
+  if (page) return editor.commands.insertContent(linkTo(page));
   if (html || !MARKDOWN.test(text) || editor.isActive("codeBlock")) return false;
   const { from, to } = editor.state.selection;
   void import("../convert/markdown").then(({ fromMarkdown }) => {
