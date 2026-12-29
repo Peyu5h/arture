@@ -17,15 +17,25 @@ const PLAIN: [RegExp, string, string][] = [
   [/(?<=\w)_(?=\w)/g, "\uE003", "_"],
 ];
 
+// words that would open a list, a heading or a quote if a line began with them
+const OPENS = /^(?=(?:#{1,6}|[-+]|>)\s)|(?<=^\d+)(?=[.)]\s)/;
+const ESCAPE = "\uE004";
+
 function plain(n: JSONContent): JSONContent {
   if (n.type === "codeBlock" || n.marks?.some((m) => m.type === "code")) return n;
+  const first = n.type === "paragraph" ? n.content?.[0] : undefined;
+  if (first?.text && !first.marks?.length && OPENS.test(first.text)) {
+    const text = first.text.replace(OPENS, ESCAPE);
+    return plain({ ...n, content: [{ ...first, text }, ...n.content!.slice(1)] });
+  }
   if (n.text) return { ...n, text: PLAIN.reduce((t, [re, sign]) => t.replace(re, sign), n.text) };
   return n.content ? { ...n, content: n.content.map(plain) } : n;
 }
 
 export function toMarkdown(doc: JSONContent) {
   const text = md().serialize(plain(doc)).trim();
-  return `${PLAIN.reduce((t, [, sign, as]) => t.replaceAll(sign, as), text)}\n`;
+  const said = text.replaceAll(ESCAPE, "\\");
+  return `${PLAIN.reduce((t, [, sign, as]) => t.replaceAll(sign, as), said)}\n`;
 }
 
 const TEXT = new Set(["text", "hardBreak"]);
