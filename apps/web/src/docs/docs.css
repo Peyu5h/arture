@@ -16,8 +16,8 @@
   opacity: 0;
   transition: opacity var(--duration-fast);
 }
-.doc-head:hover .doc-add-cover,
-.doc-add-cover:focus-visible {
+.doc-add-cover:focus-visible,
+.doc-head:hover .doc-add-cover {
   opacity: 1;
 }
 .doc-starts {

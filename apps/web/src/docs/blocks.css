@@ -24,8 +24,8 @@
   font-size: 0.75rem;
   transition: opacity var(--duration-fast);
 }
-.doc-code:hover .doc-code-bar,
-.doc-code-bar:focus-within {
+.doc-code-bar:focus-within,
+.doc-code:hover .doc-code-bar {
   opacity: 1;
 }
 @media (hover: none) {
@@ -194,8 +194,8 @@ figure[data-picture][data-missing] .doc-frame::after {
 .doc-size[data-side="right"] {
   right: 0;
 }
-.doc-frame:hover .doc-size,
-.ProseMirror-selectednode .doc-size {
+.ProseMirror-selectednode .doc-size,
+.doc-frame:hover .doc-size {
   opacity: 1;
 }
 .doc-body figcaption {

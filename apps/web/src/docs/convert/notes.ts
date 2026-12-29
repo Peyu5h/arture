@@ -1,7 +1,7 @@
 import type { JSONContent } from "@tiptap/core";
 import type { EditorState } from "@tiptap/pm/state";
 import type { Doc } from "yjs";
-import { locate, type Range, tieOf } from "../comments/anchor";
+import { locate, type Range, seek, tieOf } from "../comments/anchor";
 import { type Thread, threadsIn } from "../comments/store";
 
 export type Noted = { thread: Thread; at: Range };
@@ -12,7 +12,7 @@ export type Piece = JSONContent & { begins?: number[]; ends?: number[] };
 export function notedIn(state: EditorState, ydoc: Doc): Noted[] {
   const tie = tieOf(state);
   return threadsIn(ydoc).flatMap((thread) => {
-    const at = thread.done ? null : locate(tie, thread);
+    const at = thread.done ? null : (locate(tie, thread) ?? seek(state.doc, thread.quote));
     return at ? [{ thread, at }] : [];
   });
 }

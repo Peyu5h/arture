@@ -6,6 +6,7 @@ import {
   ySyncPluginKey,
 } from "@tiptap/y-tiptap";
 import * as Y from "yjs";
+import { hitsIn } from "../edit/find";
 
 export type Range = { from: number; to: number };
 // how the text on the screen and the shared text belong together
@@ -56,4 +57,13 @@ export function locate(tie: Tie, at: { from: Uint8Array; to: Uint8Array }): Rang
   const from = find(at.from);
   const to = find(at.to);
   return from === null || to === null || from >= to ? null : { from, to };
+}
+
+// a block that was moved is a new one to the shared text. its words are found again by what they
+// say, when nothing else on the page says the same
+const SURE = 8;
+export function seek(doc: Node, quote: string): Range | null {
+  if (quote.length < SURE) return null;
+  const hits = hitsIn(doc, quote);
+  return hits.length === 1 ? hits[0]! : null;
 }

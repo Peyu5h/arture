@@ -200,9 +200,6 @@
   border-radius: 2px;
   color: var(--fg-muted);
 }
-.doc-body [data-callout] > button:hover {
-  background: var(--surface-hover);
-}
 .doc-body [data-callout="tip"] {
   border-color: var(--success-border);
   background: var(--success-subtle);
@@ -216,6 +213,9 @@
 }
 .doc-body [data-callout="warning"] > button {
   color: var(--warning-text);
+}
+.doc-body [data-callout] > button:hover {
+  background: var(--surface-hover);
 }
 .doc-body hr {
   height: 1px;

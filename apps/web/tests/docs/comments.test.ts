@@ -3,7 +3,7 @@ import { initProseMirrorDoc, updateYFragment } from "@tiptap/y-tiptap";
 import { describe, expect, test } from "vitest";
 import * as Y from "yjs";
 import { ago } from "@/docs/comments/ago";
-import { locate, pin, snug } from "@/docs/comments/anchor";
+import { locate, pin, seek, snug } from "@/docs/comments/anchor";
 import { stack } from "@/docs/comments/stack";
 import { put, reply, setDone, type Thread, threadsIn } from "@/docs/comments/store";
 import { fromMarkdown } from "@/docs/convert/markdown";
@@ -44,7 +44,7 @@ describe("where a comment belongs", () => {
     s.write("# Top\n\nA new line.\n\nThe big hall is open.\n\nEnd");
     s.write("# Top\n\nA new line.\n\nToday the big hall is open.\n\nEnd");
     expect(s.at(mine)).toBe("big hall");
-    s.write("# Top\n\nToday the big old hall is open.\n\nEnd");
+    s.write("# Top\n\nA new line.\n\nToday the big old hall is open.\n\nEnd");
     expect(s.at(mine)).toBe("big old hall");
   });
 
@@ -77,6 +77,14 @@ describe("where a comment belongs", () => {
     const mine = pin(s.tie(), s.range("Drop that. "));
     s.write("Keep this. Fin.");
     expect(s.at(mine)).toBeNull();
+  });
+
+  test("words in a block that was moved are found by what they say", () => {
+    const doc = read("The big hall is open.\n\nThe shop is open.\n\nThe shop is new.");
+    const at = seek(doc, "big hall")!;
+    expect(doc.textBetween(at.from, at.to)).toBe("big hall");
+    expect(seek(doc, "The shop")).toBeNull();
+    expect(seek(doc, "new")).toBeNull();
   });
 
   test("another device finds the same words", () => {

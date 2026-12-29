@@ -3,7 +3,7 @@ import type { Transaction } from "@tiptap/pm/state";
 import { ySyncPluginKey } from "@tiptap/y-tiptap";
 import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import type * as Y from "yjs";
-import { locate, type Range, tieOf } from "./anchor";
+import { locate, type Range, seek, tieOf } from "./anchor";
 import { mark } from "./layer";
 import { type Thread, threadsIn, watch } from "./store";
 
@@ -33,7 +33,9 @@ export function useThreads(editor: Editor, ydoc: Y.Doc, on: string | null, draft
   );
   const placesNow = () => {
     const tie = tieOf(editor.state);
-    const at = threads.map((t) => [t.id, locate(tie, t)] as const);
+    const at = threads.map(
+      (t) => [t.id, locate(tie, t) ?? seek(editor.state.doc, t.quote)] as const,
+    );
     return new Map(at.flatMap(([id, r]) => (r ? [[id, r] as const] : [])));
   };
   const show = () => {
