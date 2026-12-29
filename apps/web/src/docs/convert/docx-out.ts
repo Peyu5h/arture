@@ -16,6 +16,7 @@ import {
   WidthType,
 } from "docx";
 import { box, bullets, fill, HANG, inset, numbers, styles } from "./docx-look";
+import { type Note, wordNotes } from "./docx-notes";
 
 export type Shot = { data: Uint8Array; type: "png" | "jpg" | "gif"; w: number; h: number };
 // pictures are read before the text is written, so the rest is plain work
@@ -40,12 +41,13 @@ export function toDocx(
   title: string,
   doc: JSONContent,
   shots: Shots = new Map(),
-  opts: { letter?: boolean; cover?: Shot | null } = {},
+  opts: { letter?: boolean; cover?: Shot | null; notes?: Note[][] } = {},
 ) {
   const page = opts.letter ? LETTER : A4;
   const column = page.width - MARGIN * 2;
   const starts = new Set([1]);
   let instance = 0;
+  const notes = wordNotes(opts.notes ?? []);
 
   const run = (n: JSONContent, p: Place): TextRun => {
     if (n.type === "hardBreak") return new TextRun({ break: 1 });
@@ -63,9 +65,10 @@ export function toDocx(
     });
   };
   const words = (n: JSONContent, p: Place): ParagraphChild[] =>
-    kids(n).map((c) => {
+    kids(n).flatMap((c) => {
       const link = c.marks?.find((m) => m.type === "link")?.attrs?.href as string | undefined;
-      return link ? new ExternalHyperlink({ link, children: [run(c, p)] }) : run(c, p);
+      const piece = link ? new ExternalHyperlink({ link, children: [run(c, p)] }) : run(c, p);
+      return notes.around(c, piece);
     });
 
   const around = (p: Place, styled = false): IParagraphOptions => ({
@@ -255,6 +258,7 @@ export function toDocx(
   return new Document({
     title,
     creator: "Arture",
+    ...(notes.all.length && { comments: { children: notes.all } }),
     styles,
     numbering: { config: [bullets, ...[...starts].map(numbers)] },
     sections: [

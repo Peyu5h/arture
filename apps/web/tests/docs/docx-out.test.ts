@@ -5,6 +5,7 @@ import mammoth from "mammoth";
 import { describe, expect, test } from "vitest";
 import { toDocx } from "@/docs/convert/docx-out";
 import { fromMarkdown } from "@/docs/convert/markdown";
+import { partAt } from "@/docs/convert/notes";
 
 const PIXEL = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
@@ -76,5 +77,39 @@ describe("word file", () => {
     const { xml } = await from("> [!TIP]\n> Try it\n\n```js\nlet a;\n\nlet b;\n```");
     expect(xml).toContain('<w:pStyle w:val="CalloutTip"/>');
     expect(xml).toContain('<w:pStyle w:val="Code"/>');
+  });
+
+  test("comments stand at their words, with the answers under them", async () => {
+    const doc = { type: "doc", content: fromMarkdown("One two **three** four.\n\nNext line") };
+    // "two three", and "four" up to "Next"
+    const parted = partAt(doc, [
+      { from: 5, to: 14 },
+      { from: 15, to: 26 },
+    ]);
+    const at = new Date("2026-12-29T10:00:00Z");
+    const notes = [
+      [
+        { by: "Asha", at, text: "Is it?\nReally?" },
+        { by: "Guest", at, text: "Yes" },
+      ],
+      [{ by: "Ravi", at, text: "Check" }],
+    ];
+    const bytes = await Packer.toBuffer(toDocx("The plan", parted, new Map(), { notes }));
+    const parts = unzipSync(new Uint8Array(bytes));
+    const xml = strFromU8(parts["word/document.xml"]!);
+    const said = strFromU8(parts["word/comments.xml"]!);
+    const plain = xml
+      .replace(/<w:commentRangeStart w:id="(\d)"\/>/g, "[$1 ")
+      .replace(/<w:commentRangeEnd w:id="(\d)"\/>/g, " $1]")
+      .replace(/<[^>]+>/g, "");
+    expect(plain).toContain("One [0 [1 two three 0] 1] [2 four.Next 2] line");
+    expect(said.match(/w:author="(\w+)"/g)).toEqual([
+      'w:author="Asha"',
+      'w:author="Guest"',
+      'w:author="Ravi"',
+    ]);
+    expect((await mammoth.extractRawText({ buffer: bytes })).value).toContain(
+      "One two three four.",
+    );
   });
 });

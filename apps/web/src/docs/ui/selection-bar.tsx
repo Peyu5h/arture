@@ -1,7 +1,7 @@
 import { cn, Tooltip } from "@arture/ui";
 import type { Editor } from "@tiptap/core";
 import { NodeSelection } from "@tiptap/pm/state";
-import { ExternalLink, Link as LinkIcon, Pencil, PenLine } from "lucide-react";
+import { ExternalLink, Link as LinkIcon, MessageSquarePlus, Pencil, PenLine } from "lucide-react";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { keyLabel } from "@/editor/key-label";
 import { LinkField } from "./link-field";
@@ -28,12 +28,14 @@ export function SelectionBar({
   linking,
   onLinking,
   onWrite,
+  onComment,
 }: {
   editor: Editor;
   root: HTMLElement;
   linking: boolean;
   onLinking: (on: boolean) => void;
   onWrite: () => void;
+  onComment: () => void;
 }) {
   const at = useEditorValue(editor, look);
   const near = useNear();
@@ -121,6 +123,11 @@ export function SelectionBar({
               className={cn(chip, at.href && "bg-surface-selected text-fg")}
             >
               <LinkIcon {...ic} />
+            </button>
+          </Tooltip>
+          <Tooltip label="Comment" keys={keyLabel("Mod Alt M")!} side="top">
+            <button type="button" aria-label="Comment" onClick={onComment} className={chip}>
+              <MessageSquarePlus {...ic} />
             </button>
           </Tooltip>
         </>

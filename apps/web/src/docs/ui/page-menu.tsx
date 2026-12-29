@@ -173,6 +173,7 @@ const KEYS: Record<string, [string, string][]> = {
   ],
   Page: [
     ["Write with Arture", "Mod J"],
+    ["Comment", "Mod Alt M"],
     ["Find", "Mod F"],
     ["Undo", "Mod Z"],
     ["Redo", "Mod Shift Z"],

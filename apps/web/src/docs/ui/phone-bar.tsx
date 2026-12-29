@@ -1,6 +1,13 @@
 import { cn, Menu, MenuTrigger } from "@arture/ui";
 import type { Editor } from "@tiptap/core";
-import { Ellipsis, Keyboard, Link as LinkIcon, PenLine, Plus } from "lucide-react";
+import {
+  Ellipsis,
+  Keyboard,
+  Link as LinkIcon,
+  MessageSquarePlus,
+  PenLine,
+  Plus,
+} from "lucide-react";
 import { useState } from "react";
 import { currentBlock } from "../edit/block-ops";
 import { addBelow } from "../edit/slash";
@@ -15,10 +22,12 @@ export function PhoneBar({
   editor,
   onLink,
   onWrite,
+  onComment,
 }: {
   editor: Editor;
   onLink: () => void;
   onWrite: () => void;
+  onComment: () => void;
 }) {
   const [menu, setMenu] = useState(false);
   const near = useNear();
@@ -51,6 +60,9 @@ export function PhoneBar({
       <MarkButtons editor={editor} />
       <button type="button" aria-label="Link" onClick={onLink} className={tap}>
         <LinkIcon {...ic} />
+      </button>
+      <button type="button" aria-label="Comment" onClick={onComment} className={tap}>
+        <MessageSquarePlus {...ic} />
       </button>
       <Menu open={menu} onOpenChange={setMenu} modal={false}>
         <MenuTrigger aria-label="This block" className={tap}>

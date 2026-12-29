@@ -39,22 +39,22 @@ const ready = (page: Page) =>
   expect(bar(page).getByRole("button", { name: "Accept" })).toBeVisible({ timeout: 15_000 });
 
 test("a suggestion shows what changes, and accepting it is one step", async ({ page }) => {
-  await open(page, "Teh hall is a very big place.\nAnother line.");
+  await open(page, "In teh hall is a very big place.\nAnother line.");
   await text(page).locator("p").first().click();
   await choose(page, "Improve the writing");
   await ready(page);
-  await expect(text(page).locator("del").first()).toHaveText("Teh");
+  await expect(text(page).locator("del").first()).toHaveText("teh");
   await expect(text(page).locator("ins").first()).toHaveText("the");
   await page.waitForTimeout(400);
   expect(await held(page)).not.toContain("large");
 
   await page.keyboard.press(`${key}+Enter`);
   const line = text(page).locator("p").first();
-  await expect(line).toHaveText("the hall is a large place.");
+  await expect(line).toHaveText("In the hall is a large place.");
   await expect(text(page).locator("ins, del")).toHaveCount(0);
   await page.waitForTimeout(400);
   await page.reload();
-  await expect(line).toHaveText("the hall is a large place.");
+  await expect(line).toHaveText("In the hall is a large place.");
   await text(page).locator("p").last().click();
   await page.keyboard.type(" More.");
   await expect(text(page).locator("p").last()).toHaveText("Another line. More.");
@@ -63,25 +63,25 @@ test("a suggestion shows what changes, and accepting it is one step", async ({ p
 test("escape leaves the page as it was, and one undo takes an accepted one back", async ({
   page,
 }) => {
-  await open(page, "Teh hall is big.");
+  await open(page, "In teh hall is big.");
   await choose(page, "Fix spelling");
   await ready(page);
   await page.keyboard.press("Escape");
   await expect(bar(page)).toHaveCount(0);
-  await expect(text(page)).toHaveText("Teh hall is big.");
+  await expect(text(page)).toHaveText("In teh hall is big.");
 
   await choose(page, "Fix spelling");
   await ready(page);
   await bar(page).getByRole("button", { name: "Accept" }).click();
-  await expect(text(page)).toHaveText("the hall is large.");
+  await expect(text(page)).toHaveText("In the hall is large.");
   await page.keyboard.press(`${key}+z`);
-  await expect(text(page)).toHaveText("Teh hall is big.");
+  await expect(text(page)).toHaveText("In teh hall is big.");
 });
 
 test("writing goes on elsewhere; a change under the suggestion makes it out of date", async ({
   page,
 }) => {
-  await open(page, "Teh hall is big.\nSecond");
+  await open(page, "In teh hall is big.\nSecond");
   await text(page).locator("p").first().click();
   await choose(page, "Improve the writing");
   await ready(page);
@@ -97,7 +97,7 @@ test("writing goes on elsewhere; a change under the suggestion makes it out of d
   await bar(page).getByRole("button", { name: "Try again" }).click();
   await ready(page);
   await page.keyboard.press(`${key}+Enter`);
-  await expect(text(page).locator("p").first()).toHaveText("So: the hall is large.");
+  await expect(text(page).locator("p").first()).toHaveText("So: In the hall is large.");
   await expect(text(page).locator("p").last()).toHaveText("Second line");
 });
 
@@ -129,7 +129,7 @@ test("a first draft fills an empty page and names it", async ({ page }) => {
 });
 
 test("a follow up, a question and a stranger's picture are answered plainly", async ({ page }) => {
-  await open(page, "Teh hall is big.");
+  await open(page, "In teh hall is big.");
   await choose(page, "Change the tone");
   await ask(page).getByRole("option", { name: "Friendly" }).click();
   await ready(page);
@@ -138,25 +138,25 @@ test("a follow up, a question and a stranger's picture are answered plainly", as
   await follow.press("Enter");
   await expect(bar(page).getByRole("alert")).toContainText("I left the page as it is");
   await bar(page).getByRole("button", { name: "Close" }).click();
-  await expect(text(page)).toHaveText("Teh hall is big.");
+  await expect(text(page)).toHaveText("In teh hall is big.");
 
   await page.keyboard.press(`${key}+j`);
   await ask(page).getByRole("combobox").fill("add a new picture");
   await page.keyboard.press("Enter");
   await expect(bar(page).getByRole("alert")).toContainText("not in this text");
-  await expect(text(page)).toHaveText("Teh hall is big.");
+  await expect(text(page)).toHaveText("In teh hall is big.");
 });
 
 test("on a phone it sits at the bottom", async ({ browser }) => {
   const page = await browser.newPage({ viewport: { width: 390, height: 780 }, hasTouch: true });
-  await open(page, "Teh hall is big.");
+  await open(page, "In teh hall is big.");
   await page.getByRole("button", { name: "Write with Arture" }).tap();
   const box = (await ask(page).boundingBox())!;
   expect(box.y + box.height).toBeGreaterThan(740);
   await ask(page).getByRole("option", { name: "Fix spelling" }).tap();
   await ready(page);
   await bar(page).getByRole("button", { name: "Accept" }).tap();
-  await expect(text(page)).toHaveText("the hall is large.");
+  await expect(text(page)).toHaveText("In the hall is large.");
   await page.close();
 });
 
@@ -164,7 +164,7 @@ for (const scheme of ["light", "dark"] as const)
   test(`writing has no accessibility failures in ${scheme}`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.addInitScript((t) => localStorage.setItem("theme", t), scheme);
-    await open(page, "Teh hall is a very big place.\n- one very big thing\ntwo");
+    await open(page, "In teh hall is a very big place.\n- one very big thing\ntwo");
     const look = async () =>
       (
         await new AxeBuilder({ page })

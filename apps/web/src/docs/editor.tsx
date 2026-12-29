@@ -19,6 +19,7 @@ import { fill } from "./edit/fill";
 import { makeEditor } from "./edit/make";
 import { type OpenDocument, openDocument } from "./session";
 import { watchPage } from "./thumbnail";
+import { CommentsButton } from "./ui/comments-button";
 import { AddCover, Cover } from "./ui/cover";
 import { DesignPicker } from "./ui/design-picker";
 import { useFileWindow } from "./ui/file-window";
@@ -29,6 +30,7 @@ import { Header } from "./ui/header";
 import { Outline } from "./ui/outline";
 import { Starts } from "./ui/starts";
 import { Title } from "./ui/title";
+import { useComments } from "./ui/use-comments";
 import type { Mode } from "./write/choices";
 
 export function DocEditor({ id }: { id: string }) {
@@ -45,6 +47,8 @@ export function DocEditor({ id }: { id: string }) {
   const [root, setRoot] = useState<HTMLElement | null>(null);
   const mount = useRef<HTMLDivElement>(null);
   const head = useRef<HTMLDivElement>(null);
+  const comments = useComments(open?.ydoc);
+  const { add: comment } = comments;
   const { ask, input } = useFileWindow(id, editor, open?.page ?? null);
 
   useEffect(() => {
@@ -73,6 +77,7 @@ export function DocEditor({ id }: { id: string }) {
       find: () => setFinding(true),
       blockMenu: () => setMenu(true),
       write: () => setWriting("change"),
+      comment,
       title: () => {
         const title = document.querySelector<HTMLTextAreaElement>(".doc-title");
         title?.focus();
@@ -92,7 +97,7 @@ export function DocEditor({ id }: { id: string }) {
       unwatch();
       e.destroy();
     };
-  }, [open, id]);
+  }, [open, id, comment]);
 
   useEffect(() => {
     if (!head.current || !scroller) return;
@@ -154,6 +159,12 @@ export function DocEditor({ id }: { id: string }) {
             <Search size={16} strokeWidth={1.25} absoluteStrokeWidth aria-hidden />
           </button>
         </Tooltip>
+        <CommentsButton
+          count={comments.count}
+          open={comments.listing}
+          disabled={!editor}
+          onClick={() => comments.list(!comments.listing)}
+        />
         {editor && open && (
           <Menus
             id={id}
@@ -182,7 +193,7 @@ export function DocEditor({ id }: { id: string }) {
               </div>
             </article>
             {editor && scroller && <Outline editor={editor} scroller={scroller} />}
-            {editor && root && (
+            {editor && open && root && (
               <Floating
                 id={id}
                 editor={editor}
@@ -193,6 +204,8 @@ export function DocEditor({ id }: { id: string }) {
                 onMenu={setMenu}
                 onPick={pick}
                 onReplace={() => ask("replace")}
+                ydoc={open.ydoc}
+                comments={comments}
                 writing={writing}
                 onWriting={setWriting}
               />

@@ -8,7 +8,7 @@ import { Files } from "./files";
 import { FindInPage } from "./find";
 import { Keys, type Outside } from "./keys";
 import { SlashMenu } from "./slash";
-import { proposals } from "./slots";
+import { comments, proposals } from "./slots";
 
 const HINT: Record<string, (level: number) => string> = {
   heading: (level) => `Heading ${level}`,
@@ -24,6 +24,7 @@ export const makeEditor = (element: HTMLElement, ydoc: Doc, outside: Outside) =>
       ...content,
       SlashMenu,
       proposals.extension,
+      comments.extension,
       FindInPage,
       Files,
       Keys.configure(outside),

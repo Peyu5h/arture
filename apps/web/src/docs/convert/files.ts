@@ -12,7 +12,7 @@ export async function saveWord(id: string, editor: Editor, ydoc: Doc): Promise<R
   const { wordFile } = await import("./word");
   const title = titleOf(id);
   const name = `${safeName(title)}.docx`;
-  await download([{ name, blob: await wordFile(title, editor.getJSON(), ydoc) }], name);
+  await download([{ name, blob: await wordFile(title, editor, ydoc) }], name);
   return { ok: true, name };
 }
 

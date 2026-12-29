@@ -32,7 +32,7 @@ export function late<T>(name: string, priority = 100) {
         props: {
           decorations(state) {
             const held = key.getState(state);
-            return held && held.layer.draw(held.now, state);
+            return held?.layer.draw(held.now, state);
           },
           handleKeyDown: (view, e) => !!key.getState(view.state)?.layer.key?.(e),
         },
