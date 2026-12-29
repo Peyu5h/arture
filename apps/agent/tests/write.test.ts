@@ -35,7 +35,7 @@ test("a request has to be whole and of a size", async () => {
   expect(await status({ task: "translate", text: "Words" })).toBe(400);
   expect(await status({ task: "paint", text: "Words" })).toBe(400);
   expect(await status(null)).toBe(400);
-  const long = "word ".repeat(5000);
+  const long = "Some words. ".repeat(2000);
   expect(await status({ task: "improve", text: long })).toBe(400);
   expect(await status({ task: "summarise", text: long })).toBe(200);
 });
@@ -65,7 +65,9 @@ test("the person's own words come last, after what was answered before", () => {
     instruction: "keep the word long",
   });
   expect(p).toMatch(/<answer>\nA text\.\n<\/answer>[\s\S]*The person says: keep the word long$/);
-  expect(prompt({ task: "shorter", text: "A", earlier: "B" }).prompt).toContain("clearly different");
+  expect(prompt({ task: "shorter", text: "A", earlier: "B" }).prompt).toContain(
+    "clearly different",
+  );
   expect(prompt({ task: "shorter", text: "A" }).prompt).not.toContain("answered this already");
 });
 

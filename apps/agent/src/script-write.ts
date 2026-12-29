@@ -1,7 +1,10 @@
 import { NOTE, REF, type WriteRequest } from "@arture/ai-client/write";
 
 const mended = (s: string) =>
-  s.replace(/\bteh\b/g, "the").replace(/\bvery /g, "").replace(/\bbig\b/g, "large");
+  s
+    .replace(/\bteh\b/g, "the")
+    .replace(/\bvery /g, "")
+    .replace(/\bbig\b/g, "large");
 const lines = (s: string, to: (line: string) => string) =>
   s
     .split("\n")

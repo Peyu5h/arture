@@ -41,7 +41,7 @@ const JOB: Record<WriteRequest["task"], (r: WriteRequest) => string> = {
     `Translate it into ${r.language}, so that it reads as if it had been written in that language, not word for word. Names, code and addresses stay. Use the form of address such a page would use there.`,
   change: () => "Do with the text what the person asks, and leave alone what they did not mention.",
   summarise: () =>
-    "Sum it up for somebody who will read nothing else: what it is about, what was decided or found, what happens next, as far as the text says so. One paragraph of one to three sentences, or up to five points if it is long. No heading, and not a word about the text itself (\"this page\", \"the author\").",
+    'Sum it up for somebody who will read nothing else: what it is about, what was decided or found, what happens next, as far as the text says so. One paragraph of one to three sentences, or up to five points if it is long. No heading, and not a word about the text itself ("this page", "the author").',
   write: () => "Write what the person asks for, to stand exactly at the mark.",
   continue: () =>
     "Write what comes next, exactly at the mark: one paragraph, or the next two or three points if it stands in a list. Take up the thought where it stops, in the same voice. Repeat nothing that is there already and do not bring it to an end.",
@@ -85,7 +85,9 @@ export function writePrompt(r: WriteRequest) {
   return {
     system: SYSTEM,
     prompt: `${page}\nREQUEST. ${JOB[r.task](r)}${form}${
-      fresh || r.task === "summarise" ? "" : " Answer with all of <text>, and nothing of what stands before or after it."
+      fresh || r.task === "summarise"
+        ? ""
+        : " Answer with all of <text>, and nothing of what stands before or after it."
     }${again}${said ? `\nThe person says: ${said}` : ""}`,
   };
 }

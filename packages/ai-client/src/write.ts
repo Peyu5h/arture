@@ -40,5 +40,10 @@ export const NOTE = "NOTE:";
 
 // a picture or a design in the text: it is not sent, only its place
 export const ref = (n: number, name: string) =>
-  `[[keep ${n}: ${name.replace(/[[\]\n]/g, " ").trim().slice(0, 80) || "picture"}]]`;
+  `[[keep ${n}: ${
+    name
+      .replace(/[[\]\n]/g, " ")
+      .trim()
+      .slice(0, 80) || "picture"
+  }]]`;
 export const REF = /\[\[keep (\d+)(?::[^\]\n]*)?\]\]/g;
