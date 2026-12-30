@@ -12,7 +12,8 @@ import { Track } from "./track";
 
 export type Content = Value | { f: string };
 export type Result = Value | { error: string };
-export const isFormula = (v: Content | undefined): v is { f: string } => typeof v === "object";
+export const isFormula = (v: Content | null | undefined): v is { f: string } =>
+  typeof v === "object" && v !== null;
 export const isError = (v: Result | null | undefined): v is { error: string } =>
   typeof v === "object" && v !== null;
 

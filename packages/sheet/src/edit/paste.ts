@@ -68,7 +68,7 @@ export function paste(
     }
     if (what !== "looks")
       put(sheet, to, (r, c) => {
-        const v = clip.cells[r % h]![c % w]!;
+        const v = clip.cells[r % h]![c % w];
         if (values) {
           const now = values[r % h]![c % w];
           return now === undefined || now === null || typeof now === "object" ? null : now;

@@ -176,6 +176,18 @@ it("copies with looks, repeats over a larger area and moves what is cut", () => 
   ]);
 });
 
+it("pastes empty cells too, copied or cut", () => {
+  const { book, sheet } = made([["1", "", "=A1"], ["x"]]);
+  paste(book, sheet, at("A5"), take(sheet, at("A1:C2")));
+  expect(shown(sheet, "A5:C6")).toEqual([
+    ["1", "", "=A5"],
+    ["x", "", ""],
+  ]);
+  const two = book.sheet(book.addSheet("Two"))!;
+  paste(book, two, at("A1"), take(sheet, at("A1:C2"), true));
+  expect(shown(two, "A1:C1")).toEqual([["1", "", "=A1"]]);
+});
+
 it("pastes words from elsewhere", () => {
   const { book, sheet } = made();
   pasteText(book, sheet, at("B2"), [["1", "5%"], ["x"]]);
