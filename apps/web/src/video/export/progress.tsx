@@ -58,7 +58,8 @@ export function Progress({
   onCancel,
 }: {
   state: Extract<State, { at: "busy" }>;
-  onCancel: () => void;
+  // none for what is over in a moment
+  onCancel: (() => void) | null;
 }) {
   const spent = (performance.now() - state.since) / 1000;
   // the first moments say little about how long the rest will take
@@ -84,9 +85,11 @@ export function Progress({
         <div className="h-full bg-accent" style={{ width: `${state.part * 100}%` }} />
       </div>
       <p className="text-[11px] text-fg-subtle">Keep this tab open until it is done.</p>
-      <Button className="w-full" onClick={onCancel}>
-        Cancel
-      </Button>
+      {onCancel && (
+        <Button className="w-full" onClick={onCancel}>
+          Cancel
+        </Button>
+      )}
     </div>
   );
 }

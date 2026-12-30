@@ -2,6 +2,7 @@ import { cn, Input } from "@arture/ui";
 import { find } from "@arture/video/library";
 import { Search } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useState } from "react";
+import { ARROWS } from "../arrows";
 
 export function SearchField({
   what,
@@ -41,15 +42,9 @@ export function Nothing({ title, children }: { title: string; children: ReactNod
   );
 }
 
-const WAYS: Record<string, [number, number]> = {
-  ArrowLeft: [-1, 0],
-  ArrowRight: [1, 0],
-  ArrowUp: [0, -1],
-  ArrowDown: [0, 1],
-};
 // arrows go from tile to tile the way they are laid out
 export function byArrows(e: KeyboardEvent<HTMLElement>) {
-  const [x, y] = WAYS[e.key] ?? [0, 0];
+  const [x, y] = ARROWS[e.key] ?? [0, 0];
   const from = e.target as HTMLElement;
   if ((!x && !y) || !from.matches("[data-tile]")) return;
   const all = [...e.currentTarget.querySelectorAll<HTMLElement>("[data-tile]")];

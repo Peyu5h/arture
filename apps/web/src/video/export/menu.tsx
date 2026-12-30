@@ -7,7 +7,14 @@ import {
   toast,
 } from "@arture/ui";
 import { type Cut, clock } from "@arture/video";
-import { type Codecs, exportSize, pickCodecs, pictureOf, videoBitrate } from "@arture/video/export";
+import {
+  AUDIO_BITRATE,
+  type Codecs,
+  exportSize,
+  pickCodecs,
+  pictureOf,
+  videoBitrate,
+} from "@arture/video/export";
 import { Download } from "lucide-react";
 import { type ComponentProps, useEffect, useRef, useState } from "react";
 import { download, safeName } from "@/editor/export/files";
@@ -113,7 +120,7 @@ export function ExportMenu({
       </PopoverTrigger>
       <PopoverContent align="end" className="w-72 space-y-3 p-3" aria-label="Export">
         {state.at === "busy" ? (
-          <Progress state={state} onCancel={() => cancel.current?.()} />
+          <Progress state={state} onCancel={kind === "picture" ? null : () => cancel.current?.()} />
         ) : (
           <>
             <SegmentedControl
@@ -149,7 +156,9 @@ export function ExportMenu({
                       {w} × {h}, {project.fps} fps, {clock(seconds)}, up to{" "}
                       {Math.max(
                         1,
-                        Math.round(((videoBitrate(size, project.fps) + 192_000) * seconds) / 8e6),
+                        Math.round(
+                          ((videoBitrate(size, project.fps) + AUDIO_BITRATE) * seconds) / 8e6,
+                        ),
                       )}{" "}
                       MB
                     </>

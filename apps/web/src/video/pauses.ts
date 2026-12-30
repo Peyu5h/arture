@@ -27,10 +27,12 @@ export async function cutPauses(session: Session, clip: Clip) {
   const ops = writeOut(tl, { op: "cut", ranges: pauses.map(([a, b]) => [a, b]), sound }, host);
   if (typeof ops === "string") return void toast("That could not be cut", { description: ops });
   const was = tl.store.end;
+  let wrong: string | undefined;
   tl.transact(() => {
     for (let i = 0; i < ops.length; i += MOST)
-      session.apply("Cut the pauses", ops.slice(i, i + MOST));
+      wrong ??= session.apply("Cut the pauses", ops.slice(i, i + MOST)).errors[0]?.message;
   }, "local");
+  if (wrong) return void toast("Some pauses were not cut", { description: wrong });
   const less = ((was - tl.store.end) / fps).toFixed(1);
   toast(`Cut ${pauses.length} ${pauses.length === 1 ? "pause" : "pauses"}`, {
     description: `The video is ${less} s shorter. Undo brings them back.`,

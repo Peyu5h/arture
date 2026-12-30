@@ -12,8 +12,8 @@ import {
 import { TimelineOp } from "@arture/video/ops";
 import { z } from "zod";
 
-// files come from the person, never from the agent, and so do those made of them. captions are made from the sound, by the
-// panel that can hear it, and it breaks their lines as well
+// files come from the person, never from the agent, and so do those made of them. captions are
+// made from the sound, by the panel that can hear it, and it breaks their lines as well
 const NOT_ITS = new Set([
   "add_asset",
   "delete_asset",

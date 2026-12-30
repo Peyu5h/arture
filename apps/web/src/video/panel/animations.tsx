@@ -12,11 +12,11 @@ import {
 import type { Picture } from "@arture/video/media";
 import { Clock } from "lucide-react";
 import { useMemo, useState } from "react";
-import { type End, most, setLoop, setMotion } from "../motions";
+import { most, setLoop, setMotion } from "../motions";
 import type { Session } from "../session";
-import { nameOf } from "../timeline/clip";
 import { useMeant, usePicture } from "./meant";
 import { moving } from "./moving";
+import { On } from "./on";
 import { Shelf } from "./shelf";
 import { Tile } from "./tile";
 
@@ -47,7 +47,7 @@ export function AnimationsPanel({ session }: { session: Session }) {
   const change = (on: readonly VisualClip[], s: Style, seconds = s.seconds) => {
     const dur = Math.max(1, Math.round(seconds * fps));
     if (s.group === "Loop") setLoop(session, on, { type: s.type, dur });
-    else setMotion(session, on, when as End, { type: s.type, dur, from: s.from });
+    else if (when !== "loop") setMotion(session, on, when, { type: s.type, dur, from: s.from });
   };
   const same = (s: Style) =>
     now?.type === s.type && (s.group === "Loop" || !("from" in now) || now.from === s.from);
@@ -83,13 +83,7 @@ export function AnimationsPanel({ session }: { session: Session }) {
           />
           <div className="flex h-7 items-center gap-2 text-fg-muted text-xs">
             <p className="min-w-0 flex-1 truncate">
-              {!clip ? (
-                "Choose something to move."
-              ) : (
-                <>
-                  On <span className="text-fg">{called(session, clips)}</span>
-                </>
-              )}
+              <On session={session} clips={clips} none="Choose something to move." />
             </p>
             {clip && now && (
               <>
@@ -126,12 +120,6 @@ export function AnimationsPanel({ session }: { session: Session }) {
       )}
     </Shelf>
   );
-}
-
-function called(session: Session, clips: readonly Clip[]) {
-  const c = clips[0]!;
-  if (clips.length > 1) return `${clips.length} clips`;
-  return nameOf(c, "asset" in c ? session.tl.store.asset(c.asset) : undefined);
 }
 
 function MotionTile({

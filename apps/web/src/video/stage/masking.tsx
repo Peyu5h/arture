@@ -2,6 +2,7 @@ import { Button } from "@arture/ui";
 import type { Footage, Mask } from "@arture/video";
 import { RotateCw } from "lucide-react";
 import { type PointerEvent, useLayoutEffect, useRef } from "react";
+import { ARROWS } from "../arrows";
 import type { Session } from "../session";
 import { drag } from "../timeline/drag";
 import { cursorOf, RAD, type Spot, turned } from "./geometry";
@@ -16,12 +17,6 @@ const PULLS = [
   [1, -1],
   [-1, -1],
 ] as const;
-const ARROWS: Record<string, readonly [number, number]> = {
-  ArrowLeft: [-1, 0],
-  ArrowRight: [1, 0],
-  ArrowUp: [0, -1],
-  ArrowDown: [0, 1],
-};
 const near = (n: number) => Math.round(n * 1000) / 1000;
 const within = (n: number, a: number, b: number) => near(Math.max(a, Math.min(b, n)));
 

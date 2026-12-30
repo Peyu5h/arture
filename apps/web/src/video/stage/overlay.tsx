@@ -3,6 +3,7 @@ import { type ClipOf, type Footage, isFootage, type VisualClip } from "@arture/v
 import { layersAt } from "@arture/video/media";
 import { useRef, useState, useSyncExternalStore } from "react";
 import type { Box } from "@/editor/geometry";
+import { ARROWS } from "../arrows";
 import { choose, cropInto, typeInto } from "../choose";
 import type { Ctx } from "../commands";
 import type { Tool } from "../session";
@@ -19,12 +20,6 @@ import { type Board, carry, type Guides, nudge, settle } from "./press";
 import { Typing } from "./typing";
 
 const TWICE = 400;
-const ARROWS: Record<string, readonly [number, number]> = {
-  ArrowLeft: [-1, 0],
-  ArrowRight: [1, 0],
-  ArrowUp: [0, -1],
-  ArrowDown: [0, 1],
-};
 
 // everything on the picture that can be pressed: what is chosen, its handles and its words
 export function Overlay({

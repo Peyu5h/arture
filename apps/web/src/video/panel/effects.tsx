@@ -4,8 +4,8 @@ import { EFFECT_KINDS, EFFECTS, type EffectStyle } from "@arture/video/library";
 import { canShade, drawEffect, loadEffects, type Picture } from "@arture/video/media";
 import { useMemo } from "react";
 import type { Session } from "../session";
-import { nameOf } from "../timeline/clip";
 import { useMeant, usePicture } from "./meant";
+import { On } from "./on";
 import { Shelf } from "./shelf";
 import { type Paint, Tile } from "./tile";
 
@@ -48,19 +48,10 @@ export function EffectsPanel({ session }: { session: Session }) {
       empty="Try a feeling or a thing: retro, dream, dots."
       top={
         <p className="truncate text-fg-muted text-xs">
-          {!canShade() ? (
-            "Turn on graphics acceleration to see these."
-          ) : !clip ? (
-            "They go on a video or a picture."
+          {canShade() ? (
+            <On session={session} clips={clips} none="They go on a video or a picture." />
           ) : (
-            <>
-              On{" "}
-              <span className="text-fg">
-                {clips.length > 1
-                  ? `${clips.length} clips`
-                  : nameOf(clip, session.tl.store.asset(clip.asset))}
-              </span>
-            </>
+            "Turn on graphics acceleration to see these."
           )}
         </p>
       }
