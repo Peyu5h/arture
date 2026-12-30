@@ -110,6 +110,11 @@ export class Player {
     else void this.play();
   }
 
+  // plays on without being heard, as while a voice is recorded over it
+  setQuiet(quiet: boolean) {
+    this.speaker.quiet = quiet;
+  }
+
   setLoop(loop: boolean) {
     this.set({ loop });
   }

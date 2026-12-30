@@ -21,6 +21,8 @@ export class Speaker {
   private run = 0;
   private timer = 0;
   private remixing = 0;
+  // still the clock, but not heard
+  quiet = false;
 
   constructor(
     private cut: () => Cut,
@@ -161,7 +163,7 @@ export class Speaker {
   private openBus(from: number) {
     this.bus = this.audio!.createGain();
     this.bus.gain.setValueAtTime(0, 0);
-    this.bus.gain.setValueAtTime(1, from);
+    this.bus.gain.setValueAtTime(this.quiet ? 0 : 1, from);
     this.bus.connect(this.audio!.destination);
   }
 
@@ -169,7 +171,7 @@ export class Speaker {
     const { bus } = this;
     this.bus = null;
     if (!bus) return;
-    bus.gain.setValueAtTime(1, at);
+    bus.gain.setValueAtTime(this.quiet ? 0 : 1, at);
     bus.gain.linearRampToValueAtTime(0, at + 0.01);
     setTimeout(() => bus.disconnect(), Math.max(0, at - this.audio!.currentTime + 0.1) * 1000);
   }

@@ -18,6 +18,7 @@ import { draggable } from "./carry";
 import { shownUntil } from "./music";
 import { put } from "./put";
 import { Shelf } from "./shelf";
+import { VoicePanel } from "./voice";
 
 const ic = { size: 12, strokeWidth: 1.5, absoluteStrokeWidth: true, "aria-hidden": true } as const;
 const KINDS = [
@@ -34,11 +35,16 @@ const HINTS = {
   effects: "Try what happens: click, rise, bell.",
 };
 
+type Kind = (typeof KINDS)[number]["value"];
+const TABS = [
+  ...KINDS.map(({ value, label }) => ({ value, label })),
+  { value: "voice", label: "Voice" },
+] as const;
+
 export function SoundsPanel({ session }: { session: Session }) {
-  const [kind, setKind] = useState<(typeof KINDS)[number]["value"]>("music");
+  const [kind, setKind] = useState<Kind | "voice">("music");
   const [fill, setFill] = useState(true);
   const heard = usePreview(session);
-  const { items, groups } = KINDS.find((k) => k.value === kind)!;
 
   const add = (s: Sound, to?: Partial<Drop>) => {
     heard.stop();
@@ -57,7 +63,7 @@ export function SoundsPanel({ session }: { session: Session }) {
       <div className="shrink-0 px-3 pb-3">
         <SegmentedControl
           label="Kind"
-          items={KINDS.map(({ value, label }) => ({ value, label }))}
+          items={TABS}
           value={kind}
           onChange={(v) => {
             heard.stop();
@@ -66,37 +72,41 @@ export function SoundsPanel({ session }: { session: Session }) {
           className="w-full [&>*]:flex-1"
         />
       </div>
-      <Shelf
-        key={kind}
-        what={kind}
-        items={items}
-        groups={groups}
-        empty={HINTS[kind]}
-        className="grid-cols-1 gap-y-0"
-        top={
-          kind === "music" && (
-            <label className="flex h-7 items-center gap-2 text-fg-muted text-xs hover:text-fg">
-              <input
-                type="checkbox"
-                checked={fill}
-                onChange={(e) => setFill(e.target.checked)}
-                className="size-3.5 accent-fg"
-              />
-              Fit to the length of the video
-            </label>
-          )
-        }
-      >
-        {(s) => (
-          <Row
-            sound={s}
-            fps={session.tl.store.project.fps}
-            at={heard.id === s.id ? heard.at : null}
-            onPlay={() => (heard.id === s.id ? heard.stop() : heard.play(s))}
-            onAdd={(to) => add(s, to)}
-          />
-        )}
-      </Shelf>
+      {kind === "voice" ? (
+        <VoicePanel session={session} />
+      ) : (
+        <Shelf
+          key={kind}
+          what={kind}
+          items={KINDS.find((k) => k.value === kind)!.items}
+          groups={KINDS.find((k) => k.value === kind)!.groups}
+          empty={HINTS[kind]}
+          className="grid-cols-1 gap-y-0"
+          top={
+            kind === "music" && (
+              <label className="flex h-7 items-center gap-2 text-fg-muted text-xs hover:text-fg">
+                <input
+                  type="checkbox"
+                  checked={fill}
+                  onChange={(e) => setFill(e.target.checked)}
+                  className="size-3.5 accent-fg"
+                />
+                Fit to the length of the video
+              </label>
+            )
+          }
+        >
+          {(s) => (
+            <Row
+              sound={s}
+              fps={session.tl.store.project.fps}
+              at={heard.id === s.id ? heard.at : null}
+              onPlay={() => (heard.id === s.id ? heard.stop() : heard.play(s))}
+              onAdd={(to) => add(s, to)}
+            />
+          )}
+        </Shelf>
+      )}
     </>
   );
 }
