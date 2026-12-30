@@ -35,7 +35,7 @@ const all = (id: string) => IDBKeyRange.bound(`${id}/`, `${id}/\uffff`);
 export class PieceStore {
   private live = new Map<string, Bytes | null>();
   private asked = new Set<string>();
-  private saving = new Set<Promise<unknown>>();
+  private saving = new Map<string, Promise<unknown>>();
   constructor(
     private id: string,
     private arrived: () => void,
@@ -67,24 +67,23 @@ export class PieceStore {
     this.live.set(name, b);
     for (const old of this.live.keys()) {
       if (this.live.size <= KEPT) break;
-      this.live.delete(old);
+      // nobody else has these yet
+      if (!this.saving.has(old)) this.live.delete(old);
     }
   }
 
   // there at once, and kept on the device soon after
   put(bytes: Bytes): string {
     const name = `${this.id}/${Date.now().toString(36)}-${(count++).toString(36)}`;
-    this.keep(name, bytes);
     const job = pack(bytes)
       .then((b) => run("readwrite", (s) => s.put(b, name)))
-      .catch(() => {
-        this.failed();
-      });
-    this.saving.add(job);
-    void job.finally(() => this.saving.delete(job));
+      .catch(() => this.failed())
+      .finally(() => this.saving.delete(name));
+    this.saving.set(name, job);
+    this.keep(name, bytes);
     return name;
   }
-  settled = () => Promise.all(this.saving);
+  settled = () => Promise.all(this.saving.values());
 
   // what no layer uses any more. another tab may still want to step back to what is fresh
   async sweep(used: ReadonlySet<string>) {

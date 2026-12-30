@@ -2,8 +2,10 @@ import { canMove, holds } from "@arture/photo";
 import { on } from "@/editor/on";
 import { taken } from "@/lib/keys";
 import { drag } from "@/video/timeline/drag";
+import { gradient, pour } from "../paint/pour";
+import { stroke } from "../paint/stroke";
 import type { Session } from "../session";
-import type { ToolId } from "../tools";
+import { PAINTS } from "../tools";
 import { carry, type Guides, type Locate, layerAt } from "./move";
 
 type Press = { clientX: number; clientY: number };
@@ -26,8 +28,9 @@ export function bindStage(s: Session, el: HTMLElement, guide: (g: Guides | null)
   let stop: (() => void) | undefined;
   let space = false;
   const cursor = () => {
-    const by: Partial<Record<ToolId, string>> = CURSORS;
-    el.style.cursor = space ? "grab" : (by[s.tool] ?? "crosshair");
+    const by: Partial<Record<string, string>> = CURSORS;
+    const own = by[s.tool] ?? (PAINTS.has(s.tool) && !s.sourcing ? "none" : "crosshair");
+    el.style.cursor = space ? "grab" : own;
   };
 
   const pan = (e: Press) => {
@@ -56,12 +59,23 @@ export function bindStage(s: Session, el: HTMLElement, guide: (g: Guides | null)
     s.camera.zoomTo(s.camera.zoom * by, { x: e.clientX - b.x, y: e.clientY - b.y });
     return undefined;
   };
+  const work = (e: PointerEvent) => {
+    if (PAINTS.has(s.tool)) {
+      const sets = s.tool === "clone" && (e.altKey || s.sourcing);
+      if (!sets) return stroke(s, e, at);
+      s.copyFrom(at(e));
+      return undefined;
+    }
+    if (s.tool === "gradient") return gradient(s, e, at);
+    if (s.tool === "bucket") void pour(s, at(e));
+    return undefined;
+  };
   const pick = (e: PointerEvent) => {
     const take = (ev: Press) => {
       const { x, y } = at(ev);
       const view = { x: Math.floor(x), y: Math.floor(y), zoom: 1, w: 1, h: 1 };
       const px = s.renderer?.read(view);
-      if (px?.[3]) s.set("colors", [hex(px), s.colors[1]]);
+      if (px?.[3]) s.setColors([hex(px), s.colors[1]]);
     };
     take(e);
     return drag(e, { move: take, end: () => undefined });
@@ -81,9 +95,8 @@ export function bindStage(s: Session, el: HTMLElement, guide: (g: Guides | null)
       e.preventDefault();
       stop = pan(e);
     } else if (e.button === 0) {
-      if (s.tool === "move") stop = move(e);
-      if (s.tool === "zoom") stop = zoom(e);
-      if (s.tool === "pick") stop = pick(e);
+      const own = { move, zoom, pick }[s.tool as "move" | "zoom" | "pick"];
+      stop = (own ?? work)(e);
     }
   };
   // two fingers move and scale at once

@@ -6,6 +6,7 @@ import {
   type Layer,
   Photo,
   type Raster,
+  type Spot,
   turnedAll,
 } from "@arture/photo";
 import { Renderer, type Trial } from "@arture/photo/render";
@@ -16,10 +17,9 @@ import { localDocs } from "@/lib/local-docs";
 import { Camera } from "./camera";
 import { keepPicture, Pictures } from "./files";
 import { PieceStore } from "./pieces";
-import type { ToolId } from "./tools";
+import { type Retouch, TIPS, type Tip, type ToolId } from "./tools";
 
 export type Side = "pixels" | "mask";
-export type Brush = { size: number; hardness: number; opacity: number };
 
 // one open photo and what is being done with it, with nothing from react
 export class Session {
@@ -29,9 +29,23 @@ export class Session {
   readonly camera = new Camera(() => this.redraw());
   renderer: Renderer | null = null;
   tool: ToolId = "move";
-  brush: Brush = { size: 60, hardness: 80, opacity: 100 };
-  // what a brush lays down, and what it swaps with
-  colors: [string, string] = ["#1c1c1c", "#ffffff"];
+  // every tool keeps a tip of its own
+  brushes: Record<keyof typeof TIPS, Tip> = TIPS;
+  retouch: Retouch = "lighten";
+  // what a brush lays down, and what it swaps with; a mask has light and dark of its own
+  private inks: Record<Side, [string, string]> = {
+    pixels: ["#1c1c1c", "#ffffff"],
+    mask: ["#000000", "#ffffff"],
+  };
+  // where clone copies from, and how far that is from where it goes once it has begun
+  source: Spot | null = null;
+  shift: Spot | null = null;
+  sourcing = false;
+  // where the last stroke ended
+  ended: Spot | null = null;
+  // which px count as alike, and whether they have to touch
+  wand = { tolerance: 24, touching: true };
+  run = { round: false, fades: false };
   active: string | null = null;
   side: Side = "pixels";
   chosen: Raster | null = null;
@@ -138,8 +152,29 @@ export class Session {
     this.tool = "move";
     this.changed();
   }
-  set<K extends "brush" | "colors" | "chosen">(key: K, value: this[K]) {
+  set<K extends "chosen" | "retouch" | "wand" | "run" | "sourcing">(key: K, value: this[K]) {
     Object.assign(this, { [key]: value });
+    this.changed();
+  }
+  get brush(): Tip {
+    return this.brushes[this.tool as keyof typeof TIPS] ?? this.brushes.brush;
+  }
+  setBrush(tip: Partial<Tip>) {
+    const key = this.tool in this.brushes ? (this.tool as keyof typeof TIPS) : "brush";
+    this.brushes = { ...this.brushes, [key]: { ...this.brushes[key], ...tip } };
+    this.changed();
+  }
+  get colors() {
+    return this.inks[this.side];
+  }
+  setColors(colors: [string, string]) {
+    this.inks = { ...this.inks, [this.side]: colors };
+    this.changed();
+  }
+  copyFrom(source: Spot) {
+    this.source = source;
+    this.shift = null;
+    this.sourcing = false;
     this.changed();
   }
 

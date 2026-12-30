@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Ring } from "../paint/ring";
 import type { Session } from "../session";
 import { Cropping } from "./cropping";
 import { Frame } from "./frame";
@@ -96,6 +97,7 @@ export function Stage({ s }: { s: Session }) {
           {failed}
         </p>
       )}
+      <Ring s={s} />
       {s.cut && <Cropping s={s} />}
       {s.tool === "move" && <Frame s={s} guides={guides} at={(e) => locate(s, box.current!)(e)} />}
     </div>

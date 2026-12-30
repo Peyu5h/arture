@@ -56,19 +56,19 @@ export const COMMANDS: Command[] = [
   { id: "redo", label: "Redo", keys: "Mod Shift Z", group: "Edit", run: (s) => s.redo() },
   {
     ...{ id: "smaller", label: "Smaller brush", keys: "[", group: "Edit" },
-    run: (s) => s.set("brush", { ...s.brush, size: Math.max(1, Math.round(s.brush.size / 1.2)) }),
+    run: (s) => s.setBrush({ size: Math.max(1, Math.round(s.brush.size / 1.2)) }),
   },
   {
     ...{ id: "larger", label: "Larger brush", keys: "]", group: "Edit" },
-    run: (s) => s.set("brush", { ...s.brush, size: Math.min(1000, Math.ceil(s.brush.size * 1.2)) }),
+    run: (s) => s.setBrush({ size: Math.min(1000, Math.ceil(s.brush.size * 1.2)) }),
   },
   {
     ...{ id: "swap", label: "Swap the colours", keys: "X", group: "Edit" },
-    run: (s) => s.set("colors", [s.colors[1], s.colors[0]]),
+    run: (s) => s.setColors([s.colors[1], s.colors[0]]),
   },
   {
     ...{ id: "plain", label: "Black and white colours", keys: "D", group: "Edit" },
-    run: (s) => s.set("colors", ["#000000", "#ffffff"]),
+    run: (s) => s.setColors(["#000000", "#ffffff"]),
   },
   {
     ...{ id: "new-paint", label: "New paint layer", keys: "Mod Shift N", group: "Layers" },

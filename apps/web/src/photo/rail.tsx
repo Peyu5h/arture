@@ -88,14 +88,14 @@ function Colors({ s }: { s: Session }) {
   return (
     <div className="flex items-center gap-1 max-md:ml-2 md:mt-3 md:flex-col">
       <div className="relative size-8 shrink-0">
-        {well("Other colour", back, (c) => s.set("colors", [front, c]), "right-0 bottom-0")}
-        {well("Colour", front, (c) => s.set("colors", [c, back]), "top-0 left-0")}
+        {well("Other colour", back, (c) => s.setColors([front, c]), "right-0 bottom-0")}
+        {well("Colour", front, (c) => s.setColors([c, back]), "top-0 left-0")}
       </div>
       <Tooltip label="Swap the colours" keys="X" side="right">
         <button
           type="button"
           aria-label="Swap the colours"
-          onClick={() => s.set("colors", [back, front])}
+          onClick={() => s.setColors([back, front])}
           className={cn(iconBtn, "size-6 shrink-0")}
         >
           <ArrowLeftRight size={12} strokeWidth={1.5} aria-hidden />

@@ -15,7 +15,7 @@ import { localDocs } from "@/lib/local-docs";
 import { takeOver } from "@/video/handoff";
 import { ExportMenu } from "./export/menu";
 import { bindKeys } from "./keys";
-import { Options } from "./options";
+import { Options } from "./options/options";
 import { DevelopPanel } from "./panel/develop";
 import { Layers } from "./panel/layers";
 import { type Panel, Rail } from "./rail";
