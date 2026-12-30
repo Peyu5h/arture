@@ -11,7 +11,7 @@ const month = (s: string) =>
 
 // what somebody typed into a cell: a formula, a number, a date, yes or no, or words.
 // a leading apostrophe keeps anything as words
-export function readInput(text: string, format?: string): Typed {
+export function readInput(text: string, format?: string, dayFirst?: boolean): Typed {
   if (text === "") return { value: null };
   if (text[0] === "=" && text.length > 1) return { value: { f: text } };
   if (text[0] === "'") return { value: text.slice(1) };
@@ -33,10 +33,32 @@ export function readInput(text: string, format?: string): Typed {
     return { value: n, ...(m[4]!.includes(",") && { format: `#,##0${places && ".00"}` }) };
   }
   if (/^(true|false)$/i.test(s)) return { value: s.toLowerCase() === "true" };
-  return readDate(s) ?? { value: text };
+  return readDate(s, dayFirst ?? dayLeads(format)) ?? { value: text };
 }
 
-function readDate(s: string): Typed | null {
+let ours: boolean | undefined;
+// 5/2 is the fifth of February in most places and the second of May in some
+function dayComesFirst() {
+  if (ours === undefined) {
+    const kinds = new Intl.DateTimeFormat().formatToParts(0).map((p) => p.type);
+    ours = kinds.indexOf("day") < kinds.indexOf("month");
+  }
+  return ours;
+}
+// a cell that writes its dates one way reads them that way too
+const dayLeads = (format?: string) =>
+  isDate(format) && /d.*m|m.*d/i.test(format!) ? /d.*m/i.test(format!) : undefined;
+const SHORT = /^(\d{1,2})([/.-])(\d{1,2})\2(\d{4}|\d{2})$/;
+// which way round a whole list writes them, when one of its dates can only be read one way
+export function orderOf(texts: Iterable<string>): boolean | undefined {
+  for (const t of texts) {
+    const m = SHORT.exec(t.trim());
+    if (m && Number(m[1]) > 12 !== Number(m[3]) > 12) return Number(m[1]) > 12;
+  }
+  return undefined;
+}
+
+function readDate(s: string, dayFirst?: boolean): Typed | null {
   const [, day = "", time = ""] =
     /^(.*?)(?:(?:^|\s+|T)(\d{1,2}:\d{2}(?::\d{2})?(?:\s*[ap]m)?))?$/i.exec(s) ?? [];
   const t = time ? readTime(time) : null;
@@ -49,8 +71,14 @@ function readDate(s: string): Typed | null {
     y.length === 2 ? Number(y) + (Number(y) < 50 ? 2000 : 1900) : Number(y);
   let m = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/.exec(day);
   if (m) at = realDate(Number(m[1]), Number(m[2]), Number(m[3]));
-  m = /^(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})$/.exec(day);
-  if (m) [at, format] = [realDate(full(m[3]!), Number(m[1]), Number(m[2])), "m/d/yyyy"];
+  m = SHORT.exec(day);
+  // 1-2-26 may as well be a code, and dots are only used with the day in front
+  if (m && (m[2] === "/" || m[4]!.length === 4)) {
+    const [, a, by, b, y] = m as unknown as [string, string, string, string, string];
+    const first = by === "." || (orderOf([day]) ?? dayFirst ?? dayComesFirst());
+    at = realDate(full(y), Number(first ? b : a), Number(first ? a : b));
+    format = first ? `d${by}m${by}yyyy` : `m${by}d${by}yyyy`;
+  }
   m = /^(\d{1,2})[ -]([a-z]{3,9})\.?(?:[ -,]+(\d{4}|\d{2}))?$/i.exec(day);
   if (m && month(m[2]!))
     [at, format] = [realDate(m[3] ? full(m[3]) : now, month(m[2]!), Number(m[1])), "d mmm yyyy"];
@@ -84,7 +112,7 @@ export function inputOf(v: Value | null | undefined, format?: string): string {
   if (isDate(format) && v >= 0) {
     const said = written(v, format).text;
     // only when it reads back as the same moment
-    if (readInput(said).value === v) return said;
+    if (readInput(said, format).value === v) return said;
     const [day, clock] = [Math.floor(v), v % 1 > 0];
     const iso = `${day ? "yyyy-mm-dd" : ""}${day && clock ? " " : ""}${clock ? "hh:mm:ss" : ""}`;
     return written(v, iso || "yyyy-mm-dd").text;

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { decimals, inputOf, plain, readInput, serial, written } from "../src";
+import { decimals, inputOf, orderOf, plain, readInput, serial, written } from "../src";
 
 const w = (v: number, code?: string) => written(v, code).text;
 
@@ -74,6 +74,20 @@ it("reads what people type", () => {
     expect(readInput(text), text).toEqual({ value, ...(format && { format }) });
   expect(readInput("5", "0%").value).toBe(0.05);
   expect(readInput("007", "@").value).toBe("007");
+});
+
+it("reads short dates in the order of the cell, the list or the person", () => {
+  const second = 46027 + 28;
+  expect(readInput("2/2/2026")).toEqual({ value: second, format: "m/d/yyyy" });
+  expect(readInput("5/1/2026", undefined, true)).toEqual({ value: 46027, format: "d/m/yyyy" });
+  expect(readInput("5/1/2026", "dd/mm/yyyy").value).toBe(46027);
+  expect(readInput("25/12/2026").format).toBe("d/m/yyyy");
+  expect(readInput("5.1.2026")).toEqual({ value: 46027, format: "d.m.yyyy" });
+  expect(readInput("5-1-2026", undefined, true).format).toBe("d-m-yyyy");
+  expect(readInput("1-2-26").value).toBe("1-2-26");
+  expect(orderOf(["x", "5/1/2026", "25/1/2026"])).toBe(true);
+  expect(orderOf(["5/1/2026", "1/25/2026"])).toBe(false);
+  expect(inputOf(46027, "d/m/yyyy")).toBe("5/1/2026");
 });
 
 it("what it writes for editing reads back the same", () => {

@@ -2,7 +2,7 @@ import type { Rect } from "../a1";
 import { scan } from "../a1";
 import type { Book } from "../book";
 import { partsOf, toKept } from "../formula";
-import { readInput } from "../input";
+import { orderOf, readInput } from "../input";
 import type { Content, Sheet } from "../sheet";
 import { FORMATS } from "../style";
 import { restyle } from "./looks";
@@ -88,12 +88,13 @@ export function lay(book: Book, sheet: Sheet, r0: number, c0: number, rows: stri
   const formats = new Map<number, string>();
   const names = colsOf(sheet, at);
   const spans = sheet.rows.spans(r0, rows.length);
+  const orders = names.map((_, c) => orderOf(rows.map((row) => row[c] ?? "")));
   book.edit(() => {
     sheet.cells.fill(spans, names, (r, c) => {
       const text = rows[r]![c] ?? "";
-      // 007 is a code, not seven
-      if (/^0\d+$/.test(text)) return text;
-      const { value, format } = readInput(text);
+      // 007 is a code, not seven, and a number this long would lose its last digits
+      if (/^(0\d+|\d{16,})$/.test(text)) return text;
+      const { value, format } = readInput(text, undefined, orders[c]);
       if (format) formats.set(r * w + c, format);
       return typeof value === "object" && value
         ? { f: toKept(tidy(value.f), sheet.id, book) }
