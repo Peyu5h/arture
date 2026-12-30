@@ -1,20 +1,35 @@
+import type { Effect } from "../model/effect";
 import { type Blend, type Crop, shownSize } from "../model/frame";
 import { type Chroma, type Grade, gradeOf, isPlain, type Look, reachOf } from "../model/look";
 import { type Clip, type Cut, type Footage, isFootage, type Project } from "../model/schema";
 import type { Ctx, Picture } from "./compose";
+import type * as Effects from "./effects";
 import type * as Shader from "./grade";
 
 export const sizeOf = (p: Picture) =>
   "displayWidth" in p ? { w: p.displayWidth, h: p.displayHeight } : { w: p.width, h: p.height };
 
 let shader: typeof Shader | undefined;
+let effects: typeof Effects | undefined;
 // fetched with the first look there is, and in place before a frame that needs it is drawn
 export const loadShader = async () => {
   shader ??= await import("./grade");
 };
+export const loadEffects = async () => {
+  effects ??= await import("./effects");
+};
 const toned = (c: Clip) => isFootage(c) && (!isPlain(c.look) || !!c.chroma);
-export const needsShader = (cut: Cut) =>
-  !shader && (cut.project.backdrop === "blur" || cut.tracks.some((t) => t.clips.some(toned)));
+const changed = (c: Clip) => isFootage(c) && !!c.effects?.length;
+
+// what drawing this edit still has to fetch, if anything
+export function missing(cut: Cut): Promise<unknown> | null {
+  const any = (is: (c: Clip) => boolean) => cut.tracks.some((t) => t.clips.some(is));
+  const waits = [
+    ...(!shader && (cut.project.backdrop === "blur" || any(toned)) ? [loadShader()] : []),
+    ...(!effects && any(changed) ? [loadEffects()] : []),
+  ];
+  return waits.length ? Promise.all(waits) : null;
+}
 
 type Part = Pick<Footage, "crop" | "flipX" | "flipY">;
 // what is left of a picture after its crop, over a box around 0,0
@@ -72,12 +87,12 @@ const scaleOf = (ctx: Ctx) => {
 const MOST = 4096;
 
 // footage as it is set up, in a context whose 0,0 is its centre and whose unit is a project pixel
-// before the clip's own scale
-export function drawFootage(ctx: Ctx, c: Footage, p: Picture, project: Project) {
+// before the clip's own scale, `seconds` into the clip
+export function drawFootage(ctx: Ctx, c: Footage, p: Picture, project: Project, seconds: number) {
   const { w, h } = shownSize(sizeOf(p), project, c.crop);
   const short = Math.min(w, h);
   const round = (c.radius / 100) * short;
-  if (!toned(c) && !round && !c.shadow) drawCropped(ctx, p, c, w, h);
+  if (!toned(c) && !changed(c) && !round && !c.shadow) drawCropped(ctx, p, c, w, h);
   else {
     // as many pixels as it takes on the canvas
     const k = Math.min(scaleOf(ctx), MOST / Math.max(w, h));
@@ -90,6 +105,7 @@ export function drawFootage(ctx: Ctx, c: Footage, p: Picture, project: Project) 
     };
     if (toned(c)) toneInto(card, gradeOf(c.look ?? {}), c.chroma, fill);
     else fill(card);
+    if (c.effects) layOver(card, c.effects, seconds);
     card.setTransform(cw / w, 0, 0, ch / h, cw / 2, ch / 2);
     if (round) {
       card.globalCompositeOperation = "destination-in";
@@ -120,16 +136,42 @@ export function drawFootage(ctx: Ctx, c: Footage, p: Picture, project: Project) 
   }
 }
 
-// a sample of a look: the picture cut to the canvas and toned
-export function drawLook(ctx: Ctx, p: Picture, look: Look) {
-  const { width: w, height: h } = ctx.canvas;
+function layOver(
+  card: OffscreenCanvasRenderingContext2D,
+  list: readonly Effect[],
+  seconds: number,
+) {
+  const done = effects?.affected(card.canvas, list, seconds);
+  if (!done) return;
+  const { width: w, height: h } = card.canvas;
+  card.resetTransform();
+  card.globalCompositeOperation = "copy";
+  card.drawImage(done, 0, 0, w, h, 0, 0, w, h);
+  card.globalCompositeOperation = "source-over";
+}
+
+function cutTo({ width: w, height: h }: Ctx["canvas"], p: Picture) {
   const { w: pw, h: ph } = sizeOf(p);
   const card = cardOf(w, h);
   const k = Math.max(w / pw, h / ph);
   card.setTransform(1, 0, 0, 1, w / 2, h / 2);
   drawCropped(card, p, { flipX: false, flipY: false }, pw * k, ph * k);
+  return card;
+}
+
+// a sample of a look: the picture cut to the canvas and toned
+export function drawLook(ctx: Ctx, p: Picture, look: Look) {
+  const { width: w, height: h } = ctx.canvas;
+  const card = cutTo(ctx.canvas, p);
   const done = isPlain(look) ? null : shader?.graded(card.canvas, gradeOf(look));
   ctx.drawImage(done ?? card.canvas, 0, 0, w, h, 0, 0, w, h);
+}
+
+// and one of an effect, at a moment of it
+export function drawEffect(ctx: Ctx, p: Picture, effect: Effect, seconds: number) {
+  const card = cutTo(ctx.canvas, p);
+  layOver(card, [effect], seconds);
+  ctx.drawImage(card.canvas, 0, 0);
 }
 
 const COPY = 160;

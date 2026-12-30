@@ -60,9 +60,9 @@ export const describe = (schema: z.ZodType, way: Way = {}) =>
   fields(z.toJSONSchema(schema, { io: "input", unrepresentable: "any" }) as Json, way);
 
 export const DRAWING = ["d", "box", "evenodd"] as const;
-// what ops of their own see to: a caption's words, groups, held pictures. drawings and the places
-// for photos come from the library, never written
-const OWN = ["words", "group", "still", "slot", "name", ...DRAWING];
+// what ops of their own see to: a caption's words, groups, held pictures. drawings, the places
+// for photos and effects come from the library, never written
+const OWN = ["words", "group", "still", "slot", "name", "effects", ...DRAWING];
 const PLACED = new Set(["id", "type", "trackId", "start", "dur", ...OWN]);
 // what can be set on each kind of clip, said once for the kinds that share it
 export function describeClips(options: readonly z.ZodObject[]) {

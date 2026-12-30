@@ -1,8 +1,5 @@
 import { type Chroma, type Grade, reachOf } from "../model/look";
-
-const VERTEX = `#version 300 es
-in vec2 p; out vec2 uv;
-void main() { uv = vec2(p.x, 1.0 - p.y); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
+import { board, draw, type Program, programOf, put } from "./gl";
 
 // everything is worked out against the picture's height, so a small preview and a large export
 // come out the same
@@ -66,46 +63,16 @@ void main() {
   color = vec4(clamp(v, 0.0, 1.0) * a, a);
 }`;
 
-type Uniforms = Record<string, WebGLUniformLocation | null>;
-let made: { gl: WebGL2RenderingContext; at: Uniforms } | null | undefined;
+let made: { gl: WebGL2RenderingContext; program: Program } | null | undefined;
 
 function open() {
-  const gl = new OffscreenCanvas(1, 1).getContext("webgl2", { preserveDrawingBuffer: false });
-  if (!gl) return null;
-  const program = gl.createProgram();
-  for (const [kind, source] of [
-    [gl.VERTEX_SHADER, VERTEX],
-    [gl.FRAGMENT_SHADER, FRAGMENT],
-  ] as const) {
-    const s = gl.createShader(kind)!;
-    gl.shaderSource(s, source);
-    gl.compileShader(s);
-    gl.attachShader(program, s);
-  }
-  gl.bindAttribLocation(program, 0, "p");
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
-  gl.useProgram(program);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0);
-  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-  for (const [k, v] of [
-    [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
-    [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
-    [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
-  ] as const)
-    gl.texParameteri(gl.TEXTURE_2D, k, v);
-  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-  gl.canvas.addEventListener("webglcontextlost", () => {
+  const gl = board(() => {
     made = undefined;
   });
-  const names = FRAGMENT.matchAll(/uniform \w+ ([\w, ]+);/g);
-  const at: Uniforms = {};
-  for (const [, list] of names)
-    for (const n of list!.split(", ")) at[n] = gl.getUniformLocation(program, n);
-  return { gl, at };
+  const program = gl && programOf(gl, FRAGMENT);
+  if (!gl || !program) return null;
+  gl.useProgram(program.use);
+  return { gl, program };
 }
 
 // a picture with its colours worked out, in the top left of the canvas it answers with and only
@@ -117,17 +84,10 @@ export function graded(
 ): OffscreenCanvas | null {
   if (made === undefined) made = open();
   if (!made) return null;
-  const { gl, at } = made;
+  const { gl, program } = made;
+  const { at } = program;
   const { width: w, height: h } = picture;
-  const canvas = gl.canvas as OffscreenCanvas;
-  // it only ever grows, since a new size for every clip of a frame is slow
-  if (canvas.width < w) canvas.width = w;
-  if (canvas.height < h) canvas.height = h;
-  gl.viewport(0, canvas.height - h, w, h);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, picture);
-  if (g.blur) gl.generateMipmap(gl.TEXTURE_2D);
-  const small = g.blur ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR;
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, small);
+  const canvas = put(gl, picture);
   gl.uniform2f(at.size!, w, h);
   for (const [i, row] of ["red", "green", "blue"].entries())
     gl.uniform4fv(at[row]!, g.matrix.slice(i * 4, i * 4 + 4));
@@ -146,8 +106,6 @@ export function graded(
     gl.uniform1f(at.reach!, (chroma.reach / 100) * 1.6 * strong);
     gl.uniform1f(at.soft!, (chroma.soft / 100) * 1.6 * strong);
   }
-  gl.clearColor(0, 0, 0, 0);
-  gl.clear(gl.COLOR_BUFFER_BIT);
-  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  draw(gl, g.blur > 0);
   return canvas;
 }

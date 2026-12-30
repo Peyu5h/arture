@@ -1,4 +1,5 @@
 export { TITLES, textsOf } from "./all";
+export * from "./effects";
 export * from "./find";
 export type { Frame, Made } from "./kit";
 export * from "./sounds";

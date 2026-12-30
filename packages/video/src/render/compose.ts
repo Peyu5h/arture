@@ -87,7 +87,7 @@ function drawClip(ctx: Ctx, project: Project, c: VisualClip, frame: number, pict
       const unit = Math.min(box.w, box.h) * 0.5;
       sway(ctx, c.loop, at, unit);
       arrive(ctx, motionAt(c, at + 0.5), box, unit, () =>
-        c.type === "shape" ? drawShape(ctx, c) : drawFootage(ctx, c, p!, project),
+        c.type === "shape" ? drawShape(ctx, c) : drawFootage(ctx, c, p!, project, at / fps),
       );
     }
   }

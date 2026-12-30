@@ -1,6 +1,7 @@
 import { Color } from "@arture/schema";
 import { z } from "zod";
 import { CaptionPlace, CaptionStyle, Words } from "../captions/style";
+import { Effects } from "./effect";
 import { Blend, Border, Crop } from "./frame";
 import { Chroma, Look } from "./look";
 import { motions, Side, shapeLook, textLook } from "./style";
@@ -147,6 +148,7 @@ const footage = {
   flipY: z.boolean().default(false),
   look: Look.optional(),
   chroma: Chroma.optional(),
+  effects: Effects.optional(),
   radius: z.number().min(0).max(50).default(0).describe("percent of the short side"),
   border: Border.optional(),
   shadow: z.number().min(0).max(100).default(0),
