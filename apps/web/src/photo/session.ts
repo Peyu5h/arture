@@ -8,6 +8,7 @@ import {
   type Layer,
   Photo,
   type Raster,
+  remove,
   type Spot,
   turnedAll,
 } from "@arture/photo";
@@ -15,10 +16,12 @@ import { Renderer, type Trial } from "@arture/photo/render";
 import { toast } from "@arture/ui";
 import { IndexeddbPersistence } from "y-indexeddb";
 import * as Y from "yjs";
+import { ensureFont, ensureScripts, onFontLoad } from "@/lib/font-catalogue";
 import { localDocs } from "@/lib/local-docs";
 import { Camera } from "./camera";
 import type { Sketch } from "./choose/shapes";
 import { keepPicture, Pictures } from "./files";
+import { isText } from "./node/make";
 import { PieceStore } from "./pieces";
 import { type Retouch, TIPS, type Tip, type ToolId } from "./tools";
 
@@ -55,6 +58,9 @@ export class Session {
   // what was chosen before that, to go back to it
   private had: Raster | null = null;
   how: How = "new";
+  // the shape that is drawn next, and the words that are being typed
+  shape = "rectangle";
+  typing: string | null = null;
   frame: "box" | "round" = "box";
   corners = false;
   // the outline that is being drawn, and what becomes of it
@@ -93,11 +99,18 @@ export class Session {
     );
     this.active = this.photo.layers.at(-1)?.id ?? null;
     this.readChosen();
+    void this.fonts();
     this.off.push(
+      onFontLoad(() => {
+        this.renderer?.redrawWords();
+        this.redraw();
+      }),
       this.photo.onChange(() => {
         // a step back is not about a crop that has only begun
         if (this.cut) this.endCrop(false);
+        void this.fonts();
         this.readChosen();
+        if (!this.photo.layer(this.typing)) this.typing = null;
         if (!this.photo.layer(this.active)) this.active = this.photo.layers.at(-1)?.id ?? null;
         if (this.side === "mask" && !this.photo.mask(this.active ?? "")) this.side = "pixels";
         this.changed();
@@ -143,6 +156,7 @@ export class Session {
     if (this.tool === tool) return;
     if (this.cut) this.endCrop(false);
     this.sketch = null;
+    this.type(null);
     this.tool = tool;
     if (tool === "crop" && !this.photo.empty)
       this.cut = { box: { x: 0, y: 0, ...this.photo.size }, turn: 0, shape: "free" };
@@ -169,7 +183,7 @@ export class Session {
     this.tool = "move";
     this.changed();
   }
-  set<K extends "retouch" | "wand" | "run" | "sourcing" | "how" | "frame" | "corners">(
+  set<K extends "retouch" | "wand" | "run" | "sourcing" | "how" | "frame" | "corners" | "shape">(
     key: K,
     value: this[K],
   ) {
@@ -191,6 +205,22 @@ export class Session {
     this.inks = { ...this.inks, [this.side]: colors };
     this.changed();
   }
+  type(id: string | null) {
+    const was = this.photo.layer(this.typing);
+    if (this.typing === id) return;
+    this.typing = id;
+    // words left empty go away, as in other tools
+    if (isText(was) && !was.node.runs.some((r) => r.text.trim())) remove(this.photo, was.id);
+    if (!id && this.tool === "text") this.tool = "move";
+    this.changed();
+  }
+  // the typefaces of the words on it
+  fonts = () => {
+    const runs = this.photo.layers.flatMap((l) => (isText(l) ? l.node.runs : []));
+    const families = new Set(runs.map((r) => r.font));
+    const words = ensureScripts(runs.map((r) => r.text));
+    return Promise.all([...[...families].map(ensureFont), words]);
+  };
   copyFrom(source: Spot) {
     this.source = source;
     this.shift = null;

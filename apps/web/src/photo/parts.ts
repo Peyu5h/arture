@@ -39,6 +39,7 @@ export async function* parts<T>(
 ): AsyncGenerator<Part<T>> {
   const { renderer, photo } = s;
   if (!renderer || photo.empty) throw new Error("There is no picture yet.");
+  await s.fonts();
   const [w, h] = [photo.size.w * scale, photo.size.h * scale].map((v) =>
     Math.max(1, Math.round(v)),
   );

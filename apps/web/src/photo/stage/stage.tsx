@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Outline } from "../choose/outline";
+import { Typing } from "../node/typing";
 import { Ring } from "../paint/ring";
 import type { Session } from "../session";
 import { Cropping } from "./cropping";
@@ -119,7 +120,10 @@ export function Stage({ s }: { s: Session }) {
       <Outline s={s} />
       <Ring s={s} />
       {s.cut && <Cropping s={s} />}
-      {s.tool === "move" && <Frame s={s} guides={guides} at={(e) => locate(s, box.current!)(e)} />}
+      {s.typing && <Typing key={s.typing} s={s} id={s.typing} />}
+      {s.tool === "move" && !s.typing && (
+        <Frame s={s} guides={guides} at={(e) => locate(s, box.current!)(e)} />
+      )}
     </div>
   );
 }

@@ -135,6 +135,10 @@ export const COMMANDS: Command[] = [
     ...{ when: some, run: (s) => addLayer(s, { type: "paint", name: "Paint" }) },
   },
   {
+    ...{ id: "new-fill", label: "New colour or gradient layer", group: "Layers" },
+    ...{ when: some, run: (s) => addLayer(s, { type: "fill", name: "Fill", fill: s.colors[0] }) },
+  },
+  {
     ...{ id: "new-adjust", label: "New adjustment layer", group: "Layers" },
     ...{ when: some, run: (s) => addLayer(s, { type: "adjust", name: "Adjustment" }) },
   },

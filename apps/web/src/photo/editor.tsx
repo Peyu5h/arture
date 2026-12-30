@@ -15,6 +15,8 @@ import { localDocs } from "@/lib/local-docs";
 import { takeOver } from "@/video/handoff";
 import { ExportMenu } from "./export/menu";
 import { bindKeys } from "./keys";
+import { isNode } from "./node/make";
+import { FillPanel, NodePanel } from "./node/panel";
 import { Options } from "./options/options";
 import { DevelopPanel } from "./panel/develop";
 import { Layers } from "./panel/layers";
@@ -120,7 +122,11 @@ function Work({ s, onImport }: { s: Session; onImport: () => void }) {
   });
   const { layer } = s;
   const adjust = layer ? (
-    <DevelopPanel key={layer.id} s={s} layer={layer} />
+    <>
+      {isNode(layer) && <NodePanel key={layer.id} s={s} layer={layer} />}
+      {layer.type === "fill" && <FillPanel s={s} layer={layer} />}
+      <DevelopPanel key={`${layer.id} light`} s={s} layer={layer} />
+    </>
   ) : (
     <p className="p-3 text-fg-subtle text-xs">
       {s.photo.empty

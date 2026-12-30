@@ -13,6 +13,8 @@ import {
 } from "@arture/photo";
 import { snapBox } from "@/editor/snap";
 import { drag } from "@/video/timeline/drag";
+import { widened } from "../node/edit";
+import { isNode, isText } from "../node/make";
 import type { Session } from "../session";
 import { degrees, type Pull } from "./geometry";
 
@@ -31,17 +33,18 @@ function follow(
   e: Press,
   step: (ev: PointerEvent) => Place,
   end?: () => void,
+  whole: (p: Place) => Partial<Layer> = placeOf,
 ) {
   let now: Place = l;
   return drag(e, {
     move(ev) {
       now = step(ev);
-      s.try(l.id, placeOf(now));
+      s.try(l.id, whole(now));
     },
     end(ok) {
       end?.();
       s.try(null);
-      if (ok) change(s.photo, l.id, placeOf(now));
+      if (ok) change(s.photo, l.id, whole(now));
       else s.changed();
     },
     ...(end && { click: end }),
@@ -52,6 +55,8 @@ function follow(
 export function layerAt(s: Session, spot: Spot): Layer | undefined {
   return s.photo.layers.findLast((l) => {
     if (!canMove({ ...l, locked: false } as Layer) || !holds(l, spot)) return false;
+    // between the letters is on the words too
+    if (isText(l)) return true;
     const px = s.renderer?.alone({ x: spot.x, y: spot.y, zoom: 1, w: 1, h: 1 }, l.id);
     return !!px && px[3]! > 8;
   });
@@ -88,9 +93,23 @@ export function pull(s: Session, l: Layer, by: Pull, e: Press, at: Locate) {
   // pictures and words keep their shape at a corner, others when shift is held
   const keeps = l.type !== "node" || l.node.type === "text";
   const corner = !!by[0] && !!by[1];
-  follow(s, l, e, (ev) =>
-    pulled(l, by, at(ev), { even: corner && keeps !== ev.shiftKey, middle: ev.altKey }),
-  );
+  // shapes and lines of words get another size; everything else is stretched, and so is what has
+  // a mask, which has to stay where it is on it
+  const own = isNode(l) && !s.photo.mask(l.id) ? l : null;
+  const whole = (p: Place): Partial<Layer> => {
+    if (own && !isText(own)) return { ...placeOf(p), size: [p.w, p.h] };
+    const wide = own && !by[1] && widened(own, p.w);
+    if (!wide) return placeOf(p);
+    // what lies across from the side that is pulled stays, and so does the top
+    const [x, y] = [p.x + p.w / 2, p.y + p.h / 2];
+    const t = (l.rotation * Math.PI) / 180;
+    const down = (wide.h! - p.h) / 2;
+    const m = { x: x - down * Math.sin(t), y: y + down * Math.cos(t) };
+    return { ...wide, x: m.x - p.w / 2, y: m.y - wide.h! / 2 };
+  };
+  const step = (ev: PointerEvent) =>
+    pulled(l, by, at(ev), { even: corner && keeps !== ev.shiftKey, middle: ev.altKey });
+  follow(s, l, e, step, undefined, whole);
 }
 
 export function turnBy(s: Session, l: Layer, e: Press, at: Locate) {

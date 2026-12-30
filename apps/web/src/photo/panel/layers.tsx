@@ -22,6 +22,7 @@ import {
   ImagePlus,
   Lock,
   LockOpen,
+  PaintBucket,
   Plus,
   SlidersHorizontal,
   Trash2,
@@ -101,6 +102,7 @@ function AddMenu({ s, onImport }: { s: Session; onImport: () => void }) {
         </MenuItem>
         <MenuSeparator />
         {item("new-paint", Brush)}
+        {item("new-fill", PaintBucket)}
         {item("new-adjust", SlidersHorizontal)}
       </MenuContent>
     </Menu>

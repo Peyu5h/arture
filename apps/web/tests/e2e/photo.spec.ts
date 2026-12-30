@@ -9,6 +9,7 @@ import {
   SKY,
   seen,
   shows,
+  spot,
   stroke,
 } from "./photo-kit";
 
@@ -154,4 +155,27 @@ test("a copied photo keeps its paint when the first one is deleted", async ({ pa
     .click();
   await ready(page);
   await shows(page, [0.5, 0.25], [224, 32, 32]);
+});
+
+test("words and shapes are layers that can be changed again", async ({ page }) => {
+  await openPhoto(page);
+  await page.keyboard.press("t");
+  await stroke(page, [0.1, 0.25]);
+  await page.getByLabel("Text on the picture").pressSequentially("Hello field");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Hello field", exact: true })).toBeVisible();
+  await page.mouse.dblclick(...(await spot(page, 0.15, 0.25)));
+  await expect(page.getByLabel("Text on the picture")).toHaveValue("Hello field");
+  await page.keyboard.press("Control+a");
+  await page.keyboard.press("Delete");
+  await page.keyboard.press("Escape");
+  await expect(layers(page)).toHaveCount(1);
+
+  await page.keyboard.press("u");
+  await page.getByLabel("Colour", { exact: true }).fill("#f2b705");
+  await stroke(page, [0.6, 0.6], [0.9, 0.9]);
+  await shows(page, [0.75, 0.75], [242, 183, 5]);
+  await page.getByLabel("Fill colour").fill("#e02020");
+  await shows(page, [0.75, 0.75], [224, 32, 32]);
+  await expect(layers(page)).toHaveCount(2);
 });

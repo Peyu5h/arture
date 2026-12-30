@@ -3,6 +3,7 @@ import { on } from "@/editor/on";
 import { taken } from "@/lib/keys";
 import { drag } from "@/video/timeline/drag";
 import { corner, frame, howOf, lasso, sweep } from "../choose/shapes";
+import { isText, shape, type } from "../node/make";
 import { gradient, pour, wand } from "../paint/pour";
 import { stroke } from "../paint/stroke";
 import type { Session } from "../session";
@@ -11,7 +12,14 @@ import { carry, type Guides, type Locate, layerAt } from "./move";
 
 type Press = { clientX: number; clientY: number };
 // what the pointer looks like over the picture
-const CURSORS = { move: "default", crop: "grab", hand: "grab", pick: "crosshair", zoom: "zoom-in" };
+const CURSORS = {
+  move: "default",
+  text: "text",
+  crop: "grab",
+  hand: "grab",
+  pick: "crosshair",
+  zoom: "zoom-in",
+};
 const hex = (px: ArrayLike<number>) =>
   `#${[px[0]!, px[1]!, px[2]!].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 
@@ -72,6 +80,12 @@ export function bindStage(s: Session, el: HTMLElement, guide: (g: Guides | null)
       s.copyFrom(at(e));
       return undefined;
     }
+    // once it is let go, as a press takes the focus away from the field again
+    if (s.tool === "text") {
+      const go = () => void type(s, at(e));
+      return drag(e, { move: () => undefined, end: (ok) => ok && go(), click: go });
+    }
+    if (s.tool === "shape") return shape(s, e, at);
     if (s.tool === "gradient") return gradient(s, e, at);
     if (s.tool === "bucket") void pour(s, at(e));
     return undefined;
@@ -149,6 +163,10 @@ export function bindStage(s: Session, el: HTMLElement, guide: (g: Guides | null)
     on(window, "pointermove", pinch),
     on(window, "pointerup", lift),
     on(window, "pointercancel", lift),
+    on(el, "dblclick", (e) => {
+      const l = s.tool === "move" ? layerAt(s, at(e)) : undefined;
+      if (isText(l)) s.type(l.id);
+    }),
     on(el, "wheel", wheel, { passive: false }),
     on(window, "keydown", key(true)),
     on(window, "keyup", key(false)),
