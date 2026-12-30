@@ -2,6 +2,7 @@ import { colName, freeze, type Rect } from "@arture/sheet";
 import { ContextMenuContent, ContextMenuItem, ContextMenuSeparator } from "@arture/ui";
 import { keyLabel } from "@/editor/key-label";
 import { add, drop, erase, eraseLooks, hideChosen, sortBy } from "./actions";
+import { back } from "./bar/formats";
 import { copyChosen, pasteFrom } from "./clipboard";
 import { fitCols, fitRows } from "./fit";
 import type { Session } from "./session";
@@ -83,13 +84,7 @@ function hiddenIn(s: Session, b: Rect, rows: boolean): boolean {
 export function GridMenu({ s }: { s: Session }) {
   useSteps(s);
   return (
-    <ContextMenuContent
-      className="w-60"
-      onCloseAutoFocus={(e) => {
-        e.preventDefault();
-        s.focus();
-      }}
-    >
+    <ContextMenuContent className="w-60" onCloseAutoFocus={(e) => back(e, s)}>
       {lines(s).map((l, i) =>
         l ? (
           <ContextMenuItem

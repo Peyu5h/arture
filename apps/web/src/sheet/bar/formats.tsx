@@ -113,10 +113,13 @@ export function Formats({ s }: { s: Session }) {
     </>
   );
 }
-// the keys go on working in the grid once a menu has closed
+// the keys go on working in the grid once a menu has closed, unless somebody has already begun to
+// type somewhere else while it was fading
 export const back = (e: Event, s: Session) => {
   e.preventDefault();
-  s.focus();
+  const el = document.activeElement;
+  const elsewhere = el?.matches("input, textarea") && !(e.target as Node).contains(el);
+  if (!elsewhere) s.focus();
 };
 
 // a point and one nought or two, drawn because the names of buttons must hold their words
