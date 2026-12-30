@@ -31,6 +31,7 @@ export function choose(session: Session, id: string, add = false) {
 // puts the caret in a text on the picture. it is drawn before this returns, since a phone only
 // opens its keyboard for a field focused by the tap itself
 export const typeInto = (session: Session, id: string) => use(session, "type", id);
+export const maskOn = (session: Session, id: string) => use(session, "mask", id);
 export const cropInto = (session: Session, id: string) => use(session, "crop", id);
 function use(session: Session, name: Tool["name"], id: string) {
   const clip = session.tl.store.clip(id);

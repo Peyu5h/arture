@@ -8,6 +8,7 @@ import { Edges, GreenScreen } from "./inspector/edges";
 import { EffectProps } from "./inspector/effects";
 import { Entrance } from "./inspector/entrance";
 import { LookProps } from "./inspector/look";
+import { MaskProps } from "./inspector/mask";
 import { Picture } from "./inspector/picture";
 import { Placement } from "./inspector/placement";
 import { ProjectProps } from "./inspector/project";
@@ -96,6 +97,7 @@ export function Inspector({
           <Picture ctx={ctx} />
           <LookProps key={clip.id} session={session} clip={clip} {...edit} />
           <EffectProps clip={clip} {...edit} onMore={() => onPanel("effects")} />
+          <MaskProps session={session} clip={clip} {...edit} />
           <Edges clip={clip} {...edit} />
           <GreenScreen session={session} clip={clip} {...edit} />
         </>

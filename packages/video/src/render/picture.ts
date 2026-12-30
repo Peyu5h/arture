@@ -1,10 +1,12 @@
 import type { Effect } from "../model/effect";
-import { type Blend, type Crop, shownSize } from "../model/frame";
+import { type Blend, type Crop, type Size, shownSize } from "../model/frame";
 import { type Chroma, type Grade, gradeOf, isPlain, type Look, reachOf } from "../model/look";
+import type { Mask } from "../model/mask";
 import { type Clip, type Cut, type Footage, isFootage, type Project } from "../model/schema";
 import type { Ctx, Picture } from "./compose";
 import type * as Effects from "./effects";
 import type * as Shader from "./grade";
+import { trace } from "./mask";
 
 export const sizeOf = (p: Picture) =>
   "displayWidth" in p ? { w: p.displayWidth, h: p.displayHeight } : { w: p.width, h: p.height };
@@ -19,13 +21,16 @@ export const loadEffects = async () => {
   effects ??= await import("./effects");
 };
 const toned = (c: Clip) => isFootage(c) && (!isPlain(c.look) || !!c.chroma);
+const feathered = (c: Clip) => isFootage(c) && !!c.mask?.soft;
 const changed = (c: Clip) => isFootage(c) && !!c.effects?.length;
 
 // what drawing this edit still has to fetch, if anything
 export function missing(cut: Cut): Promise<unknown> | null {
   const any = (is: (c: Clip) => boolean) => cut.tracks.some((t) => t.clips.some(is));
   const waits = [
-    ...(!shader && (cut.project.backdrop === "blur" || any(toned)) ? [loadShader()] : []),
+    ...(!shader && (cut.project.backdrop === "blur" || any((c) => toned(c) || feathered(c)))
+      ? [loadShader()]
+      : []),
     ...(!effects && any(changed) ? [loadEffects()] : []),
   ];
   return waits.length ? Promise.all(waits) : null;
@@ -92,7 +97,7 @@ export function drawFootage(ctx: Ctx, c: Footage, p: Picture, project: Project, 
   const { w, h } = shownSize(sizeOf(p), project, c.crop);
   const short = Math.min(w, h);
   const round = (c.radius / 100) * short;
-  if (!toned(c) && !changed(c) && !round && !c.shadow) drawCropped(ctx, p, c, w, h);
+  if (!toned(c) && !changed(c) && !round && !c.mask && !c.shadow) drawCropped(ctx, p, c, w, h);
   else {
     // as many pixels as it takes on the canvas
     const k = Math.min(scaleOf(ctx), MOST / Math.max(w, h));
@@ -113,6 +118,7 @@ export function drawFootage(ctx: Ctx, c: Footage, p: Picture, project: Project, 
       card.roundRect(-w / 2, -h / 2, w, h, round);
       card.fill();
     }
+    if (c.mask) cutOut(card, c.mask, { w, h });
     ctx.save();
     if (c.shadow) {
       // shadows are counted in pixels of the canvas, whatever its scale
@@ -129,11 +135,41 @@ export function drawFootage(ctx: Ctx, c: Footage, p: Picture, project: Project, 
     const line = (c.border.size / 100) * short;
     ctx.strokeStyle = c.border.color;
     ctx.lineWidth = line;
-    ctx.beginPath();
     const r = Math.max(0, round - line / 2);
-    ctx.roundRect(-w / 2 + line / 2, -h / 2 + line / 2, w - line, h - line, r);
+    if (c.mask) trace(ctx, c.mask, { w, h });
+    else {
+      ctx.beginPath();
+      ctx.roundRect(-w / 2 + line / 2, -h / 2 + line / 2, w - line, h - line, r);
+    }
     ctx.stroke();
   }
+}
+
+// a soft edge is worked out on a copy this large, since there is no detail in it
+const EDGE = 360;
+function cutOut(card: OffscreenCanvasRenderingContext2D, mask: Mask, size: Size) {
+  const { width: w, height: h } = card.canvas;
+  const over = (to: Ctx, tw: number, th: number) => {
+    to.setTransform(tw / size.w, 0, 0, th / size.h, tw / 2, th / 2);
+    trace(to, mask, size);
+    to.fill();
+  };
+  const how = mask.out ? "destination-out" : "destination-in";
+  if (!mask.soft || !shader) {
+    card.globalCompositeOperation = how;
+    over(card, w, h);
+  } else {
+    const k = Math.min(1, EDGE / Math.max(w, h));
+    // one pixel off, or it could be the card itself
+    const [sw, sh] = [Math.ceil(w * k) + 1, Math.ceil(h * k)];
+    const small = cardOf(sw, sh);
+    over(small, sw, sh);
+    const soft = shader.graded(small.canvas, { ...gradeOf({}), blur: (mask.soft / 100) * 1.4 });
+    card.resetTransform();
+    card.globalCompositeOperation = how;
+    card.drawImage(soft ?? small.canvas, 0, 0, sw, sh, 0, 0, w, h);
+  }
+  card.globalCompositeOperation = "source-over";
 }
 
 function layOver(

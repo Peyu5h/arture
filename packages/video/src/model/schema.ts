@@ -4,6 +4,7 @@ import { CaptionPlace, CaptionStyle, Words } from "../captions/style";
 import { Effects } from "./effect";
 import { Blend, Border, Crop } from "./frame";
 import { Chroma, Look } from "./look";
+import { Mask } from "./mask";
 import { motions, Side, shapeLook, textLook } from "./style";
 
 // every time in the document is a whole number of project frames, so cuts never drift
@@ -151,6 +152,7 @@ const footage = {
   look: Look.optional(),
   chroma: Chroma.optional(),
   effects: Effects.optional(),
+  mask: Mask.optional(),
   radius: z.number().min(0).max(50).default(0).describe("percent of the short side"),
   border: Border.optional(),
   shadow: z.number().min(0).max(100).default(0),

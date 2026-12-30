@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { clips, exported, far, keepFrames, picture, start } from "./video-kit";
+import { clips, exported, far, keepFrames, oneSecond, picture, start } from "./video-kit";
 
 const panel = (page: Page) => page.getByRole("complementary", { name: "Effects" });
 const add = (page: Page, name: string) => panel(page).getByRole("button", { name: `Add ${name}` });
@@ -45,12 +45,7 @@ test("effects are laid over a clip and are the same in the export", async ({ pag
   await inspector(page).getByRole("button", { name: "Effects" }).click();
   await expect(inspector(page).getByLabel("Light leak", { exact: true })).toHaveValue("50");
 
-  await page.locator("[data-stage]").focus();
-  await page.keyboard.press("Escape");
-  await page.keyboard.press("Home");
-  await page.keyboard.press("Shift+ArrowRight");
-  await page.keyboard.press("w");
-  await expect(page.locator("[data-length]")).toHaveText(/00:01:00/);
+  await oneSecond(page);
   await keepFrames(page, await exported(page), [20]);
   await page.locator("[data-ruler]").click({ position: { x: 2, y: 10 } });
   await page.keyboard.press("Home");

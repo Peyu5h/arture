@@ -1,10 +1,11 @@
 import { Button, cn } from "@arture/ui";
-import { type ClipOf, isFootage, type VisualClip } from "@arture/video";
+import { type ClipOf, type Footage, isFootage, type VisualClip } from "@arture/video";
 import { layersAt } from "@arture/video/media";
 import { useRef, useState, useSyncExternalStore } from "react";
 import type { Box } from "@/editor/geometry";
 import { choose, cropInto, typeInto } from "../choose";
 import type { Ctx } from "../commands";
+import type { Tool } from "../session";
 import { StageCaption } from "../stage-caption";
 import { drag } from "../timeline/drag";
 import { usePlaying } from "../use-session";
@@ -12,6 +13,7 @@ import { Bar } from "./bar";
 import { Cropping } from "./crop";
 import { boundsOf, covers, type Fit, inside, type Spot, spotOf } from "./geometry";
 import { type Area, Handles } from "./handles";
+import { Masking } from "./masking";
 import { StageMenu } from "./menu";
 import { type Board, carry, type Guides, nudge, settle } from "./press";
 import { Typing } from "./typing";
@@ -164,8 +166,17 @@ export function Overlay({
     bottom: (fit.h + space.h) / 2 + space.pad,
   };
   const typing = words && session.tool?.id === words.id ? words : null;
-  const kept = session.tool?.name === "crop" ? tl.store.clip(session.tool.id) : undefined;
-  const crop = isFootage(kept) && shown.find((c) => c.id === kept.id) ? kept : null;
+  const worked = (name: Tool["name"]) => {
+    const { tool } = session;
+    const c = tool?.name === name ? tl.store.clip(tool.id) : undefined;
+    return isFootage(c) && spots.has(c.id) ? c : null;
+  };
+  const crop = worked("crop");
+  const mask = worked("mask");
+  const done = () => {
+    session.use(null);
+    surface.current?.focus({ preventScroll: true });
+  };
   const line = "pointer-events-none absolute bg-selection";
   return (
     <StageMenu ctx={ctx} under={under}>
@@ -198,16 +209,7 @@ export function Overlay({
           {!crop && chosen.map((c) => <Outline key={c.id} spot={spot(c)} />)}
           <StageCaption session={session} fit={fit} onGuides={setGuides} />
           {typing && (
-            <Typing
-              key={typing.id}
-              session={session}
-              clip={typing}
-              fit={fit}
-              onDone={() => {
-                session.use(null);
-                surface.current?.focus({ preventScroll: true });
-              }}
-            />
+            <Typing key={typing.id} session={session} clip={typing} fit={fit} onDone={done} />
           )}
           {crop && (
             <Cropping
@@ -216,16 +218,24 @@ export function Overlay({
               clip={crop}
               spot={spots.get(crop.id)!}
               floor={area.bottom}
-              onDone={() => {
-                session.use(null);
-                surface.current?.focus({ preventScroll: true });
-              }}
+              onDone={done}
             />
           )}
-          {only && !crop && !playing && (
+          {mask?.mask && (
+            <Masking
+              key={mask.id}
+              session={session}
+              clip={mask}
+              mask={(shown.find((c) => c.id === mask.id) as Footage).mask ?? mask.mask}
+              spot={spots.get(mask.id)!}
+              floor={area.bottom}
+              onDone={done}
+            />
+          )}
+          {only && !crop && !mask && !playing && (
             <Handles clip={only} spot={spot(only)} area={area} board={board} />
           )}
-          {only && !crop && !playing && !guides && !lost && (
+          {only && !crop && !mask && !playing && !guides && !lost && (
             <Bar
               session={session}
               clip={only}

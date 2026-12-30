@@ -63,6 +63,17 @@ export async function start(page: Page) {
   await expect(clips(page).first()).toHaveAttribute("aria-label", /beach\.mp4/);
 }
 
+// a second of it is enough to look at in an export
+export async function oneSecond(page: Page) {
+  await page.locator("[data-stage]").focus();
+  // the arrows would move what is chosen
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Home");
+  await page.keyboard.press("Shift+ArrowRight");
+  await page.keyboard.press("w");
+  await expect(page.locator("[data-length]")).toHaveText(/00:01:00/);
+}
+
 // the colour in the middle of a part of the preview, 0 to 1 across and down
 export const colourAt = (page: Page, x: number, y: number) =>
   page.getByLabel("Preview").evaluate(

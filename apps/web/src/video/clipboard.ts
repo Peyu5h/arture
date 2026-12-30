@@ -89,6 +89,7 @@ const FOOTAGE = [
   "look",
   "chroma",
   "effects",
+  "mask",
   "radius",
   "border",
   "shadow",

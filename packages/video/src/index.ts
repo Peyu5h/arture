@@ -10,6 +10,7 @@ export * from "./model/frame";
 export * from "./model/group";
 export * from "./model/keys";
 export * from "./model/look";
+export * from "./model/mask";
 export * from "./model/motion";
 export * from "./model/ops";
 export * from "./model/place";

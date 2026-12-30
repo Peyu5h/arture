@@ -42,7 +42,7 @@ export interface Gesture {
 
 // something being done to one clip right on the picture
 export interface Tool {
-  name: "type" | "crop";
+  name: "type" | "crop" | "mask";
   id: string;
 }
 
@@ -131,7 +131,8 @@ export class Session {
     const { store } = this.tl;
     const now = settled(c, this.player.frame - c.start);
     const at = wholeAt(now, store.asset(c.asset) ?? store.project, store.project);
-    return { ...now, ...at, ...{ crop: undefined, radius: 0, border: undefined, shadow: 0 } };
+    const plain = { crop: undefined, mask: undefined, radius: 0, border: undefined, shadow: 0 };
+    return { ...now, ...at, ...plain };
   }
 
   use(tool: Tool | null) {

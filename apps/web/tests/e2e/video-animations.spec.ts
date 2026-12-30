@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { clips, exported, far, keepFrames, picture, start } from "./video-kit";
+import { clips, exported, far, keepFrames, oneSecond, picture, start } from "./video-kit";
 
 const panel = (page: Page) => page.getByRole("complementary", { name: "Animations" });
 const add = (page: Page, name: string) =>
@@ -19,12 +19,7 @@ async function shelf(page: Page) {
 test("a clip is given ways to come and go, the same in the export", async ({ page }) => {
   test.setTimeout(150_000);
   await start(page);
-  await page.locator("[data-stage]").focus();
-  await page.keyboard.press("Escape");
-  await page.keyboard.press("Home");
-  await page.keyboard.press("Shift+ArrowRight");
-  await page.keyboard.press("w");
-  await expect(page.locator("[data-length]")).toHaveText(/00:01:00/);
+  await oneSecond(page);
   await shelf(page);
   // words come in ways of their own, which a picture is not offered
   await expect(add(page, "Typewriter")).toHaveCount(0);

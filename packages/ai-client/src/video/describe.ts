@@ -61,8 +61,8 @@ export const describe = (schema: z.ZodType, way: Way = {}) =>
 
 export const DRAWING = ["d", "box", "evenodd"] as const;
 // what ops of their own see to: a caption's words, groups, held pictures. drawings, the places
-// for photos and effects come from the library, never written
-const OWN = ["words", "group", "still", "slot", "name", "effects", ...DRAWING];
+// for photos and effects come from the library, never written. masks are set by eye
+const OWN = ["words", "group", "still", "slot", "name", "effects", "mask", ...DRAWING];
 const PLACED = new Set(["id", "type", "trackId", "start", "dur", ...OWN]);
 // what can be set on each kind of clip, said once for the kinds that share it
 export function describeClips(options: readonly z.ZodObject[]) {
