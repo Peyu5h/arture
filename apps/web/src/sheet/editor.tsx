@@ -4,6 +4,7 @@ import { Button, TooltipProvider } from "@arture/ui";
 import { useCallback, useEffect, useState } from "react";
 import { localDocs } from "@/lib/local-docs";
 import { Toolbar } from "./bar/toolbar";
+import { Export, ExportButton } from "./files/export";
 import { Find } from "./find";
 import { Footer } from "./footer";
 import { FormulaBar } from "./formula-bar";
@@ -51,7 +52,7 @@ export function SheetEditor({ id }: { id: string }) {
     <TooltipProvider>
       <div className="flex h-dvh flex-col bg-bg text-fg">
         <Header id={id} session={session}>
-          {null}
+          {session ? <Export s={session} /> : <ExportButton disabled />}
         </Header>
         {error ? (
           <Failed error={error} />

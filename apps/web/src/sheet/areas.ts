@@ -1,4 +1,16 @@
-import { type Rect, type Sheet, span } from "@arture/sheet";
+import { type Cell, type Rect, rectOf, type Sheet, span } from "@arture/sheet";
+
+export type Selection = {
+  // the cell that is typed into, and the corner across from it in the last area
+  at: Cell;
+  head: Cell;
+  areas: Rect[];
+};
+export const HOME: Selection = {
+  at: { r: 0, c: 0 },
+  head: { r: 0, c: 0 },
+  areas: [rectOf({ r: 0, c: 0 })],
+};
 
 // areas grow to take in whole merged cells
 export function wholeOf(sheet: Sheet, b: Rect): Rect {

@@ -1,8 +1,9 @@
 import { type Sheet, said } from "@arture/sheet";
 import { Minus, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
+import type { Selection } from "./areas";
 import { icon, tool } from "./bar/icons";
-import type { Selection, Session } from "./session";
+import type { Session } from "./session";
 import { Tabs } from "./tabs";
 import { useSteps } from "./use-session";
 

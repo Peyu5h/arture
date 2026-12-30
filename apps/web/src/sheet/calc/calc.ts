@@ -32,6 +32,7 @@ export class Calc {
   private timer = 0;
   private off: () => void;
   settled = false;
+  private waiting: (() => void)[] = [];
 
   constructor(
     private book: Book,
@@ -160,7 +161,21 @@ export class Calc {
     this.worker!.postMessage(message);
   }
 
+  // once nothing is left to work out; a calculation that hangs holds nobody up for long
+  idle(): Promise<void> {
+    if (!this.busy && !this.timer) return Promise.resolve();
+    return new Promise((done) => {
+      this.waiting.push(done);
+      setTimeout(done, 5000);
+    });
+  }
+  private rest() {
+    if (this.busy || this.timer) return;
+    for (const done of this.waiting.splice(0)) done();
+  }
+
   private settle() {
+    this.rest();
     if (this.settled) return;
     this.settled = true;
     this.onResults();
@@ -194,6 +209,7 @@ export class Calc {
     }
     this.onResults();
     if (this.reload || this.dirty.size) this.later();
+    this.rest();
   }
 }
 

@@ -11,24 +11,13 @@ import {
 } from "@arture/sheet";
 import type { IndexeddbPersistence } from "y-indexeddb";
 import type * as Y from "yjs";
-import { blockOf, wholeOf } from "./areas";
+import { blockOf, HOME, type Selection, wholeOf } from "./areas";
 import { Calc } from "./calc/calc";
 import { Editing } from "./editing";
 
 // where the results of formulas are kept beside the document
 export const RESULTS = "results";
 
-export type Selection = {
-  // the cell that is typed into, and the corner across from it in the last area
-  at: Cell;
-  head: Cell;
-  areas: Rect[];
-};
-const HOME: Selection = {
-  at: { r: 0, c: 0 },
-  head: { r: 0, c: 0 },
-  areas: [rectOf({ r: 0, c: 0 })],
-};
 type View = { sel: Selection; x: number; y: number };
 
 // one open workbook and what is being done with it, with nothing from react
