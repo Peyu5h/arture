@@ -59,7 +59,8 @@ export function Frame({ s, at, guides }: { s: Session; at: Locate; guides: Guide
             }}
             className="pointer-events-auto absolute size-2.5 -translate-1/2 rounded-[2px] border border-selection bg-white after:absolute after:-inset-2"
             style={{
-              ...{ left: `${(p[0] + 1) * 50}%`, top: `${(p[1] + 1) * 50}%` },
+              left: `${(p[0] + 1) * 50}%`,
+              top: `${(p[1] + 1) * 50}%`,
               cursor: cursorOf(p, rotation),
             }}
           />

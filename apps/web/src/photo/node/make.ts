@@ -31,7 +31,12 @@ export async function type(s: Session, spot: Spot) {
   const run = { text: "", font: FONTS.sans.family, weight: FONTS.sans.weight, size };
   const runs = [{ ...run, color: s.colors[0] }];
   const empty = TextNode.parse({
-    ...{ ...BASE, type: "text", w: 1, h: size, runs, autoSize: "width" },
+    ...BASE,
+    type: "text",
+    w: 1,
+    h: size,
+    runs,
+    autoSize: "width",
   });
   const node = { ...empty, ...fitText(empty) };
   const box = { x: Math.round(spot.x), y: Math.round(spot.y - node.h / 2), w: node.w, h: node.h };
@@ -47,7 +52,10 @@ export function shapeNode(name: string, color: string): NodeLayer["node"] {
   if (name === "ellipse") return EllipseNode.parse({ ...plain, type: "ellipse" });
   const { d, evenodd, stroke } = SHAPES.find((x) => x.name === name)!;
   return PathNode.parse({
-    ...{ ...plain, type: "path", d, viewBox: [100, 100] },
+    ...plain,
+    type: "path",
+    d,
+    viewBox: [100, 100],
     fillRule: evenodd ? "evenodd" : "nonzero",
     ...(stroke && { fills: [], strokes: [{ paint, width: 4, align: "center" }] }),
   });

@@ -7,7 +7,7 @@ import { isText, shape, type } from "../node/make";
 import { gradient, pour, wand } from "../paint/pour";
 import { stroke } from "../paint/stroke";
 import type { Session } from "../session";
-import { PAINTS } from "../tools";
+import { PAINTS, type ToolId } from "../tools";
 import { carry, type Guides, type Locate, layerAt } from "./move";
 
 type Press = { clientX: number; clientY: number };
@@ -68,28 +68,6 @@ export function bindStage(s: Session, el: HTMLElement, guide: (g: Guides | null)
     s.camera.zoomTo(s.camera.zoom * by, { x: e.clientX - b.x, y: e.clientY - b.y });
     return undefined;
   };
-  const work = (e: PointerEvent) => {
-    if (s.tool === "frame") return frame(s, e, at);
-    if (s.tool === "lasso") return (s.corners ? corner : lasso)(s, e, at);
-    if (s.tool === "sweep") return sweep(s, e, at);
-    if (s.tool === "wand") void wand(s, at(e), howOf(s, e));
-    if (s.tool === "wand") return undefined;
-    if (PAINTS.has(s.tool)) {
-      const sets = s.tool === "clone" && (e.altKey || s.sourcing);
-      if (!sets) return stroke(s, e, at);
-      s.copyFrom(at(e));
-      return undefined;
-    }
-    // once it is let go, as a press takes the focus away from the field again
-    if (s.tool === "text") {
-      const go = () => void type(s, at(e));
-      return drag(e, { move: () => undefined, end: (ok) => ok && go(), click: go });
-    }
-    if (s.tool === "shape") return shape(s, e, at);
-    if (s.tool === "gradient") return gradient(s, e, at);
-    if (s.tool === "bucket") void pour(s, at(e));
-    return undefined;
-  };
   const pick = (e: PointerEvent) => {
     const take = (ev: Press) => {
       const { x, y } = at(ev);
@@ -99,6 +77,39 @@ export function bindStage(s: Session, el: HTMLElement, guide: (g: Guides | null)
     };
     take(e);
     return drag(e, { move: take, end: () => undefined });
+  };
+
+  const clone = (e: PointerEvent) => {
+    if (!e.altKey && !s.sourcing) return stroke(s, e, at);
+    s.copyFrom(at(e));
+    return undefined;
+  };
+  // once it is let go, as a press takes the focus away from the field again
+  const text = (e: PointerEvent) => {
+    const go = () => void type(s, at(e));
+    return drag(e, { move: () => undefined, end: (ok) => ok && go(), click: go });
+  };
+  const looking = "Looking for the colour";
+  // what a press begins, and how to call it off again
+  const tools: Record<ToolId, (e: PointerEvent) => (() => void) | undefined> = {
+    move,
+    zoom,
+    pick,
+    text,
+    clone,
+    crop: pan,
+    hand: pan,
+    frame: (e) => frame(s, e, at),
+    lasso: (e) => (s.corners ? corner : lasso)(s, e, at),
+    sweep: (e) => sweep(s, e, at),
+    wand: (e) => void s.work(looking, () => wand(s, at(e), howOf(s, e))),
+    bucket: (e) => void s.work(looking, () => pour(s, at(e))),
+    brush: (e) => stroke(s, e, at),
+    eraser: (e) => stroke(s, e, at),
+    heal: (e) => stroke(s, e, at),
+    retouch: (e) => stroke(s, e, at),
+    shape: (e) => shape(s, e, at),
+    gradient: (e) => gradient(s, e, at),
   };
 
   const down = (e: PointerEvent) => {
@@ -111,13 +122,10 @@ export function bindStage(s: Session, el: HTMLElement, guide: (g: Guides | null)
     // handles that lie on the picture follow their own presses
     const own = e.target instanceof Element && e.target.closest("[data-own]");
     if (fingers.size > 2 || s.photo.empty || own) return;
-    if (e.button === 1 || (e.button === 0 && (space || s.tool === "hand" || s.tool === "crop"))) {
+    if (e.button === 1 || (e.button === 0 && (space || s.busy))) {
       e.preventDefault();
       stop = pan(e);
-    } else if (e.button === 0) {
-      const own = { move, zoom, pick }[s.tool as "move" | "zoom" | "pick"];
-      stop = (own ?? work)(e);
-    }
+    } else if (e.button === 0) stop = tools[s.tool](e);
   };
   // two fingers move and scale at once
   const pinch = (e: PointerEvent) => {

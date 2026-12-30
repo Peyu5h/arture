@@ -25,7 +25,7 @@ export type Side = "pixels" | "mask";
 
 type Setting =
   | ("retouch" | "wand" | "run" | "sourcing" | "how" | "frame" | "corners" | "shape")
-  | ("naming" | "window");
+  | ("naming" | "window" | "busy");
 
 // one open photo and what is being done with it, with nothing from react
 export class Session {
@@ -72,6 +72,8 @@ export class Session {
   // what is left of the picture while it is cropped, and the shape that is kept to
   cut: (Cut & { shape: string }) | null = null;
   before = false;
+  // what is being worked out from the whole picture, which has to stay as it is meanwhile
+  busy: string | null = null;
   private listeners = new Set<() => void>();
   private painters = new Set<() => void>();
   private version = 0;
@@ -104,7 +106,7 @@ export class Session {
     void this.fonts();
     this.off.push(
       onFontLoad(() => {
-        this.renderer?.redrawWords();
+        this.renderer?.sheets.redrawWords();
         this.redraw();
       }),
       this.photo.onChange(() => {
@@ -258,6 +260,19 @@ export class Session {
     this.redraw();
   }
 
+  // something that takes a moment, one at a time
+  async work(what: string, fn: () => Promise<void>) {
+    if (this.busy) return;
+    this.set("busy", what);
+    try {
+      await fn();
+    } catch (e) {
+      toast.error("That did not work", { description: e instanceof Error ? e.message : String(e) });
+    } finally {
+      this.set("busy", null);
+    }
+  }
+
   attach(canvas: HTMLCanvasElement) {
     this.renderer = new Renderer(canvas, this.photo, {
       picture: this.pictures.get,
@@ -273,8 +288,8 @@ export class Session {
 
   undo = () => void this.photo.history.undo();
   redo = () => void this.photo.history.redo();
-  canUndo = () => this.photo.history.canUndo();
-  canRedo = () => this.photo.history.canRedo();
+  canUndo = () => !this.busy && this.photo.history.canUndo();
+  canRedo = () => !this.busy && this.photo.history.canRedo();
 
   close() {
     for (const off of this.off) off();

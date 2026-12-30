@@ -39,7 +39,9 @@ export function Typing({ s, id }: { s: Session; id: string }) {
       const [w, h] = [(n.w * k) / grow + more, (n.h * k) / grow];
       const side = n.align === "center" ? more / 2 : n.align === "right" ? more : 0;
       Object.assign(el.style, {
-        ...{ fontSize: `${size}px`, width: `${w}px`, height: `${h}px` },
+        fontSize: `${size}px`,
+        width: `${w}px`,
+        height: `${h}px`,
         lineHeight: String(n.lineHeight),
         letterSpacing: `${((n.runs[0]!.spacing ?? 0) * k) / grow}px`,
         transform: `translate(${m.x}px, ${m.y}px) rotate(${l.rotation}deg) translate(${(-n.w * k) / 2}px, ${(-n.h * k) / 2}px) scale(${grow}) translateX(${-side}px)`,

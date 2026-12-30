@@ -5,7 +5,8 @@ export type Raster = { w: number; h: number; data: Uint8Array };
 export type How = "new" | "add" | "subtract" | "intersect";
 
 export const blank = (w: number, h: number, v = 0): Raster => ({
-  ...{ w, h },
+  w,
+  h,
   data: v ? new Uint8Array(w * h).fill(v) : new Uint8Array(w * h),
 });
 

@@ -10,7 +10,8 @@ type Row = readonly [id: string, label: string, run: Command["run"], more?: More
 export const commands = (group: Group, rows: readonly Row[]): Command[] =>
   rows.map(([id, label, run, more]) => ({ id, label, group, run, ...more }));
 
-export const can = (s: Session, c: Command) => ready(s, c);
+// while something is worked out one can only look around
+export const can = (s: Session, c: Command) => (!s.busy || c.group === "View") && ready(s, c);
 
 export const some = (s: Session) => !s.photo.empty;
 export const one = (s: Session) => !!s.layer;

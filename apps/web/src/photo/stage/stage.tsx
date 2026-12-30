@@ -59,8 +59,11 @@ export function Stage({ s }: { s: Session }) {
       // a very large window is drawn a little coarser, or the graphics card runs out of room
       const dpr = Math.min(devicePixelRatio, 2, Math.sqrt(MOST / (camera.w * camera.h)));
       const view = {
-        ...{ x: camera.x, y: camera.y, zoom: camera.zoom * dpr },
-        ...{ w: Math.round(camera.w * dpr), h: Math.round(camera.h * dpr) },
+        x: camera.x,
+        y: camera.y,
+        zoom: camera.zoom * dpr,
+        w: Math.round(camera.w * dpr),
+        h: Math.round(camera.h * dpr),
       };
       const ants = s.chosen && { chosen: s.chosen, time: calm ? 0 : performance.now() / 600 };
       renderer.show(
@@ -134,7 +137,7 @@ export function Stage({ s }: { s: Session }) {
         <Ring s={s} />
         {s.cut && <Cropping s={s} />}
         {s.typing && <Typing key={s.typing} s={s} id={s.typing} />}
-        {s.tool === "move" && !s.typing && (
+        {s.tool === "move" && !s.typing && !s.busy && (
           <Frame s={s} guides={guides} at={(e) => locate(s, box.current!)(e)} />
         )}
       </div>

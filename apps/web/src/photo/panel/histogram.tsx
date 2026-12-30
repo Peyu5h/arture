@@ -64,7 +64,9 @@ export function Histogram({ s }: { s: Session }) {
             [c.g, "#55a868", 0.5],
             [c.b, "#4c7fd6", 0.5],
           ] as const
-        ).map(([v, fill, opacity]) => <path key={fill} d={shapeOf(v)} {...{ fill, opacity }} />)}
+        ).map(([v, fill, opacity]) => (
+          <path key={fill} d={shapeOf(v)} fill={fill} opacity={opacity} />
+        ))}
     </svg>
   );
 }

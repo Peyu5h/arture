@@ -15,8 +15,14 @@ it("layers come from the bottom up, at their places", () => {
     file([
       { name: "Ground", left: 0, top: 0, imageData: px(400, 300, [10, 20, 30, 255]) },
       {
-        ...{ name: "Veil", left: 50, top: 60, imageData: px(300, 10, [200, 100, 0, 128]) },
-        ...{ opacity: 0.5, blendMode: "linear dodge", clipping: true, hidden: true },
+        name: "Veil",
+        left: 50,
+        top: 60,
+        imageData: px(300, 10, [200, 100, 0, 128]),
+        opacity: 0.5,
+        blendMode: "linear dodge",
+        clipping: true,
+        hidden: true,
       },
     ]),
   );
@@ -24,8 +30,15 @@ it("layers come from the bottom up, at their places", () => {
   expect(layers.map((l) => l.layer.name)).toEqual(["Ground", "Veil"]);
   const veil = layers[1]!;
   expect(veil.layer).toMatchObject({
-    ...{ type: "paint", x: 50, y: 60, w: 300, h: 10, size: [300, 10] },
-    ...{ blend: "add", clip: true, visible: false },
+    type: "paint",
+    x: 50,
+    y: 60,
+    w: 300,
+    h: 10,
+    size: [300, 10],
+    blend: "add",
+    clip: true,
+    visible: false,
   });
   expect(veil.layer.opacity).toBeCloseTo(0.5, 2);
   // two pieces side by side, multiplied with how see-through they are
@@ -50,7 +63,9 @@ it("groups are opened, and what has no match is named", () => {
   const { layers, lost } = openPsd(
     file([
       {
-        ...{ name: "Group", hidden: true, opacity: 0.5 },
+        name: "Group",
+        hidden: true,
+        opacity: 0.5,
         children: [{ name: "In it", imageData: px(9, 9, [0, 0, 0, 255]) }],
       },
       { name: "Round", adjustment: { type: "invert" } },
@@ -96,7 +111,9 @@ it("what is written reads back the same", () => {
     ...([400, 300] as const),
     [
       {
-        ...{ ...plain, name: "Base", blend: "soft-light" },
+        ...plain,
+        name: "Base",
+        blend: "soft-light",
         px: { ...box, data: px(30, 40, [50, 60, 70, 255]).data },
         mask: { ...box, w: 5, h: 5, data: px(5, 5, [255, 255, 255, 255]).data, off: true },
       },

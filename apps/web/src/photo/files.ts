@@ -21,7 +21,6 @@ export class Pictures {
       });
     return undefined;
   };
-  // those no layer uses, not even one a step back would bring
   close() {
     for (const o of this.live.values()) if (o?.image instanceof ImageBitmap) o.image.close();
     this.live.clear();
@@ -37,7 +36,9 @@ async function decode(asset: string): Promise<Origin | null> {
   const { w, h } = fitted(whole.width, whole.height);
   if (w === whole.width) return { image: whole, w, h };
   const image = await createImageBitmap(whole, {
-    ...{ resizeWidth: w, resizeHeight: h, resizeQuality: "high" },
+    resizeWidth: w,
+    resizeHeight: h,
+    resizeQuality: "high",
     premultiplyAlpha: "premultiply",
   });
   whole.close();

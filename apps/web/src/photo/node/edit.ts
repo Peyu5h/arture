@@ -12,7 +12,12 @@ const round = (v: number) => Math.round(v * 100) / 100;
 // own px
 export const nodeOf = (l: NodeLayer): Shape => ({
   ...l.node,
-  ...{ id: l.id, x: 0, y: 0, w: l.size[0], h: l.size[1], rotation: 0 },
+  id: l.id,
+  x: 0,
+  y: 0,
+  w: l.size[0],
+  h: l.size[1],
+  rotation: 0,
 });
 
 // what a change to it does to the layer: the box grows with the words, and the side they are set
@@ -34,8 +39,12 @@ export function applied(l: NodeLayer, props: Record<string, unknown>): Partial<N
   const y = l.y + l.h / 2 + dx * Math.sin(t) + dy * Math.cos(t) - h / 2;
   const node = { ...next, x: 0, y: 0 } as Shape;
   return {
-    ...{ node, size: [Math.max(1, next.w), Math.max(1, next.h)] },
-    ...{ x: round(x), y: round(y), w: round(w), h: round(h) },
+    node,
+    size: [Math.max(1, next.w), Math.max(1, next.h)],
+    x: round(x),
+    y: round(y),
+    w: round(w),
+    h: round(h),
   };
 }
 

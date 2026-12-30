@@ -97,7 +97,8 @@ export function stroke(s: Session, e: PointerEvent, at: Locate) {
   const tip = (p: Spot, ev: PointerEvent): Tip => ({ ...p, r: (size / 2) * pressure(ev) });
   if (tool === "clone") s.shift ??= { x: s.source!.x - start.x, y: s.source!.y - start.y };
   const how: How = {
-    ...{ mode, amount: tool === "heal" ? 1 : opacity / 100 },
+    mode,
+    amount: tool === "heal" ? 1 : opacity / 100,
     color: tool === "heal" ? VEIL : tintOf(s, on.side),
     ...(s.shift && tool === "clone" && { from: s.shift }),
   };

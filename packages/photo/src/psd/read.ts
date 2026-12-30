@@ -36,8 +36,12 @@ initializeCanvas(
 );
 
 const OPTIONS: ReadOptions = {
-  ...{ useImageData: true, skipThumbnail: true, skipLinkedFilesData: true },
-  ...{ skipCompositeImageData: true, imageResourcesWhitelist: [], totalMemoryLimit: 1.2e9 },
+  useImageData: true,
+  skipThumbnail: true,
+  skipLinkedFilesData: true,
+  skipCompositeImageData: true,
+  imageResourcesWhitelist: [],
+  totalMemoryLimit: 1.2e9,
 };
 type Group = { visible: boolean; opacity: number };
 
@@ -89,7 +93,9 @@ function layerOf(psd: Psd, l: Layer, { visible, opacity }: Group, lost: Set<stri
   if (l.text) lost.add("text that can be typed in, which is now a picture");
   const base = {
     name: (l.name || "Layer").slice(0, 120),
-    ...{ visible, blend, clip: !!l.clipping },
+    visible,
+    blend,
+    clip: !!l.clipping,
     opacity: Math.min(1, opacity * (l.fillOpacity ?? 1)),
     locked: !!(l.protected?.all || l.protected?.position || l.protected?.composite),
     ...(l.mask?.disabled && { maskOff: true }),

@@ -3,7 +3,9 @@ import type { ReactNode } from "react";
 import { iconBtn } from "@/editor/toolbar";
 
 export const ic = {
-  ...{ size: 16, strokeWidth: 1.25, absoluteStrokeWidth: true },
+  size: 16,
+  strokeWidth: 1.25,
+  absoluteStrokeWidth: true,
   "aria-hidden": true,
 } as const;
 

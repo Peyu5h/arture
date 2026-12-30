@@ -34,7 +34,9 @@ const layerOf = (l: SavedLayer): Out => ({
   ...(l.mask && {
     mask: {
       ...place(l.mask),
-      ...{ imageData: image(l.mask), defaultColor: 0, disabled: l.mask.off },
+      imageData: image(l.mask),
+      defaultColor: 0,
+      disabled: l.mask.off,
     },
   }),
 });
@@ -44,7 +46,9 @@ const layerOf = (l: SavedLayer): Out => ({
 export const savePsd = (w: number, h: number, layers: SavedLayer[], whole: Uint8ClampedArray) =>
   writePsd(
     {
-      ...{ width: w, height: h, children: layers.map(layerOf) },
+      width: w,
+      height: h,
+      children: layers.map(layerOf),
       imageData: { width: w, height: h, data: whole },
     },
     { noBackground: true },

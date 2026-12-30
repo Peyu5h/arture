@@ -19,7 +19,7 @@ export function Rail({
   onPanel: (p: Panel | null) => void;
 }) {
   return (
-    <div className="flex shrink-0 border-border bg-surface max-md:order-last max-md:items-center max-md:overflow-x-auto max-md:border-t max-md:p-1 max-md:pb-[calc(4px+env(safe-area-inset-bottom))] md:w-11 md:flex-col md:items-center md:border-r md:py-1.5">
+    <div className="flex shrink-0 border-border bg-surface max-md:order-last max-md:items-center max-md:overflow-x-auto max-md:border-t max-md:p-1 max-md:pb-[calc(4px+env(safe-area-inset-bottom))] md:w-11 md:flex-col md:items-center md:overflow-y-auto md:border-r md:py-1.5 md:[scrollbar-width:none]">
       <div role="toolbar" aria-label="Tools" className="flex gap-0.5 md:flex-col">
         {TOOLS.map(({ id, label, key, Icon }) => (
           <Tooltip key={id} label={label} keys={key} side="right">

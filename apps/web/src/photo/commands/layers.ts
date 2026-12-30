@@ -105,17 +105,31 @@ export const LAYERS = commands("Layers", [
   [
     "merge",
     "Merge with the layer below",
-    (s) => mergeDown(s, s.active!),
+    (s) => void s.work("Merging", () => mergeDown(s, s.active!)),
     { keys: "Mod E", icon: Merge, when: low },
   ],
   [
     "merge-all",
     "Merge all layers",
-    mergeAll,
+    (s) => void s.work("Merging", () => mergeAll(s)),
     { icon: Layers, when: (s) => s.photo.layers.length > 1 },
   ],
-  ["flatten", "Turn into pixels", (s) => flatten(s, s.active!), { icon: Grid2x2, when: one }],
-  ["mask", "Add a mask", addMask, { icon: Blend, when: unmasked }],
+  [
+    "flatten",
+    "Turn into pixels",
+    (s) => void s.work("Turning it into pixels", () => flatten(s, s.active!)),
+    { icon: Grid2x2, when: one },
+  ],
+  [
+    "mask",
+    "Add a mask",
+    addMask,
+    {
+      icon: Blend,
+      when: unmasked,
+      name: (s) => (s.chosen ? "Show only this, with a mask" : "Add a mask"),
+    },
+  ],
   [
     "mask-flip",
     "Turn the mask round",

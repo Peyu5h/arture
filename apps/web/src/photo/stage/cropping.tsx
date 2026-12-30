@@ -55,7 +55,8 @@ export function Cropping({ s }: { s: Session }) {
           }}
           className="absolute size-3 -translate-1/2 rounded-[2px] border border-black/60 bg-white after:absolute after:-inset-2.5"
           style={{
-            ...{ left: `${(p[0] + 1) * 50}%`, top: `${(p[1] + 1) * 50}%` },
+            left: `${(p[0] + 1) * 50}%`,
+            top: `${(p[1] + 1) * 50}%`,
             cursor: cursorOf(p, 0),
           }}
         />

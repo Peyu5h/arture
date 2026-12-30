@@ -47,19 +47,19 @@ export const SELECTION = commands("Selection", [
   [
     "choose-layer",
     "Select what the layer shows",
-    (s) => chooseLayer(s, s.active!),
+    (s) => void s.work("Looking at the layer", () => chooseLayer(s, s.active!)),
     { icon: SquareDashedMousePointer, when: one },
   ],
   [
     "lift",
     "Copy it to a new layer",
-    (s) => lift(s, s.active!, false),
+    (s) => void s.work("Copying", () => lift(s, s.active!, false)),
     { icon: CopyPlus, keys: "Mod J", when: onLayer },
   ],
   [
     "cut",
     "Cut it to a new layer",
-    (s) => lift(s, s.active!, true),
+    (s) => void s.work("Cutting", () => lift(s, s.active!, true)),
     { icon: Scissors, keys: "Mod Shift J", when: onLayer },
   ],
   ["clear", "Clear it", clear, { icon: Eraser, keys: "Del", when: chosen }],

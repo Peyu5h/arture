@@ -1,4 +1,5 @@
 import { cn, Tooltip } from "@arture/ui";
+import { Spinner } from "@arture/ui/agent";
 import { Minus, Plus, SquareSplitHorizontal } from "lucide-react";
 import { useEffect, useState } from "react";
 import { iconBtn } from "@/editor/toolbar";
@@ -54,6 +55,15 @@ export function ViewBar({ s }: { s: Session }) {
       >
         {w} × {h}
       </button>
+      {s.busy && (
+        <span
+          role="status"
+          className="flex items-center gap-1.5 border-border border-l px-2 text-xs"
+        >
+          <Spinner className="size-3" />
+          {s.busy}
+        </span>
+      )}
     </div>
   );
 }

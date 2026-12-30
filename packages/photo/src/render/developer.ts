@@ -78,8 +78,12 @@ export class Developer {
       step((into) => {
         onto(gl, into);
         this.detail.run({
-          ...{ pic: now.tex, near: near.tex, wide: wide.tex, px: [zoom / w, zoom / h] },
-          ...{ smooth_: (d.smooth ?? 0) / 100, sharpen: (d.sharpen ?? 0) / 100 },
+          pic: now.tex,
+          near: near.tex,
+          wide: wide.tex,
+          px: [zoom / w, zoom / h],
+          smooth_: (d.smooth ?? 0) / 100,
+          sharpen: (d.sharpen ?? 0) / 100,
           clarity: (d.clarity ?? 0) / 100,
         });
       });
@@ -95,11 +99,20 @@ export class Developer {
       step((into) => {
         onto(gl, into);
         this.colour.run({
-          ...{ pic: now.tex, wide: wide?.tex ?? now.tex, local, table: this.table, tabled },
-          ...{ bands: this.bands, banded: !!d.mix, span, corner, size: [size.w, size.h] },
+          pic: now.tex,
+          wide: wide?.tex ?? now.tex,
+          local,
+          table: this.table,
+          tabled,
+          bands: this.bands,
+          banded: !!d.mix,
+          span,
+          corner,
+          size: [size.w, size.h],
           ...developValues(d),
           // as fine as film, and fainter from further away, where specks run together
-          ...{ speck, grain: ((d.grain ?? 0) / 100) * Math.min(1, speck * zoom) },
+          speck,
+          grain: ((d.grain ?? 0) / 100) * Math.min(1, speck * zoom),
         });
       });
       pool.give(wide);

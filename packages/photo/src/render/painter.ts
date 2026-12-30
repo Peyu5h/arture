@@ -9,41 +9,10 @@ import {
 } from "../model/place";
 import { type Layer, SIDE, TILE } from "../model/schema";
 import type { Raster } from "../select/raster";
-import { drop, type Gl, mat3, onto, Pass, type Target, target, texture } from "./gl";
+import { type Brushes, type How, MODES, type Tip } from "./brush";
+import { drop, type Gl, mat3, onto, type Pass, type Target, target, texture } from "./gl";
 import type { Renderer } from "./renderer";
-import { COVER, PAINT } from "./shaders";
 import { keyOf, type Sheet } from "./sheet";
-
-export const MODES = [
-  "paint",
-  "erase",
-  "clone",
-  "lighten",
-  "darken",
-  "blur",
-  "sharpen",
-  "saturate",
-  "desaturate",
-  "run",
-  // step by step, with a method of its own
-  "smudge",
-] as const;
-export type Mode = (typeof MODES)[number];
-export type Tip = Spot & { r: number };
-export type How = {
-  mode: Mode;
-  // how much of it at most, 0 to 1
-  amount: number;
-  color?: readonly number[];
-  // from which px of the picture a copy is taken, counted from the one it goes to
-  from?: Spot;
-  // a run of colours between two spots of the picture; the second colour may be see-through
-  run?: { a: Spot; b: Spot; to: readonly number[]; round: boolean };
-};
-
-// made once, as a stroke should not wait for them
-export const brushes = (gl: Gl) => ({ cover: new Pass(gl, COVER), paint: new Pass(gl, PAINT) });
-export type Brushes = ReturnType<typeof brushes>;
 
 const firstOf = (px: Uint8Array) => {
   const out = new Uint8Array(px.length / 4);
@@ -84,7 +53,8 @@ export class Painter {
       Math.abs(this.toPicture[0] * this.toPicture[3] - this.toPicture[1] * this.toPicture[2]),
     );
     const base = photo.mask(layer.id)?.base ?? 1;
-    this.sheet = on === "mask" ? renderer.maskSheet(layer.id, base) : renderer.sheetOf(layer)!;
+    this.sheet =
+      on === "mask" ? renderer.sheets.maskSheet(layer.id, base) : renderer.sheets.of(layer)!;
     this.sheet.held = true;
     this.sheet.hold(this.room());
     this.box = this.sheet.box;
@@ -177,9 +147,15 @@ export class Painter {
   private covers(what: Parameters<Pass["run"]>[0]) {
     const { w, h } = this.renderer.photo.size;
     this.passes.cover.run({
-      ...{ toPicture: mat3(this.toPicture), corner: [this.box.x, this.box.y], grain: this.grain },
-      ...{ size: [w, h], limited: !!this.chosen, chosen: this.chosen ?? this.renderer.blank },
-      ...{ drawn: this.renderer.blank, given: false, ...what },
+      toPicture: mat3(this.toPicture),
+      corner: [this.box.x, this.box.y],
+      grain: this.grain,
+      size: [w, h],
+      limited: !!this.chosen,
+      chosen: this.chosen ?? this.renderer.blank,
+      drawn: this.renderer.blank,
+      given: false,
+      ...what,
     });
   }
 
@@ -246,15 +222,19 @@ export class Painter {
     const from = how.from ? apply(this.fromPicture, how.from) : zero;
     this.within(this.sheet.target!, part, () =>
       this.passes.paint.run({
-        ...{ base: base.tex, cover: this.cover.tex },
-        ...{
-          mode: MODES.indexOf(how.mode),
-          toPicture: mat3(this.toPicture),
-          corner: [this.box.x, this.box.y],
-        },
-        ...{ amount: how.amount, tint: how.color ?? [0, 0, 0, 1], single: this.on === "mask" },
-        ...{ from: [from.x - zero.x, from.y - zero.y], a: [a.x, a.y], b: [b.x, b.y] },
-        ...{ last: how.run?.to ?? [0, 0, 0, 0], round: !!how.run?.round },
+        base: base.tex,
+        cover: this.cover.tex,
+        mode: MODES.indexOf(how.mode),
+        toPicture: mat3(this.toPicture),
+        corner: [this.box.x, this.box.y],
+        amount: how.amount,
+        tint: how.color ?? [0, 0, 0, 1],
+        single: this.on === "mask",
+        from: [from.x - zero.x, from.y - zero.y],
+        a: [a.x, a.y],
+        b: [b.x, b.y],
+        last: how.run?.to ?? [0, 0, 0, 0],
+        round: !!how.run?.round,
         step_: Math.max(1, Math.max(size.w, size.h) / 1600 / this.grain),
       }),
     );

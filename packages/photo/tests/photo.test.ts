@@ -29,7 +29,11 @@ function made(w = 400, h = 200) {
     type: "picture",
     name: "Hills",
     asset: "a1",
-    ...{ x: 0, y: 0, w, h, size: [w * 2, h * 2] },
+    x: 0,
+    y: 0,
+    w,
+    h,
+    size: [w * 2, h * 2],
   });
   photo.history.clear();
   return { photo, base };

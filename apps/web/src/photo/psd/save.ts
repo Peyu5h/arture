@@ -61,7 +61,12 @@ function asMask(px: Px): Px {
 }
 
 const settings = ({ name, visible, opacity, blend, clip, locked }: Layer) => ({
-  ...{ name, visible, opacity, blend, clip, locked },
+  name,
+  visible,
+  opacity,
+  blend,
+  clip,
+  locked,
 });
 const EMPTY: Px = { x: 0, y: 0, w: 1, h: 1, data: new Uint8ClampedArray([0, 0, 0, 255]) };
 

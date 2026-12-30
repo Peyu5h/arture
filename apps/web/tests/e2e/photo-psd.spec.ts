@@ -49,7 +49,8 @@ test("a photo goes to a Photoshop file and comes back with its layers", async ({
 test("a file that is no Photoshop file is refused in words", async ({ page }) => {
   await page.goto("/app");
   await page.getByLabel("Choose files to import").setInputFiles({
-    ...{ name: "broken.psd", mimeType: "image/vnd.adobe.photoshop" },
+    name: "broken.psd",
+    mimeType: "image/vnd.adobe.photoshop",
     buffer: Buffer.from("not really one, only by its name"),
   });
   await expect(page.getByText("This is not a Photoshop file.")).toBeVisible();

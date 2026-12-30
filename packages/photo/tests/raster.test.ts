@@ -15,7 +15,8 @@ import {
 } from "../src";
 
 const from = (rows: string[]) => ({
-  ...{ w: rows[0]!.length, h: rows.length },
+  w: rows[0]!.length,
+  h: rows.length,
   data: Uint8Array.from(rows.join(""), (c) => (c === "#" ? 255 : 0)),
 });
 const show = ({ w, data }: { w: number; data: Uint8Array }) =>

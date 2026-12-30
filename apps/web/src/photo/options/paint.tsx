@@ -29,7 +29,7 @@ export function Tip({
   const set = (v: number) => s.setBrush({ [of]: v });
   return (
     <div className="ml-1.5 w-56">
-      <Slider {...{ label, min, max }} value={s.brush[of]} onMove={set} onChange={set} />
+      <Slider label={label} min={min} max={max} value={s.brush[of]} onMove={set} onChange={set} />
     </div>
   );
 }

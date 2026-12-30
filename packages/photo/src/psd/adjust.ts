@@ -3,8 +3,11 @@ import { type Develop, type Point, tidy } from "../model/develop";
 
 const CHANNELS = ["rgb", "r", "g", "b"] as const;
 const PLAIN: LevelsAdjustmentChannel = {
-  ...{ shadowInput: 0, highlightInput: 255, midtoneInput: 1 },
-  ...{ shadowOutput: 0, highlightOutput: 255 },
+  shadowInput: 0,
+  highlightInput: 255,
+  midtoneInput: 1,
+  shadowOutput: 0,
+  highlightOutput: 255,
 };
 const same = (a: LevelsAdjustmentChannel) =>
   Object.entries(PLAIN).every(([k, v]) => a[k as keyof LevelsAdjustmentChannel] === v);

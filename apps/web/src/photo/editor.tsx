@@ -160,6 +160,7 @@ function Work({ s, onImport }: { s: Session; onImport: () => void }) {
         {panel && (
           <aside
             aria-label={panel === "adjust" ? "Adjust" : "Layers"}
+            inert={!!s.busy}
             className={cn(SIDE, "h-[45dvh] shrink-0 border-border border-t md:hidden")}
           >
             {panel === "adjust" ? (
@@ -172,6 +173,7 @@ function Work({ s, onImport }: { s: Session; onImport: () => void }) {
       </main>
       <aside
         aria-label="Settings and layers"
+        inert={!!s.busy}
         className="w-[280px] shrink-0 border-border border-l bg-surface max-md:hidden"
       >
         <ResizableGroup

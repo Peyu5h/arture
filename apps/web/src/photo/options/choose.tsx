@@ -21,10 +21,9 @@ import {
   SquaresUnite,
 } from "lucide-react";
 import { useState } from "react";
-import { keyLabel } from "@/editor/key-label";
+import { CommandItems } from "@/components/command-items";
 import { Slider } from "@/editor/slider";
 import { command } from "../commands";
-import { can } from "../commands/command";
 import type { Session } from "../session";
 import { Alike, Tip } from "./paint";
 
@@ -35,7 +34,7 @@ const HOWS: { value: How; label: string; icon: React.ReactNode }[] = [
   { value: "subtract", label: "Take away from it", icon: <SquaresSubtract {...ic} /> },
   { value: "intersect", label: "Only where both are", icon: <SquaresIntersect {...ic} /> },
 ];
-const WITH = ["mask", "lift", "cut", "", "fill", "clear", "", "others", "choose-layer", "none"];
+const WITH = ["mask", "lift", "cut", "-", "fill", "clear", "-", "others", "choose-layer", "none"];
 
 export function ChooseOptions({ s }: { s: Session }) {
   const { tool } = s;
@@ -78,20 +77,7 @@ export function ChooseOptions({ s }: { s: Session }) {
           <Button disabled={s.photo.empty}>With the selection</Button>
         </MenuTrigger>
         <MenuContent align="end">
-          {WITH.map((id, i) => {
-            if (!id) return <MenuSeparator key={`${i.toString()}`} />;
-            const c = command(id);
-            return (
-              <MenuItem
-                key={id}
-                disabled={!can(s, c)}
-                shortcut={keyLabel(c.keys)}
-                onSelect={() => c.run(s)}
-              >
-                {id === "mask" ? "Show only this, with a mask" : c.label}
-              </MenuItem>
-            );
-          })}
+          <CommandItems ctx={s} find={command} ids={WITH} Item={MenuItem} Line={MenuSeparator} />
         </MenuContent>
       </Menu>
     </>

@@ -139,7 +139,8 @@ export function CurveBox({ s, edit }: { s: Session; edit: Edit }) {
         />
         {points.map((p, i) => (
           <circle
-            key={`${i.toString()}`}
+            // biome-ignore lint/suspicious/noArrayIndexKey: a point is known by its place in the row
+            key={i}
             role="slider"
             tabIndex={0}
             aria-label={`Point ${i + 1}`}

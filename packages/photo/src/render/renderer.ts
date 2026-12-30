@@ -3,20 +3,13 @@ import type { Photo } from "../model/photo";
 import { type Box, inverse, type Matrix, matrixOf, times } from "../model/place";
 import { BLENDS, type Layer, type LayerOf } from "../model/schema";
 import type { Raster } from "../select/raster";
+import { type Brushes, brushes } from "./brush";
 import { Developer, reachOf } from "./developer";
 import { type Format, type Gl, mat3, onto, Pass, Pool, type Target, texture } from "./gl";
-import { type Brushes, brushes } from "./painter";
 import { BLEND, FILL, PLACE, SHOW } from "./shaders";
-import { type Origin, Sheet } from "./sheet";
+import { Sheets, type Source } from "./sheets";
 import { runOf } from "./values";
-import { picture } from "./words";
 
-// where to find what the layers are made of. undefined while it is on its way; whoever answers
-// so asks for another drawing once it is there
-export type Source = {
-  picture: (asset: string) => Origin | null | undefined;
-  piece: (id: string) => Uint8Array | null | undefined;
-};
 // a window onto the picture: its corner in px of the picture, and how many px of the window one is
 export type View = { x: number; y: number; zoom: number; w: number; h: number };
 export type Shown = {
@@ -40,13 +33,11 @@ const NOWHERE = [-1e9, -1e9, 1, 1];
 export class Renderer {
   readonly gl: Gl;
   readonly format: Format;
-  readonly pixels = new Map<string, Sheet>();
-  readonly masks = new Map<string, Sheet>();
+  readonly sheets: Sheets;
   trial: Trial = NONE;
-  // layers under this one only, or everything
-  private words = new Map<string, { made: string; room: number; origin: Origin }>();
   private runs = new Map<string, { of: unknown; tex: WebGLTexture }>();
   private pool: Pool;
+  private bytes: Pool | null = null;
   // what was shown last
   private last: Target | null = null;
   private ants: { of: Raster; tex: WebGLTexture } | null = null;
@@ -58,12 +49,14 @@ export class Renderer {
   readonly blank: WebGLTexture;
   readonly brushes: Brushes;
   // false when something was still missing the last time
-  complete = false;
+  get complete() {
+    return this.sheets.complete;
+  }
 
   constructor(
     readonly canvas: OffscreenCanvas | HTMLCanvasElement,
     readonly photo: Photo,
-    private source: Source,
+    source: Source,
   ) {
     const gl = canvas.getContext("webgl2", {
       alpha: false,
@@ -74,6 +67,7 @@ export class Renderer {
     this.gl = gl;
     // finer steps between the passes where the card can draw them
     this.format = gl.getExtension("EXT_color_buffer_float") ? "half" : "rgba";
+    this.sheets = new Sheets(gl, photo, source);
     this.pool = new Pool(gl, this.format);
     this.developer = new Developer(gl, this.pool);
     this.place = new Pass(gl, PLACE);
@@ -89,7 +83,7 @@ export class Renderer {
   // the layers from the bottom up to `last`, on a target the caller gives back with `done`
   draw(view: View, last?: string): Target {
     const { gl, pool, photo } = this;
-    this.complete = true;
+    this.sheets.complete = true;
     this.forget();
     let under = pool.take(view.w, view.h);
     onto(gl, under, true);
@@ -136,13 +130,17 @@ export class Renderer {
       const line = typeof l.fill === "string" ? null : l.fill;
       const t = (((line?.angle ?? 90) - 90) * Math.PI) / 180;
       this.fill.run({
-        ...{ run: this.run(l), to: mat3(to), view: [view.w, view.h], size: l.size },
-        ...{ dir: line ? [Math.cos(t), Math.sin(t)] : [1, 0], round: line?.t === "radial" },
+        run: this.run(l),
+        to: mat3(to),
+        view: [view.w, view.h],
+        size: l.size,
+        dir: line ? [Math.cos(t), Math.sin(t)] : [1, 0],
+        round: line?.t === "radial",
       });
       return this.developer.run(made, d, view, photo.size, true);
     }
     const scale = Math.hypot(to[0], to[1]);
-    const sheet = this.sheetOf(l, 1 / scale);
+    const sheet = this.sheets.of(l, 1 / scale);
     const tex = sheet?.tex;
     if (!sheet || !tex) {
       pool.give(made);
@@ -152,12 +150,15 @@ export class Renderer {
     const { x, y, w, h } = sheet.box;
     // words are drawn as large as they are seen and with room round them, so their px are not
     // those of the layer
-    const room = this.words.get(l.id)?.room ?? 0;
+    const room = this.sheets.roomOf(l.id);
     const k = l.type === "node" ? w / (l.size[0] + room * 2) : 1;
     this.place.run({
-      ...{ pic: tex, to: mat3(times([k, 0, 0, k, room * k, room * k], to)), box: [x, y, w, h] },
+      pic: tex,
+      to: mat3(times([k, 0, 0, k, room * k, room * k], to)),
+      box: [x, y, w, h],
       // close up every px is seen for what it is
-      ...{ view: [view.w, view.h], crisp: l.type !== "node" && scale < 0.25 },
+      view: [view.w, view.h],
+      crisp: l.type !== "node" && scale < 0.25,
     });
     return this.developer.run(made, d, view, photo.size, true);
   }
@@ -181,11 +182,20 @@ export class Renderer {
     const mask = this.maskOf(l);
     onto(this.gl, into);
     this.blend.run({
-      ...{ under: under.tex, top: top.tex, clip: clip?.tex ?? this.blank, clipped: !!clip },
-      ...{ mode: BLENDS.indexOf(l.blend), opacity: l.opacity, over, view: [view.w, view.h] },
-      ...{ masked: !!mask, mask: mask?.tex ?? this.blank, maskFlip: !!l.maskFlip },
-      ...{ maskBase: mask?.base ?? 1, maskBox: mask?.box ?? [0, 0, 1, 1] },
-      ...{ toMask: mat3(this.toLayer(l, view)) },
+      under: under.tex,
+      top: top.tex,
+      clip: clip?.tex ?? this.blank,
+      clipped: !!clip,
+      mode: BLENDS.indexOf(l.blend),
+      opacity: l.opacity,
+      over,
+      view: [view.w, view.h],
+      masked: !!mask,
+      mask: mask?.tex ?? this.blank,
+      maskFlip: !!l.maskFlip,
+      maskBase: mask?.base ?? 1,
+      maskBox: mask?.box ?? [0, 0, 1, 1],
+      toMask: mat3(this.toLayer(l, view)),
     });
   }
   // what a layer covers, for those that are clipped to it
@@ -199,67 +209,22 @@ export class Renderer {
     return into;
   }
 
-  sheetOf(l: Layer, scale = 1): Sheet | null {
-    if (l.type === "fill" || l.type === "adjust") return null;
-    let s = this.pixels.get(l.id);
-    if (!s) {
-      s = new Sheet(this.gl, "rgba");
-      this.pixels.set(l.id, s);
-    }
-    const origin = l.type === "node" ? this.wordsOf(l, scale) : this.originOf(l);
-    if (origin === undefined) this.complete = false;
-    else if (!s.show(origin, this.photo.pixels(l.id), this.source.piece)) this.complete = false;
-    return s;
-  }
-  private originOf(l: Layer) {
-    return l.type === "picture" ? this.source.picture(l.asset) : null;
-  }
-  private wordsOf(l: LayerOf<"node">, scale: number): Origin {
-    // in steps, so that zooming does not draw them anew each time
-    const k = 2 ** Math.ceil(Math.log2(Math.max(0.05, scale)));
-    const made = `${k} ${l.size} ${JSON.stringify(l.node)}`;
-    const had = this.words.get(l.id);
-    if (had?.made === made) return had.origin;
-    const { image, room } = picture(l, k);
-    const origin = { image, w: image.width, h: image.height };
-    this.words.set(l.id, { made, room, origin });
-    return origin;
-  }
-  // fonts that came later change how words look
-  redrawWords() {
-    this.words.clear();
-  }
-
-  maskOf(l: Layer) {
-    const mask = l.maskOff ? null : this.photo.mask(l.id);
-    if (!mask) return null;
-    const s = this.maskSheet(l.id, mask.base);
-    if (!s.show(null, mask.pieces, this.source.piece)) this.complete = false;
+  private maskOf(l: Layer) {
+    const s = l.maskOff ? null : this.sheets.mask(l.id);
+    if (!s) return null;
     const { x, y, w, h } = s.box;
-    return { tex: s.tex, base: mask.base, box: s.target ? [x, y, w, h] : NOWHERE };
-  }
-  maskSheet(id: string, base: 0 | 1): Sheet {
-    let s = this.masks.get(id);
-    if (s && s.base !== base) {
-      s.close();
-      s = undefined;
-    }
-    s ??= new Sheet(this.gl, "one", base);
-    this.masks.set(id, s);
-    return s;
+    return { tex: s.tex, base: s.base, box: s.target ? [x, y, w, h] : NOWHERE };
   }
 
   // what a layer or its mask holds, small enough for a list; null while something is missing
   small(l: Layer, on: "pixels" | "mask", side: number): ImageData | null {
     const { gl, pool } = this;
-    const mask = on === "mask" ? this.photo.mask(l.id) : null;
-    const base = (mask?.base ?? 0) * 255;
-    const { complete } = this;
-    this.complete = true;
-    const sheet = mask ? this.maskSheet(l.id, mask.base) : this.sheetOf(l);
-    if (mask) this.complete = !!sheet?.show(null, mask.pieces, this.source.piece);
-    const whole = this.complete;
-    this.complete = complete;
+    const { sheets } = this;
+    const { complete } = sheets;
+    sheets.complete = true;
+    const sheet = on === "mask" ? sheets.mask(l.id) : sheets.of(l);
+    const whole = sheets.complete;
+    sheets.complete = complete;
     if (!sheet || !whole) return null;
     const k = Math.max(...l.size) / side;
     const [w, h] = l.size.map((v) => Math.max(1, Math.round(v / k))) as [number, number];
@@ -268,13 +233,16 @@ export class Renderer {
     onto(gl, made, true);
     if (sheet.tex)
       this.place.run({
-        ...{ pic: sheet.tex, to: mat3([k, 0, 0, k, 0, 0]), box: [x, y, bw, bh] },
-        ...{ view: [w, h], crisp: false },
+        pic: sheet.tex,
+        to: mat3([k, 0, 0, k, 0, 0]),
+        box: [x, y, bw, bh],
+        view: [w, h],
+        crisp: false,
       });
     const px = plain(this.bytesOf(made));
-    if (mask)
+    if (on === "mask")
       for (let i = 0; i < px.length; i += 4) {
-        const v = px[i + 3] ? px[i]! : base;
+        const v = px[i + 3] ? px[i]! : sheet.base * 255;
         px.set([v, v, v, 255], i);
       }
     return new ImageData(px, w, h);
@@ -293,18 +261,12 @@ export class Renderer {
 
   // layers that are gone need no room any more
   private forget() {
-    for (const all of [this.pixels, this.masks])
-      for (const [id, s] of all)
-        if (!this.photo.layer(id)) {
-          s.close();
-          all.delete(id);
-        }
+    this.sheets.forget();
     for (const [id, r] of this.runs)
       if (!this.photo.layer(id)) {
         this.gl.deleteTexture(r.tex);
         this.runs.delete(id);
       }
-    for (const id of this.words.keys()) if (!this.photo.layer(id)) this.words.delete(id);
   }
 
   private chosenAs(chosen: Raster): WebGLTexture {
@@ -336,23 +298,19 @@ export class Renderer {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, view.w, view.h);
     this.screen.run({
-      ...{
-        pic: made.tex,
-        view: [view.w, view.h],
-        corner: [view.x, view.y],
-        size: [size.w, size.h],
-      },
-      ...{
-        span: [view.w / view.zoom, view.h / view.zoom],
-        frame: [x, y, w, h],
-        dim: o.frame ? 0.72 : 1,
-      },
-      ...{ paper: o.paper, squares: o.squares, unit: o.unit },
-      ...{
-        ants: !!o.ants,
-        chosen: o.ants ? this.chosenAs(o.ants.chosen) : this.blank,
-        time: o.ants?.time ?? 0,
-      },
+      pic: made.tex,
+      view: [view.w, view.h],
+      corner: [view.x, view.y],
+      size: [size.w, size.h],
+      span: [view.w / view.zoom, view.h / view.zoom],
+      frame: [x, y, w, h],
+      dim: o.frame ? 0.72 : 1,
+      paper: o.paper,
+      squares: o.squares,
+      unit: o.unit,
+      ants: !!o.ants,
+      chosen: o.ants ? this.chosenAs(o.ants.chosen) : this.blank,
+      time: o.ants?.time ?? 0,
     });
   }
 
@@ -387,12 +345,15 @@ export class Renderer {
   // after work that took more room than the screen does
   rest() {
     this.pool.empty();
-    this.bytesPool?.empty();
+    this.bytes?.empty();
   }
-  // gives the target back too
+  // in whole steps of 255, which can be read back; gives the target back too
   private bytesOf(made: Target) {
     const { gl } = this;
-    const flat = this.flat(made);
+    this.bytes ??= new Pool(gl, "rgba");
+    const flat = this.bytes.take(made.w, made.h);
+    onto(gl, flat);
+    this.developer.copy(made);
     this.done(made);
     const out = new Uint8Array(flat.w * flat.h * 4);
     gl.bindFramebuffer(gl.FRAMEBUFFER, flat.fbo);
@@ -400,27 +361,12 @@ export class Renderer {
     this.bytes.give(flat);
     return out;
   }
-  private bytesPool: Pool | null = null;
-  private get bytes() {
-    this.bytesPool ??= new Pool(this.gl, "rgba");
-    return this.bytesPool;
-  }
-  // the same in whole steps of 255, which can be read back
-  flat(t: Target): Target {
-    const into = this.bytes.take(t.w, t.h);
-    onto(this.gl, into);
-    this.developer.copy(t);
-    return into;
-  }
-  giveFlat(t: Target) {
-    this.bytes.give(t);
-  }
 
   close() {
-    for (const s of [...this.pixels.values(), ...this.masks.values()]) s.close();
+    this.sheets.close();
     this.pool.give(this.last);
     this.pool.empty();
-    this.bytesPool?.empty();
+    this.bytes?.empty();
     if (this.ants) this.gl.deleteTexture(this.ants.tex);
     this.developer.close();
     for (const r of this.runs.values()) this.gl.deleteTexture(r.tex);

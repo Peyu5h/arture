@@ -36,7 +36,8 @@ export function resized(
   return {
     x: u < 0 ? box.x + box.w - w : u ? box.x : box.x + (box.w - w) / 2,
     y: v < 0 ? box.y + box.h - h : v ? box.y : box.y + (box.h - h) / 2,
-    ...{ w, h },
+    w,
+    h,
   };
 }
 

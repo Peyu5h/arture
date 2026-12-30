@@ -1,4 +1,4 @@
-import { add, type Layer, merge, type NewLayer, type Raster, setMask, TILE } from "@arture/photo";
+import { add, inverted, type Layer, merge, type NewLayer, setMask, TILE } from "@arture/photo";
 import { Painter, type Trial } from "@arture/photo/render";
 import { rasterSize } from "../choose/shapes";
 import { parts } from "../parts";
@@ -69,7 +69,6 @@ export async function mergeAll(s: Session) {
   s.pick(merge(s.photo, ids, { type: "paint", name: "Picture", locked: true }, pixels));
 }
 
-const other = ({ w, h, data }: Raster): Raster => ({ w, h, data: data.map((v) => 255 - v) });
 // what is chosen of a layer as a layer of its own
 export async function lift(s: Session, id: string, cut: boolean) {
   const { chosen, photo, renderer } = s;
@@ -79,7 +78,7 @@ export async function lift(s: Session, id: string, cut: boolean) {
   const made = add(photo, { type: "paint", ...plain(l) } as NewLayer, id, { pixels });
   const layer = photo.layer(made)!;
   const outside = new Painter(renderer, layer, "pixels", null);
-  outside.paint(outside.fill(other(chosen)), { mode: "erase", amount: 1 });
+  outside.paint(outside.fill(inverted(chosen)), { mode: "erase", amount: 1 });
   keep(s, outside, { layer, side: "pixels", made: true });
   if (cut && (l.type === "picture" || l.type === "paint")) {
     const hole = new Painter(renderer, l, "pixels", null);

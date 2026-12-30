@@ -14,7 +14,12 @@ export const EDIT = commands("Edit", [
   ["undo", "Undo", (s) => s.undo(), { icon: Undo2, keys: "Mod Z", when: (s) => s.canUndo() }],
   ["redo", "Redo", (s) => s.redo(), { icon: Redo2, keys: "Mod Shift Z", when: (s) => s.canRedo() }],
   ["search", "Find an action", (s) => s.set("window", "search"), { keys: "Mod K" }],
-  ["copy", "Copy what is seen", (s) => void copy(s), { icon: Copy, keys: "Mod C", when: some }],
+  [
+    "copy",
+    "Copy what is seen",
+    (s) => void s.work("Copying", () => copy(s)),
+    { icon: Copy, keys: "Mod C", when: some },
+  ],
   [
     "fill",
     "Fill with the colour",
