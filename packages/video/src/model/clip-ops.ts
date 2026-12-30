@@ -33,6 +33,11 @@ export const ReplaceOp = z.object({
   id: Id,
   asset: z.string().min(1).describe("the file to show there instead"),
 });
+export const ReverseOp = z.object({
+  op: z.literal("reverse"),
+  id: Id,
+  asset: Id.describe("the same footage back to front, or what that was made from"),
+});
 export const GroupOp = z.object({
   op: z.literal("group"),
   ids: z.array(Id).min(1).max(200),
@@ -50,6 +55,7 @@ export const CLIP_OPS = [
   FreezeOp,
   DetachSoundOp,
   ReplaceOp,
+  ReverseOp,
   GroupOp,
   UngroupOp,
   MarkerOp,

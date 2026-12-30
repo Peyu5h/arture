@@ -68,7 +68,7 @@ export function Inspector({
   return (
     <>
       <Section title={nameOf(clip, asset)}>
-        <Timing session={session} clip={clip} fps={cut.project.fps} />
+        <Timing ctx={ctx} clip={clip} fps={cut.project.fps} />
       </Section>
       <TransitionProps session={session} clip={clip} />
       {clip.type === "text" && (

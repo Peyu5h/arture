@@ -1,5 +1,5 @@
 import { toast } from "@arture/ui";
-import { type ClipOf, type Footage, isFootage, type Place } from "@arture/video";
+import { type Clip, type ClipOf, type Footage, isFootage, type Place } from "@arture/video";
 import { chosen, under } from "./actions";
 import { ACCEPT, readFile } from "./add-media";
 import type { Ctx } from "./commands";
@@ -39,6 +39,15 @@ export function freeze(c: Ctx) {
   ]);
   if (r.ids.tmp_still) session.tl.select([r.ids.tmp_still]);
 }
+
+export type Taken = ClipOf<"video"> | ClipOf<"audio">;
+const taken = (c: Clip): c is Taken => c.type === "video" || c.type === "audio";
+export const reversible = (c: Ctx) =>
+  chosen(c).filter((x): x is Taken => taken(x) && !("still" in x && x.still));
+export const allBackward = (c: Ctx) => {
+  const all = reversible(c);
+  return all.length > 0 && all.every((x) => c.session.tl.store.asset(x.asset)?.backward);
+};
 
 export const withSound = (c: Ctx) =>
   chosen(c).filter(

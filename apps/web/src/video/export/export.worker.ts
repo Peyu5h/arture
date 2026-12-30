@@ -1,5 +1,5 @@
 import { setFontFallbacks } from "@arture/engine";
-import { BufferTarget, exportCut, StreamTarget } from "@arture/video/export";
+import { BufferTarget, exportCut, StreamTarget, writeBackward } from "@arture/video/export";
 import { type ExportFont, type FromWorker, ToWorker } from "./protocol";
 
 // the web worker global, without pulling the worker typings into the whole app
@@ -12,34 +12,33 @@ const abort = new AbortController();
 self.onmessage = async (e: MessageEvent<unknown>) => {
   const m = ToWorker.parse(e.data);
   if (m.type === "cancel") return abort.abort();
+  let told = 0;
+  const onProgress = (done: number, total: number) => {
+    const now = performance.now();
+    if (now - told < 100 && done < total) return;
+    told = now;
+    scope.postMessage({ type: "progress", done, total });
+  };
   try {
-    await loadFonts(m.fonts);
-    setFontFallbacks(m.fallbacks);
     const target = await openTarget(m.path);
-    let told = 0;
-    const r = await exportCut({
-      cut: m.cut,
-      size: m.size,
-      blobOf: async (id) => m.files.get(id),
-      target,
-      signal: abort.signal,
-      onProgress(done, total) {
-        const now = performance.now();
-        if (now - told < 100 && done < total) return;
-        told = now;
-        scope.postMessage({ type: "progress", done, total });
-      },
-    });
+    const { signal } = abort;
+    const r =
+      m.type === "backward"
+        ? await writeBackward({ ...m, target, signal, onProgress })
+        : await exportCut({ ...(await setUp(m)), target, signal, onProgress });
     if (!r.ok) return scope.postMessage({ type: "failed", error: r.error });
     const bytes = target instanceof BufferTarget ? target.buffer : null;
-    scope.postMessage(
-      { type: "done", video: r.video!, audio: r.audio, ...(bytes && { bytes }) },
-      bytes ? [bytes] : [],
-    );
+    scope.postMessage({ type: "done", ...(bytes && { bytes }) }, bytes ? [bytes] : []);
   } catch (err) {
     scope.postMessage({ type: "failed", error: err instanceof Error ? err.message : String(err) });
   }
 };
+
+async function setUp({ cut, size, files, ...m }: Extract<ToWorker, { type: "start" }>) {
+  await loadFonts(m.fonts);
+  setFontFallbacks(m.fallbacks);
+  return { cut, size, blobOf: async (id: string) => files.get(id) };
+}
 
 // straight to disk where the browser allows it, so length is not limited by memory
 async function openTarget(path: string) {

@@ -57,6 +57,11 @@ export class MediaPool {
     };
   }
 
+  async hasSound(id: string) {
+    const t = await (await this.file(id)).getPrimaryAudioTrack();
+    return !!t && (await t.canDecode());
+  }
+
   sound(id: string): PcmSource {
     const pool = this;
     return async function* (from: number, to?: number): AsyncGenerator<Pcm> {

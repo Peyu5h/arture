@@ -11,6 +11,7 @@ import {
   Paintbrush,
   Redo2,
   Replace,
+  Rewind,
   Scissors,
   Snowflake,
   SquareSplitHorizontal,
@@ -31,6 +32,7 @@ import {
   under,
 } from "../actions";
 import {
+  allBackward,
   detach,
   freezable,
   freeze,
@@ -38,6 +40,7 @@ import {
   markerHere,
   regroup,
   replaceFile,
+  reversible,
   together,
   withSound,
 } from "../clip-actions";
@@ -89,6 +92,16 @@ export const EDIT: Command[] = [
     icon: Snowflake,
     when: (c) => !!freezable(c),
     run: freeze,
+  },
+  {
+    id: "reverse",
+    label: "Play backwards",
+    name: (c) => (allBackward(c) ? "Play forwards" : "Play backwards"),
+    group: "Edit",
+    keys: "B",
+    icon: Rewind,
+    when: (c) => reversible(c).length > 0,
+    run: (c) => void import("../reverse").then((m) => m.reverse(c)),
   },
   {
     id: "detach",

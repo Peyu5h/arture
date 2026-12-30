@@ -38,6 +38,7 @@ export function clipStep(tl: Timeline, op: ClipOp, tools: Tools): Step {
   const clip = store.clip(real(op.id));
   if (!clip) return fail(`clip ${op.id} does not exist`);
   if (op.op === "replace") return replace(tl, clip, real(op.asset));
+  if (op.op === "reverse") return reverse(tl, clip, real(op.asset));
   if (!isFootage(clip)) return fail(`${op.op} is for videos and images, and ${op.id} is neither`);
   if (op.op === "place") {
     const asset = store.asset(clip.asset);
@@ -92,6 +93,27 @@ function turn(tl: Timeline, clip: Footage, degrees: number): Step {
       keys: { ...keys, rotation: keys.rotation.map((k) => ({ ...k, value: k.value + degrees })) },
     }),
   });
+  return OK;
+}
+
+// the same moments run the other way. either file is the other one seen from its far end
+function reverse(tl: Timeline, clip: Clip, id: string): Step {
+  const { store } = tl;
+  const [now, next] = ["asset" in clip ? store.asset(clip.asset) : undefined, store.asset(id)];
+  const link =
+    next?.backward && next.backward.of === now?.id
+      ? next.backward
+      : now?.backward?.of === id
+        ? now.backward
+        : null;
+  if (!next || !link || !("in" in clip)) return fail(`${id} is not ${clip.id} back to front`);
+  const { fps } = store.project;
+  // what is last in one is first in the other
+  const from = link.to * fps - sourceAt(clip, endOf(clip));
+  const most = framesFrom(sourceFrames(next, fps), { in: from, speed: clip.speed });
+  if (from < -1 || most < clip.dur - 1)
+    return fail(`${id} does not reach as far as ${clip.id} does`);
+  tl.patch(clip.id, { asset: id, in: Math.max(0, from), dur: Math.min(clip.dur, most) });
   return OK;
 }
 

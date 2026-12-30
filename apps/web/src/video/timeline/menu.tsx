@@ -16,6 +16,7 @@ const CLIP = [
   "trim-end",
   "?transition",
   "?freeze",
+  "?reverse",
   "?detach",
   "?replace",
   "-",

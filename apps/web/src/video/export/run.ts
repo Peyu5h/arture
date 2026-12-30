@@ -6,24 +6,49 @@ import { media } from "../media-store";
 import { typeIn } from "../type-in";
 import { type ExportFont, FromWorker, type ToWorker } from "./protocol";
 
-export type Exported =
-  | { ok: true; file: Blob; video: string; audio: string | null }
-  | { ok: false; error: string; cancelled?: boolean };
-
-const PREFIX = "export-";
+export type Written = { ok: true; file: Blob } | { ok: false; error: string; cancelled?: boolean };
+type Work = Exclude<ToWorker, { type: "cancel" }>;
+type Made = { ok: true; work: Work } | { ok: false; error: string };
 
 // runs an export in a worker, so the editor stays usable while it goes
-export function runExport(cut: Cut, size: ExportSize, onProgress: (part: number) => void) {
+export const runExport = (cut: Cut, size: ExportSize, onProgress: (part: number) => void) =>
+  write("export-", onProgress, async (path) => {
+    const files = await filesFor(cut);
+    if (!files.ok) return files;
+    const fonts = fontsFor(cut);
+    const fallbacks = [...FALLBACK_FAMILIES];
+    return {
+      ok: true,
+      work: { type: "start", cut, size, files: files.files, fonts, fallbacks, path },
+    };
+  });
+
+// writes a part of a file back to front, from and to in its seconds
+export const runBackward = (
+  blob: Blob,
+  part: { from: number; to: number },
+  onProgress: (part: number) => void,
+) =>
+  write("backward-", onProgress, async (path) => ({
+    ok: true,
+    work: { type: "backward", blob, ...part, path },
+  }));
+
+function write(
+  prefix: string,
+  onProgress: (part: number) => void,
+  make: (path: string) => Promise<Made>,
+) {
   const worker = new Worker(new URL("./export.worker.ts", import.meta.url), { type: "module" });
   const send = (m: ToWorker) => worker.postMessage(m);
   let cancelled = false;
 
-  const work = async (): Promise<Exported> => {
-    const files = await filesFor(cut);
-    if (!files.ok) return files;
-    await clearOld();
+  const work = async (): Promise<Written> => {
+    const path = `${prefix}${crypto.randomUUID()}.mp4`;
+    const made = await make(path);
+    if (!made.ok) return made;
+    await clearOld(prefix);
     if (cancelled) return { ok: false, error: "Cancelled", cancelled };
-    const path = `${PREFIX}${crypto.randomUUID()}.mp4`;
     const done = new Promise<Exclude<FromWorker, { type: "progress" }>>((resolve) => {
       worker.onmessage = (e: MessageEvent<unknown>) => {
         const m = FromWorker.parse(e.data);
@@ -32,26 +57,18 @@ export function runExport(cut: Cut, size: ExportSize, onProgress: (part: number)
       };
       worker.onerror = (e) => resolve({ type: "failed", error: e.message || "It stopped early." });
     });
-    send({
-      type: "start",
-      cut,
-      size,
-      files: files.files,
-      fonts: fontsFor(cut),
-      fallbacks: [...FALLBACK_FAMILIES],
-      path,
-    });
+    send(made.work);
     const m = await done;
     if (cancelled) return { ok: false, error: "Cancelled", cancelled };
     if (m.type === "failed") return { ok: false, error: m.error };
     const file = m.bytes ? new Blob([m.bytes], { type: "video/mp4" }) : await read(path);
-    return { ok: true, file, video: m.video, audio: m.audio };
+    return { ok: true, file };
   };
 
   return {
     result: work()
       .catch(
-        (e: unknown): Exported => ({
+        (e: unknown): Written => ({
           ok: false,
           error: e instanceof Error ? e.message : String(e),
         }),
@@ -59,7 +76,7 @@ export function runExport(cut: Cut, size: ExportSize, onProgress: (part: number)
       .then(async (r) => {
         worker.terminate();
         // half a file is of no use and may be large
-        if (!r.ok) await clearOld();
+        if (!r.ok) await clearOld(prefix);
         return r;
       }),
     cancel: () => {
@@ -99,10 +116,10 @@ const read = async (path: string): Promise<Blob> => {
   return file.slice(0, file.size, "video/mp4");
 };
 
-// the last export is kept until the next one, since the browser may still be copying it out
-async function clearOld() {
+// the last one is kept until the next, since the browser may still be copying it out
+async function clearOld(prefix: string) {
   const root = await navigator.storage?.getDirectory?.().catch(() => null);
   if (!root) return;
   for await (const name of root.keys())
-    if (name.startsWith(PREFIX)) await root.removeEntry(name).catch(() => {});
+    if (name.startsWith(prefix)) await root.removeEntry(name).catch(() => {});
 }

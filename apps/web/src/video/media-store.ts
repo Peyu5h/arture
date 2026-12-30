@@ -70,6 +70,14 @@ export const media = {
   },
 };
 
+// the same for a file made here, which may lie where the next one is written
+export async function keep(id: string, file: Blob) {
+  const kept = await media.put(id, file);
+  live.delete(id);
+  if (!kept.ok) live.set(id, new Blob([await file.arrayBuffer()], { type: file.type }));
+  return kept;
+}
+
 const DOC = "arture:doc:";
 
 async function assetsOf(name: string) {

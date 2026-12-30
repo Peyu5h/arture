@@ -58,6 +58,8 @@ export const Asset = z.object({
   sound: z.boolean().default(false),
   addedAt: z.number().default(0),
   // who made it and where it is from, for what came from a stock library
+  // a part of another file written back to front, in its seconds
+  backward: z.object({ of: z.string(), from: z.number().min(0), to: z.number().min(0) }).optional(),
   credit: z.object({ name: z.string(), url: z.url(), from: z.string() }).optional(),
 });
 

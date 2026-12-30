@@ -1,7 +1,8 @@
-import { cn, NumberField } from "@arture/ui";
+import { Button, cn, NumberField } from "@arture/ui";
 import type { Clip } from "@arture/video";
 import { Clock, Gauge, MoveHorizontal } from "lucide-react";
-import type { Session } from "../session";
+import { allBackward, reversible } from "../clip-actions";
+import { type Ctx, command } from "../commands";
 import { setSpeed } from "../speed";
 
 const ic = { size: 14, strokeWidth: 1.5, absoluteStrokeWidth: true, "aria-hidden": true } as const;
@@ -13,7 +14,9 @@ const Ramp = ({ down }: { down?: boolean }) => (
   </svg>
 );
 
-export function Timing({ session, clip, fps }: { session: Session; clip: Clip; fps: number }) {
+export function Timing({ ctx, clip, fps }: { ctx: Ctx; clip: Clip; fps: number }) {
+  const { session } = ctx;
+  const reverse = command("reverse");
   const frames = (s: number) => Math.max(0, Math.round(s * fps));
   const speed = `Speed, 1 is as ${clip.type === "caption" ? "timed" : "filmed"}`;
   return (
@@ -72,6 +75,16 @@ export function Timing({ session, clip, fps }: { session: Session; clip: Clip; f
             onCommit={(speed) => setSpeed(session, clip, speed)}
           />
         </div>
+      )}
+      {reversible(ctx).length > 0 && (
+        <Button
+          aria-pressed={allBackward(ctx)}
+          onClick={() => reverse.run(ctx)}
+          className={cn("px-2", allBackward(ctx) && "bg-surface-active")}
+        >
+          {reverse.icon && <reverse.icon {...ic} size={12} />}
+          Backwards
+        </Button>
       )}
     </div>
   );

@@ -21,6 +21,14 @@ export const ToWorker = z.discriminatedUnion("type", [
     // where in the origin's private files the result is written
     path: z.string(),
   }),
+  z.object({
+    type: z.literal("backward"),
+    blob: z.instanceof(Blob),
+    // seconds of it
+    from: z.number(),
+    to: z.number(),
+    path: z.string(),
+  }),
   z.object({ type: z.literal("cancel") }),
 ]);
 export type ToWorker = z.infer<typeof ToWorker>;
@@ -29,8 +37,6 @@ export const FromWorker = z.discriminatedUnion("type", [
   z.object({ type: z.literal("progress"), done: z.number(), total: z.number() }),
   z.object({
     type: z.literal("done"),
-    video: z.string(),
-    audio: z.string().nullable(),
     // the file itself when it could not be written to disk
     bytes: z.instanceof(ArrayBuffer).optional(),
   }),

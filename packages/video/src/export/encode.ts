@@ -22,7 +22,7 @@ export interface ExportSize {
   w: number;
   h: number;
 }
-const even = (n: number) => Math.max(2, Math.round(n / 2) * 2);
+export const even = (n: number) => Math.max(2, Math.round(n / 2) * 2);
 
 // 720 or 1080 on the short side, whatever the shape; encoders need even sides
 export function exportSize(project: ExportSize, short: number): ExportSize {
@@ -33,7 +33,7 @@ export function exportSize(project: ExportSize, short: number): ExportSize {
 // about 10 Mbit/s for 1080p at 30 fps
 export const videoBitrate = ({ w, h }: ExportSize, fps: number) =>
   Math.round(w * h * Math.max(30, fps) * 0.16);
-const AUDIO_BITRATE = 192_000;
+export const AUDIO_BITRATE = 192_000;
 
 export interface Codecs {
   video: VideoCodec | null;
@@ -148,7 +148,7 @@ export async function exportCut(job: ExportJob): Promise<ExportResult> {
   }
 }
 
-function planar([left, right]: Stereo) {
+export function planar([left, right]: Stereo) {
   const out = new Float32Array(left.length * 2);
   out.set(left);
   out.set(right, left.length);

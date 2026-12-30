@@ -158,3 +158,30 @@ it("markers are named, renamed and taken away", () => {
   one({ op: "marker", at: 20, name: null });
   expect(tl.store.project.markers).toHaveLength(1);
 });
+
+describe("reverse", () => {
+  const back = asset("b", { seconds: 5, backward: { of: "v", from: 1, to: 6 } });
+
+  it("shows the same moments the other way, and back again", () => {
+    const { tl, run, add } = project();
+    run({ op: "add_asset", asset: back });
+    // seconds 2 to 5 of the source at double speed
+    const id = add({ dur: 45, props: { asset: "v", in: 60, speed: 2 } });
+    expect(run({ op: "reverse", id, asset: "b" }).errors).toEqual([]);
+    expect(tl.store.clip(id)).toMatchObject({ asset: "b", in: 30, dur: 45, speed: 2 });
+    expect(run({ op: "reverse", id, asset: "v" }).errors).toEqual([]);
+    expect(tl.store.clip(id)).toMatchObject({ asset: "v", in: 60, dur: 45, speed: 2 });
+    // trimmed while it runs backwards, it is the start of the source that went
+    run({ op: "reverse", id, asset: "b" }, { op: "trim", id, edge: "end", to: 30 });
+    run({ op: "reverse", id, asset: "v" });
+    expect(tl.store.clip(id)).toMatchObject({ asset: "v", in: 90, dur: 30 });
+  });
+
+  it("refuses a file that is not the clip's own or does not reach", () => {
+    const { run, add } = project();
+    run({ op: "add_asset", asset: back }, { op: "add_asset", asset: asset("w") });
+    const id = add({ dur: 60, props: { asset: "v", in: 180 } });
+    expect(run({ op: "reverse", id, asset: "b" }).errors).toHaveLength(1);
+    expect(run({ op: "reverse", id, asset: "w" }).errors).toHaveLength(1);
+  });
+});
