@@ -13,6 +13,7 @@ import { Picture } from "./inspector/picture";
 import { Placement } from "./inspector/placement";
 import { ProjectProps } from "./inspector/project";
 import { Sound } from "./inspector/sound";
+import { SpeedCurve } from "./inspector/speed-curve";
 import { Timing } from "./inspector/timing";
 import { TransitionProps } from "./inspector/transition";
 import { Words } from "./inspector/words";
@@ -71,6 +72,9 @@ export function Inspector({
       <Section title={nameOf(clip, asset)}>
         <Timing ctx={ctx} clip={clip} fps={cut.project.fps} />
       </Section>
+      {clip.type === "video" && !clip.still && (
+        <SpeedCurve key={`${clip.id} speed`} session={session} clip={clip} />
+      )}
       <TransitionProps session={session} clip={clip} />
       {clip.type === "text" && (
         <>

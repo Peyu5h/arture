@@ -1,12 +1,6 @@
 import { cn, Popover, PopoverContent, PopoverTrigger, Tooltip } from "@arture/ui";
-import {
-  type Clip,
-  type ClipOf,
-  HEARD_UP_TO,
-  isFootage,
-  keyed,
-  type VisualClip,
-} from "@arture/video";
+import { type Clip, type ClipOf, isFootage, keyed, type VisualClip } from "@arture/video";
+import { audible } from "@arture/video/media";
 import {
   AlignCenter,
   AlignLeft,
@@ -30,7 +24,7 @@ import { cropInto, typeInto } from "../choose";
 import { ColorRow, Slider } from "../controls";
 import { headIn } from "../playhead";
 import type { Session } from "../session";
-import { setSpeed } from "../speed";
+import { setSpeed, spoken } from "../speed";
 import { valueNow } from "./geometry";
 import type { Area } from "./handles";
 import { pinned, sized, sizeSeen } from "./words";
@@ -177,7 +171,7 @@ const SPEEDS = [0.5, 1, 1.5, 2, 4];
 
 function FootageTools({ session, clip, set, live }: Tools<"video">) {
   const volume = Math.round(valueNow(session, clip, "volume") * 100);
-  const sound = session.tl.store.asset(clip.asset)?.sound && clip.speed <= HEARD_UP_TO;
+  const sound = session.tl.store.asset(clip.asset)?.sound && audible(clip);
   return (
     <>
       {sound && (
@@ -196,11 +190,11 @@ function FootageTools({ session, clip, set, live }: Tools<"video">) {
         </Panel>
       )}
       <Panel
-        label={`Speed, ${clip.speed}×`}
+        label={`Speed, ${spoken(clip.speed)}`}
         face={
           <>
             <Gauge {...ic} />
-            {clip.speed !== 1 && <span className="tabular-nums">{clip.speed}×</span>}
+            {clip.speed !== 1 && <span className="tabular-nums">{spoken(clip.speed)}</span>}
           </>
         }
       >
@@ -209,9 +203,13 @@ function FootageTools({ session, clip, set, live }: Tools<"video">) {
             <button
               key={s}
               type="button"
-              aria-pressed={clip.speed === s}
+              aria-pressed={!clip.ramp && clip.speed === s}
               onClick={() => setSpeed(session, clip, s)}
-              className={cn(btn, "w-10 text-xs", clip.speed === s && "bg-surface-active")}
+              className={cn(
+                btn,
+                "w-10 text-xs",
+                !clip.ramp && clip.speed === s && "bg-surface-active",
+              )}
             >
               {s}×
             </button>

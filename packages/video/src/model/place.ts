@@ -2,7 +2,7 @@ import type { Word } from "../captions/style";
 import { shiftWords } from "../captions/words";
 import { shiftKeys } from "./keys";
 import { type Clip, type Cut, endOf, type TrackKind } from "./schema";
-import { framesFrom, sourceAt, timelineAt } from "./source";
+import { framesFrom, timelineAt, within } from "./source";
 
 type Span = { id: string; start: number; dur: number };
 
@@ -62,6 +62,12 @@ export function nearestCut(clips: readonly Span[], at: number, skip?: Set<string
   return best;
 }
 
+type Within = ReturnType<typeof within>;
+const ramped = (c: Clip) => "ramp" in c && !!c.ramp;
+// frames from its start to the end of the source
+const roomIn = (c: Extract<Clip, { in: number }>, source: number) =>
+  ramped(c) ? Math.floor(timelineAt(c, source) - c.start + 1e-6) : framesFrom(source, c);
+
 // where a clip ends up when one edge is moved, held by its source and its neighbours
 export function trimmed(
   clip: Clip,
@@ -71,7 +77,7 @@ export function trimmed(
   // frames in the source; Infinity for words and pictures
   source: number,
   ripple = false,
-): { start: number; dur: number; in?: number; keys?: Clip["keys"]; words?: Word[] } {
+): { start: number; dur: number; keys?: Clip["keys"]; words?: Word[] } & Partial<Within> {
   const take = "in" in clip ? clip : null;
   const end = endOf(clip);
   if (edge === "end") {
@@ -79,9 +85,12 @@ export function trimmed(
     const room = ripple || !next ? Number.POSITIVE_INFINITY : next.start;
     const at = Math.max(
       clip.start + 1,
-      Math.min(to, room, clip.start + (take ? framesFrom(source, take) : source)),
+      Math.min(to, room, clip.start + (take ? roomIn(take, source) : source)),
     );
-    return { start: clip.start, dur: at - clip.start };
+    return {
+      ...{ start: clip.start, dur: at - clip.start },
+      ...(take && ramped(take) && within(take, clip.start, at)),
+    };
   }
   const before = siblings.filter((c) => endOf(c) <= clip.start && c.id !== clip.id).at(-1);
   const floor = take ? Math.ceil(timelineAt(take, 0) - 1e-6) : Number.NEGATIVE_INFINITY;
@@ -93,7 +102,7 @@ export function trimmed(
     // a ripple closes up to where the clip began
     start: ripple ? clip.start : at,
     dur: clip.dur - by,
-    ...(take && { in: Math.max(0, sourceAt(take, at)) }),
+    ...(take && within(take, at, end)),
     // keys stay with the picture they were set on
     ...(clip.keys && { keys: shiftKeys(clip.keys, -by) }),
     ...(clip.type === "caption" && by && { words: shiftWords(clip.words, -by) }),

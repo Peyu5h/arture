@@ -18,6 +18,7 @@ const NOT_ITS = new Set([
   "add_asset",
   "delete_asset",
   "reverse",
+  "ramp",
   "add_captions",
   "split_caption",
   "join_caption",

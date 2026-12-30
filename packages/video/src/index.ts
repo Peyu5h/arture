@@ -14,6 +14,7 @@ export * from "./model/mask";
 export * from "./model/motion";
 export * from "./model/ops";
 export * from "./model/place";
+export * from "./model/ramp";
 export * from "./model/schema";
 export * from "./model/source";
 export * from "./model/store";

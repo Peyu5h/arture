@@ -28,6 +28,9 @@ export function Sound({ ctx, clip, live, set }: Edit & { ctx: Ctx; clip: Clip })
       {"speed" in clip && clip.speed > HEARD_UP_TO && (
         <p className="px-2 text-fg-muted text-xs">Silent above {HEARD_UP_TO}× speed.</p>
       )}
+      {"ramp" in clip && clip.ramp && (
+        <p className="px-2 text-fg-muted text-xs">Silent while the speed changes.</p>
+      )}
       {!isVisual(clip) && <KeyRow session={session} clip={clip} at={at} set={set} />}
       {"in" in clip && !("still" in clip && clip.still) && (
         <Button

@@ -13,7 +13,7 @@ import {
   type Track,
   type TrackKind,
 } from "./schema";
-import { framesFrom, sourceAt, sourceFrames } from "./source";
+import { framesFrom, sourceFrames, within } from "./source";
 import type { Timeline } from "./timeline";
 import { type Pairs, pairs } from "./transition";
 
@@ -122,7 +122,10 @@ export function split(tl: Timeline, clip: Clip, at: number, id: string, joined: 
   if (at <= clip.start || at >= endOf(clip))
     return fail(`frame ${at} is not inside ${clip.id} (${clip.start} to ${endOf(clip)})`);
   const left = at - clip.start;
-  tl.patch(clip.id, { dur: left, fadeOut: 0, exit: null, ...keysWithin(clip, 0, left) });
+  tl.patch(clip.id, {
+    ...{ dur: left, fadeOut: 0, exit: null, ...keysWithin(clip, 0, left) },
+    ...("in" in clip && within(clip, clip.start, at)),
+  });
   tl.write({
     ...first(clip),
     fadeIn: 0,
@@ -132,7 +135,7 @@ export function split(tl: Timeline, clip: Clip, at: number, id: string, joined: 
     start: at,
     dur: clip.dur - left,
     ...(clip.type === "caption" && { words: shiftWords(clip.words, -left) }),
-    ...("in" in clip && { in: sourceAt(clip, at) }),
+    ...("in" in clip && within(clip, at, endOf(clip))),
   } as Clip);
   // what followed the whole clip now follows its second half
   for (const [next, before] of joined) if (before === clip.id) joined.set(next, id);

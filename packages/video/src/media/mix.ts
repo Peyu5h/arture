@@ -24,15 +24,19 @@ type Sound = Extract<Clip, { volume: number }>;
 
 // how loud a clip plays at a frame of the timeline, before any transition
 export const loudness = (c: Sound, frame: number) =>
-  speedOf(c) > HEARD_UP_TO ? 0 : valueAt(c, "volume", frame - c.start) * fadeAt(c, frame - c.start);
+  !audible(c) ? 0 : valueAt(c, "volume", frame - c.start) * fadeAt(c, frame - c.start);
 
 // clips cut from the same take in the same place share one key, so one decoder can run through
 export function sourceKey(c: Sound) {
+  // a changing speed belongs to one clip alone
+  if ("ramp" in c && c.ramp) return `${c.asset}:${c.in}@${c.start}-${c.dur}`;
   const line = `${c.asset}:${Math.round(sourceAt(c, 0) * 1000) / 1000}`;
   if ("still" in c && c.still) return `${line} still`;
   return speedOf(c) === 1 ? line : `${line}@${speedOf(c)}`;
 }
 const speedOf = (c: Sound) => ("speed" in c ? c.speed : 1);
+// too fast or never the same speed twice, it is only noise
+export const audible = (c: Sound) => speedOf(c) <= HEARD_UP_TO && !("ramp" in c && c.ramp);
 
 // what is heard: unmuted clips with sound, with splits that line up joined back into one
 export function segments(cut: Cut): Segment[] {
@@ -47,7 +51,7 @@ export function segments(cut: Cut): Segment[] {
       const asset = cut.assets[c.asset];
       if (!asset?.sound || (c.volume <= 0 && !c.keys?.volume)) return;
       const speed = speedOf(c);
-      if (speed > HEARD_UP_TO) return;
+      if (!audible(c)) return;
       const [into, away] = [sounding(joinInto(t.clips, i)), sounding(joinInto(t.clips, i + 1))];
       // a transition is heard past the cut too, as far as the source goes
       const first = Math.max(into?.from ?? c.start, timelineAt(c, 0));

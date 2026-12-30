@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 
 export const BUNDLE = resolve("node_modules/mediabunny/dist/bundles/mediabunny.min.cjs");
@@ -127,3 +128,33 @@ export const keepFrames = (page: Page, b64: string, at: number[]) =>
   );
 export const far = (page: Page, frame: number) =>
   page.evaluate((f) => (window as unknown as { far: (f: number) => number }).far(f), frame);
+
+// which frame of the footage is up, by where its bar is
+export const shown = (page: Page) =>
+  page.getByLabel("Preview").evaluate((el) => {
+    const c = el as HTMLCanvasElement;
+    const row = c.getContext("2d")!.getImageData(0, c.height >> 1, c.width, 1).data;
+    let [sum, n] = [0, 0];
+    for (let x = 0; x < c.width; x++) if (row[x * 4]! > 160) [sum, n] = [sum + x, n + 1];
+    return n ? Math.round((((sum / n) * 640) / c.width - 20) / 5) : -1;
+  });
+export async function at(page: Page, frame: number) {
+  await page.locator("[data-stage]").focus();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Home");
+  for (let i = 0; i < Math.floor(frame / 30); i++) await page.keyboard.press("Shift+ArrowRight");
+  for (let i = 0; i < frame % 30; i++) await page.keyboard.press("ArrowRight");
+}
+
+// nothing serious is wrong for a screen reader or a keyboard in these parts of the page
+export async function accessible(page: Page, parts: string[]) {
+  for (const theme of ["dark", "light"]) {
+    await page.getByRole("radio", { name: theme }).click();
+    await expect(page.locator("html")).toHaveClass(new RegExp(`\\b${theme}\\b`));
+    let axe = new AxeBuilder({ page });
+    for (const part of parts) axe = axe.include(part);
+    const { violations } = await axe.analyze();
+    const bad = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+    expect(bad.map((v) => `${theme} ${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
+  }
+}

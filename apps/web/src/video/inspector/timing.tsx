@@ -68,7 +68,7 @@ export function Timing({ ctx, clip, fps }: { ctx: Ctx; clip: Clip; fps: number }
           <NumberField
             label={speed}
             glyph={<Gauge {...ic} size={12} />}
-            value={clip.speed}
+            value={Math.round(clip.speed * 100) / 100}
             step={0.25}
             min={0.25}
             max={4}

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Place } from "./frame";
+import { Ramp } from "./ramp";
 
 const Id = z.string().min(1);
 const As = z.string().regex(/^tmp_/).optional();
@@ -38,6 +39,12 @@ export const ReverseOp = z.object({
   id: Id,
   asset: Id.describe("the same footage back to front, or what that was made from"),
 });
+export const RampOp = z.object({
+  op: z.literal("ramp"),
+  id: Id,
+  points: Ramp.nullable().describe("how fast along the way; null is one speed again"),
+  ripple: z.boolean().optional(),
+});
 export const GroupOp = z.object({
   op: z.literal("group"),
   ids: z.array(Id).min(1).max(200),
@@ -56,6 +63,7 @@ export const CLIP_OPS = [
   DetachSoundOp,
   ReplaceOp,
   ReverseOp,
+  RampOp,
   GroupOp,
   UngroupOp,
   MarkerOp,

@@ -107,6 +107,15 @@ function pictures(ctx: CanvasRenderingContext2D, p: StripProps, left: number, wi
   const { fps } = session.tl.store.project;
   const tile = Math.max(8, (p.height * asset.w) / asset.h || p.height);
   const at = ruler(p, left);
+  if ("ramp" in clip && clip.ramp) {
+    const step = stepFor(((tile / p.scale) * clip.speed) / fps);
+    for (let x = Math.floor(left / tile) * tile; x < left + width; x += tile) {
+      const seconds = sourceAt(clip, clip.start + x / p.scale) / fps;
+      const pic = session.thumbs.video(asset.id, Math.min(seconds, asset.seconds - 0.05), step);
+      if (pic) ctx.drawImage(pic, x - left, 0, tile + 0.5, p.height);
+    }
+    return;
+  }
   const long = at.frames(tile);
   const step = stepFor(long / fps);
   for (let k = Math.floor(at.first / long); at.x(k * long) < width; k++) {

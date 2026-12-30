@@ -5,6 +5,7 @@ import { Effects } from "./effect";
 import { Blend, Border, Crop } from "./frame";
 import { Chroma, Look } from "./look";
 import { Mask } from "./mask";
+import { Ramp } from "./ramp";
 import { motions, Side, shapeLook, textLook } from "./style";
 
 // every time in the document is a whole number of project frames, so cuts never drift
@@ -41,6 +42,8 @@ export const Track = z.object({
 });
 
 export const Speed = z.number().min(0.25).max(4);
+// a piece cut from a changing speed can be faster or slower than a clip can be set to
+const PieceSpeed = z.number().min(0.1).max(10);
 // sound sped up more than this is only noise, so it is left out
 export const HEARD_UP_TO = 2;
 
@@ -179,8 +182,9 @@ export const VideoClip = z.object({
   ...footage,
   ...source,
   type: z.literal("video"),
-  speed: Speed.default(1).describe("above 2 its sound is left out"),
+  speed: PieceSpeed.default(1).describe("above 2 its sound is left out"),
   still: z.boolean().default(false),
+  ramp: Ramp.optional(),
   keys: keys({ ...lookKeys, ...soundKeys }),
 });
 export const AudioClip = z.object({

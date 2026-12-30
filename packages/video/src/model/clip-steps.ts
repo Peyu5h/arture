@@ -1,9 +1,10 @@
 import type { ClipOp } from "./clip-ops";
 import { placedAt, placedLike, scaleTo } from "./frame";
 import { type Keys, type Prop, settled } from "./keys";
+import { meanOf, rampBack } from "./ramp";
 import { Clip, endOf, type Footage, isFootage, PROJECT_ID } from "./schema";
 import { framesFrom, sourceAt, sourceFrames } from "./source";
-import { fail, insertAt, newTrack, OK, type Step, split, usualTrack } from "./steps";
+import { fail, insertAt, newTrack, OK, respeed, type Step, split, usualTrack } from "./steps";
 import type { Timeline } from "./timeline";
 import type { Pairs } from "./transition";
 
@@ -49,6 +50,18 @@ export function clipStep(tl: Timeline, op: ClipOp, tools: Tools): Step {
   }
   if (op.op === "turn") return turn(tl, clip, op.degrees);
   if (clip.type !== "video") return fail(`${op.op} is for videos`);
+  if (op.op === "ramp") {
+    if (clip.still) return fail(`${op.id} is held still`);
+    tl.patch(clip.id, { ramp: op.points });
+    if (!op.points) return OK;
+    const speed = Math.min(4, Math.max(0.25, meanOf(op.points)));
+    const step = respeed(tl, clip, store.clips(clip.trackId), speed, op.ripple);
+    // whole frames rarely fit, and what is over would be lost a little more at every change
+    const used = clip.dur * clip.speed;
+    const { dur } = store.clip(clip.id)!;
+    if (Math.abs(dur - used / speed) < 1) tl.patch(clip.id, { speed: used / dur });
+    return step;
+  }
   if (op.op === "freeze") {
     const { at, dur } = op;
     if (clip.still || at < clip.start || at >= endOf(clip))
@@ -57,12 +70,13 @@ export function clipStep(tl: Timeline, op: ClipOp, tools: Tools): Step {
     insertAt(tl, store.clips(clip.trackId), { trackId: clip.trackId, from: null, at, by: dur });
     tl.write({
       ...settled(clip, at - clip.start),
-      ...{ transition: undefined, fadeIn: 0, fadeOut: 0 },
+      ...{ transition: undefined, ramp: undefined, fadeIn: 0, fadeOut: 0 },
       ...{ id: claim(op.as), start: at, dur, in: sourceAt(clip, at), still: true },
     });
     return OK;
   }
   if (!store.asset(clip.asset)?.sound || clip.still) return fail(`${op.id} has no sound`);
+  if (clip.ramp) return fail(`${op.id} is silent while its speed changes`);
   const { asset, start, dur, in: from, volume, speed, fadeIn, fadeOut } = clip;
   const track = usualTrack(tl, "audio", start, dur);
   tl.write({
@@ -113,7 +127,11 @@ function reverse(tl: Timeline, clip: Clip, id: string): Step {
   const most = framesFrom(sourceFrames(next, fps), { in: from, speed: clip.speed });
   if (from < -1 || most < clip.dur - 1)
     return fail(`${id} does not reach as far as ${clip.id} does`);
-  tl.patch(clip.id, { asset: id, in: Math.max(0, from), dur: Math.min(clip.dur, most) });
+  const ramp = "ramp" in clip && clip.ramp ? { ramp: rampBack(clip.ramp) } : {};
+  tl.patch(clip.id, {
+    ...{ asset: id, in: Math.max(0, from), dur: Math.min(clip.dur, most) },
+    ...ramp,
+  });
   return OK;
 }
 

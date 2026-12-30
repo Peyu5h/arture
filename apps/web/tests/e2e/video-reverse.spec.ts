@@ -1,25 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
-import { clips, exported, far, keepFrames, start } from "./video-kit";
+import { at, clips, exported, far, keepFrames, shown, start } from "./video-kit";
 
 const inspector = (page: Page) => page.getByLabel("Inspector", { exact: true });
 const undo = (page: Page) => page.getByRole("button", { name: "Undo" }).click();
-
-// which frame of the footage is up, by where its bar is
-const shown = (page: Page) =>
-  page.getByLabel("Preview").evaluate((el) => {
-    const c = el as HTMLCanvasElement;
-    const row = c.getContext("2d")!.getImageData(0, c.height >> 1, c.width, 1).data;
-    let [sum, n] = [0, 0];
-    for (let x = 0; x < c.width; x++) if (row[x * 4]! > 160) [sum, n] = [sum + x, n + 1];
-    return n ? Math.round((((sum / n) * 640) / c.width - 20) / 5) : -1;
-  });
-async function at(page: Page, frame: number) {
-  await page.locator("[data-stage]").focus();
-  await page.keyboard.press("Escape");
-  await page.keyboard.press("Home");
-  for (let i = 0; i < Math.floor(frame / 30); i++) await page.keyboard.press("Shift+ArrowRight");
-  for (let i = 0; i < frame % 30; i++) await page.keyboard.press("ArrowRight");
-}
 
 test("a clip plays backwards, in the export too, and forwards again", async ({ page }) => {
   test.setTimeout(150_000);
