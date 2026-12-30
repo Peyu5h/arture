@@ -19,6 +19,7 @@ import type { Ink } from "../nodes/look";
 import { pageName } from "../nodes/page-link";
 import { box, bullets, fill, HANG, INK_HEX, inset, numbers, styles } from "./docx-look";
 import { type Note, wordNotes } from "./docx-notes";
+import type { Piece } from "./notes";
 
 export type Shot = { data: Uint8Array; type: "png" | "jpg" | "gif"; w: number; h: number };
 // pictures are read before the text is written, so the rest is plain work
@@ -234,8 +235,15 @@ export function toDocx(
         ];
       }
       case "codeBlock": {
-        const lines = (kids(n)[0]?.text ?? "").split("\n");
-        const children = lines.map((text, i) => new TextRun({ text, ...(i && { break: 1 }) }));
+        // a comment parts the text into pieces
+        const children = kids(n).flatMap((c: Piece) => {
+          const lines = (c.text ?? "").split("\n");
+          return lines.flatMap((text, i) => {
+            const begins = i ? [] : (c.begins ?? []);
+            const ends = i === lines.length - 1 ? (c.ends ?? []) : [];
+            return notes.around({ begins, ends }, new TextRun({ text, ...(i && { break: 1 }) }));
+          });
+        });
         return [new Paragraph({ style: "Code", children })];
       }
       case "horizontalRule":

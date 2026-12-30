@@ -73,6 +73,22 @@ describe("word file", () => {
     expect(Number(cx) / Number(cy)).toBeCloseTo(2, 1);
   });
 
+  test("code with a comment in it goes out whole", async () => {
+    const doc = { type: "doc", content: fromMarkdown("```js\nconst a = 1;\nconst b = 2;\n```") };
+    const parted = partAt(doc, [{ from: 7, to: 8 }]);
+    expect(parted.content![0]!.content!.length).toBe(3);
+    const bytes = await Packer.toBuffer(
+      toDocx("t", parted, new Map(), { notes: [[{ by: "Ana", at: new Date(0), text: "why" }]] }),
+    );
+    const xml = strFromU8(unzipSync(new Uint8Array(bytes))["word/document.xml"]!);
+    const said = [...xml.matchAll(/<w:t[ >][^<]*<|<w:br\/>/g)].map((m) => m[0]).join("");
+    expect(said.replace(/<w:br\/>/g, "\n").replace(/<w:t[^>]*>|</g, "")).toContain(
+      "const a = 1;\nconst b = 2;",
+    );
+    expect(xml).toContain("w:commentRangeStart");
+    expect(xml).toContain("w:commentRangeEnd");
+  });
+
   test("callouts and code keep styles of their own", async () => {
     const { xml } = await from("> [!TIP]\n> Try it\n\n```js\nlet a;\n\nlet b;\n```");
     expect(xml).toContain('<w:pStyle w:val="CalloutTip"/>');
