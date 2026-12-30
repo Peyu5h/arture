@@ -130,9 +130,14 @@ function placeAll(photo: Photo, size: Size, to: (p: Place) => Place) {
 }
 const whole = (v: number) => Math.min(SIDE, Math.max(1, Math.round(v)));
 
+const middleOf = (b: Box) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+// where every layer goes while a crop is still being tried
+export const turnedAll = (photo: Photo, box: Box, turn: number) =>
+  new Map(photo.layers.map((l) => [l.id, turned(l, turn, middleOf(box))]));
+
 // `box` is cut from the picture once everything is turned about the middle of the box
 export function crop(photo: Photo, box: Box, turn = 0) {
-  const at = { x: box.x + box.w / 2, y: box.y + box.h / 2 };
+  const at = middleOf(box);
   placeAll(photo, { w: whole(box.w), h: whole(box.h) }, (p) => {
     const t = turn ? turned(p, turn, at) : p;
     return { ...t, x: t.x - box.x, y: t.y - box.y };

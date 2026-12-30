@@ -1,4 +1,13 @@
-import { add, type Develop, type Layer, Photo, type Raster } from "@arture/photo";
+import {
+  add,
+  type Cut,
+  crop,
+  type Develop,
+  type Layer,
+  Photo,
+  type Raster,
+  turnedAll,
+} from "@arture/photo";
 import { Renderer, type Trial } from "@arture/photo/render";
 import { toast } from "@arture/ui";
 import { IndexeddbPersistence } from "y-indexeddb";
@@ -28,6 +37,8 @@ export class Session {
   chosen: Raster | null = null;
   // settings that are being tried and are written nowhere
   private trying: Trial = new Map();
+  // what is left of the picture while it is cropped, and the shape that is kept to
+  cut: (Cut & { shape: string }) | null = null;
   before = false;
   private listeners = new Set<() => void>();
   private painters = new Set<() => void>();
@@ -55,6 +66,8 @@ export class Session {
     this.active = this.photo.layers.at(-1)?.id ?? null;
     this.off.push(
       this.photo.onChange(() => {
+        // a step back is not about a crop that has only begun
+        if (this.cut) this.endCrop(false);
         if (!this.photo.layer(this.active)) this.active = this.photo.layers.at(-1)?.id ?? null;
         if (this.side === "mask" && !this.photo.mask(this.active ?? "")) this.side = "pixels";
         this.changed();
@@ -85,6 +98,10 @@ export class Session {
   get layer(): Layer | undefined {
     return this.photo.layer(this.active);
   }
+  // as it is seen, with what is being tried
+  seen(l: Layer): Layer {
+    return { ...l, ...this.trying.get(l.id) } as Layer;
+  }
   pick(id: string | null, side: Side = "pixels") {
     if (this.active === id && this.side === side) return;
     this.active = id;
@@ -94,7 +111,31 @@ export class Session {
   }
   use(tool: ToolId) {
     if (this.tool === tool) return;
+    if (this.cut) this.endCrop(false);
     this.tool = tool;
+    if (tool === "crop" && !this.photo.empty)
+      this.cut = { box: { x: 0, y: 0, ...this.photo.size }, turn: 0, shape: "free" };
+    this.changed();
+  }
+  setCut(cut: Partial<NonNullable<Session["cut"]>>) {
+    if (!this.cut) return;
+    this.cut = { ...this.cut, ...cut };
+    this.trying = this.cut.turn ? turnedAll(this.photo, this.cut.box, this.cut.turn) : new Map();
+    this.tryAll();
+    this.changed();
+  }
+  endCrop(keep: boolean) {
+    const { cut } = this;
+    this.cut = null;
+    this.trying = new Map();
+    this.tryAll();
+    if (cut && keep) {
+      const { x, y, w, h } = cut.box;
+      const [cx, cy] = [Math.round(x), Math.round(y)];
+      crop(this.photo, { x: cx, y: cy, w: Math.round(w), h: Math.round(h) }, cut.turn);
+      this.camera.fit(this.photo.size);
+    }
+    this.tool = "move";
     this.changed();
   }
   set<K extends "brush" | "colors" | "chosen">(key: K, value: this[K]) {
@@ -176,7 +217,7 @@ export class Session {
     const { photo } = this;
     photo.edit(() => {
       photo.size = { w, h };
-      this.active = add(photo, { type: "fill", name: "Background", fill: "#ffffff" });
+      this.active = add(photo, { type: "fill", name: "Background", fill: "#ffffff", locked: true });
     });
     photo.history.clear();
     this.camera.fit(photo.size);
@@ -209,7 +250,7 @@ export class Session {
       if (photo.empty) {
         photo.edit(() => {
           photo.size = { w, h };
-          this.active = add(photo, { type: "picture", name, asset, size: [w, h] });
+          this.active = add(photo, { type: "picture", name, asset, size: [w, h], locked: true });
         });
         photo.history.clear();
         localDocs.name(this.id, name);

@@ -11,8 +11,11 @@ export function bindKeys(s: Session) {
       if (e.defaultPrevented || taken(e.target, e.code)) return;
       const c = COMMANDS.find((k) => k.keys && matches(e, k.keys));
       if (!c) return;
+      // a button that was reached by keyboard is pressed by enter
+      const pressed = c.keys === "Enter" && e.target instanceof HTMLButtonElement;
+      if (pressed || !can(s, c)) return;
       e.preventDefault();
-      if (can(s, c)) c.run(s);
+      c.run(s);
     },
     { signal },
   );

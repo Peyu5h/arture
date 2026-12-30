@@ -61,6 +61,67 @@ const about = (p: Place, middle: Spot): Place => ({
 });
 const middle = (p: Place): Spot => ({ x: p.x + p.w / 2, y: p.y + p.h / 2 });
 
+// one side or corner is pulled to a point of the picture, -1 to 1 each way; what lies across from
+// it stays, or the middle does
+export function pulled(
+  p: Place,
+  [u, v]: readonly [number, number],
+  to: Spot,
+  { even = false, middle: still = false } = {},
+): Place {
+  const t = (p.rotation * Math.PI) / 180;
+  const [cos, sin] = [Math.cos(t), Math.sin(t)];
+  const m = middle(p);
+  // counted along the sides of the box, from its middle
+  const dx = (to.x - m.x) * cos + (to.y - m.y) * sin;
+  const dy = (to.y - m.y) * cos - (to.x - m.x) * sin;
+  const far = still ? 0 : 0.5;
+  const k = still ? 2 : 1;
+  let w = u ? Math.max(1, (u * dx + p.w * far) * k) : p.w;
+  let h = v ? Math.max(1, (v * dy + p.h * far) * k) : p.h;
+  if (even) {
+    // the side that was pulled further leads
+    const by = !v || (u && w / p.w > h / p.h) ? w / p.w : h / p.h;
+    [w, h] = [p.w * by, p.h * by];
+  }
+  const [ox, oy] = still ? [0, 0] : [(u * (w - p.w)) / 2, (v * (h - p.h)) / 2];
+  return about({ ...p, w, h }, { x: m.x + ox * cos - oy * sin, y: m.y + ox * sin + oy * cos });
+}
+export const spun = (p: Place, deg: number): Place => ({ ...p, rotation: turnOf(deg) });
+
+// whether a point of the picture lies on the box
+export function holds(p: Place, spot: Spot) {
+  const q = apply(inverse(matrixOf(p, [1, 1])), spot);
+  return q.x >= 0 && q.y >= 0 && q.x <= 1 && q.y <= 1;
+}
+
+// the part of a picture that stays when it is cropped, and how far everything is turned about its
+// middle first
+export type Cut = { box: Box; turn: number };
+const cornersIn = ({ box, turn }: Cut) => {
+  const at = { x: box.x + box.w / 2, y: box.y + box.h / 2 };
+  return cornersOf({ ...box, rotation: 0 }).map((s) => {
+    const p = turned({ ...s, w: 1e-9, h: 1e-9, rotation: 0 }, -turn, at);
+    return { x: p.x - at.x, y: p.y - at.y };
+  });
+};
+// small enough that no empty corner is left, with the same middle and shape
+export function filled(cut: Cut, size: Size): Cut {
+  const { box } = cut;
+  const at = { x: box.x + box.w / 2, y: box.y + box.h / 2 };
+  let k = 1;
+  for (const s of cornersIn(cut))
+    for (const [d, room] of [
+      [s.x, size.w - at.x],
+      [-s.x, at.x],
+      [s.y, size.h - at.y],
+      [-s.y, at.y],
+    ] as const)
+      if (d > 1e-6) k = Math.min(k, Math.max(0, room) / d);
+  const [w, h] = [box.w * k, box.h * k];
+  return { ...cut, box: { x: at.x - w / 2, y: at.y - h / 2, w, h } };
+}
+
 // turned with everything else about a point
 export function turned(p: Place, deg: number, at: Spot): Place {
   const t = (deg * Math.PI) / 180;

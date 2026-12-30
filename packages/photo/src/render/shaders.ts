@@ -243,8 +243,8 @@ void main() {
 
 // onto the screen, over squares where it is see-through, with walking ants round what is chosen
 export const SHOW = `
-uniform sampler2D pic, chosen; uniform vec2 view, span, corner, size; uniform vec3 paper, squares;
-uniform float time, unit; uniform bool ants, bare;
+uniform sampler2D pic, chosen; uniform vec2 view, span, corner, size; uniform vec4 frame; uniform vec3 paper, squares;
+uniform float time, unit, dim; uniform bool ants;
 float at(vec2 p) {
   vec2 q = p / size;
   return all(greaterThanEqual(q, vec2(0.0))) && all(lessThan(q, vec2(1.0))) ? step(0.5, texture(chosen, q).r) : 0.0;
@@ -253,11 +253,11 @@ void main() {
   vec2 q = vec2(uv.x, 1.0 - uv.y);
   vec2 p = q * span + corner;
   vec4 c = texture(pic, q);
-  if (bare) { color = c; return; }
-  bool inside = all(greaterThanEqual(p, vec2(0.0))) && all(lessThan(p, size));
+  bool inside = all(greaterThanEqual(p, frame.xy)) && all(lessThan(p, frame.xy + frame.zw));
   vec2 s = floor(q * view / (8.0 * unit));
   vec3 under = inside ? mix(vec3(1.0), squares, mod(s.x + s.y, 2.0)) : paper;
-  vec3 o = inside ? c.rgb + under * (1.0 - c.a) : paper;
+  vec3 o = c.rgb + under * (1.0 - c.a);
+  if (!inside) o = mix(o, paper, dim);
   if (ants) {
     vec2 px = span / view * unit;
     float here = at(p);

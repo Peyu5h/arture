@@ -15,6 +15,7 @@ import { localDocs } from "@/lib/local-docs";
 import { takeOver } from "@/video/handoff";
 import { ExportMenu } from "./export/menu";
 import { bindKeys } from "./keys";
+import { Options } from "./options";
 import { DevelopPanel } from "./panel/develop";
 import { Layers } from "./panel/layers";
 import { type Panel, Rail } from "./rail";
@@ -134,21 +135,24 @@ function Work({ s, onImport }: { s: Session; onImport: () => void }) {
   return (
     <div className="flex min-h-0 flex-1 max-md:flex-col">
       <Rail s={s} panel={panel} onPanel={setPanel} />
-      <main className="relative isolate min-h-0 min-w-0 flex-1 overflow-hidden bg-canvas">
-        <Stage s={s} />
-        {s.photo.empty ? <Start s={s} onImport={onImport} /> : <ViewBar s={s} />}
-        {panel && (
-          <aside
-            aria-label={panel === "adjust" ? "Adjust" : "Layers"}
-            className={cn(SIDE, BELOW, "md:hidden")}
-          >
-            {panel === "adjust" ? (
-              <div className="min-h-0 overflow-y-auto">{adjust}</div>
-            ) : (
-              <Layers s={s} onImport={onImport} />
-            )}
-          </aside>
-        )}
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <Options s={s} />
+        <div className="relative isolate min-h-0 flex-1 overflow-hidden bg-canvas">
+          <Stage s={s} />
+          {s.photo.empty ? <Start s={s} onImport={onImport} /> : <ViewBar s={s} />}
+          {panel && (
+            <aside
+              aria-label={panel === "adjust" ? "Adjust" : "Layers"}
+              className={cn(SIDE, BELOW, "md:hidden")}
+            >
+              {panel === "adjust" ? (
+                <div className="min-h-0 overflow-y-auto">{adjust}</div>
+              ) : (
+                <Layers s={s} onImport={onImport} />
+              )}
+            </aside>
+          )}
+        </div>
       </main>
       <aside
         aria-label="Settings and layers"

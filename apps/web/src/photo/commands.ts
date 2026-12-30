@@ -23,6 +23,7 @@ export type Command = {
 };
 
 const some = (s: Session) => !s.photo.empty;
+const one = (s: Session) => !!s.layer;
 const free = (s: Session) => !!s.layer && !s.layer.locked;
 
 export function addLayer(s: Session, layer: NewLayer) {
@@ -43,6 +44,14 @@ const tool = ({ id, label, key }: (typeof TOOLS)[number]): Command => ({
 });
 export const COMMANDS: Command[] = [
   ...TOOLS.map(tool),
+  {
+    ...{ id: "crop-done", label: "Crop", keys: "Enter", group: "Edit" },
+    ...{ when: (s) => !!s.cut, run: (s) => s.endCrop(true) },
+  },
+  {
+    ...{ id: "crop-leave", label: "Leave the crop", keys: "Escape", group: "Edit" },
+    ...{ when: (s) => !!s.cut, run: (s) => s.endCrop(false) },
+  },
   { id: "undo", label: "Undo", keys: "Mod Z", group: "Edit", run: (s) => s.undo() },
   { id: "redo", label: "Redo", keys: "Mod Shift Z", group: "Edit", run: (s) => s.redo() },
   {
@@ -71,7 +80,7 @@ export const COMMANDS: Command[] = [
   },
   {
     ...{ id: "duplicate", label: "Duplicate the layer", keys: "Mod J", group: "Layers" },
-    when: (s) => !!s.layer,
+    when: one,
     run: (s) => s.pick(duplicate(s.photo, s.active!)),
   },
   {
@@ -80,19 +89,19 @@ export const COMMANDS: Command[] = [
   },
   {
     ...{ id: "forward", label: "Move the layer up", keys: "Mod ]", group: "Layers" },
-    ...{ when: free, run: (s) => step(s, 1) },
+    ...{ when: one, run: (s) => step(s, 1) },
   },
   {
     ...{ id: "backward", label: "Move the layer down", keys: "Mod [", group: "Layers" },
-    ...{ when: free, run: (s) => step(s, -1) },
+    ...{ when: one, run: (s) => step(s, -1) },
   },
   {
     ...{ id: "clip", label: "Clip to the layer below", keys: "Mod Alt G", group: "Layers" },
-    ...{ when: free, run: (s) => change(s.photo, s.active!, { clip: !s.layer!.clip }) },
+    ...{ when: one, run: (s) => change(s.photo, s.active!, { clip: !s.layer!.clip }) },
   },
   {
     ...{ id: "mask", label: "Add a mask", group: "Layers" },
-    when: (s) => free(s) && !s.photo.mask(s.active!),
+    when: (s) => one(s) && !s.photo.mask(s.active!),
     run: (s) => {
       setMask(s.photo, s.active!, { base: 1, pieces: new Map() });
       s.pick(s.active, "mask");

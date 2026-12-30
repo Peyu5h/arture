@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import type { Session } from "../session";
+import { Cropping } from "./cropping";
+import { Frame } from "./frame";
+import { bindStage, locate } from "./input";
+import type { Guides } from "./move";
 
 // the colour behind an element, which goes along with the theme
 function backOf(el: Element) {
@@ -23,6 +27,7 @@ const MOST = 6e6;
 export function Stage({ s }: { s: Session }) {
   const box = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  const [guides, setGuides] = useState<Guides | null>(null);
 
   useEffect(() => {
     const el = box.current!;
@@ -50,7 +55,7 @@ export function Stage({ s }: { s: Session }) {
         ...{ x: camera.x, y: camera.y, zoom: camera.zoom * dpr },
         ...{ w: Math.round(camera.w * dpr), h: Math.round(camera.h * dpr) },
       };
-      renderer.show({ view, paper: paper(), squares: SQUARES, unit: dpr });
+      renderer.show({ view, paper: paper(), squares: SQUARES, unit: dpr, frame: s.cut?.box });
       c.dataset.ready = String(renderer.complete);
     };
     const later = () => {
@@ -71,7 +76,9 @@ export function Stage({ s }: { s: Session }) {
       setFailed("The graphics card was reset. Reload the page to go on, nothing is lost.");
     };
     c.addEventListener("webglcontextlost", lost);
+    const unbind = bindStage(s, el, setGuides);
     return () => {
+      unbind();
       c.removeEventListener("webglcontextlost", lost);
       off();
       watch.disconnect();
@@ -83,12 +90,14 @@ export function Stage({ s }: { s: Session }) {
   }, [s]);
 
   return (
-    <div ref={box} data-stage className="absolute inset-0 overflow-hidden bg-canvas">
+    <div ref={box} data-stage className="absolute inset-0 touch-none overflow-hidden bg-canvas">
       {failed && (
         <p role="alert" className="grid size-full place-items-center p-6 text-center text-sm">
           {failed}
         </p>
       )}
+      {s.cut && <Cropping s={s} />}
+      {s.tool === "move" && <Frame s={s} guides={guides} at={(e) => locate(s, box.current!)(e)} />}
     </div>
   );
 }

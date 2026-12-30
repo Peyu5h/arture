@@ -1,6 +1,6 @@
 import { settled } from "../model/looks";
 import type { Photo } from "../model/photo";
-import { inverse, type Matrix, matrixOf, times } from "../model/place";
+import { type Box, inverse, type Matrix, matrixOf, times } from "../model/place";
 import { BLENDS, type Layer, type LayerOf } from "../model/schema";
 import { Developer, reachOf } from "./developer";
 import { type Format, type Gl, onto, Pass, Pool, type Target, texture } from "./gl";
@@ -23,6 +23,8 @@ export type Shown = {
   squares: readonly number[];
   // px of the screen to one of the page
   unit: number;
+  // what is kept of the picture while it is cropped; the rest is seen faintly
+  frame?: Box | undefined;
   ants?: { tex: WebGLTexture; time: number } | null;
 };
 // settings that are being tried out and are written nowhere yet
@@ -304,11 +306,21 @@ export class Renderer {
     if (canvas.height !== view.h) canvas.height = view.h;
     const made = this.draw(view, last);
     const { size } = this.photo;
+    const { x, y, w, h } = o.frame ?? { x: 0, y: 0, ...size };
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, view.w, view.h);
     this.screen.run({
-      ...{ pic: made.tex, view: [view.w, view.h], corner: [view.x, view.y], bare: false },
-      ...{ span: [view.w / view.zoom, view.h / view.zoom], size: [size.w, size.h] },
+      ...{
+        pic: made.tex,
+        view: [view.w, view.h],
+        corner: [view.x, view.y],
+        size: [size.w, size.h],
+      },
+      ...{
+        span: [view.w / view.zoom, view.h / view.zoom],
+        frame: [x, y, w, h],
+        dim: o.frame ? 0.72 : 1,
+      },
       ...{ paper: o.paper, squares: o.squares, unit: o.unit },
       ...{ ants: !!o.ants, chosen: o.ants?.tex ?? this.blank, time: o.ants?.time ?? 0 },
     });

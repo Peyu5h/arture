@@ -11,7 +11,8 @@ export interface Drag {
   click?: () => void;
 }
 
-// follows one press until it ends, scrolling the timeline when it reaches a side
+// follows one press until it ends, scrolling the timeline when it reaches a side. what it answers
+// ends it early, as if escape was pressed
 export function drag(e: { clientX: number; clientY: number }, d: Drag, view?: TimelineView) {
   const { clientX: x0, clientY: y0 } = e;
   const box = view?.box();
@@ -55,4 +56,5 @@ export function drag(e: { clientX: number; clientY: number }, d: Drag, view?: Ti
     },
     { signal: ac.signal, capture: true },
   );
+  return () => stop(false);
 }
