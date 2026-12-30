@@ -13,6 +13,7 @@ const allowed = {
   sync: ["schema", "engine"],
   editor: ["engine", "sync", "ui", "schema"],
   video: ["schema", "engine"],
+  pdf: [],
   "ai-client": ["engine", "sync", "ui", "schema", "assets", "templates", "video", "search"],
 };
 const apps = readdirSync("apps");

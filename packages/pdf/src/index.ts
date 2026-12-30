@@ -1,0 +1,6 @@
+export * from "./font";
+export type { Values } from "./form";
+export * from "./lines";
+export * from "./matrix";
+export * from "./strings";
+export type { Gone } from "./strip";

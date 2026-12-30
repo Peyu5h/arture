@@ -1,0 +1,225 @@
+import { degrees, PDFDocument, type PDFPage, StandardFonts } from "@cantoo/pdf-lib";
+import { describe, expect, it } from "vitest";
+import type { Gone } from "../src";
+import { Locked, type Sheet, unlock, write } from "../src/writer";
+import { openPdf, readPage } from "./read";
+
+type Draw = (page: PDFPage, n: number) => void;
+
+async function made(names: string[], draw?: Draw, after?: (doc: PDFDocument) => void) {
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  names.forEach((name, n) => {
+    const page = doc.addPage([400, 300]);
+    page.drawText(name, { x: 40, y: 200, size: 20, font });
+    draw?.(page, n);
+  });
+  after?.(doc);
+  return doc.save({ useObjectStreams: false });
+}
+
+const whole = { turn: 0, gone: [] as readonly Gone[], strings: 0 };
+const from = (file: string, page: number, more: Partial<Sheet["from"]> = {}): Sheet => ({
+  w: 400,
+  h: 300,
+  from: { ...whole, file, page, ...more },
+});
+
+async function words(bytes: Uint8Array) {
+  const { numPages } = await openPdf(bytes);
+  return Promise.all(
+    Array.from({ length: numPages }, async (_, i) => {
+      const { lines } = await readPage(bytes, i + 1);
+      return lines.map((l) => l.text).join("|");
+    }),
+  );
+}
+
+// everything the file holds, unpacked
+async function insides(bytes: Uint8Array) {
+  const doc = await PDFDocument.load(bytes);
+  const out: string[] = [];
+  const { decodePDFRawStream, PDFRawStream } = await import("@cantoo/pdf-lib");
+  for (const [, o] of doc.context.enumerateIndirectObjects()) {
+    out.push(o.toString());
+    if (o instanceof PDFRawStream)
+      try {
+        out.push(new TextDecoder("latin1").decode(decodePDFRawStream(o).decode()));
+      } catch {
+        // a picture, which is not written in words
+      }
+  }
+  return out.join("\n");
+}
+const hexed = (s: string) =>
+  [...s].map((c) => c.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")).join("");
+
+describe("making a file", () => {
+  it("puts pages of two files in any order, some of them twice, some blank", async () => {
+    const files = new Map([
+      ["a", await made(["one", "two", "three"])],
+      ["b", await made(["other"])],
+    ]);
+    const sheets = [from("a", 2), from("b", 0), { w: 200, h: 100 }, from("a", 0), from("a", 2)];
+    const out = await write({ files, sheets, title: "Joined" });
+    expect(await words(out)).toEqual(["three", "other", "", "one", "three"]);
+    const doc = await PDFDocument.load(out);
+    expect(doc.getTitle()).toBe("Joined");
+    expect(doc.getPage(2).getSize()).toEqual({ width: 200, height: 100 });
+  });
+
+  it("keeps nothing of a page that was left out, not even through a link to it", async () => {
+    const bytes = await made(["kept", "secret"], undefined, (doc) => {
+      const Dest = [doc.getPage(1).ref, "Fit"];
+      const link = { Type: "Annot", Subtype: "Link", Rect: [0, 0, 9, 9], Dest };
+      doc.getPage(0).node.addAnnot(doc.context.register(doc.context.obj(link)));
+    });
+    for (const main of ["a", "b"]) {
+      const files = new Map([
+        ["a", bytes],
+        ["b", await made(["x", "y"])],
+      ]);
+      const extra = main === "b" ? [from("b", 0), from("b", 1)] : [];
+      const out = await write({ files, sheets: [from("a", 0), ...extra], title: "" });
+      expect((await words(out))[0]).toBe("kept");
+      expect(await insides(bytes)).toContain(hexed("secret"));
+      expect(await insides(out)).not.toContain(hexed("secret"));
+    }
+  });
+
+  it("takes a changed string out of the file, and leaves it on a second copy of the page", async () => {
+    const a = await made(["old words"]);
+    const { said } = await readPage(a);
+    const gone = said.map((s): Gone => [s.n, s.room]);
+    const files = new Map([["a", a]]);
+    const changed = from("a", 0, { gone, strings: said.length });
+    const one = await write({ files, sheets: [changed], title: "" });
+    expect(await words(one)).toEqual([""]);
+    expect(await insides(one)).not.toContain(hexed("old words"));
+    const two = await write({ files, sheets: [changed, from("a", 0)], title: "" });
+    expect(await words(two)).toEqual(["", "old words"]);
+  });
+
+  it.each([0, 90, 180, 270])(
+    "lays drawings the right way up on a page turned by %i",
+    async (turn) => {
+      for (const own of [0, 90]) {
+        const a = await made(["under"], (page) => {
+          page.setRotation(degrees(own));
+          page.setCropBox(10, 20, 300, 200);
+        });
+        const upright = (own + turn) % 180 === 0;
+        const [w, h] = upright ? [300, 200] : [200, 300];
+        const over = await PDFDocument.create();
+        over.addPage([w, h]).drawText("over", { x: 30, y: h - 50, size: 10 });
+        const out = await write({
+          files: new Map([["a", a]]),
+          sheets: [{ ...from("a", 0, { turn }), w, h, over: 0 }],
+          drawings: await over.save(),
+          title: "",
+        });
+        const { said } = await readPage(out);
+        const s = said.find((x) => x.text === "over")!;
+        expect([s.x, s.y, s.angle].map((v) => Math.round(v) + 0)).toEqual([30, 50, 0]);
+      }
+    },
+  );
+
+  it("makes a page with hidden parts a picture, with nothing of the page left", async () => {
+    const png = Uint8Array.from(
+      atob(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+      ),
+      (c) => c.charCodeAt(0),
+    );
+    const a = await made(["secret", "open"], (page, n) => {
+      const field = page.doc.getForm().createTextField(`f${n}`);
+      field.setText(n ? "shown" : "hush");
+      field.addToPage(page, { x: 10, y: 10, width: 100, height: 20 });
+    });
+    const sheet = { ...from("a", 0), picture: { bytes: png, type: "png" as const } };
+    const out = await write({
+      files: new Map([["a", a]]),
+      sheets: [sheet, from("a", 1)],
+      title: "",
+    });
+    expect(await words(out)).toEqual(["", "open"]);
+    const all = await insides(out);
+    for (const word of ["secret", "hush"]) {
+      expect(all).not.toContain(hexed(word));
+      expect(all).not.toContain(word);
+    }
+    const form = (await PDFDocument.load(out)).getForm();
+    expect(form.getFields().map((f) => f.getName())).toEqual(["f1"]);
+  });
+});
+
+describe("forms", () => {
+  const form = () =>
+    made(["form"], (page) => {
+      const f = page.doc.getForm();
+      f.createTextField("name").addToPage(page, { x: 10, y: 10, width: 200, height: 20 });
+      f.createCheckBox("yes").addToPage(page, { x: 10, y: 40, width: 20, height: 20 });
+      const size = f.createRadioGroup("size");
+      size.addOptionToPage("S", page, { x: 10, y: 70, width: 20, height: 20 });
+      size.addOptionToPage("L", page, { x: 40, y: 70, width: 20, height: 20 });
+    });
+  const values = { a: { name: "Asha", yes: true, size: "L", missing: "?" } };
+
+  it("fills in fields that stay fields", async () => {
+    const files = new Map([["a", await form()]]);
+    const out = await write({ files, sheets: [from("a", 0)], values, title: "" });
+    const f = (await PDFDocument.load(out)).getForm();
+    expect(f.getTextField("name").getText()).toBe("Asha");
+    expect(f.getCheckBox("yes").isChecked()).toBe(true);
+    expect(f.getRadioGroup("size").getSelected()).toBe("L");
+  });
+
+  it("makes them a part of the page, always for an added file", async () => {
+    const files = new Map([
+      ["a", await form()],
+      ["b", await made(["x", "y"])],
+    ]);
+    const fixed = await write({ files, sheets: [from("a", 0)], values, fixed: true, title: "" });
+    const added = await write({
+      files,
+      sheets: [from("b", 0), from("b", 1), from("a", 0)],
+      values,
+      title: "",
+    });
+    expect((await words(fixed))[0]).toContain("Asha");
+    expect((await words(added))[2]).toContain("Asha");
+    expect((await PDFDocument.load(fixed)).getForm().getFields()).toHaveLength(0);
+  });
+
+  it("keeps letters the font of the form lacks", async () => {
+    const files = new Map([["a", await form()]]);
+    const said = { a: { name: "आशा" } };
+    const out = await write({ files, sheets: [from("a", 0)], values: said, title: "" });
+    expect((await PDFDocument.load(out)).getForm().getTextField("name").getText()).toBe("आशा");
+  });
+});
+
+describe("protection", () => {
+  it("saves with a password, and opens only with it", async () => {
+    const files = new Map([["a", await made(["private"])]]);
+    const out = await write({ files, sheets: [from("a", 0)], title: "", password: "pw" });
+    await expect(unlock(out)).rejects.toThrow(Locked);
+    await expect(unlock(out, "no")).rejects.toThrow(Locked);
+    expect(await words(await unlock(out, "pw"))).toEqual(["private"]);
+  });
+
+  it("opens a file that is only protected against changes", async () => {
+    const doc = await PDFDocument.create();
+    doc.addPage().drawText("read me");
+    doc.encrypt({ ownerPassword: "owner", userPassword: "" });
+    const free = await unlock(await doc.save());
+    expect((await PDFDocument.load(free)).isEncrypted).toBe(false);
+    expect(await words(free)).toEqual(["read me"]);
+  });
+
+  it("hands back an open file untouched", async () => {
+    const a = await made(["open"]);
+    expect(await unlock(a)).toBe(a);
+  });
+});

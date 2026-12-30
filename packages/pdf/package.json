@@ -1,0 +1,24 @@
+{
+  "name": "@arture/pdf",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./write": "./src/writer.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@cantoo/pdf-lib": "2.11.1"
+  },
+  "devDependencies": {
+    "fontkit": "3.0.0",
+    "pdfjs-dist": "6.5.438",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}
