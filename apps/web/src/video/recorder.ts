@@ -11,6 +11,9 @@ export type Take =
 
 const COUNT = 3;
 const KINDS = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"];
+const hangUp = (stream: MediaStream) => {
+  for (const t of stream.getTracks()) t.stop();
+};
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const WHY: Record<string, string> = {
@@ -25,7 +28,11 @@ export class Recorder {
   private listeners = new Set<() => void>();
   private stream: MediaStream | null = null;
   private media: MediaRecorder | null = null;
-  private meter: { audio: AudioContext; node: AnalyserNode } | null = null;
+  private meter: {
+    audio: AudioContext;
+    node: AnalyserNode;
+    wave: Float32Array<ArrayBuffer>;
+  } | null = null;
   private run = 0;
 
   constructor(private session: Session) {}
@@ -45,9 +52,9 @@ export class Recorder {
   // how loud it is right now, 0 to 1
   level() {
     if (!this.meter) return 0;
-    const wave = new Float32Array(this.meter.node.fftSize);
-    this.meter.node.getFloatTimeDomainData(wave);
-    return Math.min(1, Math.max(...wave.map(Math.abs)) * 1.4);
+    const { node, wave } = this.meter;
+    node.getFloatTimeDomainData(wave);
+    return Math.min(1, wave.reduce((most, v) => Math.max(most, Math.abs(v)), 0) * 1.4);
   }
 
   async start(aloud: boolean) {
@@ -60,8 +67,9 @@ export class Recorder {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: aloud, noiseSuppression: true, autoGainControl: true },
       });
+      // given up while the browser was asking, and maybe begun again since
+      if (run !== this.run) return hangUp(stream);
       this.stream = stream;
-      if (run !== this.run) return this.letGo();
       this.listen(stream);
       for (let left = COUNT; left; left--) {
         this.set({ at: "counting", left });
@@ -70,6 +78,7 @@ export class Recorder {
       }
       await this.record(stream, aloud);
     } catch (e) {
+      if (run !== this.run) return;
       this.letGo();
       const name = e instanceof Error ? e.name : "";
       this.set({ at: "idle", error: WHY[name] ?? "The microphone could not be used." });
@@ -121,6 +130,11 @@ export class Recorder {
   }
 
   private async save(blob: Blob, start: number, ahead: number) {
+    const ok = await this.lay(blob, start, ahead).catch(() => false);
+    this.set({ at: "idle", ...(!ok && { error: "Nothing was recorded." }) });
+  }
+
+  private async lay(blob: Blob, start: number, ahead: number) {
     const { session } = this;
     const { store } = session.tl;
     const { fps } = store.project;
@@ -132,15 +146,15 @@ export class Recorder {
     );
     const from = Math.round(ahead * fps);
     const dur = got.ok ? Math.floor(got.asset.seconds * fps) - from : 0;
-    if (!got.ok || dur < 1) return this.set({ at: "idle", error: "Nothing was recorded." });
-    put(session, "Record a voice", [
+    if (!got.ok || dur < 1) return false;
+    const made = put(session, "Record a voice", [
       ...got.ops,
       {
         ...{ op: "add", as: "tmp_voice", type: "audio", start, dur },
         props: { asset: got.asset.id, in: from },
       },
     ]);
-    this.set({ at: "idle" });
+    return made.length > 0;
   }
 
   private listen(stream: MediaStream) {
@@ -148,10 +162,10 @@ export class Recorder {
     const node = audio.createAnalyser();
     node.fftSize = 1024;
     audio.createMediaStreamSource(stream).connect(node);
-    this.meter = { audio, node };
+    this.meter = { audio, node, wave: new Float32Array(node.fftSize) };
   }
   private letGo() {
-    for (const t of this.stream?.getTracks() ?? []) t.stop();
+    if (this.stream) hangUp(this.stream);
     void this.meter?.audio.close();
     this.stream = this.media = this.meter = null;
   }

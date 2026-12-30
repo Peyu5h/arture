@@ -36,6 +36,40 @@ test("a blocked microphone is said in words", async ({ page }) => {
   await expect(page.getByRole("alert").filter({ hasText: "microphone is blocked" })).toBeVisible();
 });
 
+test("a recording given up while the browser asks does not get in the way", async ({ page }) => {
+  // the first ask is answered long after the second
+  await page.addInitScript(() => {
+    const ask = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    const streams: MediaStream[] = [];
+    let asked = 0;
+    navigator.mediaDevices.getUserMedia = async (c) => {
+      const late = asked++ === 0;
+      if (late) await new Promise((r) => setTimeout(r, 2500));
+      const s = await ask(c);
+      streams.push(s);
+      return s;
+    };
+    const live = () => streams.filter((s) => s.getTracks().some((t) => t.readyState === "live"));
+    Object.assign(window, { open: () => [streams.length, live().length] });
+  });
+  await start(page);
+  await page.getByRole("button", { name: "Sounds" }).first().click();
+  const voice = page.getByRole("radio", { name: "Voice" });
+  await voice.click();
+  await page.getByRole("button", { name: "Record" }).click();
+  await expect(page.getByText("Allow the microphone")).toBeVisible();
+  // the panel is left and opened again, and with it a new recording
+  await page.getByRole("radio", { name: "Music" }).click();
+  await voice.click();
+  await page.getByRole("button", { name: "Record" }).click();
+  await expect(page.getByText("0:01", { exact: true })).toBeVisible();
+  const open = () => page.evaluate(() => (window as unknown as { open(): number[] }).open());
+  await expect.poll(open).toEqual([2, 1]);
+  await page.getByRole("button", { name: "Stop" }).click();
+  await expect(clips(page).and(page.locator("[data-type=audio]"))).toHaveCount(1);
+  await expect.poll(open).toEqual([2, 0]);
+});
+
 // eight seconds that speak for one and pause for one, by turns
 function talk() {
   const rate = 16_000;
