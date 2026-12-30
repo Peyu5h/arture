@@ -14,10 +14,9 @@ import {
   Underline,
 } from "lucide-react";
 import { FontPicker } from "../font-picker";
-import type { Edit } from "../look-props";
+import type { Board, Edit } from "../look-props";
 import { ColorRow } from "../panel-parts";
 import { Slider } from "../slider";
-import type { Viewport } from "../viewport";
 import { curved, fitText, oneLine } from "./fit";
 import { useTextStyle } from "./use-text-style";
 
@@ -29,7 +28,7 @@ const ALIGN = [
   { value: "justify", label: "Justify", Icon: AlignJustify },
 ] as const;
 
-type Props = { n: NodeOf<"text">; vp: Viewport; edit: Edit };
+type Props = { n: NodeOf<"text">; vp: Board; edit: Edit };
 
 export function TextProps({ n, vp, edit }: Props) {
   const { cur, style, show } = useTextStyle(vp, n);

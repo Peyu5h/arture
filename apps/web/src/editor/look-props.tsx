@@ -11,7 +11,11 @@ export type Edit = {
   show: (props: Record<string, unknown>) => void;
 };
 
-export const editing = (vp: Viewport, id: string): Edit => ({
+// where a change is shown and written, which need not be the canvas of a design
+export type Board = Pick<Viewport, "setPreview"> & {
+  apply: (label: string, ops: unknown[]) => unknown;
+};
+export const editing = (vp: Board, id: string): Edit => ({
   show: (props) => vp.setPreview(id, props as Partial<Node>),
   set(label, props) {
     vp.setPreview(id, null);
@@ -42,8 +46,30 @@ export function Corners({ n, edit }: { n: Node; edit: Edit }) {
   );
 }
 
-export function Look({ n, edit }: { n: Node; edit: Edit }) {
+export function Shadow({ n, edit }: { n: Node; edit: Edit }) {
   const shadow = n.effects?.find((e) => e.t === "shadow");
+  return (
+    <div className="flex items-center gap-2">
+      <span className="w-24 shrink-0 text-fg-muted text-xs">Shadow</span>
+      <SegmentedControl
+        label="Shadow"
+        className="min-w-0 flex-1 [&>*]:flex-1 [&>*]:px-0"
+        items={["None", ...SHADOWS.map((x) => x.label)].map((x) => ({ value: x, label: x }))}
+        // a shadow set elsewhere matches no preset and leaves every option off
+        value={
+          shadow
+            ? SHADOWS.find((x) => JSON.stringify(x.e) === JSON.stringify(shadow))?.label
+            : "None"
+        }
+        onChange={(v) =>
+          edit.set("Shadow", withEffect(n, "shadow", SHADOWS.find((x) => x.label === v)?.e ?? null))
+        }
+      />
+    </div>
+  );
+}
+
+export function Look({ n, edit }: { n: Node; edit: Edit }) {
   return (
     <>
       <Corners n={n} edit={edit} />
@@ -55,26 +81,7 @@ export function Look({ n, edit }: { n: Node; edit: Edit }) {
         onMove={(v) => edit.show({ opacity: v / 100 })}
         onChange={(v) => edit.set("Opacity", { opacity: v / 100 })}
       />
-      <div className="flex items-center gap-2">
-        <span className="w-24 shrink-0 text-fg-muted text-xs">Shadow</span>
-        <SegmentedControl
-          label="Shadow"
-          className="min-w-0 flex-1 [&>*]:flex-1 [&>*]:px-0"
-          items={["None", ...SHADOWS.map((x) => x.label)].map((x) => ({ value: x, label: x }))}
-          // a shadow set elsewhere matches no preset and leaves every option off
-          value={
-            shadow
-              ? SHADOWS.find((x) => JSON.stringify(x.e) === JSON.stringify(shadow))?.label
-              : "None"
-          }
-          onChange={(v) =>
-            edit.set(
-              "Shadow",
-              withEffect(n, "shadow", SHADOWS.find((x) => x.label === v)?.e ?? null),
-            )
-          }
-        />
-      </div>
+      <Shadow n={n} edit={edit} />
     </>
   );
 }

@@ -1,7 +1,7 @@
 import { normalizeRuns } from "@arture/engine";
 import type { NodeOf, TextRun } from "@arture/schema";
 import { useSyncExternalStore } from "react";
-import type { Viewport } from "../viewport";
+import type { Board } from "../look-props";
 import { activeText } from "./active";
 import { attrsOf, MARK, type RunAttrs } from "./doc";
 import { fitText } from "./fit";
@@ -9,7 +9,7 @@ import { fitText } from "./fit";
 type Patch = (r: RunAttrs) => Partial<RunAttrs>;
 
 // styles the selected characters while the text editor is open, the whole layer otherwise
-export function useTextStyle(vp: Viewport, n: NodeOf<"text">) {
+export function useTextStyle(vp: Board, n: NodeOf<"text">) {
   useSyncExternalStore(activeText.subscribe, activeText.version, () => 0);
   const live = activeText.get();
   const editor = live && !live.isDestroyed ? live : null;

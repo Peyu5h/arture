@@ -44,7 +44,7 @@ export class Renderer {
   readonly masks = new Map<string, Sheet>();
   trial: Trial = NONE;
   // layers under this one only, or everything
-  private words = new Map<string, { made: Layer; scale: number; origin: Origin }>();
+  private words = new Map<string, { made: string; room: number; origin: Origin }>();
   private runs = new Map<string, { of: unknown; tex: WebGLTexture }>();
   private pool: Pool;
   // what was shown last
@@ -144,16 +144,18 @@ export class Renderer {
     const scale = Math.hypot(to[0], to[1]);
     const sheet = this.sheetOf(l, 1 / scale);
     const tex = sheet?.tex;
-    if (!tex) {
+    if (!sheet || !tex) {
       pool.give(made);
       return null;
     }
     onto(gl, made);
-    const { x, y, w, h } = sheet!.box;
-    // words are drawn as large as they are seen, so their px are not those of the layer
-    const k = l.type === "node" ? sheet!.box.w / l.size[0] : 1;
+    const { x, y, w, h } = sheet.box;
+    // words are drawn as large as they are seen and with room round them, so their px are not
+    // those of the layer
+    const room = this.words.get(l.id)?.room ?? 0;
+    const k = l.type === "node" ? w / (l.size[0] + room * 2) : 1;
     this.place.run({
-      ...{ pic: tex, to: mat3(times([k, 0, 0, k, 0, 0], to)), box: [x, y, w, h] },
+      ...{ pic: tex, to: mat3(times([k, 0, 0, k, room * k, room * k], to)), box: [x, y, w, h] },
       // close up every px is seen for what it is
       ...{ view: [view.w, view.h], crisp: l.type !== "node" && scale < 0.25 },
     });
@@ -215,12 +217,12 @@ export class Renderer {
   private wordsOf(l: LayerOf<"node">, scale: number): Origin {
     // in steps, so that zooming does not draw them anew each time
     const k = 2 ** Math.ceil(Math.log2(Math.max(0.05, scale)));
+    const made = `${k} ${l.size} ${JSON.stringify(l.node)}`;
     const had = this.words.get(l.id);
-    const same = had?.made.type === "node" && had.made.node === l.node && had.scale === k;
-    if (same && had.made.size.join() === l.size.join()) return had.origin;
-    const image = picture(l, k);
+    if (had?.made === made) return had.origin;
+    const { image, room } = picture(l, k);
     const origin = { image, w: image.width, h: image.height };
-    this.words.set(l.id, { made: l, scale: k, origin });
+    this.words.set(l.id, { made, room, origin });
     return origin;
   }
   // fonts that came later change how words look
