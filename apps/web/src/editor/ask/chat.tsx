@@ -20,6 +20,7 @@ import { useDeck, useSlideWork } from "./deck/use-deck";
 import { DockHeader, Loading, Notice } from "./dock-chrome";
 import { DraftPicker } from "./drafts";
 import { agentFocus, made } from "./focus";
+import { useFollow } from "./follow";
 import { instant } from "./intents";
 import { journalOf } from "./kept";
 import { type Request, useLink } from "./link";
@@ -116,23 +117,7 @@ export function Chat({
     return () => clearTimeout(t);
   }, [busy, error, engine, last, ask, since]);
 
-  // new work is easier to judge without handles on it
-  const request = messages
-    .findLast((m) => m.role === "user")
-    ?.parts.find((p) => p.type === "text")?.text;
-  const added = busy ? [...made(messages)].join() : "";
-  useEffect(() => {
-    const ids = added.split(",").filter((id) => (engine.store.get(id)?.type ?? "page") !== "page");
-    const all = engine.store.childIds(pageId).every((id) => ids.includes(id));
-    if (ids.length) engine.select([]);
-    if (request && all && ids.length > 3) localDocs.name(docId, nameFor(request));
-  }, [added, request, engine, pageId, docId]);
-
-  // the view goes with the work when it moves to another page
-  const at = engine.store.absolute(layers.at(-1) ?? "").page?.id;
-  useEffect(() => {
-    if (at && at !== vp.getState().page) vp.setPage(at);
-  }, [at, vp]);
+  useFollow(ctx, docId, { messages, busy, layers });
 
   const [mood, label]: [Mood, string] =
     down || error
