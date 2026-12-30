@@ -124,6 +124,17 @@ export const PageNode = z.object({
   skipped: z.boolean().optional(),
   // how it comes on when presenting; a plain cut when absent
   transition: Transition.optional(),
+  // the page of an opened pdf that lies under it: the file by its hash, how far it was turned, and
+  // the strings taken out of it, each by its number of `strings` with the room it took
+  source: z
+    .object({
+      file: z.string(),
+      page: z.number().int().min(0),
+      turn: z.union([z.literal(0), z.literal(90), z.literal(180), z.literal(270)]),
+      gone: z.array(z.tuple([z.number().int().min(0), z.number()])).default([]),
+      strings: z.number().int().min(0).default(0),
+    })
+    .optional(),
   // what a slide was made from, so it can be made again: a SlideBrief of ai-client
   brief: z.record(z.string(), z.unknown()).optional(),
 });

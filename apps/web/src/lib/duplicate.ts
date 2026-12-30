@@ -12,10 +12,13 @@ export async function duplicateDoc(id: string) {
   const copy =
     src.kind === "video"
       ? localDocs.createVideo({ w: src.w, h: src.h, title })
-      : src.kind
-        ? localDocs.createDoc({ title, parent: src.parent })
-        : localDocs.create(src.w, src.h, title);
+      : src.kind === "pdf"
+        ? localDocs.createPdf({ w: src.w, h: src.h, title })
+        : src.kind
+          ? localDocs.createDoc({ title, parent: src.parent })
+          : localDocs.create(src.w, src.h, title);
   if (!src.blank) localDocs.update(copy.id, { blank: undefined });
+  if (src.kind === "pdf") await import("@/pdf/store").then((m) => m.copyFiles(id, copy.id));
   const to = new Y.Doc();
   Y.applyUpdate(to, Y.encodeStateAsUpdate(from));
   const b = new IndexeddbPersistence(`arture:doc:${copy.id}`, to);

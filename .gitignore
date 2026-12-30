@@ -15,6 +15,7 @@ coverage
 .env*.local
 .data
 test-results
+apps/web/public/pdfjs
 playwright-report
 *.tsbuildinfo
 next-env.d.ts

@@ -20,7 +20,7 @@ const Entry = z.object({
   // nothing on it yet
   blank: z.optional(z.literal(true)),
   // absent for a design
-  kind: z.optional(z.enum(["video", "doc"])),
+  kind: z.optional(z.enum(["video", "doc", "pdf"])),
   // the document this one is kept under
   parent: z.optional(z.string()),
   // the agent has worked on it, so there is a conversation to load
@@ -39,11 +39,13 @@ const Entry = z.object({
   deck: z.optional(z.literal(true)),
 });
 export type LocalDoc = z.infer<typeof Entry>;
+const PLACES = { video: "v", doc: "w", pdf: "f" };
 export const docHref = (d: Pick<LocalDoc, "id" | "kind">) =>
-  `/app/${d.kind === "video" ? "v" : d.kind ? "w" : "d"}/${d.id}`;
+  `/app/${d.kind ? PLACES[d.kind] : "d"}/${d.id}`;
+const LABELS = { video: "Video", doc: "Document", pdf: "PDF" };
 // what the lists say next to a name
 export const sizeLabel = (d: Pick<LocalDoc, "kind" | "w" | "h">) =>
-  d.kind === "video" ? "Video" : d.kind ? "Document" : `${d.w} × ${d.h}`;
+  d.kind ? LABELS[d.kind] : `${d.w} × ${d.h}`;
 
 export const KEY = "arture:docs";
 const THUMB = "arture:thumb:";
@@ -86,6 +88,7 @@ function write(docs: LocalDoc[]) {
 
 export const UNTITLED = "Untitled design";
 export const UNTITLED_DOC = "Untitled document";
+export const UNTITLED_PDF = "Untitled PDF";
 export const localDocs = {
   subscribe(l: () => void) {
     listeners.add(l);
@@ -147,6 +150,21 @@ export const localDocs = {
     write([doc, ...read()]);
     return doc;
   },
+  createPdf(from: Partial<LocalDoc> = {}) {
+    const doc: LocalDoc = {
+      id: crypto.randomUUID(),
+      title: UNTITLED_PDF,
+      blank: true,
+      w: 595,
+      h: 842,
+      ...from,
+      updatedAt: Date.now(),
+      starred: false,
+      kind: "pdf",
+    };
+    write([doc, ...read()]);
+    return doc;
+  },
   update(id: string, patch: Partial<Omit<LocalDoc, "id">>) {
     const docs = read();
     const doc = docs.find((d) => d.id === id);
@@ -154,7 +172,8 @@ export const localDocs = {
   },
   // a name somebody chose stays
   name(id: string, title: string) {
-    if (localDocs.get(id)?.title === UNTITLED) localDocs.update(id, { title });
+    const now = localDocs.get(id)?.title;
+    if (now === UNTITLED || now === UNTITLED_PDF) localDocs.update(id, { title });
   },
   ensure(id: string, w: number, h: number, empty: boolean) {
     if (read().some((d) => d.id === id)) return;
@@ -170,7 +189,9 @@ export const localDocs = {
   },
   // what was kept under it moves up in its place
   remove(id: string) {
-    const parent = localDocs.get(id)?.parent;
+    const { parent, kind } = localDocs.get(id) ?? {};
+    // the files it was made of are kept beside its document
+    if (kind === "pdf") void import("@/pdf/store").then((m) => m.dropFiles(id));
     const rest = read().filter((d) => d.id !== id);
     write(rest.map((d) => (d.parent === id ? { ...d, parent } : d)));
     localStorage.removeItem(THUMB + id);

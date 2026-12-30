@@ -25,7 +25,15 @@ function load(ref: string, src: string, tries = 3) {
   });
 }
 
+// where pictures come from that are neither on the web nor among the uploads, by how their ref begins
+const stores = new Map<string, (name: string) => Promise<Blob | undefined>>();
+
 async function source(ref: string) {
+  for (const [prefix, get] of stores)
+    if (ref.startsWith(prefix)) {
+      const blob = await get(ref.slice(prefix.length));
+      return blob && URL.createObjectURL(blob);
+    }
   if (!ref.startsWith(LOCAL_PREFIX)) return ref;
   // only this browser has the file until its upload finishes and the ref is swapped
   const f = await blobs.get(ref.slice(LOCAL_PREFIX.length));
@@ -62,6 +70,10 @@ export const images = {
   alias(from: string, to: string) {
     const img = cache.get(from);
     if (img && !cache.get(to)) cache.set(to, img);
+  },
+  from(prefix: string, get: (name: string) => Promise<Blob | undefined>) {
+    stores.set(prefix, get);
+    return () => stores.delete(prefix);
   },
   onLoad(l: () => void) {
     listeners.add(l);

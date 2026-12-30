@@ -74,7 +74,12 @@ export function Workspace({
           // opening alone is not an edit, so it must not move the design to the top
           if (edited) localDocs.update(docId, { blank: blank() || undefined });
         });
-        const vp = new Viewport(canvasRef.current!, d.engine, d.pageId, !!meta?.deck);
+        const vp = new Viewport(
+          canvasRef.current!,
+          d.engine,
+          d.pageId,
+          meta?.deck ? { pages: "single" } : {},
+        );
         viewport = vp;
         // the page takes the skeleton's place in one frame; the tools around it follow
         const off = vp.onPaint(() => {

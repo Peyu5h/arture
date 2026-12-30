@@ -29,6 +29,13 @@ const HANDLE = 8;
 // the one on screen, for controls that are handed a layer and nothing else
 export const current: { vp: Viewport | null } = { vp: null };
 
+export type Look = {
+  // one page at a time, or one under another; by the shape of the pages when it is not said
+  pages?: "single" | "stacked";
+  // draws a page with more under it than its background
+  draw?: typeof renderPage;
+};
+
 // owns the canvas, view and pointer tools; react only reads ui state
 export class Viewport {
   private ctx: CanvasRenderingContext2D;
@@ -52,8 +59,7 @@ export class Viewport {
     readonly canvas: HTMLCanvasElement,
     readonly engine: Engine,
     public pageId: string,
-    // shown one page at a time whatever its shape
-    private deck = false,
+    private look: Look = {},
   ) {
     this.ctx = canvas.getContext("2d")!;
     this.state = {
@@ -188,7 +194,8 @@ export class Viewport {
   // designs stack their pages down the canvas; decks show one page at a time
   get stacked() {
     const p = this.engine.store.get(this.pageId);
-    return !!p && !this.deck && !isDeck(p);
+    const { pages } = this.look;
+    return !!p && (pages ? pages === "stacked" : !isDeck(p));
   }
 
   // where the add page button goes, under the last page
@@ -312,14 +319,15 @@ export class Viewport {
   // every visible page, the active one with its live previews
   private drawPages(shown: Map<string, Partial<Node>>) {
     const { ctx, view, engine } = this;
-    if (!this.stacked) return renderPage(ctx, engine.store, this.pageId, view, shown, images.get);
+    const draw = this.look.draw ?? renderPage;
+    if (!this.stacked) return draw(ctx, engine.store, this.pageId, view, shown, images.get);
     const { clientWidth: cw, clientHeight: ch } = this.canvas;
     let clear = true;
     for (const s of this.stack().slots) {
       if (!onScreen(s, view, cw, ch)) continue;
       const v = { ...view, x: view.x - s.x, y: view.y - s.y };
       const own = s.id === this.pageId ? shown : undefined;
-      renderPage(ctx, engine.store, s.id, v, own, images.get, clear);
+      draw(ctx, engine.store, s.id, v, own, images.get, clear);
       clear = false;
     }
     if (!clear) return;

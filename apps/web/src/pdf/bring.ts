@@ -1,0 +1,124 @@
+import { toast } from "@arture/ui";
+import { localDocs } from "@/lib/local-docs";
+import { isImageFile } from "@/lib/store-file";
+import { addPages } from "./pages";
+import type { PdfSession } from "./session";
+import { keepFile } from "./store";
+
+const A4 = { w: 595, h: 842 };
+const LARGEST = 300e6;
+export const PICTURE = "pdf:";
+export const isPdf = (f: File) => f.type === "application/pdf" || /\.pdf$/i.test(f.name);
+
+const ask = (s: PdfSession, name: string, again: boolean) =>
+  new Promise<string | null>((resolve) => {
+    s.set("asking", {
+      name,
+      again,
+      answer: (password) => {
+        s.set("asking", null);
+        resolve(password);
+      },
+    });
+  });
+
+// the file without protection, asking for its password as often as it takes; null when given up
+async function opened(s: PdfSession, file: File) {
+  const read = async () => new Uint8Array(await file.arrayBuffer());
+  let free = await s.work.run("unlock", { bytes: await read() });
+  for (let again = false; !free; again = true) {
+    const password = await ask(s, file.name, again);
+    if (password === null) return null;
+    free = await s.work.run("unlock", { bytes: await read(), password });
+  }
+  return free;
+}
+
+async function bringPdf(s: PdfSession, file: File, after?: string) {
+  if (file.size > LARGEST) throw new Error(`${file.name} is over 300 MB`);
+  const bytes = await opened(s, file);
+  if (!bytes) return;
+  const name = await keepFile(s.id, new Blob([bytes as BlobPart], { type: "application/pdf" }));
+  const doc = await s.reader.file(name);
+  const pages = await Promise.all(
+    Array.from({ length: doc.numPages }, async (_, page) => {
+      const { width, height } = (await doc.getPage(page + 1)).getViewport({ scale: 1 });
+      const [w, h] = [Math.round(width * 100) / 100, Math.round(height * 100) / 100];
+      return { w, h, source: { file: name, page, turn: 0 as const, gone: [], strings: 0 } };
+    }),
+  );
+  return addPages(s, pages, after).at(-1);
+}
+
+export async function pictureOf(s: PdfSession, file: File) {
+  const bmp = await createImageBitmap(file).catch(() => null);
+  if (!bmp) throw new Error(`${file.name} could not be read as an image`);
+  const { width, height } = bmp;
+  bmp.close();
+  const asset = PICTURE + (await keepFile(s.id, file));
+  return { asset, width, height, name: file.name.replace(/\.\w+$/, "") || "Picture" };
+}
+
+// a picture becomes a page as wide as the others
+async function bringPicture(s: PdfSession, file: File, after?: string) {
+  const { asset, name, width, height } = await pictureOf(s, file);
+  const w = s.page?.w ?? A4.w;
+  return addPages(
+    s,
+    [{ w, h: Math.round((height / width) * w), picture: { asset, name } }],
+    after,
+  )[0];
+}
+
+// adds the pages of these files after a page, or at the end, in the order of the files
+export function bringPages(s: PdfSession, files: readonly File[], after?: string) {
+  return s.during("Opening", async () => {
+    const first = s.empty;
+    let place = after;
+    for (const file of files) {
+      if (isPdf(file)) place = (await bringPdf(s, file, place)) ?? place;
+      else if (isImageFile(file)) place = (await bringPicture(s, file, place)) ?? place;
+      else toast(`${file.name} cannot be added`, { description: "PDF files and pictures can." });
+    }
+    if (!first || s.empty) return;
+    // stepping back to nothing helps nobody
+    s.engine.history.manager.clear();
+    localDocs.name(s.id, files[0]!.name.replace(/\.\w+$/, ""));
+    s.changed();
+  });
+}
+
+export const blankPage = (s: PdfSession, after?: string) =>
+  addPages(s, [{ w: s.page?.w ?? A4.w, h: s.page?.h ?? A4.h }], after);
+
+// a picture laid on the page at a point of the screen
+export async function placePicture(
+  s: PdfSession,
+  file: File,
+  at?: { clientX: number; clientY: number },
+) {
+  const { vp, page } = s;
+  if (!vp || !page) return;
+  const { asset, name, width, height } = await pictureOf(s, file);
+  const k = Math.min(1, (page.w * 0.5) / width, (page.h * 0.5) / height);
+  const [w, h] = [Math.round(width * k), Math.round(height * k)];
+  const c = vp.toWorld(at);
+  const { ids } = vp.apply("Add picture", [
+    {
+      op: "create",
+      id: "tmp_1",
+      type: "image",
+      parentId: page.id,
+      props: {
+        name,
+        x: Math.round(c.x - w / 2),
+        y: Math.round(c.y - h / 2),
+        w,
+        h,
+        asset,
+        fit: "fill",
+      },
+    },
+  ]);
+  if (ids.tmp_1) s.engine.select([ids.tmp_1]);
+}
