@@ -2,9 +2,9 @@ import { cn, Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, Tooltip } 
 import { timecode } from "@arture/video";
 import { Ellipsis, Minus, Pause, Play, Plus, SkipBack, SkipForward } from "lucide-react";
 import { useRef, useSyncExternalStore } from "react";
+import { keyLabel } from "@/editor/key-label";
 import { iconBtn } from "@/editor/toolbar";
 import { type Ctx, command } from "./commands";
-import { keyLabel } from "./keys";
 import { MenuItems } from "./menu-items";
 import { useFrame, usePlaying, useSession } from "./use-session";
 
