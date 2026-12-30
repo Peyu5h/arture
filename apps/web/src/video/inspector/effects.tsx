@@ -22,7 +22,7 @@ export function EffectProps({
   return (
     <Fold title="Effects" set={!!list.length}>
       {list.map((e) => (
-        <div key={e.type} className="flex items-center gap-1">
+        <div key={e.type} className="flex items-center gap-1 [&_label]:w-19 [&_label]:truncate">
           <Slider
             label={nameOf(e)}
             value={e.amount}
