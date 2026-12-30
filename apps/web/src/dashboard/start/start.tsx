@@ -70,7 +70,7 @@ export function StartArea({
       </h1>
       <TabsList
         aria-labelledby="making"
-        className="mt-3 h-10 justify-start gap-5 overflow-x-auto px-0 max-sm:justify-between max-sm:gap-3"
+        className="mt-3 h-10 justify-start gap-5 overflow-x-auto px-0 [scrollbar-width:none] max-sm:justify-between max-sm:gap-3"
       >
         {KINDS.map((k) => (
           <TabsTrigger
