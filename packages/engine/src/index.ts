@@ -6,6 +6,7 @@ export * from "./engine";
 export { pageColour } from "./ground";
 export * from "./history";
 export * from "./hug";
+export * from "./journal";
 export * from "./lint";
 export * from "./outline";
 export { boxOf, isBent } from "./render/bend";
