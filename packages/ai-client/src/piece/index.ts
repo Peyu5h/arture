@@ -1,3 +1,4 @@
+export { brandPrompt, LOGO, wantsBrand } from "./brand";
 export * from "./brief";
 export { pieceOf } from "./detect";
 export { FIELDS, type Field, type FieldId, PIECE, type PieceKind } from "./kinds";
