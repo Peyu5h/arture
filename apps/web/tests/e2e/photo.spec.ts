@@ -147,6 +147,7 @@ test("a copied photo keeps its paint when the first one is deleted", async ({ pa
   await expect(card("field copy")).toBeVisible();
   await card("field").click();
   await page.getByRole("menuitem", { name: "Delete" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
   await page
     .getByRole("link", { name: /field copy/ })
     .first()
