@@ -16,12 +16,13 @@ type Parts = UIMessage["parts"];
 const START = "data-start";
 
 // a request as it is sent: the words, what was filled in on the card, their picture, the design
-// it begins from, and last the same in words for the model, which nobody is shown
-export function said(text: string, piece?: PieceBrief, start?: Start): Parts {
+// it begins from, and last the same and their brand in words for the model, which nobody is shown
+export function said(text: string, piece?: PieceBrief, start?: Start, brand?: string): Parts {
   const url = pictureOf(piece?.photo?.id);
-  const told = start
+  const facts = start
     ? startPrompt(start.title, piece, start.samples)
     : piece?.facts && factsPrompt(piece);
+  const told = [facts, brand].filter(Boolean).join("\n\n");
   return [
     { type: "text", text },
     ...(piece?.facts || url ? [{ type: FACTS, data: piece } as const] : []),

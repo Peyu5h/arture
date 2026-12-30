@@ -9,6 +9,7 @@ import {
   type SlideBrief,
   slidesIn,
 } from "@arture/ai-client";
+import { brandFor } from "../brand";
 import { type Line, readPlan } from "../draft-line";
 
 // id keeps a row the same row while the list around it changes
@@ -148,7 +149,9 @@ export function deckPlan(at: Promise<Line>, brief: string) {
       const each = (plan: unknown) => {
         look = DeckLook.safeParse(plan).data;
       };
-      await readPlan(at, "/look", { brief, slides, seen }, each, quit.signal).catch(() => {});
+      const brand = brandFor(brief, undefined, true);
+      const asked = { brief: brand ? `${brief}\n\n${brand}` : brief, slides, seen };
+      await readPlan(at, "/look", asked, each, quit.signal).catch(() => {});
       if (quit.signal.aborted) return;
       look = mendLook(look ?? houseLook(seen));
       seen.push(`${look.name}: ${look.idea}`.slice(0, 400));

@@ -4,6 +4,7 @@ import { getToolName, isToolUIPart, type UIMessage } from "ai";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Ctx } from "../commands";
 import { photoJobs } from "../edit-image";
+import { brandFor } from "./brand";
 import { saysEnough } from "./brief";
 import { made, touched } from "./focus";
 import { inOrder } from "./in-order";
@@ -131,7 +132,8 @@ export function useSession(host: string, ctx: Ctx, docId: string) {
         ),
       };
       clear.current = !!start || (fresh && (!!piece || saysEnough(text)));
-      void sendMessage({ role: "user", parts: said(text, piece, start) }, body(piece));
+      const brand = brandFor(text, piece?.kind, fresh && !start);
+      void sendMessage({ role: "user", parts: said(text, piece, start, brand) }, body(piece));
     },
     retry() {
       turn.begin();

@@ -1,11 +1,13 @@
 "use client";
 
 import { useChat } from "@ai-sdk/react";
+import { pieceOf } from "@arture/ai-client/piece";
 import { applyOps, copyOps, type Engine, LOCAL } from "@arture/engine";
 import { Button } from "@arture/ui";
 import { CardAction, Option, OptionSkeleton, Options } from "@arture/ui/agent";
 import { X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { brandFor } from "./brand";
 import { subject } from "./brief";
 import { type Draft as Drafter, drafter, stateOf } from "./designer";
 import { direct } from "./draft-line";
@@ -90,7 +92,11 @@ export function DraftPicker(p: {
   onClose: () => void;
 }) {
   const { engine, pageId, host, docId, onUse, onClose } = p;
-  const brief = subject(p.brief);
+  const [brief] = useState(() => {
+    const asked = subject(p.brief);
+    const brand = brandFor(asked, pieceOf(asked), true);
+    return brand ? `${asked}\n\n${brand}` : asked;
+  });
   const [page] = useState(() => {
     const { w, h } = engine.store.get(pageId) ?? { w: 1080, h: 1080 };
     return { w, h };

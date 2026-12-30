@@ -423,3 +423,32 @@ test("an idle dock settles instead of animating forever", async ({ page }) => {
   // a blink or two is fine; a bob is 180 of them
   expect(frames).toBeLessThan(60);
 });
+
+test("a brand read from a logo goes along with new designs", async ({ page, request }) => {
+  const { agentHost } = await (await request.get("/api/config")).json();
+  await page.goto("/app");
+  await page.getByRole("button", { name: "Brand kit" }).click();
+  const kit = page.getByRole("dialog", { name: "Brand kit" });
+  const logo = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 100"><path d="M10 90 50 10l40 80Z" fill="#0f4c3a"/><path d="M100 30h180v40H100Z" fill="#f2b705"/></svg>`;
+  await kit
+    .getByLabel("Logo file")
+    .setInputFiles({ name: "northline.svg", mimeType: "image/svg+xml", buffer: Buffer.from(logo) });
+  await expect(kit.getByAltText("Your logo")).toBeVisible();
+  await expect(kit.getByLabel("Brand colour 1", { exact: true })).toHaveValue("#f2b705");
+  await expect(kit.getByLabel("Brand colour 2", { exact: true })).toHaveValue("#0f4c3a");
+  await kit.getByLabel("Brand name").fill("Northline");
+  await page.keyboard.press("Escape");
+  await expect(kit).toHaveCount(0);
+  test.skip(!agentHost, "no agent configured");
+
+  const sent: string[] = [];
+  page.on("websocket", (w) => w.on("framesent", (f) => sent.push(String(f.payload))));
+  await page.goto(`/app/d/e2e-brand-${Date.now()}`);
+  const dock = page.getByRole("region", { name: "Ask Arture" });
+  await dock.getByLabel("Message Arture").fill("Spring open day");
+  await dock.getByLabel("Message Arture").press("Enter");
+  await expect(dock.getByText(/I added your request/)).toBeVisible({ timeout: 15_000 });
+  expect(sent.join()).toContain("#f2b705, #0f4c3a");
+  // told to the model, not to the person
+  await expect(dock.getByText(/THEIR BRAND/)).toHaveCount(0);
+});
