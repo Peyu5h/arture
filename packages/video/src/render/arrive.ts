@@ -1,5 +1,4 @@
-import { loopAt, type Moment } from "../model/motion";
-import type { MotionType, Side } from "../model/style";
+import { loopAt, type Moment, sideOf } from "../model/motion";
 import type { Ctx } from "./compose";
 
 type Size = { w: number; h: number };
@@ -15,7 +14,6 @@ function bounced(t: number) {
     if (t < until / 2.75) return 7.5625 * (t - at / 2.75) ** 2 + top;
   return 7.5625 * (t - 2.625 / 2.75) ** 2 + 0.984375;
 }
-const SIDES: Partial<Record<MotionType, Side>> = { mask: "down", bounce: "up" };
 // dark twice on the way to staying on, never fast enough to hurt
 const NEON = [0, 0.8, 0.2, 1, 0.55, 1];
 const SLATS = 8;
@@ -33,7 +31,7 @@ export function arrive(ctx: Ctx, m: Moment | null, size: Size, unit: number, dra
   if (p <= 0) return;
   const soft = back(p, 3);
   const firm = back(p, 4);
-  const side = m.from ?? SIDES[type] ?? "left";
+  const side = m.from ?? sideOf(type);
   const across = side === "left" ? -1 : side === "right" ? 1 : 0;
   const down = side === "up" ? -1 : side === "down" ? 1 : 0;
   // letters reach a little out of the box they are measured in

@@ -1,22 +1,21 @@
 import type { EffectType } from "../model/effect";
+import type { Size } from "../model/frame";
 import { type Join, SHADED } from "../model/transition";
 import type { Ctx } from "./compose";
 import { lumaMask } from "./luma";
-import { trace } from "./mask";
 import { turnPage } from "./page";
 import { layOver } from "./picture";
 import { type Draw, over, sheet, soften } from "./sheets";
+import { clamp, smooth, uncover } from "./uncover";
 
-const smooth = (t: number) => t * t * (3 - 2 * t);
 type Edges = readonly [number, number];
-const clamp = (t: number) => Math.max(0, Math.min(1, t));
 
 // draws two clips on the way from one to the other; `p` goes from 0 to 1
 export function transit(
   ctx: Ctx,
   { type, side }: Pick<Join, "type" | "side">,
   p: number,
-  size: { w: number; h: number },
+  size: Size,
   out: Draw,
   into: Draw,
 ) {
@@ -76,16 +75,8 @@ export function transit(
       return pane(out, by, [half + by, long]);
     }
     case "zoom": {
-      const near = (draw: Draw, k: number) => (c: Ctx) => {
-        c.save();
-        c.translate(w / 2, h / 2);
-        c.scale(k, k);
-        c.translate(-w / 2, -h / 2);
-        draw(c);
-        c.restore();
-      };
-      const mid = smooth(clamp((p - 0.3) / 0.4));
-      return dissolve(ctx, mid, near(out, 1 + 1.6 * p ** 2), near(into, 1 + 1.6 * (1 - p) ** 2));
+      const near = (draw: Draw, by: number) => about(draw, size, 1 + 1.6 * by ** 2);
+      return dissolve(ctx, smooth(clamp((p - 0.3) / 0.4)), near(out, p), near(into, 1 - p));
     }
     case "blur": {
       const soft = (draw: Draw, by: number) => (c: Ctx) => {
@@ -95,21 +86,6 @@ export function transit(
       const mid = smooth(clamp((p - 0.25) / 0.5));
       return dissolve(ctx, mid, soft(out, clamp(p * 2)), soft(into, clamp((1 - p) * 2)));
     }
-    case "circle":
-      return masked(ctx, out, into, (c) => {
-        const r = (smooth(p) * Math.hypot(w, h)) / 2;
-        c.beginPath();
-        c.arc(w / 2, h / 2, r, 0, Math.PI * 2);
-        c.fill();
-      });
-    case "clock":
-      return masked(ctx, out, into, (c) => {
-        const top = -Math.PI / 2;
-        c.beginPath();
-        c.moveTo(w / 2, h / 2);
-        c.arc(w / 2, h / 2, Math.hypot(w, h), top, top + smooth(p) * Math.PI * 2);
-        c.fill();
-      });
     case "luma": {
       const mask = lumaMask(sheet(0, ctx, out).canvas, p);
       return masked(ctx, out, into, (c) => c.drawImage(mask, 0, 0, w, h));
@@ -119,17 +95,10 @@ export function transit(
     case "page":
       return turnPage(ctx, p, size, out, into);
     case "spin": {
-      const turn = (draw: Draw, by: number) => (c: Ctx) => {
-        c.save();
-        c.translate(w / 2, h / 2);
-        // near enough that no corner of it comes into view
-        const k = 1 + Math.abs(Math.sin(by * 2)) * (Math.hypot(w, h) / Math.min(w, h) - 1) * 0.9;
-        c.rotate(by);
-        c.scale(k, k);
-        c.translate(-w / 2, -h / 2);
-        draw(c);
-        c.restore();
-      };
+      const far = (Math.hypot(w, h) / Math.min(w, h) - 1) * 0.9;
+      // near enough that no corner of it comes into view
+      const turn = (draw: Draw, by: number) =>
+        about(draw, size, 1 + Math.abs(Math.sin(by * 2)) * far, by);
       const mid = smooth(clamp((p - 0.38) / 0.24));
       return dissolve(ctx, mid, turn(out, 1.1 * p ** 2), turn(into, -1.1 * (1 - p) ** 2));
     }
@@ -146,52 +115,30 @@ export function transit(
       (p < 0.5 ? out : into)(ctx);
       return ctx.restore();
     }
-    case "blinds":
-      return masked(ctx, out, into, (c) => {
-        const slat = long / SLATS;
-        c.beginPath();
-        for (let i = 0; i < SLATS; i++) {
-          const at = whole(i * slat);
-          const wide = whole(slat * smooth(p)) + (p > 0.98 ? 1 : 0);
-          if (flat) c.rect(at, 0, wide, h);
-          else c.rect(0, at, w, wide);
-        }
-        c.fill();
-      });
-    case "tiles":
-      return masked(ctx, out, into, (c) => {
-        const tall = Math.max(2, Math.round((ROWS * h) / Math.min(w, h)));
-        const across = Math.max(2, Math.round((ROWS * w) / Math.min(w, h)));
-        c.beginPath();
-        for (let i = 0; i < tall * across; i++) {
-          // scattered, and the same each time it is drawn
-          const late = (i * 0.618034) % 1;
-          const k = smooth(clamp((p * 1.4 - late) / 0.4));
-          const [tw, th] = [w / across, h / tall];
-          const [x, y] = [((i % across) + 0.5) * tw, (Math.floor(i / across) + 0.5) * th];
-          const [a, b] = [whole(x - (tw * k) / 2), whole(y - (th * k) / 2)];
-          if (k) c.rect(a, b, whole(x + (tw * k) / 2) - a, whole(y + (th * k) / 2) - b);
-        }
-        c.fill();
-      });
-    case "heart":
-    case "star":
-      return masked(ctx, out, into, (c) => {
-        // until its inside is as large as the frame
-        const k = smooth(p) ** 1.5 * (type === "star" ? 6 : 4);
-        const side = (Math.max(w, h) * k) / 2;
-        c.translate(w / 2, h / 2);
-        trace(c, { ...SHAPE, shape: type, w: side / w, h: side / h }, size);
-        c.fill();
-      });
-    default:
+    case "glitch":
+    case "mosaic":
+    case "burn":
+    case "ripple":
+    case "shake":
+    case "rush":
       return shook(ctx, SHADED[type], p, out, into);
+    default:
+      return masked(ctx, out, into, (c) => uncover(c, type, smooth(p), size, flat));
   }
 }
 
-const SLATS = 8;
-const ROWS = 5;
-const SHAPE = { x: 0, y: 0, turn: 0, soft: 0, out: false };
+// a clip larger than it is and turned, around the middle of the frame
+const about =
+  (draw: Draw, { w, h }: Size, scale: number, turn = 0): Draw =>
+  (c) => {
+    c.save();
+    c.translate(w / 2, h / 2);
+    c.rotate(turn);
+    c.scale(scale, scale);
+    c.translate(-w / 2, -h / 2);
+    draw(c);
+    c.restore();
+  };
 
 // one picture gives way to the other while an effect is at its strongest
 function shook(ctx: Ctx, effect: EffectType, p: number, out: Draw, into: Draw) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LoopType, loopAt, MotionType } from "../../src";
+import { LoopType, loopAt, MotionType, sideOf } from "../../src";
 import { KINDS, LEAVING, LOOPS, MOTIONS } from "../../src/library";
 import { arrive } from "../../src/render/arrive";
 import type { Ctx } from "../../src/render/compose";
@@ -9,6 +9,7 @@ it("offers every motion and loop there is", () => {
   expect(LOOPS.map((l) => l.type).sort()).toEqual([...LoopType.options].sort());
   expect(new Set(MOTIONS.map((m) => m.id)).size).toBe(MOTIONS.length);
   expect(Object.keys(LEAVING).filter((id) => !MOTIONS.some((m) => m.id === id))).toEqual([]);
+  for (const t of MotionType.options) expect(KINDS[t].sides?.[0] ?? sideOf(t), t).toBe(sideOf(t));
   for (const m of MOTIONS) if (m.from) expect(KINDS[m.type].sides, m.name).toContain(m.from);
 });
 

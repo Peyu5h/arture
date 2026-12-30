@@ -1,5 +1,5 @@
 import { type Clip, isVisual } from "./schema";
-import type { Loop, Motion } from "./style";
+import type { Loop, Motion, MotionType, Side } from "./style";
 
 const clamp = (t: number) => Math.max(0, Math.min(1, t));
 
@@ -17,6 +17,9 @@ export const fadeAt = (c: Pick<Clip, "dur" | "fadeIn" | "fadeOut">, at: number) 
 
 type Ends = { dur: number; enter?: Motion | undefined; exit?: Motion | undefined };
 // `p` is 0 when it is not there and 1 when it is
+// the side a motion comes from when none is given
+export const sideOf = (type: MotionType): Side =>
+  type === "mask" ? "down" : type === "bounce" ? "up" : "left";
 export type Moment = Omit<Motion, "dur"> & { p: number; leaving: boolean };
 
 // the entrance or exit a clip is in the middle of

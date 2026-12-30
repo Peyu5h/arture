@@ -43,7 +43,8 @@ export class Scene {
 
   // starts what this frame needs, and opens clips that show up within `ahead` frames
   prepare(cut: Cut, frame: number, ahead = 0) {
-    void missing(cut)?.then(this.onFrame);
+    // what could not be fetched is asked for again with the next frame
+    void missing(cut)?.then(this.onFrame, () => {});
     const now = clipsAt(cut, frame).filter((c) => c.type === "video");
     const needed = new Set(now.map(sourceKey));
     for (const c of now) {
