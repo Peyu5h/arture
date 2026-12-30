@@ -247,6 +247,7 @@ test("words take a colour and lines a side, and keep them", async ({ page }) => 
   const bar = page.getByRole("toolbar", { name: "Selected text" });
   await bar.getByRole("button", { name: "Text colour" }).click();
   await page.getByRole("menuitem", { name: "Blue" }).click();
+  await expect(page.getByRole("menu")).toHaveCount(0);
   await bar.getByRole("button", { name: "Alignment" }).click();
   await page.getByRole("menuitem", { name: "Centre" }).click();
   const check = async () => {
