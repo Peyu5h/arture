@@ -3,8 +3,7 @@ import { Keyboard } from "lucide-react";
 import { keyLabel } from "@/editor/key-label";
 import { iconBtn } from "@/editor/toolbar";
 import { COMMANDS } from "./commands";
-
-const GROUPS = ["Tools", "Edit", "Selection", "Layers", "View"] as const;
+import { GROUPS } from "./commands/command";
 
 export function ShortcutsButton() {
   return (

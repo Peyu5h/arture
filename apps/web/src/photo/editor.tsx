@@ -10,20 +10,26 @@ import {
   useDefaultLayout,
 } from "@arture/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { CommandSearch } from "@/components/command-search";
 import { EditorHeader } from "@/components/editor-header";
 import { localDocs } from "@/lib/local-docs";
 import { takeOver } from "@/video/handoff";
+import { bring } from "./bring";
+import { COMMANDS } from "./commands";
+import { GROUPS } from "./commands/command";
 import { BackButton, useFromDesign } from "./export/back";
 import { ExportMenu } from "./export/menu";
 import { bindKeys } from "./keys";
 import { isNode } from "./node/make";
 import { FillPanel, NodePanel } from "./node/panel";
+import { openSession } from "./open";
 import { Options } from "./options/options";
 import { DevelopPanel } from "./panel/develop";
 import { Layers } from "./panel/layers";
 import { type Panel, Rail } from "./rail";
-import { openSession, type Session } from "./session";
+import type { Session } from "./session";
 import { ShortcutsButton } from "./shortcuts-dialog";
+import { SizeWindow } from "./size";
 import { Stage } from "./stage/stage";
 import { Start } from "./start";
 import { watchThumbnail } from "./thumbnail";
@@ -55,7 +61,7 @@ export function PhotoEditor({ id }: { id: string }) {
         setSession(session);
         if (process.env.NODE_ENV === "development") Object.assign(window, { photo: session });
         const files = takeOver(id);
-        if (files.length) void session.open(files);
+        if (files.length) void bring(session, files);
       })
       .catch((e: unknown) => {
         if (!abort.signal.aborted) setError(e instanceof Error ? e.message : String(e));
@@ -79,7 +85,7 @@ export function PhotoEditor({ id }: { id: string }) {
           const files = [...e.dataTransfer.files];
           if (!files.length) return;
           e.preventDefault();
-          void s?.open(files);
+          if (s) void bring(s, files);
         }}
       >
         <EditorHeader id={id} what="photo" steps={s} tools={<ShortcutsButton />}>
@@ -98,7 +104,7 @@ export function PhotoEditor({ id }: { id: string }) {
           aria-label="Choose pictures"
           onChange={(e) => {
             const files = [...(e.target.files ?? [])];
-            if (files.length) void s?.open(files);
+            if (s && files.length) void bring(s, files);
             e.target.value = "";
           }}
         />
@@ -128,6 +134,7 @@ function Work({ s, onImport }: { s: Session; onImport: () => void }) {
     storage: localStorage,
   });
   const { layer } = s;
+  const searching = (open: boolean) => s.set("window", open ? "search" : null);
   const adjust = layer ? (
     <>
       {isNode(layer) && <NodePanel key={layer.id} s={s} layer={layer} />}
@@ -188,6 +195,14 @@ function Work({ s, onImport }: { s: Session; onImport: () => void }) {
           </ResizablePanel>
         </ResizableGroup>
       </aside>
+      <CommandSearch
+        ctx={s}
+        commands={COMMANDS}
+        groups={GROUPS}
+        open={s.window === "search"}
+        onOpenChange={searching}
+      />
+      <SizeWindow s={s} />
     </div>
   );
 }

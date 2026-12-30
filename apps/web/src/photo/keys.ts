@@ -1,5 +1,7 @@
 import { matches, taken } from "@/lib/keys";
-import { COMMANDS, can } from "./commands";
+import { bring } from "./bring";
+import { COMMANDS } from "./commands";
+import { can } from "./commands/command";
 import type { Session } from "./session";
 
 export function bindKeys(s: Session) {
@@ -26,7 +28,7 @@ export function bindKeys(s: Session) {
       const files = [...(e.clipboardData?.files ?? [])];
       if (!files.length || taken(e.target)) return;
       e.preventDefault();
-      void s.open(files);
+      void bring(s, files);
     },
     { signal },
   );

@@ -23,7 +23,8 @@ import {
 import { useState } from "react";
 import { keyLabel } from "@/editor/key-label";
 import { Slider } from "@/editor/slider";
-import { can, command } from "../commands";
+import { command } from "../commands";
+import { can } from "../commands/command";
 import type { Session } from "../session";
 import { Alike, Tip } from "./paint";
 

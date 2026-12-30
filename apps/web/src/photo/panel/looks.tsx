@@ -2,8 +2,9 @@ import { LOOKS } from "@arture/photo";
 import { cn } from "@arture/ui";
 import { useEffect, useState } from "react";
 import { Slider } from "@/editor/slider";
+import { sample, whenReady } from "../reading";
 import type { Session } from "../session";
-import type { Edit } from "./develop";
+import type { Edit } from "./edit";
 
 const [W, H] = [76, 57];
 
@@ -20,14 +21,14 @@ function useSamples(s: Session) {
       const out = new Map<string, string>();
       for (const { id } of LOOKS) {
         await new Promise((go) => (window.requestIdleCallback ?? setTimeout)(go));
-        const px = !stop && s.sample({ look: { id, amount: 100 } }, W * 2, H * 2);
+        const px = !stop && sample(s, { look: { id, amount: 100 } }, { w: W * 2, h: H * 2 });
         if (!px) return;
         canvas.getContext("2d")!.putImageData(px, 0, 0);
         out.set(id, canvas.toDataURL("image/webp", 0.8));
         setMade(new Map(out));
       }
     };
-    const off = s.whenReady(() => void run());
+    const off = whenReady(s, () => void run());
     return () => {
       stop = true;
       off();

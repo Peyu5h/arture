@@ -1,8 +1,9 @@
 import type { Levels } from "@arture/photo";
 import { Button } from "@arture/ui";
 import { Slider } from "@/editor/slider";
+import { input } from "../reading";
 import type { Session } from "../session";
-import type { Edit } from "./develop";
+import type { Edit } from "./edit";
 import { type Counts, countsOf, Histogram } from "./histogram";
 
 const PLAIN: Levels = { black: 0, mid: 1, white: 1, from: 0, to: 1 };
@@ -35,7 +36,7 @@ export function LevelsBox({ s, edit }: { s: Session; edit: Edit }) {
     />
   );
   const auto = () => {
-    const px = s.input(256);
+    const px = input(s, 256);
     if (!px) return;
     const [black, white] = endsOf(countsOf(px));
     edit.set({ levels: { ...PLAIN, black, white } });

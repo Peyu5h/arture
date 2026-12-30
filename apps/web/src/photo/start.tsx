@@ -1,5 +1,6 @@
 import { Button } from "@arture/ui";
 import { ImageUp } from "lucide-react";
+import { blankPicture } from "./bring";
 import type { Session } from "./session";
 
 const BLANK = [
@@ -25,7 +26,12 @@ export function Start({ s, onImport }: { s: Session; onImport: () => void }) {
         <p className="mt-5 mb-2 text-fg-muted text-xs">Or start with a blank picture</p>
         <div className="flex justify-center gap-1.5">
           {BLANK.map(({ name, w, h }) => (
-            <Button key={name} size="sm" title={`${w} × ${h}`} onClick={() => s.blank(w, h)}>
+            <Button
+              key={name}
+              size="sm"
+              title={`${w} × ${h}`}
+              onClick={() => blankPicture(s, w, h)}
+            >
               {name}
             </Button>
           ))}

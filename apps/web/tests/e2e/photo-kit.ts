@@ -36,7 +36,7 @@ export async function openPhoto(page: Page, size?: [number, number]) {
 }
 
 // where a part of the picture is on the page, 0 to 1 across and down; the picture is fitted
-export async function spot(page: Page, x: number, y: number, [w, h] = [600, 400]) {
+export async function spot(page: Page, x: number, y: number, [w, h]: number[] = [600, 400]) {
   const box = (await page.locator("[data-stage]").boundingBox())!;
   const room = Math.min(40, box.width * 0.06);
   const k = Math.min((box.width - room * 2) / w!, (box.height - room * 2) / h!, 1);
@@ -54,8 +54,8 @@ export async function stroke(page: Page, ...spots: [number, number][]) {
 }
 
 // the colour that is seen there, as [r, g, b]
-export async function seen(page: Page, x: number, y: number): Promise<number[]> {
-  const [px, py] = await spot(page, x, y);
+export async function seen(page: Page, x: number, y: number, size?: [number, number]) {
+  const [px, py] = await spot(page, x, y, size);
   // out of the way, so that its ring is not looked at
   await page.mouse.move(5, 5);
   const clip = { x: Math.round(px), y: Math.round(py), width: 1, height: 1 };

@@ -74,7 +74,8 @@ export function duplicate(photo: Photo, id: string): string | null {
   const { id: _, index: __, ...rest } = l;
   const name = / copy( \d+)?$/.test(l.name) ? l.name : `${l.name} copy`;
   const painted = { pixels: photo.pixels(id), mask: photo.mask(id) };
-  return add(photo, { ...rest, name } as NewLayer, id, painted);
+  // it is made to be changed, so it does not come locked
+  return add(photo, { ...rest, name, locked: false } as NewLayer, id, painted);
 }
 
 export function setMask(photo: Photo, id: string, mask: Mask | null) {

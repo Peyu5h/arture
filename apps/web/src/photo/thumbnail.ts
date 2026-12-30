@@ -1,4 +1,5 @@
 import { localDocs } from "@/lib/local-docs";
+import { whole } from "./reading";
 import type { Session } from "./session";
 
 const SIZE = 320;
@@ -9,7 +10,7 @@ export function watchThumbnail(s: Session) {
   let timer = 0;
   let edited = false;
   const run = () => {
-    const px = !s.before && s.renderer?.complete && s.whole(SIZE);
+    const px = !s.before && s.renderer?.complete && whole(s, SIZE);
     if (!px) return later();
     [canvas.width, canvas.height] = [px.width, px.height];
     canvas.getContext("2d")!.putImageData(px, 0, 0);

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { input } from "../reading";
 import type { Session } from "../session";
 
 export type Counts = { r: Uint32Array; g: Uint32Array; b: Uint32Array; y: Uint32Array };
@@ -25,7 +26,7 @@ export function useCounts(s: Session): Counts | null {
     const later = () => {
       clearTimeout(timer);
       timer = window.setTimeout(() => {
-        const px = s.input(256);
+        const px = input(s, 256);
         if (px) set(countsOf(px));
       }, 160);
     };

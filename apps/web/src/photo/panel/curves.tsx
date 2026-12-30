@@ -2,7 +2,7 @@ import { type Channel, lineThrough, type Point } from "@arture/photo";
 import { SegmentedControl } from "@arture/ui";
 import { type PointerEvent, useState } from "react";
 import type { Session } from "../session";
-import type { Edit } from "./develop";
+import type { Edit } from "./edit";
 import { shapeOf, useCounts } from "./histogram";
 
 const FLAT: Point[] = [

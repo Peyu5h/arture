@@ -179,3 +179,33 @@ test("words and shapes are layers that can be changed again", async ({ page }) =
   await shows(page, [0.75, 0.75], [224, 32, 32]);
   await expect(layers(page)).toHaveCount(2);
 });
+
+test("right click menus, sizes and the search for actions", async ({ page }) => {
+  await openPhoto(page);
+  await layers(page).first().click({ button: "right" });
+  await page.getByRole("menuitem", { name: /^Rename/ }).click();
+  await expect(page.getByLabel("Layer name")).toBeFocused();
+  await page.keyboard.type("Meadow");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Meadow", exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "600 × 400" }).click();
+  const size = page.getByRole("dialog", { name: "Size" });
+  await expect(size.getByLabel("Width")).toBeFocused();
+  await page.keyboard.type("300");
+  await expect(size.getByLabel("Height")).toHaveValue("200");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "300 × 200" })).toBeVisible();
+
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.keyboard.type("room");
+  await page.keyboard.press("Enter");
+  await size.getByLabel("Height").fill("400");
+  await size.getByRole("button", { name: "Bottom", exact: true }).click();
+  await size.getByRole("button", { name: "Change the size" }).click();
+  await expect(page.getByRole("button", { name: "300 × 400" })).toBeVisible();
+  // the room is above, and the picture lies at the bottom of it
+  const row = async (y: number) => seen(page, 0.5, y, [300, 400]);
+  await expect.poll(async () => near(await row(0.6), SKY)).toBe(true);
+  expect(near(await row(0.2), SKY)).toBe(false);
+});

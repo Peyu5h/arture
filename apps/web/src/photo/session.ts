@@ -1,9 +1,6 @@
 import {
-  add,
   type Cut,
   crop,
-  type Develop,
-  extent,
   type How,
   type Layer,
   Photo,
@@ -14,24 +11,28 @@ import {
 } from "@arture/photo";
 import { Renderer, type Trial } from "@arture/photo/render";
 import { toast } from "@arture/ui";
-import { IndexeddbPersistence } from "y-indexeddb";
-import * as Y from "yjs";
+import type * as Y from "yjs";
 import { ensureFont, ensureScripts, onFontLoad } from "@/lib/font-catalogue";
-import { localDocs } from "@/lib/local-docs";
 import { Camera } from "./camera";
+import { Choice } from "./choose/choice";
 import type { Sketch } from "./choose/shapes";
-import { keepPicture, Pictures } from "./files";
+import { Pictures } from "./files";
 import { isText } from "./node/make";
 import { PieceStore } from "./pieces";
 import { type Retouch, TIPS, type Tip, type ToolId } from "./tools";
 
 export type Side = "pixels" | "mask";
 
+type Setting =
+  | ("retouch" | "wand" | "run" | "sourcing" | "how" | "frame" | "corners" | "shape")
+  | ("naming" | "window");
+
 // one open photo and what is being done with it, with nothing from react
 export class Session {
   readonly photo: Photo;
   readonly pieces: PieceStore;
   readonly pictures: Pictures;
+  readonly choice: Choice;
   readonly camera = new Camera(() => this.redraw());
   renderer: Renderer | null = null;
   tool: ToolId = "move";
@@ -54,13 +55,13 @@ export class Session {
   run = { round: false, fades: false };
   active: string | null = null;
   side: Side = "pixels";
-  chosen: Raster | null = null;
-  // what was chosen before that, to go back to it
-  private had: Raster | null = null;
   how: How = "new";
   // the shape that is drawn next, and the words that are being typed
   shape = "rectangle";
   typing: string | null = null;
+  // the layer that is being given a name, and the window that is open over the editor
+  naming: string | null = null;
+  window: "search" | "picture" | "canvas" | null = null;
   frame: "box" | "round" = "box";
   corners = false;
   // the outline that is being drawn, and what becomes of it
@@ -86,7 +87,7 @@ export class Session {
     this.pieces = new PieceStore(
       id,
       () => {
-        this.readChosen();
+        this.choice.read();
         this.redraw();
       },
       () => {
@@ -98,7 +99,8 @@ export class Session {
       },
     );
     this.active = this.photo.layers.at(-1)?.id ?? null;
-    this.readChosen();
+    this.choice = new Choice(this.photo, this.pieces);
+    this.choice.read();
     void this.fonts();
     this.off.push(
       onFontLoad(() => {
@@ -109,7 +111,7 @@ export class Session {
         // a step back is not about a crop that has only begun
         if (this.cut) this.endCrop(false);
         void this.fonts();
-        this.readChosen();
+        this.choice.read();
         if (!this.photo.layer(this.typing)) this.typing = null;
         if (!this.photo.layer(this.active)) this.active = this.photo.layers.at(-1)?.id ?? null;
         if (this.side === "mask" && !this.photo.mask(this.active ?? "")) this.side = "pixels";
@@ -183,10 +185,7 @@ export class Session {
     this.tool = "move";
     this.changed();
   }
-  set<K extends "retouch" | "wand" | "run" | "sourcing" | "how" | "frame" | "corners" | "shape">(
-    key: K,
-    value: this[K],
-  ) {
+  set<K extends Setting>(key: K, value: this[K]) {
     Object.assign(this, { [key]: value });
     this.changed();
   }
@@ -228,38 +227,16 @@ export class Session {
     this.changed();
   }
 
-  // what can be painted on from now on; null is everything
+  get chosen(): Raster | null {
+    return this.choice.now;
+  }
   choose(raster: Raster | null, as?: string) {
-    if (raster && !extent(raster)) raster = null;
-    if (!raster && !this.chosen) return;
-    if (this.chosen) this.had = this.chosen;
-    const { photo } = this;
-    this.chosen = raster;
-    const id = raster && this.pieces.put(raster.data as Uint8Array<ArrayBuffer>);
-    this.known = id;
-    photo.edit(() => {
-      photo.chosen = raster && id ? { id, w: raster.w, h: raster.h } : null;
-    }, as);
+    this.choice.set(raster, as);
   }
   draw(sketch: Sketch | null) {
     this.sketch = sketch;
     this.redraw();
   }
-  chooseAgain() {
-    if (this.had) this.choose(this.had);
-  }
-  // the name of the raster that is at hand
-  private known: string | null = null;
-  private readChosen() {
-    const c = this.photo.chosen;
-    if ((c?.id ?? null) === this.known) return;
-    const data = c && this.pieces.get(c.id);
-    // on its way, and it says so when it is there
-    if (data === undefined) return;
-    this.known = c?.id ?? null;
-    this.chosen = c && data ? { w: c.w, h: c.h, data } : null;
-  }
-
   // shown at once and written when it is let go
   try(id: string | null, patch?: Partial<Layer>) {
     this.trying = id && patch ? new Map([[id, patch]]) : new Map();
@@ -281,70 +258,6 @@ export class Session {
     this.redraw();
   }
 
-  // the whole picture, small, for counting and for samples
-  whole(side: number, cover?: { w: number; h: number }): ImageData | null {
-    if (!this.renderer || this.photo.empty) return null;
-    const v = this.view(side, cover);
-    return new ImageData(this.renderer.read(v), v.w, v.h);
-  }
-  private view(side: number, cover?: { w: number; h: number }) {
-    const { w, h } = this.photo.size;
-    const zoom = cover ? Math.max(cover.w / w, cover.h / h) : side / Math.max(w, h);
-    const size = cover ?? { w: Math.ceil(w * zoom), h: Math.ceil(h * zoom) };
-    return { x: (w - size.w / zoom) / 2, y: (h - size.h / zoom) / 2, zoom, ...size };
-  }
-  // what goes into the curves and levels of the active layer
-  input(side: number): Uint8ClampedArray | null {
-    const { active, layer } = this;
-    if (!active || !layer) return null;
-    const develop = { ...layer.develop, curves: undefined, levels: undefined };
-    return this.as(develop, (r) => r.alone(this.view(side), active));
-  }
-  // the same as if the active layer had these settings
-  sample(develop: Develop, w: number, h: number): ImageData | null {
-    return this.as({ ...this.layer?.develop, ...develop }, () => this.whole(0, { w, h }));
-  }
-  private as<T>(develop: Develop, fn: (r: Renderer) => T): T | null {
-    return this.trial(new Map([[this.active ?? "", { develop }]]), fn);
-  }
-  // reads something as if the layers were like this
-  trial<T>(as: Trial, fn: (r: Renderer) => T): T | null {
-    const { renderer } = this;
-    if (!renderer) return null;
-    const { trial } = renderer;
-    renderer.trial = as;
-    try {
-      return fn(renderer);
-    } finally {
-      renderer.trial = trial;
-    }
-  }
-  // once everything the picture is made of is there
-  whenReady(fn: () => void) {
-    let done = false;
-    const look = () => {
-      if (done || !this.renderer?.complete || this.photo.empty) return;
-      done = true;
-      off();
-      fn();
-    };
-    const off = this.onDraw(() => requestAnimationFrame(look));
-    look();
-    return off;
-  }
-
-  // an empty picture gets a size and one white layer
-  blank(w: number, h: number) {
-    const { photo } = this;
-    photo.edit(() => {
-      photo.size = { w, h };
-      this.active = add(photo, { type: "fill", name: "Background", fill: "#ffffff", locked: true });
-    });
-    photo.history.clear();
-    this.camera.fit(photo.size);
-    this.changed();
-  }
-
   attach(canvas: HTMLCanvasElement) {
     this.renderer = new Renderer(canvas, this.photo, {
       picture: this.pictures.get,
@@ -356,34 +269,6 @@ export class Session {
   detach() {
     this.renderer?.close();
     this.renderer = null;
-  }
-
-  // files picked, dropped or pasted: the first makes the picture, others lie on it as layers
-  async open(files: Iterable<File>) {
-    for (const file of files) {
-      const p = await keepPicture(file);
-      if (typeof p === "string") {
-        toast("Could not open that file", { description: p });
-        continue;
-      }
-      const { photo } = this;
-      const { asset, name, w, h } = p;
-      if (photo.empty) {
-        photo.edit(() => {
-          photo.size = { w, h };
-          this.active = add(photo, { type: "picture", name, asset, size: [w, h], locked: true });
-        });
-        photo.history.clear();
-        localDocs.name(this.id, name);
-        this.camera.fit(photo.size);
-        continue;
-      }
-      const to = photo.size;
-      const k = Math.min(1, to.w / w, to.h / h);
-      const box = { w: w * k, h: h * k, x: (to.w - w * k) / 2, y: (to.h - h * k) / 2 };
-      this.active = add(photo, { type: "picture", name, asset, size: [w, h], ...box });
-    }
-    this.changed();
   }
 
   undo = () => void this.photo.history.undo();
@@ -398,23 +283,4 @@ export class Session {
     this.detach();
     this.pictures.close();
   }
-}
-
-export async function openSession(id: string, off: AbortSignal) {
-  const ydoc = new Y.Doc();
-  const store = new IndexeddbPersistence(`arture:doc:${id}`, ydoc);
-  await store.whenSynced;
-  const close = async (s?: Session) => {
-    s?.close();
-    await s?.pieces.settled();
-    void store.destroy();
-    ydoc.destroy();
-  };
-  if (off.aborted) {
-    void close();
-    return null;
-  }
-  const session = new Session(id, ydoc);
-  void session.pieces.sweep(session.photo.used()).catch(() => undefined);
-  return { session, close: () => void close(session) };
 }

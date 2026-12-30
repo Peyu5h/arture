@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Outline } from "../choose/outline";
+import { PhotoMenu, PICTURE_ACTIONS } from "../menu";
 import { Typing } from "../node/typing";
 import { Ring } from "../paint/ring";
 import type { Session } from "../session";
 import { Cropping } from "./cropping";
 import { Frame } from "./frame";
 import { bindStage, locate } from "./input";
-import type { Guides } from "./move";
+import { type Guides, layerAt } from "./move";
 
 // the colour behind an element, which goes along with the theme
 function backOf(el: Element) {
@@ -111,19 +112,32 @@ export function Stage({ s }: { s: Session }) {
   }, [s]);
 
   return (
-    <div ref={box} data-stage className="absolute inset-0 touch-none overflow-hidden bg-canvas">
-      {failed && (
-        <p role="alert" className="grid size-full place-items-center p-6 text-center text-sm">
-          {failed}
-        </p>
-      )}
-      <Outline s={s} />
-      <Ring s={s} />
-      {s.cut && <Cropping s={s} />}
-      {s.typing && <Typing key={s.typing} s={s} id={s.typing} />}
-      {s.tool === "move" && !s.typing && (
-        <Frame s={s} guides={guides} at={(e) => locate(s, box.current!)(e)} />
-      )}
-    </div>
+    <PhotoMenu
+      s={s}
+      label="Picture actions"
+      ids={PICTURE_ACTIONS}
+      onAim={(e) => {
+        // a long press of a finger is a slow stroke
+        if (e.nativeEvent instanceof PointerEvent && e.nativeEvent.pointerType === "touch")
+          return e.preventDefault();
+        const under = s.tool === "move" && layerAt(s, locate(s, e.currentTarget)(e));
+        if (under) s.pick(under.id);
+      }}
+    >
+      <div ref={box} data-stage className="absolute inset-0 touch-none overflow-hidden bg-canvas">
+        {failed && (
+          <p role="alert" className="grid size-full place-items-center p-6 text-center text-sm">
+            {failed}
+          </p>
+        )}
+        <Outline s={s} />
+        <Ring s={s} />
+        {s.cut && <Cropping s={s} />}
+        {s.typing && <Typing key={s.typing} s={s} id={s.typing} />}
+        {s.tool === "move" && !s.typing && (
+          <Frame s={s} guides={guides} at={(e) => locate(s, box.current!)(e)} />
+        )}
+      </div>
+    </PhotoMenu>
   );
 }

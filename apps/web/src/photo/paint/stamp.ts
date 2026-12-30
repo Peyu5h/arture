@@ -2,6 +2,7 @@ import { add, type Layer, merge, type NewLayer, type Raster, setMask, TILE } fro
 import { Painter, type Trial } from "@arture/photo/render";
 import { rasterSize } from "../choose/shapes";
 import { parts } from "../parts";
+import { trial } from "../reading";
 import type { Session } from "../session";
 import { keep } from "./stroke";
 
@@ -24,7 +25,7 @@ const ALL: Trial = new Map();
 async function stamped(s: Session, as: Trial) {
   const out = new Map<string, string>();
   for await (const { x, y, px, side, room } of parts(s, 1, (_, v) =>
-    s.trial(as, (r) => r.readRaw(v)),
+    trial(s, as, (r) => r.readRaw(v)),
   )) {
     if (!px) continue;
     for (let ty = 0; ty < side - room * 2; ty += TILE)
@@ -106,7 +107,7 @@ export async function chooseLayer(s: Session, id: string) {
   const out = new Uint8Array(w * h);
   const as = only(s, [id]);
   for await (const { x, y, px, side, room } of parts(s, k, (_, v) =>
-    s.trial(as, (r) => r.readRaw(v)),
+    trial(s, as, (r) => r.readRaw(v)),
   )) {
     if (!px) continue;
     for (let row = 0; row < side - room * 2 && y + row < h; row++)
