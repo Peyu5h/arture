@@ -1,4 +1,12 @@
-import { addChart, Book, type ChartType, changeChart, rectOf, type as write } from "@arture/sheet";
+import {
+  addChart,
+  Book,
+  type ChartType,
+  changeChart,
+  chartData,
+  rectOf,
+  type as write,
+} from "@arture/sheet";
 import { expect, test } from "vitest";
 import * as Y from "yjs";
 import { lookOf, picture } from "@/sheet/chart/draw";
@@ -16,7 +24,7 @@ function make(type: ChartType, rows: string[][]) {
   const id = addChart(book, sheet, { type, range, x: 300, y: 40, title: "Sales" });
   const draw = () => {
     const spec = sheet.charts.find((c) => c.id === id)!;
-    return picture(sheet, spec, lookOf(spec, false, "Geist"), wide)!;
+    return picture(chartData(sheet, spec), spec, lookOf(spec, false, "Geist"), wide)!;
   };
   return { book, sheet, id, draw };
 }
@@ -66,4 +74,17 @@ test("a missing number breaks a line and draws no bar", () => {
   const path = line.layers.find((l) => l.name === "Line A")!;
   expect((path.props.d as string).match(/M/g)).toHaveLength(2);
   expect(make("columns", rows).draw().marks).toHaveLength(4);
+});
+
+test("a long column keeps its peaks and all of its length", () => {
+  const rows = Array.from({ length: 5000 }, (_, i) => [
+    `d${i}`,
+    String(i === 3333 ? 900 : i === 4000 ? -50 : i % 7),
+  ]);
+  const { draw } = make("line", [["Day", "A"], ...rows]);
+  const { marks } = draw();
+  expect(marks.length).toBeLessThan(450);
+  expect(marks.find((m) => m.label === "d3333")?.value).toBe("900");
+  expect(marks.find((m) => m.label === "d4000")?.value).toBe("-50");
+  expect(marks.at(-1)?.label).toBe("d4999");
 });

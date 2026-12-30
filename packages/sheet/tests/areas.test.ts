@@ -97,6 +97,7 @@ it("reads the numbers of a chart", () => {
   const spec = sheet.charts[0]!;
   expect(spec).toMatchObject({ id, head: true, names: true, col: "2", dx: 42, row: "1", dy: 6 });
   expect(chartData(sheet, spec)).toEqual({
+    cols: [1, 2],
     labels: ["Jan", "Feb"],
     series: [
       { name: "Sold", values: [5, 7] },

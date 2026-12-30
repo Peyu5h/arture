@@ -1,5 +1,5 @@
 import { type Chart, chart, type Layer, type Wide } from "@arture/ai-client/chart";
-import { type ChartSpec, chartData, type Drawn, isPercent, type Sheet, said } from "@arture/sheet";
+import { type ChartSpec, type Drawn, isPercent, said } from "@arture/sheet";
 import { type Look, plot } from "./plot";
 
 // shapes are laid out large, the size they have on a page, and shown smaller on the sheet
@@ -78,8 +78,12 @@ const tidy = (v: number, percent: boolean) => Number((percent ? v * 100 : v).toF
 
 export type Picture = Chart & { w: number; h: number };
 
-export function picture(sheet: Sheet, spec: ChartSpec, look: Look, wide: Wide): Picture | null {
-  const data = chartData(sheet, spec);
+export function picture(
+  data: Drawn | null,
+  spec: ChartSpec,
+  look: Look,
+  wide: Wide,
+): Picture | null {
   if (!data) return null;
   const [w, h] = [spec.w * SCALE, spec.h * SCALE];
   const pad = SIZE * 0.9;

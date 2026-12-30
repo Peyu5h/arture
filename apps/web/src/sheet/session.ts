@@ -39,6 +39,8 @@ export class Session {
   private listeners = new Set<() => void>();
   private version = 0;
   private steps = 0;
+  // goes up when what is in the cells changed, not when others are chosen
+  edits = 0;
   private off: (() => void)[] = [];
 
   constructor(
@@ -72,6 +74,7 @@ export class Session {
       this.book.onChange(() => {
         if (!this.book.sheet(this.active) || this.sheet.hidden)
           this.active = this.book.sheets.find((s) => !s.hidden)?.id ?? this.active;
+        this.edits++;
         this.changed();
       }),
     );
@@ -222,6 +225,7 @@ export class Session {
   // the results stay with the document, so it opens with them next time
   private calculated() {
     for (const s of this.book.sheets) if (s.filter) s.forget("filteredOut", "rowTrack");
+    this.edits++;
     this.changed();
     clearTimeout(this.keep);
     this.keep = window.setTimeout(() => {

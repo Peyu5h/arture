@@ -32,7 +32,7 @@ const GROUP: Record<ChartSpec["type"], [open: string, close: string]> = {
 export function chartOut(sheet: Sheet, spec: ChartSpec): string | null {
   const kept = sheet.rect(spec.range);
   const b = kept && sheet.trimmed(kept);
-  const data = chartData(sheet, spec);
+  const data = chartData(sheet, spec, Number.POSITIVE_INFINITY);
   if (!b || !data) return null;
   const top = b.r0 + (spec.head ? 1 : 0);
   const fixed = (at: Rect) => {
@@ -54,14 +54,6 @@ export function chartOut(sheet: Sheet, spec: ChartSpec): string | null {
     `<c:strCache><c:ptCount val="${all.length}"/>${all.map((t, i) => `<c:pt idx="${i}"><c:v>${encoded(t)}</c:v></c:pt>`).join("")}</c:strCache>`;
   const scatter = spec.type === "scatter";
   const across = !!data.xs || (spec.names && b.c1 > b.c0);
-  // the columns its series came from, in the same way chartData finds them
-  const drawn: number[] = [];
-  for (let c = b.c0 + (across ? 1 : 0); c <= b.c1 && drawn.length < data.series.length; c++) {
-    if (!sheet.colTrack.sizeOf(c) || spec.skip?.includes(sheet.cols.id(c))) continue;
-    let some = false;
-    for (let r = top; r <= b.r1 && !some; r++) some = typeof sheet.value(r, c) === "number";
-    if (some) drawn.push(c);
-  }
   const paint = (i: number) =>
     !i && spec.color ? spec.color.slice(1).toUpperCase() : COLORS[i % 8]!;
   const fill = (i: number) => `<a:solidFill><a:srgbClr val="${paint(i)}"/></a:solidFill>`;
@@ -72,6 +64,7 @@ export function chartOut(sheet: Sheet, spec: ChartSpec): string | null {
       return `<c:spPr><a:ln w="19050"><a:noFill/></a:ln></c:spPr><c:marker><c:symbol val="circle"/><c:size val="6"/><c:spPr>${fill(i)}</c:spPr></c:marker>`;
     if (spec.type === "donut")
       return data.labels
+        .slice(0, 100)
         .map(
           (_, k) =>
             `<c:dPt><c:idx val="${k}"/><c:bubble3D val="0"/><c:spPr>${fill(k)}</c:spPr></c:dPt>`,
@@ -80,7 +73,7 @@ export function chartOut(sheet: Sheet, spec: ChartSpec): string | null {
     return `<c:spPr>${fill(i)}</c:spPr>${spec.type === "area" ? "" : '<c:invertIfNegative val="0"/>'}`;
   };
   const series = data.series.map((s, i) => {
-    const c = drawn[i] ?? b.c0;
+    const c = data.cols[i]!;
     const name = spec.head
       ? `<c:strRef><c:f>${fixed({ r0: b.r0, r1: b.r0, c0: c, c1: c })}</c:f>${texts([s.name])}</c:strRef>`
       : `<c:v>${encoded(s.name)}</c:v>`;

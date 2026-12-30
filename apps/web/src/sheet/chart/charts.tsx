@@ -1,5 +1,4 @@
-import type { ChartSpec } from "@arture/sheet";
-import { changeChart, placed } from "@arture/sheet";
+import { type ChartSpec, changeChart, chartData, type Drawn, placed } from "@arture/sheet";
 import { cn } from "@arture/ui";
 import { useTheme } from "next-themes";
 import { type PointerEvent, useMemo, useRef, useState } from "react";
@@ -21,10 +20,10 @@ export function placeOf(s: Session, c: ChartSpec) {
   const k = cols.pos(c.col)?.i ?? 0;
   return { x: colTrack.start(k) + c.dx, y: rowTrack.start(r) + c.dy };
 }
-export function pictureOf(s: Session, spec: ChartSpec, dark: boolean, font?: string) {
+export function pictureOf(data: Drawn | null, spec: ChartSpec, dark: boolean, font?: string) {
   const family = getComputedStyle(document.body).fontFamily;
   const look = lookOf(spec, dark, font ?? family);
-  return picture(s.sheet, spec, look, (t, px, weight) => widthOf(t, `${weight} ${px}px ${family}`));
+  return picture(data, spec, look, (t, px, weight) => widthOf(t, `${weight} ${px}px ${family}`));
 }
 
 export function Charts({ s }: { s: Session }) {
@@ -33,15 +32,17 @@ export function Charts({ s }: { s: Session }) {
 }
 
 function One({ s, spec }: { s: Session; spec: Spec }) {
-  const version = useSteps(s);
+  useSteps(s);
   const dark = useTheme().resolvedTheme === "dark";
   const [drag, setDrag] = useState<Box | null>(null);
   const el = useRef<HTMLElement>(null);
   const at = placeOf(s, spec);
   const box = drag ?? { ...at, w: spec.w, h: spec.h };
   const { w, h } = box;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the numbers may have changed
-  const pic = useMemo(() => pictureOf(s, { ...spec, w, h }, dark), [version, w, h, dark, s]);
+  // read anew when a cell changes, drawn anew when it is pulled larger
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the cells may have changed
+  const data = useMemo(() => chartData(s.sheet, spec), [s, spec, s.edits]);
+  const pic = useMemo(() => pictureOf(data, { ...spec, w, h }, dark), [data, spec, w, h, dark]);
   const on = s.chart === spec.id;
   const z = s.zoom;
 

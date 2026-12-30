@@ -2,6 +2,7 @@ import {
   CHART_TYPES,
   type ChartSpec,
   changeChart,
+  chartData,
   keptRect,
   readRef,
   rectName,
@@ -53,7 +54,7 @@ export function ChartBar({ s, bar }: { s: Session; bar: RefObject<HTMLDivElement
   const use = async () => {
     setBusy(true);
     try {
-      const pic = pictureOf(s, { ...spec, title: spec.title }, false, "Geist");
+      const pic = pictureOf(chartData(s.sheet, spec), spec, false, "Geist");
       if (!pic) return toast("There is nothing to draw yet");
       const { toDesign } = await import("./to-design");
       router.push(`/app/d/${await toDesign(pic, spec.title)}`);
