@@ -11,7 +11,7 @@ export const LIGHT = {
   "old-film": `
   float s = floor(t * 14.0);
   vec4 c = at((uv - 0.5) * 0.985 + 0.5 + (vec2(hash(s, 1.0), hash(s, 2.0)) - 0.5) * 0.008 * k);
-  float l = luma(c.rgb) * (0.9 + 0.2 * hash(s, 3.0));
+  float l = luma(c.rgb) * (0.95 + 0.09 * hash(s, 3.0));
   float ink = 0.0;
   for (int i = 0; i < 3; i++) {
     float n = float(i), x = hash(floor(s / 3.0), 10.0 + n);
@@ -50,9 +50,10 @@ export const LIGHT = {
   // never more often than once a second, so it is safe to look at
   flash: `return lit(at(uv), vec3(exp(-fract(t) * 5.0) * (0.3 + 0.7 * k)));`,
 
+  // what comes fast is faint: strong light more than three times a second can set off a seizure
   flicker: `
   vec4 c = at(uv);
-  float n = noise(vec2(t * 5.0, 3.0)) * 0.7 + noise(vec2(t * 13.0, 9.0)) * 0.3;
+  float n = noise(vec2(t * 5.0, 3.0)) * 0.93 + noise(vec2(t * 13.0, 9.0)) * 0.07;
   c.rgb *= mix(1.0, 0.25 + n * 1.1, k);
   c.rgb = min(c.rgb, vec3(c.a));
   return c;`,

@@ -6,6 +6,10 @@ import { MOTION } from "./motion";
 import { SCREEN } from "./screen";
 
 const BODIES: Record<EffectType, string> = { ...SCREEN, ...LIGHT, ...MOTION, ...ART };
+// the ones that read smaller copies of the picture, which take time to make
+const SOFT = new Set(
+  Object.entries(BODIES).flatMap(([type, body]) => (/mip\(|edges\(/.test(body) ? [type] : [])),
+);
 
 // chance comes from whole numbers, so a frame is the same each time it is drawn, and lengths are
 // parts of the picture, so a small preview and a large export are the same as well
@@ -89,8 +93,7 @@ export function affected(picture: OffscreenCanvas, effects: readonly Effect[], s
   const canvas = put(gl, picture);
   let drawn = false;
   for (const { type, amount } of effects) {
-    const body = BODIES[type];
-    if (!programs.has(type)) programs.set(type, programOf(gl, fragment(body)));
+    if (!programs.has(type)) programs.set(type, programOf(gl, fragment(BODIES[type])));
     const program = programs.get(type);
     if (!program) continue;
     // the next one starts from what the last one left, which lies the other way up
@@ -101,7 +104,7 @@ export function affected(picture: OffscreenCanvas, effects: readonly Effect[], s
     gl.uniform1f(at.t!, seconds);
     gl.uniform1f(at.k!, amount / 100);
     gl.uniform1f(at.turn!, drawn ? 1 : 0);
-    draw(gl, /mip\(|edges\(/.test(body));
+    draw(gl, SOFT.has(type));
     drawn = true;
   }
   return drawn ? canvas : null;
