@@ -21,6 +21,7 @@ import { DockHeader, Loading, Notice } from "./dock-chrome";
 import { DraftPicker } from "./drafts";
 import { agentFocus, made } from "./focus";
 import { instant } from "./intents";
+import { journalOf } from "./kept";
 import { type Request, useLink } from "./link";
 import { type Local, LocalEntry, type Note } from "./locals";
 import { Message } from "./message";
@@ -58,7 +59,7 @@ export function Chat({
   const link = useLink(docId, (line) => <Live {...line} ctx={ctx} docId={docId} />);
   const { host, session: s } = link;
   const { messages, last, ask, down, error } = s;
-  const rewind = useRewind(engine, messages);
+  const rewind = useRewind(engine, messages, journalOf(engine, docId));
   const { undone } = rewind;
   const piece = usePiece(messages);
   const [local, setLocal] = useState<Local[]>([]);

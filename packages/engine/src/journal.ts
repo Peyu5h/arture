@@ -46,9 +46,8 @@ export class Journal {
   load(kept: Step[]) {
     const [early, ...rest] = this.steps;
     const newest = kept.at(-1);
-    if (!early || !newest) return;
-    const joined = { ...newest, before: { ...early.before, ...newest.before } };
-    this.steps = [...kept.slice(0, -1), joined, ...rest].slice(-KEPT);
+    const joined = newest && { ...newest, before: { ...early?.before, ...newest.before } };
+    this.steps = [...kept.slice(0, -1), ...(joined ? [joined] : []), ...rest].slice(-KEPT);
     this.onChange();
   }
 
@@ -86,7 +85,6 @@ export class Journal {
 
   private cut(at: number) {
     this.steps = this.steps.slice(0, at);
-    if (!at) this.begin();
     this.onChange();
   }
 
