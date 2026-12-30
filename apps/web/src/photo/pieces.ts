@@ -1,0 +1,110 @@
+// painted px by name, packed, on this device. the document holds only the names
+let db: Promise<IDBDatabase> | undefined;
+function open() {
+  db ??= new Promise((resolve, reject) => {
+    const r = indexedDB.open("arture-photo", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("pieces");
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+  return db;
+}
+async function run<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>) {
+  const tx = (await open()).transaction("pieces", mode);
+  return new Promise<T>((resolve, reject) => {
+    const r = fn(tx.objectStore("pieces"));
+    // a full disk is reported when the transaction ends, not by the request
+    tx.oncomplete = () => resolve(r.result);
+    tx.onabort = tx.onerror = () => reject(tx.error ?? r.error);
+  });
+}
+
+type Bytes = Uint8Array<ArrayBuffer>;
+const through = async (bytes: Bytes, by: CompressionStream | DecompressionStream) =>
+  new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(by)).arrayBuffer());
+const pack = (b: Bytes) => through(b, new CompressionStream("deflate-raw"));
+const unpack = (b: Bytes) => through(b, new DecompressionStream("deflate-raw"));
+
+// about 100 MB of them, so that stepping back and forth need not wait
+const KEPT = 400;
+const DAY = 86_400_000;
+let count = 0;
+const all = (id: string) => IDBKeyRange.bound(`${id}/`, `${id}/\uffff`);
+
+// the painted px of one photo
+export class PieceStore {
+  private live = new Map<string, Bytes | null>();
+  private asked = new Set<string>();
+  private saving = new Set<Promise<unknown>>();
+  constructor(
+    private id: string,
+    private arrived: () => void,
+    private failed: () => void,
+  ) {}
+
+  // undefined while it is on its way, null when it is lost
+  get = (name: string): Bytes | null | undefined => {
+    const hit = this.live.get(name);
+    if (hit !== undefined) {
+      this.live.delete(name);
+      this.live.set(name, hit);
+      return hit;
+    }
+    if (!this.asked.has(name)) {
+      this.asked.add(name);
+      void run<Bytes | undefined>("readonly", (s) => s.get(name))
+        .then((b) => (b ? unpack(b) : null))
+        .catch(() => null)
+        .then((b) => {
+          this.asked.delete(name);
+          this.keep(name, b);
+          this.arrived();
+        });
+    }
+    return undefined;
+  };
+  private keep(name: string, b: Bytes | null) {
+    this.live.set(name, b);
+    for (const old of this.live.keys()) {
+      if (this.live.size <= KEPT) break;
+      this.live.delete(old);
+    }
+  }
+
+  // there at once, and kept on the device soon after
+  put(bytes: Bytes): string {
+    const name = `${this.id}/${Date.now().toString(36)}-${(count++).toString(36)}`;
+    this.keep(name, bytes);
+    const job = pack(bytes)
+      .then((b) => run("readwrite", (s) => s.put(b, name)))
+      .catch(() => {
+        this.failed();
+      });
+    this.saving.add(job);
+    void job.finally(() => this.saving.delete(job));
+    return name;
+  }
+  settled = () => Promise.all(this.saving);
+
+  // what no layer uses any more. another tab may still want to step back to what is fresh
+  async sweep(used: ReadonlySet<string>) {
+    const old = Date.now() - DAY;
+    for (const key of await run("readonly", (s) => s.getAllKeys(all(this.id)))) {
+      const at = Number.parseInt(String(key).split("/")[1]!.split("-")[0]!, 36);
+      if (!used.has(String(key)) && at < old) await run("readwrite", (s) => s.delete(key));
+    }
+  }
+}
+
+export const dropPieces = (id: string) => run("readwrite", (s) => s.delete(all(id)));
+// the same px under names of another photo
+export async function copyPieces(names: Iterable<string>, to: string) {
+  const out = new Map<string, string>();
+  for (const from of names) {
+    const bytes = await run<Bytes | undefined>("readonly", (s) => s.get(from));
+    const name = `${to}/${from.split("/")[1]}`;
+    if (bytes) await run("readwrite", (s) => s.put(bytes, name));
+    out.set(from, name);
+  }
+  return out;
+}

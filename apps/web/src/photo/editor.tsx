@@ -1,0 +1,202 @@
+"use client";
+
+import {
+  Button,
+  cn,
+  ResizableGroup,
+  ResizableHandle,
+  ResizablePanel,
+  TooltipProvider,
+  useDefaultLayout,
+} from "@arture/ui";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { EditorHeader } from "@/components/editor-header";
+import { localDocs } from "@/lib/local-docs";
+import { takeOver } from "@/video/handoff";
+import { ExportMenu } from "./export/menu";
+import { bindKeys } from "./keys";
+import { DevelopPanel } from "./panel/develop";
+import { Layers } from "./panel/layers";
+import { type Panel, Rail } from "./rail";
+import { openSession, type Session } from "./session";
+import { ShortcutsButton } from "./shortcuts-dialog";
+import { Stage } from "./stage/stage";
+import { Start } from "./start";
+import { watchThumbnail } from "./thumbnail";
+import { useSession } from "./use-session";
+import { ViewBar } from "./view-bar";
+
+export function PhotoEditor({ id }: { id: string }) {
+  const [s, setSession] = useState<Session | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const picker = useRef<HTMLInputElement>(null);
+  const pick = useCallback(() => picker.current?.click(), []);
+
+  useEffect(() => {
+    const abort = new AbortController();
+    let close: (() => void) | undefined;
+    if (!localDocs.get(id)) localDocs.createPhoto({ id, w: 1080, h: 1080 });
+    openSession(id, abort.signal)
+      .then((made) => {
+        if (!made) return;
+        const { session } = made;
+        const unwatch = watchThumbnail(session);
+        const unbind = bindKeys(session);
+        close = () => {
+          unwatch();
+          unbind();
+          made.close();
+        };
+        setSession(session);
+        if (process.env.NODE_ENV === "development") Object.assign(window, { photo: session });
+        const files = takeOver(id);
+        if (files.length) void session.open(files);
+      })
+      .catch((e: unknown) => {
+        if (!abort.signal.aborted) setError(e instanceof Error ? e.message : String(e));
+      });
+    return () => {
+      abort.abort();
+      close?.();
+      setSession(null);
+    };
+  }, [id]);
+
+  return (
+    <TooltipProvider>
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: drop target; the button is the way in for keys */}
+      <div
+        className="flex h-dvh flex-col bg-bg text-fg"
+        onDragOver={(e) => {
+          if (e.dataTransfer.types.includes("Files")) e.preventDefault();
+        }}
+        onDrop={(e) => {
+          const files = [...e.dataTransfer.files];
+          if (!files.length) return;
+          e.preventDefault();
+          void s?.open(files);
+        }}
+      >
+        <EditorHeader id={id} what="photo" steps={s} tools={<ShortcutsButton />}>
+          {s ? (
+            <Exporter s={s} open={exporting} onOpenChange={setExporting} />
+          ) : (
+            <ExportMenu s={null} open={false} onOpenChange={setExporting} />
+          )}
+        </EditorHeader>
+        <input
+          ref={picker}
+          type="file"
+          multiple
+          accept="image/*"
+          className="hidden"
+          aria-label="Choose pictures"
+          onChange={(e) => {
+            const files = [...(e.target.files ?? [])];
+            if (files.length) void s?.open(files);
+            e.target.value = "";
+          }}
+        />
+        {error ? <Failed error={error} /> : s ? <Work s={s} onImport={pick} /> : <Skeleton />}
+      </div>
+    </TooltipProvider>
+  );
+}
+
+function Exporter(props: { s: Session; open: boolean; onOpenChange: (o: boolean) => void }) {
+  useSession(props.s);
+  return <ExportMenu {...props} />;
+}
+
+const SIDE = "flex min-h-0 flex-col bg-surface";
+// on a phone a panel lies over the lower half, so the picture it changes stays in sight
+const BELOW =
+  "max-md:absolute max-md:inset-x-0 max-md:bottom-0 max-md:z-20 max-md:h-[45dvh] max-md:border-t max-md:border-border";
+
+function Work({ s, onImport }: { s: Session; onImport: () => void }) {
+  useSession(s);
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const { defaultLayout, onLayoutChanged } = useDefaultLayout({
+    id: "arture:photo-layout",
+    storage: localStorage,
+  });
+  const { layer } = s;
+  const adjust = layer ? (
+    <DevelopPanel key={layer.id} s={s} layer={layer} />
+  ) : (
+    <p className="p-3 text-fg-subtle text-xs">
+      {s.photo.empty
+        ? "Light, colours and looks appear here once there is a picture."
+        : "Choose a layer to change its light and colours."}
+    </p>
+  );
+  return (
+    <div className="flex min-h-0 flex-1 max-md:flex-col">
+      <Rail s={s} panel={panel} onPanel={setPanel} />
+      <main className="relative isolate min-h-0 min-w-0 flex-1 overflow-hidden bg-canvas">
+        <Stage s={s} />
+        {s.photo.empty ? <Start s={s} onImport={onImport} /> : <ViewBar s={s} />}
+        {panel && (
+          <aside
+            aria-label={panel === "adjust" ? "Adjust" : "Layers"}
+            className={cn(SIDE, BELOW, "md:hidden")}
+          >
+            {panel === "adjust" ? (
+              <div className="min-h-0 overflow-y-auto">{adjust}</div>
+            ) : (
+              <Layers s={s} onImport={onImport} />
+            )}
+          </aside>
+        )}
+      </main>
+      <aside
+        aria-label="Settings and layers"
+        className="w-[280px] shrink-0 border-border border-l bg-surface max-md:hidden"
+      >
+        <ResizableGroup
+          orientation="vertical"
+          className="h-full"
+          {...(defaultLayout && { defaultLayout })}
+          onLayoutChanged={onLayoutChanged}
+        >
+          <ResizablePanel id="adjust" minSize={160} className={SIDE}>
+            <div className="min-h-0 flex-1 overflow-y-auto">{adjust}</div>
+          </ResizablePanel>
+          <ResizableHandle aria-label="Resize the layers" />
+          <ResizablePanel
+            id="layers"
+            defaultSize={280}
+            minSize={150}
+            groupResizeBehavior="preserve-pixel-size"
+            className={SIDE}
+          >
+            <Layers s={s} onImport={onImport} />
+          </ResizablePanel>
+        </ResizableGroup>
+      </aside>
+    </div>
+  );
+}
+
+const Failed = ({ error }: { error: string }) => (
+  <div role="alert" className="grid flex-1 place-items-center p-6 text-center">
+    <div className="max-w-sm">
+      <p className="text-sm">This photo could not be opened.</p>
+      <p className="mt-1 text-fg-muted text-xs">{error}</p>
+      <Button className="mt-4" onClick={() => location.reload()}>
+        Try again
+      </Button>
+    </div>
+  </div>
+);
+
+const Skeleton = () => (
+  <div aria-busy className="flex min-h-0 flex-1">
+    <div className="w-11 border-border border-r bg-surface max-md:hidden" />
+    <div className="grid flex-1 place-items-center bg-canvas p-10">
+      <div className="aspect-4/3 w-full max-w-2xl animate-pulse rounded-xs bg-surface-hover" />
+    </div>
+    <div className="w-[280px] border-border border-l bg-surface max-md:hidden" />
+  </div>
+);

@@ -20,7 +20,7 @@ const Entry = z.object({
   // nothing on it yet
   blank: z.optional(z.literal(true)),
   // absent for a design
-  kind: z.optional(z.enum(["video", "doc"])),
+  kind: z.optional(z.enum(["video", "doc", "photo"])),
   // the document this one is kept under
   parent: z.optional(z.string()),
   // the agent has worked on it, so there is a conversation to load
@@ -39,11 +39,12 @@ const Entry = z.object({
   deck: z.optional(z.literal(true)),
 });
 export type LocalDoc = z.infer<typeof Entry>;
+const PLACES = { video: "v", doc: "w", photo: "p" };
 export const docHref = (d: Pick<LocalDoc, "id" | "kind">) =>
-  `/app/${d.kind === "video" ? "v" : d.kind ? "w" : "d"}/${d.id}`;
+  `/app/${d.kind ? PLACES[d.kind] : "d"}/${d.id}`;
 // what the lists say next to a name
 export const sizeLabel = (d: Pick<LocalDoc, "kind" | "w" | "h">) =>
-  d.kind === "video" ? "Video" : d.kind ? "Document" : `${d.w} × ${d.h}`;
+  d.kind === "video" ? "Video" : d.kind === "doc" ? "Document" : `${d.w} × ${d.h}`;
 
 export const KEY = "arture:docs";
 const THUMB = "arture:thumb:";
@@ -147,6 +148,18 @@ export const localDocs = {
     write([doc, ...read()]);
     return doc;
   },
+  createPhoto(from: Pick<LocalDoc, "w" | "h"> & Partial<LocalDoc>) {
+    const doc: LocalDoc = {
+      id: crypto.randomUUID(),
+      title: "Untitled photo",
+      ...from,
+      updatedAt: Date.now(),
+      starred: false,
+      kind: "photo",
+    };
+    write([doc, ...read()]);
+    return doc;
+  },
   update(id: string, patch: Partial<Omit<LocalDoc, "id">>) {
     const docs = read();
     const doc = docs.find((d) => d.id === id);
@@ -154,7 +167,8 @@ export const localDocs = {
   },
   // a name somebody chose stays
   name(id: string, title: string) {
-    if (localDocs.get(id)?.title === UNTITLED) localDocs.update(id, { title });
+    if (/^Untitled (design|photo)$/.test(localDocs.get(id)?.title ?? ""))
+      localDocs.update(id, { title });
   },
   ensure(id: string, w: number, h: number, empty: boolean) {
     if (read().some((d) => d.id === id)) return;

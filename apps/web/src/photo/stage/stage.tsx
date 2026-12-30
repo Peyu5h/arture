@@ -1,0 +1,94 @@
+import { useEffect, useRef, useState } from "react";
+import type { Session } from "../session";
+
+// the colour behind an element, which goes along with the theme
+function backOf(el: Element) {
+  const c = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+  let had = "";
+  let rgb: number[] = [];
+  return () => {
+    const now = getComputedStyle(el).backgroundColor;
+    if (now === had) return rgb;
+    had = c.fillStyle = now;
+    c.fillRect(0, 0, 1, 1);
+    rgb = [...c.getImageData(0, 0, 1, 1).data.slice(0, 3)].map((v) => v / 255);
+    return rgb;
+  };
+}
+const SQUARES = [0.88, 0.88, 0.88];
+
+// px drawn at once
+const MOST = 6e6;
+// the picture and everything that is done right on it
+export function Stage({ s }: { s: Session }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+
+  useEffect(() => {
+    const el = box.current!;
+    // one of its own each time, as a canvas that gave its graphics card back cannot have it again
+    const c = document.createElement("canvas");
+    c.className = "absolute inset-0 size-full";
+    c.setAttribute("role", "img");
+    c.setAttribute("aria-label", "Photo");
+    try {
+      s.attach(c);
+      el.prepend(c);
+    } catch (e) {
+      setFailed(e instanceof Error ? e.message : String(e));
+      return;
+    }
+    let frame = 0;
+    const paper = backOf(el);
+    const draw = () => {
+      frame = 0;
+      const { camera, renderer } = s;
+      if (!renderer || !camera.w || !camera.h || s.photo.empty) return;
+      // a very large window is drawn a little coarser, or the graphics card runs out of room
+      const dpr = Math.min(devicePixelRatio, 2, Math.sqrt(MOST / (camera.w * camera.h)));
+      const view = {
+        ...{ x: camera.x, y: camera.y, zoom: camera.zoom * dpr },
+        ...{ w: Math.round(camera.w * dpr), h: Math.round(camera.h * dpr) },
+      };
+      renderer.show({ view, paper: paper(), squares: SQUARES, unit: dpr });
+      c.dataset.ready = String(renderer.complete);
+    };
+    const later = () => {
+      frame ||= requestAnimationFrame(draw);
+    };
+    const off = s.onDraw(later);
+    const watch = new ResizeObserver(([e]) => {
+      const { width, height } = e!.contentRect;
+      s.camera.resize(width, height, s.photo.size);
+      later();
+    });
+    watch.observe(el);
+    const themed = new MutationObserver(later);
+    themed.observe(document.documentElement, { attributes: true });
+    const lost = (e: Event) => {
+      e.preventDefault();
+      c.hidden = true;
+      setFailed("The graphics card was reset. Reload the page to go on, nothing is lost.");
+    };
+    c.addEventListener("webglcontextlost", lost);
+    return () => {
+      c.removeEventListener("webglcontextlost", lost);
+      off();
+      watch.disconnect();
+      themed.disconnect();
+      cancelAnimationFrame(frame);
+      s.detach();
+      c.remove();
+    };
+  }, [s]);
+
+  return (
+    <div ref={box} data-stage className="absolute inset-0 overflow-hidden bg-canvas">
+      {failed && (
+        <p role="alert" className="grid size-full place-items-center p-6 text-center text-sm">
+          {failed}
+        </p>
+      )}
+    </div>
+  );
+}

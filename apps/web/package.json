@@ -23,6 +23,7 @@
     "@arture/assets": "workspace:*",
     "@arture/db": "workspace:*",
     "@arture/engine": "workspace:*",
+    "@arture/photo": "workspace:*",
     "@arture/schema": "workspace:*",
     "@arture/search": "workspace:*",
     "@arture/templates": "workspace:*",

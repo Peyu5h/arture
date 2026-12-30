@@ -8,6 +8,7 @@ const config: NextConfig = {
   transpilePackages: [
     "@arture/assets",
     "@arture/engine",
+    "@arture/photo",
     "@arture/schema",
     "@arture/search",
     "@arture/ui",

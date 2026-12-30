@@ -1,0 +1,258 @@
+import { add, type Develop, type Layer, Photo, type Raster } from "@arture/photo";
+import { Renderer, type Trial } from "@arture/photo/render";
+import { toast } from "@arture/ui";
+import { IndexeddbPersistence } from "y-indexeddb";
+import * as Y from "yjs";
+import { localDocs } from "@/lib/local-docs";
+import { Camera } from "./camera";
+import { keepPicture, Pictures } from "./files";
+import { PieceStore } from "./pieces";
+import type { ToolId } from "./tools";
+
+export type Side = "pixels" | "mask";
+export type Brush = { size: number; hardness: number; opacity: number };
+
+// one open photo and what is being done with it, with nothing from react
+export class Session {
+  readonly photo: Photo;
+  readonly pieces: PieceStore;
+  readonly pictures: Pictures;
+  readonly camera = new Camera(() => this.redraw());
+  renderer: Renderer | null = null;
+  tool: ToolId = "move";
+  brush: Brush = { size: 60, hardness: 80, opacity: 100 };
+  // what a brush lays down, and what it swaps with
+  colors: [string, string] = ["#1c1c1c", "#ffffff"];
+  active: string | null = null;
+  side: Side = "pixels";
+  chosen: Raster | null = null;
+  // settings that are being tried and are written nowhere
+  private trying: Trial = new Map();
+  before = false;
+  private listeners = new Set<() => void>();
+  private painters = new Set<() => void>();
+  private version = 0;
+  private off: (() => void)[] = [];
+
+  constructor(
+    readonly id: string,
+    readonly ydoc: Y.Doc,
+  ) {
+    this.photo = new Photo(ydoc);
+    this.pictures = new Pictures(() => this.redraw());
+    let told = false;
+    this.pieces = new PieceStore(
+      id,
+      () => this.redraw(),
+      () => {
+        if (!told)
+          toast.error("There is not enough space to keep your brush strokes", {
+            description: "Export the photo before you close this tab.",
+          });
+        told = true;
+      },
+    );
+    this.active = this.photo.layers.at(-1)?.id ?? null;
+    this.off.push(
+      this.photo.onChange(() => {
+        if (!this.photo.layer(this.active)) this.active = this.photo.layers.at(-1)?.id ?? null;
+        if (this.side === "mask" && !this.photo.mask(this.active ?? "")) this.side = "pixels";
+        this.changed();
+      }),
+    );
+  }
+
+  subscribe = (l: () => void) => {
+    this.listeners.add(l);
+    return () => void this.listeners.delete(l);
+  };
+  getVersion = () => this.version;
+  // something the panels show has changed, the picture too
+  changed = () => {
+    this.version++;
+    for (const l of this.listeners) l();
+    this.redraw();
+  };
+  onDraw(l: () => void) {
+    this.painters.add(l);
+    return () => void this.painters.delete(l);
+  }
+  // only the picture has to be drawn again
+  redraw = () => {
+    for (const l of this.painters) l();
+  };
+
+  get layer(): Layer | undefined {
+    return this.photo.layer(this.active);
+  }
+  pick(id: string | null, side: Side = "pixels") {
+    if (this.active === id && this.side === side) return;
+    this.active = id;
+    this.side = side;
+    this.photo.part();
+    this.changed();
+  }
+  use(tool: ToolId) {
+    if (this.tool === tool) return;
+    this.tool = tool;
+    this.changed();
+  }
+  set<K extends "brush" | "colors" | "chosen">(key: K, value: this[K]) {
+    Object.assign(this, { [key]: value });
+    this.changed();
+  }
+
+  // shown at once and written when it is let go
+  try(id: string | null, patch?: Partial<Layer>) {
+    this.trying = id && patch ? new Map([[id, patch]]) : new Map();
+    this.tryAll();
+  }
+  // the picture without its light, colours and effects, to see what they do
+  compare(before: boolean) {
+    this.before = before;
+    this.tryAll();
+    this.changed();
+  }
+  private tryAll() {
+    const { renderer, before, photo, trying } = this;
+    if (!renderer) return;
+    const plain = { develop: undefined };
+    renderer.trial = before
+      ? new Map(photo.layers.map((l) => [l.id, l.type === "adjust" ? { visible: false } : plain]))
+      : trying;
+    this.redraw();
+  }
+
+  // the whole picture, small, for counting and for samples
+  whole(side: number, cover?: { w: number; h: number }): ImageData | null {
+    if (!this.renderer || this.photo.empty) return null;
+    const v = this.view(side, cover);
+    return new ImageData(this.renderer.read(v), v.w, v.h);
+  }
+  private view(side: number, cover?: { w: number; h: number }) {
+    const { w, h } = this.photo.size;
+    const zoom = cover ? Math.max(cover.w / w, cover.h / h) : side / Math.max(w, h);
+    const size = cover ?? { w: Math.ceil(w * zoom), h: Math.ceil(h * zoom) };
+    return { x: (w - size.w / zoom) / 2, y: (h - size.h / zoom) / 2, zoom, ...size };
+  }
+  // what goes into the curves and levels of the active layer
+  input(side: number): Uint8ClampedArray | null {
+    const { active, layer } = this;
+    if (!active || !layer) return null;
+    const develop = { ...layer.develop, curves: undefined, levels: undefined };
+    return this.as(develop, (r) => r.alone(this.view(side), active));
+  }
+  // the same as if the active layer had these settings
+  sample(develop: Develop, w: number, h: number): ImageData | null {
+    return this.as({ ...this.layer?.develop, ...develop }, () => this.whole(0, { w, h }));
+  }
+  private as<T>(develop: Develop, fn: (r: Renderer) => T): T | null {
+    const { renderer, active } = this;
+    if (!renderer || !active) return null;
+    const { trial } = renderer;
+    renderer.trial = new Map([[active, { develop }]]);
+    try {
+      return fn(renderer);
+    } finally {
+      renderer.trial = trial;
+    }
+  }
+  // once everything the picture is made of is there
+  whenReady(fn: () => void) {
+    let done = false;
+    const look = () => {
+      if (done || !this.renderer?.complete || this.photo.empty) return;
+      done = true;
+      off();
+      fn();
+    };
+    const off = this.onDraw(() => requestAnimationFrame(look));
+    look();
+    return off;
+  }
+
+  // an empty picture gets a size and one white layer
+  blank(w: number, h: number) {
+    const { photo } = this;
+    photo.edit(() => {
+      photo.size = { w, h };
+      this.active = add(photo, { type: "fill", name: "Background", fill: "#ffffff" });
+    });
+    photo.history.clear();
+    this.camera.fit(photo.size);
+    this.changed();
+  }
+
+  attach(canvas: HTMLCanvasElement) {
+    this.renderer = new Renderer(canvas, this.photo, {
+      picture: this.pictures.get,
+      piece: this.pieces.get,
+    });
+    this.tryAll();
+    return this.renderer;
+  }
+  detach() {
+    this.renderer?.close();
+    this.renderer = null;
+  }
+
+  // files picked, dropped or pasted: the first makes the picture, others lie on it as layers
+  async open(files: Iterable<File>) {
+    for (const file of files) {
+      const p = await keepPicture(file);
+      if (typeof p === "string") {
+        toast("Could not open that file", { description: p });
+        continue;
+      }
+      const { photo } = this;
+      const { asset, name, w, h } = p;
+      if (photo.empty) {
+        photo.edit(() => {
+          photo.size = { w, h };
+          this.active = add(photo, { type: "picture", name, asset, size: [w, h] });
+        });
+        photo.history.clear();
+        localDocs.name(this.id, name);
+        this.camera.fit(photo.size);
+        continue;
+      }
+      const to = photo.size;
+      const k = Math.min(1, to.w / w, to.h / h);
+      const box = { w: w * k, h: h * k, x: (to.w - w * k) / 2, y: (to.h - h * k) / 2 };
+      this.active = add(photo, { type: "picture", name, asset, size: [w, h], ...box });
+    }
+    this.changed();
+  }
+
+  undo = () => void this.photo.history.undo();
+  redo = () => void this.photo.history.redo();
+  canUndo = () => this.photo.history.canUndo();
+  canRedo = () => this.photo.history.canRedo();
+
+  close() {
+    for (const off of this.off) off();
+    this.listeners.clear();
+    this.painters.clear();
+    this.detach();
+    this.pictures.close();
+  }
+}
+
+export async function openSession(id: string, off: AbortSignal) {
+  const ydoc = new Y.Doc();
+  const store = new IndexeddbPersistence(`arture:doc:${id}`, ydoc);
+  await store.whenSynced;
+  const close = async (s?: Session) => {
+    s?.close();
+    await s?.pieces.settled();
+    void store.destroy();
+    ydoc.destroy();
+  };
+  if (off.aborted) {
+    void close();
+    return null;
+  }
+  const session = new Session(id, ydoc);
+  void session.pieces.sweep(session.photo.used()).catch(() => undefined);
+  return { session, close: () => void close(session) };
+}
