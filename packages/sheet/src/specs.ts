@@ -12,6 +12,8 @@ export const ChartSpec = z.object({
   head: z.boolean(),
   names: z.boolean(),
   color: Hex.optional(),
+  // columns of the range it leaves out
+  skip: z.array(z.string()).optional(),
   // the cell under its corner and how far from the corner of that cell, in px
   row: z.string(),
   col: z.string(),

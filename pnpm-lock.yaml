@@ -524,6 +524,9 @@ importers:
 
   packages/sheet:
     dependencies:
+      fflate:
+        specifier: 0.8.4
+        version: 0.8.4
       yjs:
         specifier: 13.6.33
         version: 13.6.33
@@ -531,6 +534,9 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
+      '@types/node':
+        specifier: 26.6.11
+        version: 26.6.11
       typescript:
         specifier: 6.0.3
         version: 6.0.3

@@ -49,7 +49,12 @@ export function addChart(book: Book, sheet: Sheet, o: NewChart & { w?: number; h
 }
 export function changeChart(book: Book, sheet: Sheet, id: string, patch: Partial<ChartSpec>) {
   const map = sheet.part<ChartSpec>("charts");
-  const next = ChartSpec.safeParse({ ...map.get(id), ...patch });
+  const next = ChartSpec.safeParse({
+    ...map.get(id),
+    // another block of cells has other columns
+    ...(patch.range && { skip: undefined }),
+    ...patch,
+  });
   if (next.success) book.edit(() => map.set(id, next.data));
 }
 export const dropChart = (book: Book, sheet: Sheet, id: string) =>

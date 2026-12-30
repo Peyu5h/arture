@@ -41,7 +41,7 @@ export function chartData(sheet: Sheet, spec: ChartSpec): Drawn | null {
   const series: Drawn["series"] = [];
   let format: string | undefined;
   for (let c = first; c <= b.c1 && series.length < MOST_SERIES; c++) {
-    if (!sheet.colTrack.sizeOf(c)) continue;
+    if (!sheet.colTrack.sizeOf(c) || spec.skip?.includes(sheet.cols.id(c))) continue;
     const values = rows.map((r) => number(r, c));
     if (!values.some((v) => v !== null)) continue;
     const head = spec.head ? sheet.value(b.r0, c) : null;
