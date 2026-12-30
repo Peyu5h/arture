@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { clips, start } from "./video-kit";
+import { clips, open, start } from "./video-kit";
 
 // a microphone that beeps once a second
 const PRETEND = ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"];
@@ -34,4 +34,41 @@ test("a blocked microphone is said in words", async ({ page }) => {
   await page.getByRole("radio", { name: "Voice" }).click();
   await page.getByRole("button", { name: "Record" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "microphone is blocked" })).toBeVisible();
+});
+
+// eight seconds that speak for one and pause for one, by turns
+function talk() {
+  const rate = 16_000;
+  const out = Buffer.alloc(44 + rate * 8 * 2);
+  out.write("RIFF", 0);
+  out.writeUInt32LE(out.length - 8, 4);
+  out.write("WAVEfmt ", 8);
+  out.writeUInt32LE(16, 16);
+  out.writeUInt16LE(1, 20);
+  out.writeUInt16LE(1, 22);
+  out.writeUInt32LE(rate, 24);
+  out.writeUInt32LE(rate * 2, 28);
+  out.writeUInt16LE(2, 32);
+  out.writeUInt16LE(16, 34);
+  out.write("data", 36);
+  out.writeUInt32LE(out.length - 44, 40);
+  for (let i = 0; i < rate * 8; i++)
+    if (Math.floor(i / rate) % 2 === 0) out.writeInt16LE(Math.sin(i / 8) * 12_000, 44 + i * 2);
+  return { name: "talk.wav", mimeType: "audio/wav", buffer: out };
+}
+
+test("the pauses are cut out of a voice in one step", async ({ page }) => {
+  await open(page);
+  await page.getByLabel("Choose media to import").setInputFiles(talk());
+  await clips(page)
+    .first()
+    .click({ position: { x: 60, y: 20 } });
+  await expect(page.locator("[data-length]")).toHaveText(/00:08:00/);
+  await page.getByRole("button", { name: "Cut out the pauses" }).click();
+  await expect(page.getByText("Cut 4 pauses")).toBeVisible();
+  await expect(clips(page)).toHaveCount(4);
+  // a breath stays on both sides of what is said
+  await expect(page.locator("[data-length]")).toHaveText(/00:04:(1|2)\d/);
+  await page.getByRole("button", { name: "Undo", exact: true }).first().click();
+  await expect(clips(page)).toHaveCount(1);
 });
