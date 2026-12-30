@@ -23,6 +23,12 @@ export const runExport = (cut: Cut, size: ExportSize, onProgress: (part: number)
     };
   });
 
+export const runSound = (cut: Cut, onProgress: (part: number) => void) =>
+  write("export-", onProgress, async (path) => {
+    const files = await filesFor(cut);
+    return files.ok ? { ok: true, work: { type: "sound", cut, files: files.files, path } } : files;
+  });
+
 // writes a part of a file back to front, from and to in its seconds
 export const runBackward = (
   blob: Blob,
@@ -57,11 +63,12 @@ function write(
       };
       worker.onerror = (e) => resolve({ type: "failed", error: e.message || "It stopped early." });
     });
+    const type = made.work.type === "sound" ? "audio/wav" : "video/mp4";
     send(made.work);
     const m = await done;
     if (cancelled) return { ok: false, error: "Cancelled", cancelled };
     if (m.type === "failed") return { ok: false, error: m.error };
-    const file = m.bytes ? new Blob([m.bytes], { type: "video/mp4" }) : await read(path);
+    const file = m.bytes ? new Blob([m.bytes], { type }) : await read(path, type);
     return { ok: true, file };
   };
 
@@ -111,9 +118,9 @@ function fontsFor(cut: Cut): ExportFont[] {
   return [...out.values()];
 }
 
-const read = async (path: string): Promise<Blob> => {
+const read = async (path: string, type: string): Promise<Blob> => {
   const file = await (await (await navigator.storage.getDirectory()).getFileHandle(path)).getFile();
-  return file.slice(0, file.size, "video/mp4");
+  return file.slice(0, file.size, type);
 };
 
 // the last one is kept until the next, since the browser may still be copying it out

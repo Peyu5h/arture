@@ -22,6 +22,12 @@ export const ToWorker = z.discriminatedUnion("type", [
     path: z.string(),
   }),
   z.object({
+    type: z.literal("sound"),
+    cut: Cut,
+    files: z.map(z.string(), z.instanceof(Blob)),
+    path: z.string(),
+  }),
+  z.object({
     type: z.literal("backward"),
     blob: z.instanceof(Blob),
     // seconds of it

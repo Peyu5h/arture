@@ -1,5 +1,11 @@
 import { setFontFallbacks } from "@arture/engine";
-import { BufferTarget, exportCut, StreamTarget, writeBackward } from "@arture/video/export";
+import {
+  BufferTarget,
+  exportCut,
+  exportSound,
+  StreamTarget,
+  writeBackward,
+} from "@arture/video/export";
 import { type ExportFont, type FromWorker, ToWorker } from "./protocol";
 
 // the web worker global, without pulling the worker typings into the whole app
@@ -22,10 +28,13 @@ self.onmessage = async (e: MessageEvent<unknown>) => {
   try {
     const target = await openTarget(m.path);
     const { signal } = abort;
+    const to = { target, signal, onProgress };
     const r =
       m.type === "backward"
-        ? await writeBackward({ ...m, target, signal, onProgress })
-        : await exportCut({ ...(await setUp(m)), target, signal, onProgress });
+        ? await writeBackward({ ...m, ...to })
+        : m.type === "sound"
+          ? await exportSound({ cut: m.cut, blobOf: async (id) => m.files.get(id), ...to })
+          : await exportCut({ ...(await setUp(m)), ...to });
     if (!r.ok) return scope.postMessage({ type: "failed", error: r.error });
     const bytes = target instanceof BufferTarget ? target.buffer : null;
     scope.postMessage({ type: "done", ...(bytes && { bytes }) }, bytes ? [bytes] : []);

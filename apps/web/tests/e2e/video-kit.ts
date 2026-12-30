@@ -147,14 +147,16 @@ export async function at(page: Page, frame: number) {
 }
 
 // nothing serious is wrong for a screen reader or a keyboard in these parts of the page
-export async function accessible(page: Page, parts: string[]) {
+export async function accessible(page: Page, parts: string[], first?: () => Promise<void>) {
   for (const theme of ["dark", "light"]) {
     await page.getByRole("radio", { name: theme }).click();
     await expect(page.locator("html")).toHaveClass(new RegExp(`\\b${theme}\\b`));
+    await first?.();
     let axe = new AxeBuilder({ page });
     for (const part of parts) axe = axe.include(part);
     const { violations } = await axe.analyze();
     const bad = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
     expect(bad.map((v) => `${theme} ${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
+    if (first) await page.keyboard.press("Escape");
   }
 }

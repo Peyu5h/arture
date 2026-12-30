@@ -6,33 +6,31 @@ import {
   SegmentedControl,
   toast,
 } from "@arture/ui";
-import { clock } from "@arture/video";
-import { type Codecs, exportSize, pickCodecs, videoBitrate } from "@arture/video/export";
+import { type Cut, clock } from "@arture/video";
+import { type Codecs, exportSize, pickCodecs, pictureOf, videoBitrate } from "@arture/video/export";
 import { Download } from "lucide-react";
 import { type ComponentProps, useEffect, useRef, useState } from "react";
 import { download, safeName } from "@/editor/export/files";
 import { localDocs } from "@/lib/local-docs";
+import { media } from "../media-store";
 import type { Session } from "../session";
 import { useSession } from "../use-session";
-import { runExport } from "./run";
+import { Notes, Progress, type State } from "./progress";
+import { runExport, runSound } from "./run";
 
 const SIZES = [
   { value: "720", label: "720p" },
   { value: "1080", label: "1080p" },
+  { value: "2160", label: "4K" },
 ];
+const KINDS = [
+  { value: "video", label: "Video" },
+  { value: "sound", label: "Sound" },
+  { value: "picture", label: "Picture" },
+] as const;
+type Kind = (typeof KINDS)[number]["value"];
+const SAVE = { video: "Export MP4", sound: "Export WAV", picture: "Export PNG" };
 const KEY = "arture:video-export";
-const NAMES: Record<string, string> = {
-  avc: "H.264",
-  vp9: "VP9",
-  av1: "AV1",
-  aac: "AAC",
-  opus: "Opus",
-};
-
-type State =
-  | { at: "idle" }
-  | { at: "busy"; part: number; since: number }
-  | { at: "failed"; error: string };
 
 export function ExportMenu({
   session,
@@ -45,6 +43,7 @@ export function ExportMenu({
 }) {
   const [short, setShort] = useState(() => localStorage.getItem(KEY) ?? "1080");
   const [state, setState] = useState<State>({ at: "idle" });
+  const [kind, setKind] = useState<Kind>("video");
   const [codecs, setCodecs] = useState<Codecs | null>(null);
   const cancel = useRef<(() => void) | null>(null);
   useSession(session);
@@ -75,20 +74,34 @@ export function ExportMenu({
     session.player.pause();
     const since = performance.now();
     setState({ at: "busy", part: 0, since });
-    const job = runExport(session.tl.store.cut(), size, (part) =>
-      setState({ at: "busy", part, since }),
-    );
+    const cut = session.tl.store.cut();
+    const title = safeName(localDocs.get(session.id)?.title ?? "video");
+    if (kind === "picture") return void picture(cut, title);
+    const onPart = (part: number) => setState({ at: "busy", part, since });
+    const job = kind === "sound" ? runSound(cut, onPart) : runExport(cut, size, onPart);
     cancel.current = job.cancel;
     const r = await job.result;
     cancel.current = null;
     if (!r.ok) return setState(r.cancelled ? { at: "idle" } : { at: "failed", error: r.error });
-    const name = `${safeName(localDocs.get(session.id)?.title ?? "video")}.mp4`;
-    await download([{ name, blob: r.file }], name);
+    await saved(`${title}.${kind === "sound" ? "wav" : "mp4"}`, r.file);
+  };
+  const saved = async (name: string, blob: Blob) => {
+    await download([{ name, blob }], name);
     setState({ at: "idle" });
     onOpenChange(false);
     toast(`Exported ${name}`, {
-      description: `${(r.file.size / 1024 / 1024).toFixed(1)} MB saved to your downloads`,
+      description: `${(blob.size / 1024 / 1024).toFixed(1)} MB saved to your downloads`,
     });
+  };
+
+  const picture = async (cut: Cut, title: string) => {
+    try {
+      const frame = Math.max(0, Math.min(session.player.frame, end - 1));
+      const blob = await pictureOf(cut, frame, size, media.get);
+      await saved(`${title} ${clock(frame / project.fps).replace(":", ".")}.png`, blob);
+    } catch (e) {
+      setState({ at: "failed", error: e instanceof Error ? e.message : String(e) });
+    }
   };
 
   return (
@@ -101,35 +114,50 @@ export function ExportMenu({
       <PopoverContent align="end" className="w-72 space-y-3 p-3" aria-label="Export">
         {state.at === "busy" ? (
           <Progress state={state} onCancel={() => cancel.current?.()} />
-        ) : codecs && !codecs.video ? (
-          <p role="alert" className="text-xs">
-            This browser cannot encode video. Open the project in a current Chrome or Edge to export
-            it.
-          </p>
         ) : (
           <>
-            <div>
-              <p className="mb-1.5 font-medium text-fg-muted text-xs">Size</p>
-              <SegmentedControl
-                label="Size"
-                items={SIZES}
-                value={short}
-                onChange={(v) => {
-                  setShort(v);
-                  localStorage.setItem(KEY, v);
-                }}
-                className="w-full [&>*]:flex-1"
-              />
-              <p className="mt-1.5 text-[11px] text-fg-subtle tabular-nums">
-                {w} × {h}, {project.fps} fps, {clock(seconds)}, up to{" "}
-                {Math.max(
-                  1,
-                  Math.round(((videoBitrate(size, project.fps) + 192_000) * seconds) / 8e6),
-                )}{" "}
-                MB
-              </p>
-            </div>
-            <Notes codecs={codecs} />
+            <SegmentedControl
+              label="Save as"
+              items={KINDS}
+              value={kind}
+              onChange={(k) => {
+                setKind(k);
+                setState({ at: "idle" });
+              }}
+              className="w-full [&>*]:flex-1"
+            />
+            {kind === "sound" ? (
+              <p className="text-fg-muted text-xs">All that is heard, without the picture.</p>
+            ) : (
+              <div>
+                <p className="mb-1.5 font-medium text-fg-muted text-xs">Size</p>
+                <SegmentedControl
+                  label="Size"
+                  items={SIZES}
+                  value={short}
+                  onChange={(v) => {
+                    setShort(v);
+                    localStorage.setItem(KEY, v);
+                  }}
+                  className="w-full [&>*]:flex-1"
+                />
+                <p className="mt-1.5 text-[11px] text-fg-subtle tabular-nums">
+                  {kind === "picture" ? (
+                    `${w} × ${h}, the frame at the playhead`
+                  ) : (
+                    <>
+                      {w} × {h}, {project.fps} fps, {clock(seconds)}, up to{" "}
+                      {Math.max(
+                        1,
+                        Math.round(((videoBitrate(size, project.fps) + 192_000) * seconds) / 8e6),
+                      )}{" "}
+                      MB
+                    </>
+                  )}
+                </p>
+              </div>
+            )}
+            {kind === "video" && <Notes codecs={codecs} />}
             {state.at === "failed" && (
               <p role="alert" className="text-danger-text text-xs">
                 {state.error}
@@ -138,11 +166,11 @@ export function ExportMenu({
             <Button
               variant="primary"
               className="w-full"
-              disabled={!codecs}
+              disabled={!end || (kind === "video" && !codecs?.video)}
               onClick={() => void go()}
             >
               <Download strokeWidth={1.5} aria-hidden />
-              {state.at === "failed" ? "Try again" : "Export MP4"}
+              {state.at === "failed" ? "Try again" : SAVE[kind]}
             </Button>
           </>
         )}
@@ -157,66 +185,5 @@ export function ExportButton({ children = "Export", ...props }: ComponentProps<t
       <Download strokeWidth={1.25} absoluteStrokeWidth aria-hidden />
       {children}
     </Button>
-  );
-}
-
-// only says something when the file would not be the usual H.264 and AAC
-function Notes({ codecs }: { codecs: Codecs | null }) {
-  if (!codecs?.video) return null;
-  const { video, audio } = codecs;
-  const odd = [
-    video !== "avc" && `${NAMES[video]} picture`,
-    audio && audio !== "aac" && `${NAMES[audio]} sound`,
-  ].filter(Boolean);
-  if (!audio)
-    return (
-      <p className="text-[11px] text-fg-muted">
-        This browser cannot encode sound, so the file will be silent.
-      </p>
-    );
-  if (!odd.length) return null;
-  return (
-    <p className="text-[11px] text-fg-muted">
-      This browser will write {odd.join(" and ")}. Some players, like QuickTime, may not open it.
-      Chrome on Windows or Mac writes H.264 and AAC, which play everywhere.
-    </p>
-  );
-}
-
-function Progress({
-  state,
-  onCancel,
-}: {
-  state: Extract<State, { at: "busy" }>;
-  onCancel: () => void;
-}) {
-  const spent = (performance.now() - state.since) / 1000;
-  // the first moments say little about how long the rest will take
-  const left = spent > 2 && state.part > 0.03 ? (spent / state.part) * (1 - state.part) : null;
-  const percent = Math.round(state.part * 100);
-  return (
-    <div className="space-y-3">
-      <div className="flex justify-between text-xs">
-        <span>Exporting</span>
-        <span className="text-fg-muted tabular-nums">
-          {left === null ? "" : `${clock(left)} left, `}
-          {percent}%
-        </span>
-      </div>
-      <div
-        role="progressbar"
-        aria-label="Export"
-        aria-valuenow={percent}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        className="h-1 overflow-hidden rounded-full bg-surface-active"
-      >
-        <div className="h-full bg-accent" style={{ width: `${state.part * 100}%` }} />
-      </div>
-      <p className="text-[11px] text-fg-subtle">Keep this tab open until it is done.</p>
-      <Button className="w-full" onClick={onCancel}>
-        Cancel
-      </Button>
-    </div>
   );
 }

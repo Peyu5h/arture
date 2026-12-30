@@ -1,6 +1,5 @@
 import {
   type AudioCodec,
-  AudioSample,
   AudioSampleSource,
   CanvasSource,
   getFirstEncodableAudioCodec,
@@ -11,12 +10,13 @@ import {
   type Target,
   type VideoCodec,
 } from "mediabunny";
-import { mix, segments } from "../media/mix";
-import { RATE, type Stereo } from "../media/pcm";
+import { segments } from "../media/mix";
+import { RATE } from "../media/pcm";
 import { type BlobOf, MediaPool } from "../media/pool";
 import { Voices } from "../media/voices";
 import { type Cut, lengthOf } from "../model/schema";
 import { Scene } from "../render/scene";
+import { soundtrack } from "./sound";
 
 export interface ExportSize {
   w: number;
@@ -108,21 +108,7 @@ export async function exportCut(job: ExportJob): Promise<ExportResult> {
     : null;
   if (audio) output.addAudioTrack(audio, { maximumPacketCount: Math.ceil(samples / 960) + 32 });
 
-  const addSound = async (from: number) => {
-    const count = Math.min(RATE, samples - from);
-    if (!audio || count <= 0) return;
-    const sound = await mix(heard, from, count, voices.read);
-    const sample = new AudioSample({
-      data: planar(sound),
-      format: "f32-planar",
-      numberOfChannels: 2,
-      sampleRate: RATE,
-      timestamp: from / RATE,
-    });
-    await audio.add(sample);
-    sample.close();
-    voices.past(heard, from + count);
-  };
+  const addSound = soundtrack(audio, heard, voices, samples);
 
   try {
     await output.start();
@@ -146,11 +132,4 @@ export async function exportCut(job: ExportJob): Promise<ExportResult> {
     voices.close();
     pool.close();
   }
-}
-
-export function planar([left, right]: Stereo) {
-  const out = new Float32Array(left.length * 2);
-  out.set(left);
-  out.set(right, left.length);
-  return out;
 }

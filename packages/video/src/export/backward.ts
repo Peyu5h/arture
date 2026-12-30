@@ -11,7 +11,8 @@ import {
 } from "mediabunny";
 import { PcmReader, RATE } from "../media/pcm";
 import { MediaPool } from "../media/pool";
-import { AUDIO_BITRATE, even, pickCodecs, planar, videoBitrate } from "./encode";
+import { AUDIO_BITRATE, even, pickCodecs, videoBitrate } from "./encode";
+import { planar } from "./sound";
 
 export interface BackwardJob {
   blob: Blob;
