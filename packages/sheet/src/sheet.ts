@@ -123,7 +123,8 @@ export class Sheet {
   }
   style(r: number, c: number): Style {
     const { map } = this.looks;
-    if (!map.size) return NONE;
+    // the size of such a map is counted anew every time it is asked for
+    if (map.keys().next().done) return NONE;
     const row = this.rows.id(r);
     const col = this.cols.id(c);
     const wide = [map.get(","), map.get(keyOf("", col)), map.get(keyOf(row, ""))];
