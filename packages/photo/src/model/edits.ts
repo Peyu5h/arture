@@ -93,16 +93,22 @@ export function paint(
   id: string,
   on: "pixels" | "mask",
   pieces: ReadonlyMap<string, string | null>,
+  // the step before began it, by making what is painted on
+  more = false,
 ) {
   const m = photo.stored.get(id);
   if (!m || !pieces.size) return;
-  photo.edit(() => {
-    const had = m.get(on) as Y.Map<unknown> | undefined;
-    const map = had ?? (m.set(on, pixelsMap(new Map())) as Y.Map<unknown>);
-    for (const [at, piece] of pieces)
-      if (piece) map.set(at, piece);
-      else map.delete(at);
-  });
+  photo.edit(
+    () => {
+      const had = m.get(on) as Y.Map<unknown> | undefined;
+      const map = had ?? (m.set(on, pixelsMap(new Map())) as Y.Map<unknown>);
+      for (const [at, piece] of pieces)
+        if (piece) map.set(at, piece);
+        else map.delete(at);
+    },
+    undefined,
+    more,
+  );
 }
 
 // several layers become one, which stands where the lowest of them stood

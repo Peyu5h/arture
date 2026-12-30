@@ -3,7 +3,8 @@ import type { Photo } from "../model/photo";
 import { type Box, inverse, type Matrix, matrixOf, times } from "../model/place";
 import { BLENDS, type Layer, type LayerOf } from "../model/schema";
 import { Developer, reachOf } from "./developer";
-import { type Format, type Gl, onto, Pass, Pool, type Target, texture } from "./gl";
+import { type Format, type Gl, mat3, onto, Pass, Pool, type Target, texture } from "./gl";
+import { type Brushes, brushes } from "./painter";
 import { BLEND, FILL, PLACE, SHOW } from "./shaders";
 import { type Origin, Sheet } from "./sheet";
 import { runOf } from "./values";
@@ -30,7 +31,6 @@ export type Shown = {
 // settings that are being tried out and are written nowhere yet
 export type Trial = ReadonlyMap<string, Partial<Layer>>;
 
-const mat3 = (m: Matrix) => new Float32Array([m[0], m[1], 0, m[2], m[3], 0, m[4], m[5], 1]);
 const NONE: Trial = new Map();
 const NOWHERE = [-1e9, -1e9, 1, 1];
 
@@ -50,7 +50,8 @@ export class Renderer {
   private fill: Pass;
   private blend: Pass;
   private screen: Pass;
-  private blank: WebGLTexture;
+  readonly blank: WebGLTexture;
+  readonly brushes: Brushes;
   // false when something was still missing the last time
   complete = false;
 
@@ -75,6 +76,7 @@ export class Renderer {
     this.blend = new Pass(gl, BLEND);
     this.screen = new Pass(gl, SHOW);
     this.blank = texture(gl, 1, 1, "rgba");
+    this.brushes = brushes(gl);
     gl.bindVertexArray(gl.createVertexArray());
     gl.disable(gl.BLEND);
   }

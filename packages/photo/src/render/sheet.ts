@@ -32,6 +32,8 @@ export class Sheet {
   private shown = new Map<string, string>();
   private origin: Origin | null = null;
   private stale = false;
+  // while something is being painted on it the document does not know of yet
+  held = false;
   private copy: Pass;
   constructor(
     private gl: Gl,
@@ -44,6 +46,7 @@ export class Sheet {
 
   // true once everything is there; what is still on its way is asked for by `read`
   show(origin: Origin | null, pieces: Pieces, read: (id: string) => Bytes): boolean {
+    if (this.held) return true;
     const own = origin ? { x: 0, y: 0, w: origin.w, h: origin.h } : null;
     const box = reach(pieces.keys(), own);
     if (origin !== this.origin) {

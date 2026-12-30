@@ -1,4 +1,7 @@
+import type { Matrix } from "../model/place";
+
 export type Gl = WebGL2RenderingContext;
+export const mat3 = (m: Matrix) => new Float32Array([m[0], m[1], 0, m[2], m[3], 0, m[4], m[5], 1]);
 
 // everything is kept with its first row at the top; only the last step onto the screen turns over
 const VERTEX = `#version 300 es

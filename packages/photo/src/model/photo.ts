@@ -49,9 +49,10 @@ export class Photo {
 
   // everything in it is one step back; so are edits that go by the same name, one right after the
   // other
-  edit<T>(fn: () => T, as?: string): T {
+  // with `more` it goes with the step before, however long ago that was
+  edit<T>(fn: () => T, as?: string, more = false): T {
     const now = Date.now();
-    const joins = !!as && as === this.last?.as && now - this.last.at < SOON;
+    const joins = more || (!!as && as === this.last?.as && now - this.last.at < SOON);
     this.history.captureTimeout = joins ? Number.POSITIVE_INFINITY : 0;
     try {
       return this.doc.transact(fn, LOCAL);
