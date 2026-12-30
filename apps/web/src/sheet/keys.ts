@@ -82,6 +82,8 @@ export function onGridKey(s: Session, view: GridView, e: KeyboardEvent, ask: Ask
   }
   if (e.key === "Home") {
     s.go(mod ? { r: 0, c: 0 } : { r: from.r, c: 0 }, e.shiftKey);
+    // frozen cells are always in view, so what moves beside them is brought back as well
+    s.reveal({ r: mod ? sheet.frozen.r : from.r, c: sheet.frozen.c });
     return true;
   }
   if (e.key === "End") {
