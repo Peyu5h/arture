@@ -1,8 +1,9 @@
 import { SYSTEM as DESIGN } from "@arture/ai-client/tools";
-import { END, ref, type WriteAsk, WriteRequest } from "@arture/ai-client/write";
+import { BARRED, END, ref, type WriteAsk, WriteRequest } from "@arture/ai-client/write";
+import { simulateReadableStream } from "ai";
 import { expect, test } from "vitest";
 import { writePrompt } from "../src/write";
-import { write } from "../src/writing";
+import { wordsOf, write } from "../src/writing";
 
 const plenty = { take: async () => true, takeHourly: async () => true };
 const none = { take: async () => false, takeHourly: async () => false };
@@ -23,10 +24,26 @@ test("an answer comes in pieces and says when it is whole", async () => {
   expect(got).toBe(`Teh start. It is the large hall.\n\n[[keep 1: Hills]]${END}`);
 });
 
-test("only a page from one line asks for the strong model", async () => {
+test("all but spelling asks for the strong model", async () => {
   expect((await send({ task: "draft", instruction: "an open evening" })).strong).toBe(1);
-  expect((await send({ task: "outline", instruction: "an open evening" })).strong).toBe(1);
-  expect((await send({ task: "improve", text: "Some words." })).strong).toBe(0);
+  expect((await send({ task: "improve", text: "Some words." })).strong).toBe(1);
+  expect((await send({ task: "fix", text: "Some words." })).strong).toBe(0);
+});
+
+test("an answer says whether it is whole, cut off or not allowed", async () => {
+  const end = async (finishReason: string) => {
+    const chunks = [
+      { type: "text-delta", text: "Words" },
+      { type: "finish", finishReason },
+    ];
+    const words = simulateReadableStream({ chunks: chunks as never[] });
+    return new Response(
+      words.pipeThrough(wordsOf("improve")).pipeThrough(new TextEncoderStream()),
+    ).text();
+  };
+  expect(await end("stop")).toBe(`Words${END}`);
+  expect(await end("length")).toBe("Words");
+  expect(await end("content-filter")).toBe(`Words${BARRED}`);
 });
 
 test("a request has to be whole and of a size", async () => {

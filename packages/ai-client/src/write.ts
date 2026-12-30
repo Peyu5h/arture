@@ -35,6 +35,8 @@ export type WriteTask = WriteRequest["task"];
 
 // the last thing sent. an answer without it was cut off on the way
 export const END = "\u0004";
+// sent in its place when the model's own rules stopped it
+export const BARRED = "\u0018";
 // an answer that is for the person and not for the page
 export const NOTE = "NOTE:";
 

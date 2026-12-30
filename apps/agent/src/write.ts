@@ -44,7 +44,7 @@ const JOB: Record<WriteRequest["task"], (r: WriteRequest) => string> = {
     'Sum it up for somebody who will read nothing else: what it is about, what was decided or found, what happens next, as far as the text says so. One paragraph of one to three sentences, or up to five points if it is long. No heading, and not a word about the text itself ("this page", "the author").',
   write: () => "Write what the person asks for, to stand exactly at the mark.",
   continue: () =>
-    "Write what comes next, exactly at the mark: one paragraph, or the next two or three points if it stands in a list. Take up the thought where it stops, in the same voice. Repeat nothing that is there already and do not bring it to an end.",
+    "Write what comes next, exactly at the mark: one paragraph, or the next two or three points if it stands in a list. Ideas are not facts: things to pack, steps to take and points to raise are yours to think of, and a gap never stands alone. Take up the thought where it stops, in the same voice. Repeat nothing that is there already and do not bring it to an end.",
   draft: () =>
     "Write a first draft of the whole page from what the person says. Its first line is its name as a # heading: 2 to 7 words that say what it is about. Then begin with what matters most, without an introduction. Sections with ## only if it needs them. Use a list for things that are a list, a table for what is compared or scheduled, tasks for what somebody has to do. 150 to 350 words unless they say otherwise. It is a page to work on: leave gaps for what only they know.",
   outline: () =>

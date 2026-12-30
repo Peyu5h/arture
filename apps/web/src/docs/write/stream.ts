@@ -1,4 +1,4 @@
-import { END, NOTE, type WriteAsk } from "@arture/ai-client/write";
+import { BARRED, END, NOTE, type WriteAsk } from "@arture/ai-client/write";
 import { z } from "zod";
 import { agentFetch } from "@/editor/ask/draft-line";
 
@@ -47,6 +47,8 @@ export async function writeWith(
       if (done) break;
       if (!NOTE.startsWith(text.trimStart().slice(0, NOTE.length))) each(text.replace(END, ""));
     }
+    if (text.endsWith(BARRED))
+      return failed("Arture is not allowed to work on this text. Try a smaller part of it.");
     if (!text.endsWith(END)) return failed("The answer was cut off on its way.", true);
     const whole = text.slice(0, -END.length).trim();
     return whole.startsWith(NOTE)
