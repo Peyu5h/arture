@@ -2,8 +2,9 @@
 
 import { fitRect, sourceSize } from "@arture/engine";
 import type { NodeOf } from "@arture/schema";
-import { NumberField, SegmentedControl } from "@arture/ui";
+import { Button, NumberField, SegmentedControl, toast } from "@arture/ui";
 import { Crosshair, ScanSearch, ZoomIn } from "lucide-react";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { autoFocus } from "@/lib/focus";
 import { images } from "@/lib/images";
@@ -40,11 +41,34 @@ export function ImageProps({ n, onCommit }: Props) {
     <>
       <Section>
         <PhotoEdits n={n} src={src} />
+        <OpenInPhoto n={n} />
       </Section>
       <Section>
         <PhotoAdjust n={n} onCommit={onCommit} />
       </Section>
     </>
+  );
+}
+
+// layers, brushes and finer light than the panel has
+function OpenInPhoto({ n }: { n: NodeOf<"image"> }) {
+  const router = useRouter();
+  const { docId } = useParams<{ docId: string }>();
+  const [busy, setBusy] = useState(false);
+  const go = async () => {
+    setBusy(true);
+    const { toPhoto } = await import("@/lib/photo-trip");
+    const href = await toPhoto(docId, n);
+    if (href) return router.push(href);
+    setBusy(false);
+    toast.error("The photo could not be read", {
+      description: "Check your connection, or add it again from your device.",
+    });
+  };
+  return (
+    <Button className="mt-1.5 w-full text-xs" disabled={busy || n.locked} onClick={() => void go()}>
+      Open in photo editor
+    </Button>
   );
 }
 

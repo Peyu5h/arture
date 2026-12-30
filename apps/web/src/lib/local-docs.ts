@@ -21,6 +21,8 @@ const Entry = z.object({
   blank: z.optional(z.literal(true)),
   // absent for a design
   kind: z.optional(z.enum(["video", "doc", "photo"])),
+  // the picture in a design that a photo was opened from, as it was last put there
+  from: z.optional(z.object({ design: z.string(), node: z.string(), asset: z.string() })),
   // the document this one is kept under
   parent: z.optional(z.string()),
   // the agent has worked on it, so there is a conversation to load

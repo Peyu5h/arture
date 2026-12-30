@@ -13,6 +13,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { EditorHeader } from "@/components/editor-header";
 import { localDocs } from "@/lib/local-docs";
 import { takeOver } from "@/video/handoff";
+import { BackButton, useFromDesign } from "./export/back";
 import { ExportMenu } from "./export/menu";
 import { bindKeys } from "./keys";
 import { isNode } from "./node/make";
@@ -109,7 +110,13 @@ export function PhotoEditor({ id }: { id: string }) {
 
 function Exporter(props: { s: Session; open: boolean; onOpenChange: (o: boolean) => void }) {
   useSession(props.s);
-  return <ExportMenu {...props} />;
+  const back = useFromDesign(props.s.id);
+  return (
+    <>
+      <ExportMenu {...props} quiet={back} />
+      {back && <BackButton s={props.s} />}
+    </>
+  );
 }
 
 const SIDE = "flex min-h-0 flex-col bg-surface";

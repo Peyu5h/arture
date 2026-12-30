@@ -5,6 +5,8 @@ const ASK = "arture:ask:";
 const FIRST = "arture:first:";
 export type DocStart = StartId;
 export type PhotoJob = "cutout" | `expand ${string}`;
+// a picture back from the photo editor: its layer and the new file
+export type PhotoBack = `photo ${string} ${string}`;
 
 export function leaveAsk(id: string, text: string) {
   sessionStorage.setItem(ASK + id, text);
@@ -18,7 +20,10 @@ function take(key: string) {
 }
 export const takeAsk = (id: string) => take(ASK + id);
 
-export function leaveFirst(id: string, what: DocStart | PhotoJob | `template ${string}`) {
+export function leaveFirst(
+  id: string,
+  what: DocStart | PhotoJob | PhotoBack | `template ${string}`,
+) {
   sessionStorage.setItem(FIRST + id, what);
 }
 export const takeFirst = (id: string) => take(FIRST + id);
