@@ -1,12 +1,6 @@
 "use client";
 
 import {
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-  CommandPalette,
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
@@ -21,6 +15,7 @@ import {
 } from "@arture/ui";
 import { Ellipsis } from "lucide-react";
 import type { ReactNode } from "react";
+import { CommandSearch } from "@/components/command-search";
 import { COMMANDS, type Command, type Ctx, command, keyLabel } from "./commands";
 
 const ready = (c: Ctx, cmd: Command) => cmd.when?.(c) ?? true;
@@ -131,47 +126,8 @@ export function MoreMenu({ ctx, className }: { ctx: Ctx; className: string }) {
 
 const GROUPS = ["Edit", "Arrange", "Align", "Page", "View"] as const;
 
-export function Palette({
-  ctx,
-  open,
-  onOpenChange,
-}: {
+export const Palette = (props: {
   ctx: Ctx | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-}) {
-  return (
-    <CommandPalette open={open} onOpenChange={onOpenChange} label="Commands">
-      <CommandInput placeholder="Search actions" />
-      <CommandList>
-        <CommandEmpty>No matching action.</CommandEmpty>
-        {ctx &&
-          GROUPS.map((g) => {
-            const items = COMMANDS.filter((c) => c.group === g && ready(ctx, c));
-            return items.length ? (
-              <CommandGroup key={g} heading={g}>
-                {items.map((cmd) => (
-                  <CommandItem
-                    key={cmd.id}
-                    value={`${cmd.label} ${cmd.group}`}
-                    onSelect={() => {
-                      onOpenChange(false);
-                      cmd.run(ctx);
-                    }}
-                  >
-                    {cmd.icon && <cmd.icon {...ic} />}
-                    {cmd.label}
-                    {cmd.keys && (
-                      <span className="ml-auto pl-4 font-mono text-2xs text-fg-subtle">
-                        {keyLabel(cmd.keys)}
-                      </span>
-                    )}
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            ) : null;
-          })}
-      </CommandList>
-    </CommandPalette>
-  );
-}
+}) => <CommandSearch {...props} commands={COMMANDS} groups={GROUPS} />;
