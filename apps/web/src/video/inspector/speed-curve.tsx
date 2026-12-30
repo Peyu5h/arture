@@ -1,15 +1,24 @@
 import { cn } from "@arture/ui";
-import { type ClipOf, type Ramp, speedAt } from "@arture/video";
+import {
+  type ClipOf,
+  clipSpeed,
+  FASTEST,
+  pieceSpeed,
+  type Ramp,
+  SLOWEST,
+  speedAt,
+} from "@arture/video";
 import { RAMPS } from "@arture/video/library";
 import { type PointerEvent, useRef, useState } from "react";
 import { Fold } from "../controls";
 import type { Session } from "../session";
 import { setRamp, setSpeed, speedsOf, spoken } from "../speed";
+import { drag } from "../timeline/drag";
 
-const [W, H, SLOW, FAST] = [216, 96, 0.1, 10];
+const [W, H] = [216, 96];
 // twice as fast is as far up as half as fast is down
-const up = (speed: number) => Math.log(speed / SLOW) / Math.log(FAST / SLOW);
-const down = (part: number) => SLOW * (FAST / SLOW) ** Math.min(1, Math.max(0, part));
+const up = (speed: number) => Math.log(speed / SLOWEST) / Math.log(FASTEST / SLOWEST);
+const down = (part: number) => SLOWEST * (FASTEST / SLOWEST) ** Math.min(1, Math.max(0, part));
 const line = (r: Ramp, w: number, h: number) =>
   Array.from({ length: 49 }, (_, i) => i / 48)
     .concat(r.map((p) => p.at))
@@ -33,9 +42,7 @@ export function SpeedCurve({ session, clip }: { session: Session; clip: ClipOf<"
         <button
           type="button"
           aria-pressed={!clip.ramp}
-          onClick={() =>
-            clip.ramp && setSpeed(session, clip, Math.min(4, Math.max(0.25, clip.speed)))
-          }
+          onClick={() => clip.ramp && setSpeed(session, clip, clipSpeed(clip.speed))}
           className={cn(tile, !clip.ramp && "border-fg text-fg")}
         >
           Even
@@ -64,7 +71,6 @@ function Curve({
   onKeep: (r: Ramp) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
-  const held = useRef<number | null>(null);
   // the ends stay at the ends, and no point goes past the next one
   const moved = (i: number, at: number, speed: number): Ramp => {
     const [before, after] = [points[i - 1], points[i + 1]];
@@ -73,15 +79,23 @@ function Curve({
       : !after
         ? 1
         : Math.min(after.at - NEAR, Math.max(before.at + NEAR, at));
-    const near = Math.min(FAST, Math.max(SLOW, speed));
+    const near = pieceSpeed(speed);
     return points.map((p, n) => (n === i ? { at: kept, speed: near } : p));
   };
   const under = (e: { clientX: number; clientY: number }) => {
     const r = box.current!.getBoundingClientRect();
     return [(e.clientX - r.left) / r.width, down(1 - (e.clientY - r.top) / r.height)] as const;
   };
-  const drag = (e: PointerEvent, i: number) => {
-    if (held.current === i) onDraft(moved(i, ...under(e)));
+  const pull = (e: PointerEvent, i: number) => {
+    if (e.button) return;
+    let next: Ramp | null = null;
+    drag(e, {
+      move: (ev) => {
+        next = moved(i, ...under(ev));
+        onDraft(next);
+      },
+      end: (ok) => (ok && next ? onKeep(next) : onDraft(null)),
+    });
   };
   const add = (at: number) => {
     if (points.length > 11 || points.some((p) => Math.abs(p.at - at) < NEAR)) return;
@@ -116,24 +130,12 @@ function Curve({
               role="slider"
               aria-label={`Speed at ${Math.round(p.at * 100)}%`}
               aria-orientation="vertical"
-              aria-valuemin={SLOW}
-              aria-valuemax={FAST}
+              aria-valuemin={SLOWEST}
+              aria-valuemax={FASTEST}
               aria-valuenow={Math.round(p.speed * 100) / 100}
               aria-valuetext={spoken(p.speed)}
               title={spoken(p.speed)}
-              onPointerDown={(e) => {
-                e.currentTarget.setPointerCapture(e.pointerId);
-                held.current = i;
-              }}
-              onPointerMove={(e) => drag(e, i)}
-              onPointerUp={(e) => {
-                if (held.current === i && points[i]) onKeep(moved(i, ...under(e)));
-                held.current = null;
-              }}
-              onPointerCancel={() => {
-                held.current = null;
-                onDraft(null);
-              }}
+              onPointerDown={(e) => pull(e, i)}
               onDoubleClick={(e) => e.stopPropagation()}
               onKeyDown={(e) => {
                 const by = { ArrowUp: 1.1, ArrowDown: 1 / 1.1 }[e.key];
@@ -152,7 +154,9 @@ function Curve({
         })}
       </div>
       <div className="flex items-center justify-between px-2 text-fg-muted text-xs">
-        <span>0.1× to 10×, middle is 1×</span>
+        <span>
+          {SLOWEST}× to {FASTEST}×, middle is 1×
+        </span>
         <button
           type="button"
           className="hover:text-fg"

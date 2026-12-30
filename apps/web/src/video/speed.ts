@@ -1,4 +1,4 @@
-import { type Clip, meanOf, type Ramp } from "@arture/video";
+import { type Clip, meanOf, pieceSpeed, type Ramp } from "@arture/video";
 import type { Session } from "./session";
 
 // on the main track what follows a clip, and what is said over it, stays with it
@@ -20,7 +20,7 @@ export const setRamp = (session: Session, clip: Clip, points: Ramp) =>
 export function speedsOf(clip: { speed: number; ramp?: Ramp | undefined }): Ramp | null {
   if (!clip.ramp) return null;
   const by = clip.speed / meanOf(clip.ramp);
-  return clip.ramp.map((p) => ({ ...p, speed: Math.min(10, Math.max(0.1, p.speed * by)) }));
+  return clip.ramp.map((p) => ({ ...p, speed: pieceSpeed(p.speed * by) }));
 }
 
 export const spoken = (speed: number) => `${Math.round(speed * 100) / 100}×`;

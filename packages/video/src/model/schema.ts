@@ -5,8 +5,8 @@ import { Effects } from "./effect";
 import { Blend, Border, Crop } from "./frame";
 import { Chroma, Look } from "./look";
 import { Mask } from "./mask";
-import { Ramp } from "./ramp";
-import { motions, Side, shapeLook, textLook } from "./style";
+import { PieceSpeed, Ramp } from "./ramp";
+import { motions, shapeLook, Transition, textLook } from "./style";
 
 // every time in the document is a whole number of project frames, so cuts never drift
 export const Frame = z.number().int().min(0);
@@ -41,9 +41,9 @@ export const Track = z.object({
   style: CaptionStyle.optional().describe("how every caption on a caption track looks"),
 });
 
-export const Speed = z.number().min(0.25).max(4);
-// a piece cut from a changing speed can be faster or slower than a clip can be set to
-const PieceSpeed = z.number().min(0.1).max(10);
+const [SLOW, FAST] = [0.25, 4];
+export const Speed = z.number().min(SLOW).max(FAST);
+export const clipSpeed = (n: number) => Math.min(FAST, Math.max(SLOW, n));
 // sound sped up more than this is only noise, so it is left out
 export const HEARD_UP_TO = 2;
 
@@ -61,44 +61,10 @@ export const Asset = z.object({
   h: z.number().int().min(0).default(0),
   sound: z.boolean().default(false),
   addedAt: z.number().default(0),
-  // who made it and where it is from, for what came from a stock library
   // a part of another file written back to front, in its seconds
   backward: z.object({ of: z.string(), from: z.number().min(0), to: z.number().min(0) }).optional(),
+  // who made it and where it is from, for what came from a stock library
   credit: z.object({ name: z.string(), url: z.url(), from: z.string() }).optional(),
-});
-
-export const TransitionType = z.enum([
-  "crossfade",
-  "fade-black",
-  "slide",
-  "push",
-  "wipe",
-  "zoom",
-  "fade-white",
-  "blur",
-  "luma",
-  "circle",
-  "split",
-  "clock",
-  "whip",
-  "page",
-  "spin",
-  "flip",
-  "blinds",
-  "tiles",
-  "heart",
-  "star",
-  "glitch",
-  "mosaic",
-  "burn",
-  "ripple",
-  "shake",
-  "rush",
-]);
-export const Transition = z.object({
-  type: TransitionType,
-  dur: Length.describe("centred on the cut"),
-  from: Side.optional().describe("side the new clip comes from"),
 });
 
 const placed = {
@@ -182,6 +148,7 @@ export const VideoClip = z.object({
   ...footage,
   ...source,
   type: z.literal("video"),
+  // a piece cut from a changing speed can be faster or slower than a clip can be set to
   speed: PieceSpeed.default(1).describe("above 2 its sound is left out"),
   still: z.boolean().default(false),
   ramp: Ramp.optional(),
@@ -263,8 +230,6 @@ export type Track = z.infer<typeof Track>;
 export type Asset = z.infer<typeof Asset>;
 export type Ease = z.infer<typeof Ease>;
 export type Key = z.infer<typeof Key>;
-export type TransitionType = z.infer<typeof TransitionType>;
-export type Transition = z.infer<typeof Transition>;
 export type Clip = z.infer<typeof Clip>;
 export type ClipType = Clip["type"];
 export type ClipOf<T extends ClipType> = Extract<Clip, { type: T }>;

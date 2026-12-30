@@ -1,8 +1,12 @@
 import { z } from "zod";
 
+// how slow and how fast any moment of a clip can be
+export const [SLOWEST, FASTEST] = [0.1, 10];
+export const PieceSpeed = z.number().min(SLOWEST).max(FASTEST);
+export const pieceSpeed = (n: number) => Math.min(FASTEST, Math.max(SLOWEST, n));
 const Point = z.object({
   at: z.number().min(0).max(1).describe("part of the clip's length"),
-  speed: z.number().min(0.1).max(10),
+  speed: PieceSpeed,
 });
 // speeds along a clip, against each other: how fast it is on the whole is still its `speed`
 export const Ramp = z
@@ -32,7 +36,8 @@ function* stretches(r: Ramp) {
     gone += area;
   }
 }
-const areaOf = (r: Ramp) => [...stretches(r)].reduce((sum, s) => sum + s.area, 0);
+// all of it, which is how fast it is on the whole when the speeds are meant as they stand
+export const meanOf = (r: Ramp) => [...stretches(r)].reduce((sum, s) => sum + s.area, 0);
 
 export function speedAt(r: Ramp, t: number) {
   const s = [...stretches(r)].find((x) => t <= x.b.at && x.long > 0);
@@ -43,7 +48,7 @@ export function speedAt(r: Ramp, t: number) {
 // how much of the source has gone by at a part of the clip, both from 0 to 1. past its ends it
 // goes on as fast as it was there, which is what a transition shows
 export function goneAt(r: Ramp, t: number) {
-  const all = areaOf(r);
+  const all = meanOf(r);
   if (t <= 0) return (t * r[0]!.speed) / all;
   if (t >= 1) return 1 + ((t - 1) * r.at(-1)!.speed) / all;
   for (const { a, b, long, gone } of stretches(r)) {
@@ -56,7 +61,7 @@ export function goneAt(r: Ramp, t: number) {
 }
 // and the way back
 export function whenGone(r: Ramp, part: number) {
-  const all = areaOf(r);
+  const all = meanOf(r);
   if (part <= 0) return (part * all) / r[0]!.speed;
   if (part >= 1) return 1 + ((part - 1) * all) / r.at(-1)!.speed;
   const want = part * all;
@@ -86,6 +91,3 @@ export function rampWithin(r: Ramp, from: number, to: number): Ramp {
   }));
 }
 export const rampBack = (r: Ramp): Ramp => r.map((p) => ({ ...p, at: 1 - p.at })).reverse();
-
-// how fast it is on the whole when the speeds are meant as they stand
-export const meanOf = (r: Ramp) => areaOf(r);

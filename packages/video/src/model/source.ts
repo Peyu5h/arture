@@ -1,4 +1,4 @@
-import { goneAt, type Ramp, rampWithin, whenGone } from "./ramp";
+import { goneAt, pieceSpeed, type Ramp, rampWithin, whenGone } from "./ramp";
 import type { Asset } from "./schema";
 
 type Take = {
@@ -43,7 +43,7 @@ export function within(c: Take, start: number, end: number) {
   const part = (f: number) => (f - c.start) / c.dur!;
   return {
     in: from,
-    speed: Math.min(10, Math.max(0.1, (sourceAt(c, end) - from) / (end - start))),
+    speed: pieceSpeed((sourceAt(c, end) - from) / (end - start)),
     ramp: rampWithin(c.ramp, part(start), part(end)),
   };
 }

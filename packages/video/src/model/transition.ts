@@ -1,6 +1,6 @@
 import type { EffectType } from "./effect";
-import { type Clip, endOf, isVisual, type TransitionType, type VisualClip } from "./schema";
-import type { Side } from "./style";
+import { type Clip, endOf, isVisual, type VisualClip } from "./schema";
+import type { Side, TransitionType } from "./style";
 
 // the ones made with an effect, and with which
 export const SHADED = {

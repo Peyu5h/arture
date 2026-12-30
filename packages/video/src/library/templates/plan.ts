@@ -1,5 +1,4 @@
-import type { Transition } from "../../model/schema";
-import type { Side } from "../../model/style";
+import type { Side, Transition } from "../../model/style";
 import type { Kit, Part } from "../kit";
 import type { PhotoName } from "./photos";
 

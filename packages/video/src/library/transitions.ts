@@ -1,6 +1,6 @@
 import type { TimelineOpInput } from "../model/ops";
-import { type Clip, isVisual, type Transition, type TransitionType } from "../model/schema";
-import type { Side } from "../model/style";
+import { type Clip, isVisual } from "../model/schema";
+import type { Side, Transition, TransitionType } from "../model/style";
 import type { Timeline } from "../model/timeline";
 import { touching } from "../model/transition";
 

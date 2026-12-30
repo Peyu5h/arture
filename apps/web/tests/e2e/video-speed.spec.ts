@@ -55,6 +55,19 @@ test("the curve is set by hand, and one speed brings it back", async ({ page }) 
   await page.mouse.move(from.x + 45, from.y - 20, { steps: 4 });
   await page.mouse.up();
   await expect(points.nth(1)).not.toHaveAccessibleName("Speed at 40%");
+  // a press alone, or a pull that is given up, changes nothing
+  const now = await length(page).textContent();
+  const name = (await points.nth(1).getAttribute("aria-label"))!;
+  const there = (await points.nth(1).boundingBox())!;
+  await page.mouse.click(there.x + 8, there.y + 2);
+  await page.mouse.move(there.x + 5, there.y + 5);
+  await page.mouse.down();
+  await page.mouse.move(there.x + 30, there.y + 30, { steps: 4 });
+  await expect(points.nth(1)).not.toHaveAccessibleName(name);
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await expect(points.nth(1)).toHaveAccessibleName(name);
+  await expect(length(page)).toHaveText(now!);
   await inspector(page).getByRole("button", { name: "Add a point" }).click();
   await expect(points).toHaveCount(4);
   await points.nth(1).focus();

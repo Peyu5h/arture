@@ -2,7 +2,7 @@ import type { ClipOp } from "./clip-ops";
 import { placedAt, placedLike, scaleTo } from "./frame";
 import { type Keys, type Prop, settled } from "./keys";
 import { meanOf, rampBack } from "./ramp";
-import { Clip, endOf, type Footage, isFootage, PROJECT_ID } from "./schema";
+import { Clip, clipSpeed, endOf, type Footage, isFootage, PROJECT_ID } from "./schema";
 import { framesFrom, sourceAt, sourceFrames } from "./source";
 import { fail, insertAt, newTrack, OK, respeed, type Step, split, usualTrack } from "./steps";
 import type { Timeline } from "./timeline";
@@ -54,7 +54,7 @@ export function clipStep(tl: Timeline, op: ClipOp, tools: Tools): Step {
     if (clip.still) return fail(`${op.id} is held still`);
     tl.patch(clip.id, { ramp: op.points });
     if (!op.points) return OK;
-    const speed = Math.min(4, Math.max(0.25, meanOf(op.points)));
+    const speed = clipSpeed(meanOf(op.points));
     const step = respeed(tl, clip, store.clips(clip.trackId), speed, op.ripple);
     // whole frames rarely fit, and what is over would be lost a little more at every change
     const used = clip.dur * clip.speed;

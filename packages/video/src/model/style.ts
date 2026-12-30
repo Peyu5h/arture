@@ -51,6 +51,42 @@ export const LoopType = z.enum([
 ]);
 export const Loop = z.object({ type: LoopType, dur: Length.describe("of one round") });
 
+export const TransitionType = z.enum([
+  "crossfade",
+  "fade-black",
+  "slide",
+  "push",
+  "wipe",
+  "zoom",
+  "fade-white",
+  "blur",
+  "luma",
+  "circle",
+  "split",
+  "clock",
+  "whip",
+  "page",
+  "spin",
+  "flip",
+  "blinds",
+  "tiles",
+  "heart",
+  "star",
+  "glitch",
+  "mosaic",
+  "burn",
+  "ripple",
+  "shake",
+  "rush",
+]);
+export const Transition = z.object({
+  type: TransitionType,
+  dur: Length.describe("centred on the cut"),
+  from: Side.optional().describe("side the new clip comes from"),
+});
+export type TransitionType = z.infer<typeof TransitionType>;
+export type Transition = z.infer<typeof Transition>;
+
 // how anything on the picture arrives, leaves and moves in between
 export const motions = {
   enter: Motion.optional().describe("at the clip's start"),
