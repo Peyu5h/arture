@@ -1,0 +1,156 @@
+import { expect, test } from "@playwright/test";
+import {
+  GRASS,
+  layers,
+  near,
+  openPhoto,
+  photo,
+  ready,
+  SKY,
+  seen,
+  shows,
+  stroke,
+} from "./photo-kit";
+
+test("light and looks change the picture, step back and stay after a reload", async ({ page }) => {
+  await openPhoto(page);
+  await shows(page, [0.5, 0.2], SKY);
+  const exposure = page.getByRole("slider", { name: "Exposure" });
+  await exposure.fill("40");
+  await expect.poll(async () => (await seen(page, 0.5, 0.2))[1]! > SKY[1]! + 15).toBe(true);
+  await page.keyboard.press("Control+z");
+  await shows(page, [0.5, 0.2], SKY);
+  await expect(exposure).toHaveValue("0");
+
+  await page.getByRole("button", { name: "Looks", exact: true }).click();
+  await page.getByRole("button", { name: "Black and white" }).click();
+  const grey = async () => {
+    const [r, g, b] = await seen(page, 0.5, 0.2);
+    return Math.abs(r! - g!) < 3 && Math.abs(g! - b!) < 3;
+  };
+  await expect.poll(grey).toBe(true);
+  await page.getByRole("button", { name: "Before the edits" }).click();
+  await shows(page, [0.5, 0.2], SKY);
+  await page.reload();
+  await ready(page);
+  await expect.poll(grey).toBe(true);
+});
+
+test("strokes are painted, erased, stepped back and kept", async ({ page }) => {
+  await openPhoto(page);
+  await page.keyboard.press("b");
+  await page.getByLabel("Colour", { exact: true }).fill("#e02020");
+  await stroke(page, [0.2, 0.25], [0.8, 0.25]);
+  await shows(page, [0.5, 0.25], [224, 32, 32]);
+  await page.reload();
+  await ready(page);
+  await shows(page, [0.5, 0.25], [224, 32, 32]);
+  await page.keyboard.press("e");
+  await stroke(page, [0.5, 0.1], [0.5, 0.4]);
+  // the squares behind the picture
+  await expect.poll(async () => (await seen(page, 0.5, 0.25))[0]! > 215).toBe(true);
+  await page.keyboard.press("Control+z");
+  await shows(page, [0.5, 0.25], [224, 32, 32]);
+});
+
+test("a spot is healed from what is around it, and clone copies", async ({ page }) => {
+  await openPhoto(page);
+  expect(near(await seen(page, 0.25, 0.75), GRASS, 40)).toBe(false);
+  await page.keyboard.press("j");
+  await stroke(page, [0.24, 0.75], [0.26, 0.75]);
+  await shows(page, [0.25, 0.75], GRASS);
+
+  await page.keyboard.press("s");
+  await page.getByRole("button", { name: "Set the source" }).click();
+  await stroke(page, [0.5, 0.2]);
+  await stroke(page, [0.5, 0.8], [0.55, 0.8]);
+  await shows(page, [0.52, 0.8], SKY);
+});
+
+test("only what is selected is painted on, and it can become a layer", async ({ page }) => {
+  await openPhoto(page);
+  await page.keyboard.press("w");
+  await stroke(page, [0.8, 0.8]);
+  await page.keyboard.press("Alt+Delete");
+  await shows(page, [0.8, 0.8], [28, 28, 28]);
+  await shows(page, [0.8, 0.3], SKY);
+  await page.keyboard.press("Control+z");
+  await shows(page, [0.8, 0.8], GRASS);
+  await page.keyboard.press("Control+j");
+  await expect(layers(page)).toHaveCount(2);
+  await page.getByRole("button", { name: "Hide field" }).last().click();
+  await shows(page, [0.8, 0.8], GRASS);
+  await expect.poll(async () => (await seen(page, 0.8, 0.3))[0]! > 215).toBe(true);
+});
+
+test("an adjustment with a mask changes only a part, and layers merge", async ({ page }) => {
+  await openPhoto(page);
+  await page.keyboard.press("m");
+  await stroke(page, [0, 0], [0.5, 1]);
+  await page.getByRole("button", { name: "New layer" }).click();
+  await page.getByRole("menuitem", { name: "Adjustment layer" }).click();
+  await page.getByRole("button", { name: "Add a mask" }).click();
+  await page.keyboard.press("Control+d");
+  await page.getByRole("slider", { name: "Saturation" }).fill("-100");
+  const grey = async (x: number) => {
+    const [r, , b] = await seen(page, x, 0.3);
+    return Math.abs(r! - b!) < 4;
+  };
+  await expect.poll(() => grey(0.25)).toBe(true);
+  expect(await grey(0.75)).toBe(false);
+  await page.keyboard.press("Control+e");
+  await expect(layers(page)).toHaveCount(1);
+  await expect.poll(() => grey(0.25)).toBe(true);
+  expect(await grey(0.75)).toBe(false);
+});
+
+test("a second picture is moved, and the whole is cropped and exported", async ({ page }) => {
+  await openPhoto(page);
+  await page
+    .getByLabel("Choose pictures")
+    .setInputFiles(await photo(page, "small.png", [200, 200]));
+  await expect(layers(page)).toHaveCount(2);
+  await page.getByRole("button", { name: "small", exact: true }).click();
+  const x = page.getByLabel("X", { exact: true });
+  await expect(x).toHaveValue("200");
+  await stroke(page, [0.5, 0.5], [0.7, 0.5]);
+  await expect(x).toHaveValue(/^3[12]\d$/);
+  await page.keyboard.press("ArrowLeft");
+
+  await page.keyboard.press("c");
+  await page.getByRole("combobox", { name: "Shape" }).click();
+  await page.getByRole("option", { name: "1:1" }).click();
+  await page.getByRole("toolbar", { name: "Options of the tool" }).getByText("Crop").click();
+  await expect(page.getByText("400 × 400")).toBeVisible();
+
+  await page.getByRole("button", { name: "Export", exact: true }).click();
+  await page.getByRole("radio", { name: "PNG" }).click();
+  await page.getByRole("radio", { name: "½" }).click();
+  const saved = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export PNG" }).click();
+  const file = await saved;
+  expect(file.suggestedFilename()).toBe("field.png");
+  await expect(page.getByText("200 × 200", { exact: true })).toBeVisible();
+});
+
+test("a copied photo keeps its paint when the first one is deleted", async ({ page }) => {
+  await openPhoto(page);
+  await page.keyboard.press("b");
+  await page.getByLabel("Colour", { exact: true }).fill("#e02020");
+  await stroke(page, [0.3, 0.25], [0.7, 0.25]);
+  await shows(page, [0.5, 0.25], [224, 32, 32]);
+  await page.goto("/app");
+  const card = (name: string) =>
+    page.getByRole("button", { name: `Actions for ${name}`, exact: true });
+  await card("field").click();
+  await page.getByRole("menuitem", { name: "Duplicate" }).click();
+  await expect(card("field copy")).toBeVisible();
+  await card("field").click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
+  await page
+    .getByRole("link", { name: /field copy/ })
+    .first()
+    .click();
+  await ready(page);
+  await shows(page, [0.5, 0.25], [224, 32, 32]);
+});

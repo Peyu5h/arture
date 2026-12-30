@@ -41,6 +41,9 @@ const HINT: Record<Format, string> = {
 // what every browser can hold in one canvas
 const MOST = 8192 * 8192;
 
+const weight = (bytes: number) =>
+  bytes < 1e6 ? `${Math.ceil(bytes / 1000)} KB` : `${(bytes / 1e6).toFixed(1)} MB`;
+
 function kept(): Options {
   try {
     return Options.parse(JSON.parse(localStorage.getItem(KEY) ?? "{}"));
@@ -83,7 +86,7 @@ export function ExportMenu({
       const blob = await encode(canvas, o.format, o.quality);
       await download([{ name, blob }], name);
       toast(`Exported ${name}`, {
-        description: `${w} × ${h}, ${(blob.size / 1024 / 1024).toFixed(2)} MB`,
+        description: `${w} × ${h}, ${weight(blob.size)}`,
       });
       onOpenChange(false);
     } catch (e) {
