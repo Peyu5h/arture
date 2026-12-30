@@ -89,3 +89,12 @@ test("find looks across marks and in any case, but not across blocks", () => {
     "shared",
   ]);
 });
+
+test("find holds its places behind a letter that grows when made small", () => {
+  const p = page("İ cat and CAT");
+  const at = p.at("cat");
+  expect(hitsIn(p.editor.state.doc, "cat")).toEqual([
+    { from: at, to: at + 3 },
+    { from: at + 8, to: at + 11 },
+  ]);
+});

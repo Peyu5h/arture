@@ -5,20 +5,28 @@ import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { undoStep } from "./replace";
 
 type Hit = { from: number; to: number };
-export type Found = { query: string; hits: Hit[]; at: number };
+// jump: counts the times the person asked to be taken to a match
+export type Found = { query: string; hits: Hit[]; at: number; jump: number };
 
 const KEY = new PluginKey<Found>("find");
-const NONE: Found = { query: "", hits: [], at: 0 };
+const NONE: Found = { query: "", hits: [], at: 0, jump: 0 };
 export const foundIn = (s: EditorState) => KEY.getState(s) ?? NONE;
 
+// a few letters become two when they are made small, which would move every place behind them
+const small = (s: string) => {
+  const all = s.toLowerCase();
+  if (all.length === s.length) return all;
+  return [...s].map((c) => (c.toLowerCase().length === c.length ? c.toLowerCase() : c)).join("");
+};
+
 export function hitsIn(doc: Node, query: string): Hit[] {
-  const q = query.toLowerCase();
+  const q = small(query);
   if (!q) return [];
   const out: Hit[] = [];
   doc.descendants((node, pos) => {
     if (!node.isTextblock) return true;
     // one character for each inline node keeps places in the text and in the document the same
-    const text = node.textBetween(0, node.content.size, "\n", "\n").toLowerCase();
+    const text = small(node.textBetween(0, node.content.size, "\n", "\n"));
     for (let i = text.indexOf(q); i > -1; i = text.indexOf(q, i + q.length))
       out.push({ from: pos + 1 + i, to: pos + 1 + i + q.length });
     return false;
@@ -39,7 +47,7 @@ export const FindInPage = Extension.create({
           const query = meta?.query ?? old.query;
           const hits = hitsIn(tr.doc, query);
           const at = Math.min(meta?.at ?? old.at, Math.max(0, hits.length - 1));
-          return { query, hits, at };
+          return { query, hits, at, jump: old.jump + (meta ? 1 : 0) };
         },
       },
       props: {

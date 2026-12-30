@@ -25,7 +25,7 @@ export function FindBar({
   const input = useRef<HTMLInputElement>(null);
   const now = useEditorValue(editor, (e) => {
     const f = foundIn(e.state);
-    return { query: f.query, count: f.hits.length, at: f.at, from: f.hits[f.at]?.from };
+    return { query: f.query, count: f.hits.length, at: f.at, jump: f.jump };
   });
   useEffect(() => {
     const { from, to } = editor.state.selection;
@@ -35,12 +35,14 @@ export function FindBar({
     input.current?.select();
   }, [editor]);
   useEffect(() => {
-    if (now.from === undefined) return;
-    reveal(editor, now.from);
-    const { node } = editor.view.domAtPos(now.from);
+    const { hits, at } = foundIn(editor.state);
+    const hit = now.jump && hits[at];
+    if (!hit) return;
+    reveal(editor, hit.from);
+    const { node } = editor.view.domAtPos(hit.from);
     const el = node instanceof Element ? node : node.parentElement;
     el?.scrollIntoView({ block: "center" });
-  }, [now.from, editor]);
+  }, [now.jump, editor]);
 
   const close = () => {
     const hit = foundIn(editor.state).hits[now.at];
