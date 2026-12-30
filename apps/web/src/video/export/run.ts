@@ -6,13 +6,17 @@ import { media } from "../media-store";
 import { typeIn } from "../type-in";
 import { type ExportFont, FromWorker, type ToWorker } from "./protocol";
 
-export type Written = { ok: true; file: Blob } | { ok: false; error: string; cancelled?: boolean };
+// `done` is called once a file has been copied to where it stays
+export type Written =
+  | { ok: true; file: Blob; done: () => void }
+  | { ok: false; error: string; cancelled?: boolean };
 type Work = Exclude<ToWorker, { type: "cancel" }>;
 type Made = { ok: true; work: Work } | { ok: false; error: string };
 
 // runs an export in a worker, so the editor stays usable while it goes
 export const runExport = (cut: Cut, size: ExportSize, onProgress: (part: number) => void) =>
-  write("export-", onProgress, async (path) => {
+  write(onProgress, async (path) => {
+    await clearOld();
     const files = await filesFor(cut);
     if (!files.ok) return files;
     const fonts = fontsFor(cut);
@@ -24,7 +28,8 @@ export const runExport = (cut: Cut, size: ExportSize, onProgress: (part: number)
   });
 
 export const runSound = (cut: Cut, onProgress: (part: number) => void) =>
-  write("export-", onProgress, async (path) => {
+  write(onProgress, async (path) => {
+    await clearOld();
     const files = await filesFor(cut);
     return files.ok ? { ok: true, work: { type: "sound", cut, files: files.files, path } } : files;
   });
@@ -35,25 +40,20 @@ export const runBackward = (
   part: { from: number; to: number },
   onProgress: (part: number) => void,
 ) =>
-  write("backward-", onProgress, async (path) => ({
+  write(onProgress, async (path) => ({
     ok: true,
     work: { type: "backward", blob, ...part, path },
   }));
 
-function write(
-  prefix: string,
-  onProgress: (part: number) => void,
-  make: (path: string) => Promise<Made>,
-) {
+function write(onProgress: (part: number) => void, make: (path: string) => Promise<Made>) {
   const worker = new Worker(new URL("./export.worker.ts", import.meta.url), { type: "module" });
   const send = (m: ToWorker) => worker.postMessage(m);
+  const path = `${PREFIX}${crypto.randomUUID()}`;
   let cancelled = false;
 
   const work = async (): Promise<Written> => {
-    const path = `${prefix}${crypto.randomUUID()}.mp4`;
     const made = await make(path);
     if (!made.ok) return made;
-    await clearOld(prefix);
     if (cancelled) return { ok: false, error: "Cancelled", cancelled };
     const done = new Promise<Exclude<FromWorker, { type: "progress" }>>((resolve) => {
       worker.onmessage = (e: MessageEvent<unknown>) => {
@@ -69,7 +69,8 @@ function write(
     if (cancelled) return { ok: false, error: "Cancelled", cancelled };
     if (m.type === "failed") return { ok: false, error: m.error };
     const file = m.bytes ? new Blob([m.bytes], { type }) : await read(path, type);
-    return { ok: true, file };
+    mine.add(path);
+    return { ok: true, file, done: () => void remove(path) };
   };
 
   return {
@@ -83,7 +84,7 @@ function write(
       .then(async (r) => {
         worker.terminate();
         // half a file is of no use and may be large
-        if (!r.ok) await clearOld(prefix);
+        if (!r.ok) await remove(path);
         return r;
       }),
     cancel: () => {
@@ -123,10 +124,22 @@ const read = async (path: string, type: string): Promise<Blob> => {
   return file.slice(0, file.size, type);
 };
 
-// the last one is kept until the next, since the browser may still be copying it out
-async function clearOld(prefix: string) {
-  const root = await navigator.storage?.getDirectory?.().catch(() => null);
-  if (!root) return;
-  for await (const name of root.keys())
-    if (name.startsWith(prefix)) await root.removeEntry(name).catch(() => {});
+const PREFIX = "export-";
+const DAY = 24 * 60 * 60 * 1000;
+// exports this tab has finished. the last is kept until the next, since the browser may still be
+// copying it out
+const mine = new Set<string>();
+
+const root = () => navigator.storage?.getDirectory?.().catch(() => null);
+async function remove(path: string) {
+  mine.delete(path);
+  await (await root())?.removeEntry(path).catch(() => {});
+}
+// other tabs may be writing too, so of theirs only what was left behind long ago goes
+async function clearOld() {
+  for await (const [name, handle] of (await root())?.entries() ?? []) {
+    if (!name.startsWith(PREFIX) || !(handle instanceof FileSystemFileHandle)) continue;
+    const old = async () => Date.now() - (await handle.getFile()).lastModified > DAY;
+    if (mine.has(name) || (await old().catch(() => false))) await remove(name);
+  }
 }

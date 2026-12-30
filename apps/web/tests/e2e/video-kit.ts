@@ -64,6 +64,25 @@ export async function start(page: Page) {
   await expect(clips(page).first()).toHaveAttribute("aria-label", /beach\.mp4/);
 }
 
+// waits until all that was written so far is on the disk, by writing after it
+export const saved = (page: Page) =>
+  page.evaluate(
+    (name) =>
+      new Promise<void>((resolve, reject) => {
+        const r = indexedDB.open(name);
+        r.onerror = () => reject(r.error);
+        r.onsuccess = () => {
+          const tx = r.result.transaction("updates", "readwrite");
+          tx.objectStore("updates").count();
+          tx.oncomplete = () => {
+            r.result.close();
+            resolve();
+          };
+        };
+      }),
+    `arture:doc:${page.url().split("/").at(-1)}`,
+  );
+
 // a second of it is enough to look at in an export
 export async function oneSecond(page: Page) {
   await page.locator("[data-stage]").focus();

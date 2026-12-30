@@ -63,6 +63,8 @@ export class Session {
   private listeners = new Set<() => void>();
   private live: { base: Cut; gesture: Gesture | null; tool: Tool | null; cut: Cut } | null = null;
   private off: (() => void)[] = [];
+  private ends = new Set<() => void>();
+  closed = false;
   private version = 0;
 
   constructor(
@@ -181,7 +183,15 @@ export class Session {
     this.changed();
   }
 
+  // for work that goes on by itself; answers with a way to call it off again
+  onClose(end: () => void) {
+    this.ends.add(end);
+    return () => void this.ends.delete(end);
+  }
+
   close() {
+    this.closed = true;
+    for (const end of this.ends) end();
     this.listening?.stop();
     for (const off of this.off) off();
     this.listeners.clear();

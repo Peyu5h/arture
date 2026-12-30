@@ -70,12 +70,14 @@ export const media = {
   },
 };
 
-// the same for a file made here, which may lie where the next one is written
+const PIECE = 16 << 20;
+// the same for a file made here. the browser would keep no more than a pointer to where it was
+// written, and that is written over by the next one, so it is copied first
 export async function keep(id: string, file: Blob) {
-  const kept = await media.put(id, file);
-  live.delete(id);
-  if (!kept.ok) live.set(id, new Blob([await file.arrayBuffer()], { type: file.type }));
-  return kept;
+  const pieces: Blob[] = [];
+  for (let at = 0; at < file.size; at += PIECE)
+    pieces.push(new Blob([await file.slice(at, at + PIECE).arrayBuffer()]));
+  return media.put(id, new Blob(pieces, { type: file.type }));
 }
 
 const DOC = "arture:doc:";

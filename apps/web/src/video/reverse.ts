@@ -9,10 +9,13 @@ import type { Session } from "./session";
 
 // seconds kept on either side of what is used, to trim or fade into later
 const SPARE = 1;
+const ALWAYS = Number.POSITIVE_INFINITY;
 const working = new Set<string>();
+// one at a time, since each holds many pictures in memory
+let line: Promise<unknown> = Promise.resolve();
 
-export async function reverse(c: Ctx) {
-  for (const clip of reversible(c)) await turnBack(c.session, clip);
+export function reverse(c: Ctx) {
+  for (const clip of reversible(c)) void turnBack(c.session, clip);
 }
 
 async function turnBack(session: Session, clip: Taken) {
@@ -22,13 +25,24 @@ async function turnBack(session: Session, clip: Taken) {
   const known = asset.backward ? asset.backward.of : madeOf(session, clip, asset)?.id;
   if (known && store.asset(known)) return put(session, clip.id, known);
   working.add(clip.id);
+  if (working.size > 1)
+    toast("Reversing the clip", {
+      ...{ id: clip.id, description: "It waits for the one before.", duration: ALWAYS },
+    });
+  const turn = line.then(() => make(session, clip, asset));
+  line = turn.catch(() => {});
   try {
-    const made = await make(session, clip, asset);
+    const made = await turn;
     if (made) put(session, clip.id, made.id, made);
+  } catch (e) {
+    failed(e instanceof Error ? e.message : String(e));
   } finally {
+    toast.dismiss(clip.id);
     working.delete(clip.id);
   }
 }
+
+const failed = (description: string) => void toast("That could not be reversed", { description });
 
 function put(session: Session, id: string, asset: string, fresh?: Asset) {
   // it may have been cut or removed while the file was written
@@ -39,7 +53,7 @@ function put(session: Session, id: string, asset: string, fresh?: Asset) {
       : []),
     { op: "reverse", id, asset },
   ]);
-  if (r.errors[0]) toast("That could not be reversed", { description: r.errors[0].message });
+  if (r.errors[0]) failed(r.errors[0].message);
 }
 
 const used = (session: Session, c: Taken) => {
@@ -57,6 +71,7 @@ function madeOf(session: Session, c: Taken, { id }: Asset) {
 }
 
 async function make(session: Session, clip: Taken, asset: Asset): Promise<Asset | null> {
+  if (session.closed) return null;
   const { fps, first, last } = used(session, clip);
   const blob = await media.get(asset.id);
   if (!blob) {
@@ -67,35 +82,37 @@ async function make(session: Session, clip: Taken, asset: Asset): Promise<Asset 
   const from = Math.max(0, Math.floor(first) - SPARE * fps) / fps;
   const to = Math.min(sourceFrames(asset, fps), Math.ceil(last) + SPARE * fps) / fps;
   let gone = false;
+  const stop = () => {
+    gone = true;
+    job.cancel();
+  };
   const say = (part: number) =>
     toast("Reversing the clip", {
       id: clip.id,
       description: `${Math.round(part * 100)}%. You can go on editing.`,
-      duration: Number.POSITIVE_INFINITY,
-      action: {
-        label: "Cancel",
-        onClick: () => {
-          gone = true;
-          job.cancel();
-        },
-      },
+      duration: ALWAYS,
+      action: { label: "Cancel", onClick: stop },
     });
   const job = runBackward(blob, { from, to }, (part) => {
     if (!gone) say(part);
   });
   say(0);
+  // nobody is left to use it when the video is closed
+  const off = session.onClose(stop);
   const r = await job.result;
-  toast.dismiss(clip.id);
+  off();
   if (!r.ok) {
-    if (!r.cancelled) toast("That could not be reversed", { description: r.error });
+    if (!r.cancelled) failed(r.error);
     return null;
   }
   const [id, probed] = await Promise.all([fingerprint(r.file), probe(r.file)]);
   if (!probed.ok) {
-    toast("That could not be reversed", { description: probed.error });
+    r.done();
+    failed(probed.error);
     return null;
   }
   const kept = await keep(id, r.file);
+  r.done();
   if (!kept.ok) toast("Reversed", { description: kept.error });
   session.found(id);
   return {
