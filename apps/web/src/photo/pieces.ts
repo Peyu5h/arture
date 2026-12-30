@@ -27,6 +27,7 @@ const unpack = (b: Bytes) => through(b, new DecompressionStream("deflate-raw"));
 
 // bytes of them, so that stepping back and forth need not wait
 const KEPT = 120e6;
+const LANES = 4;
 const DAY = 86_400_000;
 let count = 0;
 const all = (id: string) => IDBKeyRange.bound(`${id}/`, `${id}/\uffff`);
@@ -37,6 +38,7 @@ export class PieceStore {
   private held = 0;
   private asked = new Set<string>();
   private saving = new Map<string, Promise<unknown>>();
+  private lanes: Promise<unknown>[] = [];
   constructor(
     private id: string,
     private arrived: () => void,
@@ -79,10 +81,14 @@ export class PieceStore {
   // there at once, and kept on the device soon after
   put(bytes: Bytes): string {
     const name = `${this.id}/${Date.now().toString(36)}-${(count++).toString(36)}`;
-    const job = pack(bytes)
+    // a few at a time: a file with many layers brings thousands at once
+    const lane = count % LANES;
+    const job = (this.lanes[lane] ?? Promise.resolve())
+      .then(() => pack(bytes))
       .then((b) => run("readwrite", (s) => s.put(b, name)))
       .catch(() => this.failed())
       .finally(() => this.saving.delete(name));
+    this.lanes[lane] = job;
     this.saving.set(name, job);
     this.keep(name, bytes);
     return name;
