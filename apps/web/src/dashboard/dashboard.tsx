@@ -21,6 +21,9 @@ import { type Filters, TemplatesRow } from "./templates";
 import { useFileDrop } from "./use-file-drop";
 import { useSearchKey } from "./use-search-key";
 
+const BrandDialog = dynamic(() => import("./brand-dialog").then((m) => m.BrandDialog), {
+  ssr: false,
+});
 const Palette = dynamic(() => import("./palette").then((m) => m.Palette), { ssr: false });
 const icon = { size: 14, strokeWidth: 1.5, absoluteStrokeWidth: true };
 
@@ -30,6 +33,7 @@ export function Dashboard({ cards, filters }: { cards: Card[]; filters: Filters 
   const [ready, setReady] = useState(false);
   const [filter, setFilter] = useState<"all" | "starred">("all");
   const [palette, setPalette] = useState<boolean>();
+  const [brand, setBrand] = useState(false);
   const [nav, setNav] = useState(false);
   const closeNav = useCallback(() => setNav(false), []);
   const [kind, setKind] = useState<Kind>("Design");
@@ -88,6 +92,7 @@ export function Dashboard({ cards, filters }: { cards: Card[]; filters: Filters 
           count={docs.length}
           filter={filter}
           onFilter={setFilter}
+          onBrand={() => setBrand(true)}
           open={nav}
           onClose={closeNav}
         />
@@ -166,6 +171,7 @@ export function Dashboard({ cards, filters }: { cards: Card[]; filters: Filters 
             e.target.value = "";
           }}
         />
+        {brand && <BrandDialog onClose={() => setBrand(false)} />}
         {palette !== undefined && (
           <Palette open={palette} onOpenChange={setPalette} docs={docs} typed={typed} />
         )}

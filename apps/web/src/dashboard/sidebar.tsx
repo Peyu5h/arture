@@ -21,12 +21,14 @@ export function Sidebar({
   count,
   filter,
   onFilter,
+  onBrand,
   open,
   onClose,
 }: {
   count: number;
   filter: "all" | "starred";
   onFilter: (f: "all" | "starred") => void;
+  onBrand: () => void;
   // below md the sidebar is a sheet opened from the header
   open: boolean;
   onClose: () => void;
@@ -88,7 +90,7 @@ export function Sidebar({
           <Item icon={<LayoutTemplate {...icon} />} href="#templates">
             Templates
           </Item>
-          <Item icon={<Palette {...icon} />} soon>
+          <Item icon={<Palette {...icon} />} onClick={onBrand}>
             Brand kit
           </Item>
           <Item icon={<Trash2 {...icon} />} soon>
