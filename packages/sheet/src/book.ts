@@ -29,6 +29,7 @@ export class Book implements Places {
   readonly history: Y.UndoManager;
   readonly root: Y.Map<Y.Map<unknown>>;
   private open = new Map<string, Sheet>();
+  private last: string | undefined;
   private listeners = new Set<(changes: Change[]) => void>();
 
   constructor(
@@ -40,6 +41,9 @@ export class Book implements Places {
       trackedOrigins: new Set([LOCAL]),
       captureTimeout: 0,
     });
+    this.history.on("stack-item-popped", () => {
+      this.last = undefined;
+    });
     this.root.observeDeep((events) => this.heard(events));
   }
 
@@ -48,9 +52,15 @@ export class Book implements Places {
     return () => void this.listeners.delete(l);
   }
 
-  // everything in it is one step back
-  edit<T>(fn: () => T): T {
-    return this.doc.transact(fn, LOCAL);
+  // everything in it is one step back; so are edits in a row that go by the same name
+  edit<T>(fn: () => T, as?: string): T {
+    const joins = as !== undefined && as === this.last;
+    this.history.captureTimeout = joins ? Number.POSITIVE_INFINITY : 0;
+    try {
+      return this.doc.transact(fn, LOCAL);
+    } finally {
+      this.last = as;
+    }
   }
 
   get sheets(): Sheet[] {

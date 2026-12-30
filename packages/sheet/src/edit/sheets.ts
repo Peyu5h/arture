@@ -47,7 +47,14 @@ export function addChart(book: Book, sheet: Sheet, o: NewChart & { w?: number; h
   book.edit(() => sheet.part("charts").set(id, { ...spec, ...placed(sheet, x, y) }));
   return id;
 }
-export function changeChart(book: Book, sheet: Sheet, id: string, patch: Partial<ChartSpec>) {
+// `as` joins edits in a row, like the letters of a title
+export function changeChart(
+  book: Book,
+  sheet: Sheet,
+  id: string,
+  patch: Partial<ChartSpec>,
+  as?: string,
+) {
   const map = sheet.part<ChartSpec>("charts");
   const next = ChartSpec.safeParse({
     ...map.get(id),
@@ -55,7 +62,7 @@ export function changeChart(book: Book, sheet: Sheet, id: string, patch: Partial
     ...(patch.range && { skip: undefined }),
     ...patch,
   });
-  if (next.success) book.edit(() => map.set(id, next.data));
+  if (next.success) book.edit(() => map.set(id, next.data), as && `${id} ${as}`);
 }
 export const dropChart = (book: Book, sheet: Sheet, id: string) =>
   book.edit(() => sheet.part("charts").delete(id));

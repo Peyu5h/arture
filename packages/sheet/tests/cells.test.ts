@@ -214,6 +214,29 @@ it("finds and replaces", () => {
   expect(sheet.input(0, 0)).toBe("Green cup");
 });
 
+it("a list says which way round its dates are, and keeps long numbers whole", () => {
+  const { book, sheet } = made();
+  lay(book, sheet, 0, 0, [["1/2/2026", "4111111111111111"], ["25/2/2026"]]);
+  expect(sheet.text(0, 0)).toBe("1/2/2026");
+  expect((sheet.value(1, 0) as number) - (sheet.value(0, 0) as number)).toBe(24);
+  expect(sheet.value(0, 1)).toBe("4111111111111111");
+});
+
+it("edits in a row under one name are one step back", () => {
+  const { book, sheet } = made();
+  const put = (v: string, as?: string) =>
+    book.edit(() => sheet.cells.set(sheet.rows.id(0), sheet.cols.id(0), v), as);
+  put("a");
+  put("ab", "title");
+  put("abc", "title");
+  book.history.undo();
+  expect(sheet.value(0, 0)).toBe("a");
+  book.history.redo();
+  put("abcd", "title");
+  book.history.undo();
+  expect(sheet.value(0, 0)).toBe("abc");
+});
+
 it("takes a batch whole or not at all", () => {
   const { book, sheet } = made([["a"]]);
   const done = applyBatch(book, {

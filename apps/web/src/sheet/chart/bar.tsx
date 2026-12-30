@@ -50,7 +50,8 @@ export function ChartBar({ s, bar }: { s: Session; bar: RefObject<HTMLDivElement
   const [busy, setBusy] = useState(false);
   const spec = s.sheet.charts.find((c) => c.id === s.chart);
   if (!spec) return null;
-  const change = (patch: Partial<ChartSpec>) => changeChart(s.book, s.sheet, spec.id, patch);
+  const change = (patch: Partial<ChartSpec>) =>
+    changeChart(s.book, s.sheet, spec.id, patch, Object.keys(patch).join());
   const use = async () => {
     setBusy(true);
     try {
