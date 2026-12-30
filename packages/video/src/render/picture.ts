@@ -3,6 +3,7 @@ import { type Blend, type Crop, type Size, shownSize } from "../model/frame";
 import { type Chroma, type Grade, gradeOf, isPlain, type Look, reachOf } from "../model/look";
 import type { Mask } from "../model/mask";
 import { type Clip, type Cut, type Footage, isFootage, type Project } from "../model/schema";
+import { shaded } from "../model/transition";
 import type { Ctx, Picture } from "./compose";
 import type * as Effects from "./effects";
 import type * as Shader from "./grade";
@@ -31,7 +32,9 @@ export function missing(cut: Cut): Promise<unknown> | null {
     ...(!shader && (cut.project.backdrop === "blur" || any((c) => toned(c) || feathered(c)))
       ? [loadShader()]
       : []),
-    ...(!effects && any(changed) ? [loadEffects()] : []),
+    ...(!effects && any((c) => changed(c) || ("transition" in c && shaded(c.transition?.type)))
+      ? [loadEffects()]
+      : []),
   ];
   return waits.length ? Promise.all(waits) : null;
 }
@@ -172,7 +175,8 @@ function cutOut(card: OffscreenCanvasRenderingContext2D, mask: Mask, size: Size)
   card.globalCompositeOperation = "source-over";
 }
 
-function layOver(
+// lays effects over all that is on a canvas; nothing happens until they have been fetched
+export function layOver(
   card: OffscreenCanvasRenderingContext2D,
   list: readonly Effect[],
   seconds: number,

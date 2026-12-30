@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { TransitionType } from "../../src";
+import { shaded, TransitionType } from "../../src";
 import { cutsOf, TRANSITIONS, writeTransition } from "../../src/library";
 import { project } from "../model/fixture";
 
@@ -20,4 +20,10 @@ it("goes on every cut in one step", () => {
   expect(now()).toEqual(Array(2).fill({ type: "push", dur: 15, from: "down" }));
   tl.history.undo();
   expect(now()).toEqual([undefined, undefined]);
+});
+
+it("needs the effects only for the ones made of them", () => {
+  expect(TRANSITIONS.filter((t) => shaded(t.type)).every((t) => t.group === "Effect")).toBe(true);
+  expect(TRANSITIONS.filter((t) => t.group === "Effect").every((t) => shaded(t.type))).toBe(true);
+  expect(shaded(undefined)).toBe(false);
 });

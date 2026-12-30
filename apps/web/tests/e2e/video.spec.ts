@@ -194,7 +194,7 @@ test("a transition is added, changed, seen and undone from the keyboard", async 
   await startTwo(page);
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("t");
-  await expect(cut(page)).toHaveAttribute("aria-label", "Crossfade, at 0:04");
+  await expect(cut(page)).toHaveAttribute("aria-label", "Cross dissolve, at 0:04");
   await expect(cut(page)).toBeFocused();
   await page.keyboard.press("Enter");
   await page.getByRole("menuitemradio", { name: "Push" }).press("Enter");
@@ -208,12 +208,12 @@ test("a transition is added, changed, seen and undone from the keyboard", async 
   await page.keyboard.press("Escape");
   await page.keyboard.press("Control+z");
   await page.keyboard.press("Control+z");
-  await expect(cut(page)).toHaveAttribute("aria-label", "Crossfade, at 0:04");
+  await expect(cut(page)).toHaveAttribute("aria-label", "Cross dissolve, at 0:04");
   await page.keyboard.press("Control+z");
   await expect(cut(page)).toHaveAttribute("aria-label", "Add a transition, at 0:04");
   await page.keyboard.press("Control+Shift+z");
   // a transition cannot outlive the cut it is on
-  await expect(cut(page)).toHaveAttribute("aria-label", "Crossfade, at 0:04");
+  await expect(cut(page)).toHaveAttribute("aria-label", "Cross dissolve, at 0:04");
   await clips(page)
     .first()
     .click({ position: { x: 60, y: 30 } });

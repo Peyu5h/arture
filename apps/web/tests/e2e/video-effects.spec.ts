@@ -95,3 +95,28 @@ for (const scheme of ["light", "dark"] as const)
       expect(bad.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
     });
   });
+
+test("a cut made with an effect is the same in the export", async ({ page }) => {
+  test.setTimeout(150_000);
+  await start(page);
+  await oneSecond(page);
+  await page.keyboard.press("Home");
+  for (let now = 0; now < 15; now++) await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("s");
+  await expect(clips(page)).toHaveCount(2);
+  await page
+    .getByRole("navigation", { name: "Insert" })
+    .getByRole("button", { name: "Transitions" })
+    .first()
+    .click();
+  const shelf = page.getByRole("complementary", { name: "Transitions" });
+  await shelf.getByRole("button", { name: "Add Pixels" }).click();
+  await expect(page.getByLabel(/^Pixels, at/)).toBeVisible();
+  await keepFrames(page, await exported(page), [14]);
+  await page.locator("[data-ruler]").click({ position: { x: 2, y: 10 } });
+  await page.keyboard.press("Home");
+  for (let now = 0; now < 14; now++) await page.keyboard.press("ArrowRight");
+  await expect.poll(() => far(page, 14)).toBeLessThan(2.5);
+  await shelf.getByRole("button", { name: "Remove" }).click();
+  await expect.poll(() => far(page, 14)).toBeGreaterThan(3);
+});

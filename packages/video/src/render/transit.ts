@@ -1,7 +1,10 @@
-import type { Join } from "../model/transition";
+import type { EffectType } from "../model/effect";
+import { type Join, SHADED } from "../model/transition";
 import type { Ctx } from "./compose";
 import { lumaMask } from "./luma";
+import { trace } from "./mask";
 import { turnPage } from "./page";
+import { layOver } from "./picture";
 import { type Draw, over, sheet, soften } from "./sheets";
 
 const smooth = (t: number) => t * t * (3 - 2 * t);
@@ -115,7 +118,89 @@ export function transit(
       return whip(ctx, p, move, flat, out, into);
     case "page":
       return turnPage(ctx, p, size, out, into);
+    case "spin": {
+      const turn = (draw: Draw, by: number) => (c: Ctx) => {
+        c.save();
+        c.translate(w / 2, h / 2);
+        // near enough that no corner of it comes into view
+        const k = 1 + Math.abs(Math.sin(by * 2)) * (Math.hypot(w, h) / Math.min(w, h) - 1) * 0.9;
+        c.rotate(by);
+        c.scale(k, k);
+        c.translate(-w / 2, -h / 2);
+        draw(c);
+        c.restore();
+      };
+      const mid = smooth(clamp((p - 0.38) / 0.24));
+      return dissolve(ctx, mid, turn(out, 1.1 * p ** 2), turn(into, -1.1 * (1 - p) ** 2));
+    }
+    case "flip": {
+      const a = smooth(p) * Math.PI;
+      const near = 1 - 0.18 * Math.sin(a);
+      const thin = Math.max(0.004, Math.abs(Math.cos(a)));
+      const lean = Math.sin(a) * 0.16 * (a < Math.PI / 2 ? 1 : -1);
+      ctx.save();
+      ctx.translate(w / 2, h / 2);
+      if (flat) ctx.transform(thin * near, lean, 0, near, 0, 0);
+      else ctx.transform(near, 0, lean, thin * near, 0, 0);
+      ctx.translate(-w / 2, -h / 2);
+      (p < 0.5 ? out : into)(ctx);
+      return ctx.restore();
+    }
+    case "blinds":
+      return masked(ctx, out, into, (c) => {
+        const slat = long / SLATS;
+        c.beginPath();
+        for (let i = 0; i < SLATS; i++) {
+          const at = whole(i * slat);
+          const wide = whole(slat * smooth(p)) + (p > 0.98 ? 1 : 0);
+          if (flat) c.rect(at, 0, wide, h);
+          else c.rect(0, at, w, wide);
+        }
+        c.fill();
+      });
+    case "tiles":
+      return masked(ctx, out, into, (c) => {
+        const tall = Math.max(2, Math.round((ROWS * h) / Math.min(w, h)));
+        const across = Math.max(2, Math.round((ROWS * w) / Math.min(w, h)));
+        c.beginPath();
+        for (let i = 0; i < tall * across; i++) {
+          // scattered, and the same each time it is drawn
+          const late = (i * 0.618034) % 1;
+          const k = smooth(clamp((p * 1.4 - late) / 0.4));
+          const [tw, th] = [w / across, h / tall];
+          const [x, y] = [((i % across) + 0.5) * tw, (Math.floor(i / across) + 0.5) * th];
+          const [a, b] = [whole(x - (tw * k) / 2), whole(y - (th * k) / 2)];
+          if (k) c.rect(a, b, whole(x + (tw * k) / 2) - a, whole(y + (th * k) / 2) - b);
+        }
+        c.fill();
+      });
+    case "heart":
+    case "star":
+      return masked(ctx, out, into, (c) => {
+        // until its inside is as large as the frame
+        const k = smooth(p) ** 1.5 * (type === "star" ? 6 : 4);
+        const side = (Math.max(w, h) * k) / 2;
+        c.translate(w / 2, h / 2);
+        trace(c, { ...SHAPE, shape: type, w: side / w, h: side / h }, size);
+        c.fill();
+      });
+    default:
+      return shook(ctx, SHADED[type], p, out, into);
   }
+}
+
+const SLATS = 8;
+const ROWS = 5;
+const SHAPE = { x: 0, y: 0, turn: 0, soft: 0, out: false };
+
+// one picture gives way to the other while an effect is at its strongest
+function shook(ctx: Ctx, effect: EffectType, p: number, out: Draw, into: Draw) {
+  const amount = 100 * (1 - Math.abs(1 - 2 * p)) ** 0.7;
+  const one = sheet(5, ctx);
+  const mid = smooth(clamp((p - 0.4) / 0.2));
+  dissolve(one, mid, out, into);
+  layOver(one, [{ type: effect, amount }], 0.3 + p);
+  over(ctx, () => ctx.drawImage(one.canvas, 0, 0));
 }
 
 // adds a share of each, so where both are solid nothing behind them shows

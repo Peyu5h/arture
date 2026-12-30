@@ -1,5 +1,5 @@
 import { Button, NumberField, toast } from "@arture/ui";
-import { type Clip, clock, sourceAt, type Transition } from "@arture/video";
+import { type Clip, clock, shaded, sourceAt, type Transition } from "@arture/video";
 import {
   CUT_GROUPS,
   type CutStyle,
@@ -7,7 +7,7 @@ import {
   TRANSITIONS,
   writeTransition,
 } from "@arture/video/library";
-import { transit } from "@arture/video/media";
+import { loadEffects, transit } from "@arture/video/media";
 import { Clock } from "lucide-react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { cutNear } from "../actions";
@@ -144,6 +144,7 @@ function CutTile({
       seconds={whole}
       rest={(0.35 + t.seconds * 0.45) / whole}
       pressed={pressed}
+      {...(shaded(t.type) && { load: loadEffects })}
       thing={() => ({ kind: "visual", dur: 1, drop: onAdd, onCut })}
       onAdd={onAdd}
     />

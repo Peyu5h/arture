@@ -1,5 +1,17 @@
+import type { EffectType } from "./effect";
 import { type Clip, endOf, isVisual, type TransitionType, type VisualClip } from "./schema";
 import type { Side } from "./style";
+
+// the ones made with an effect, and with which
+export const SHADED = {
+  glitch: "glitch",
+  mosaic: "mosaic",
+  burn: "light-leak",
+  ripple: "wave",
+  shake: "shake",
+  rush: "rush",
+} as const satisfies Partial<Record<TransitionType, EffectType>>;
+export const shaded = (t: TransitionType | undefined) => !!t && t in SHADED;
 
 // two clips that touch, while one gives way to the other
 export interface Join {

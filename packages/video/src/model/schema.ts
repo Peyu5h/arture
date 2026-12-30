@@ -79,10 +79,22 @@ export const TransitionType = z.enum([
   "clock",
   "whip",
   "page",
+  "spin",
+  "flip",
+  "blinds",
+  "tiles",
+  "heart",
+  "star",
+  "glitch",
+  "mosaic",
+  "burn",
+  "ripple",
+  "shake",
+  "rush",
 ]);
 export const Transition = z.object({
   type: TransitionType,
-  dur: Length.describe("length in frames, centred on the cut"),
+  dur: Length.describe("centred on the cut"),
   from: Side.optional().describe("side the new clip comes from"),
 });
 
@@ -140,9 +152,7 @@ const visual = {
   rotation: range.rotation.default(0).describe("degrees clockwise"),
   opacity: range.opacity.default(1),
   blend: Blend.default("normal"),
-  transition: Transition.optional().describe(
-    "how the clip before gives way to this one; only while the two touch",
-  ),
+  transition: Transition.optional().describe("from the clip before; only while the two touch"),
   ...motions,
 };
 const footage = {
@@ -159,7 +169,7 @@ const footage = {
 };
 const source = {
   asset: z.string(),
-  in: z.number().min(0).default(0).describe("first frame used from the source"),
+  in: z.number().min(0).default(0).describe("first frame used"),
   volume: range.volume.default(1),
 };
 
@@ -169,7 +179,7 @@ export const VideoClip = z.object({
   ...footage,
   ...source,
   type: z.literal("video"),
-  speed: Speed.default(1).describe("how fast it plays; above 2 its sound is left out"),
+  speed: Speed.default(1).describe("above 2 its sound is left out"),
   still: z.boolean().default(false),
   keys: keys({ ...lookKeys, ...soundKeys }),
 });

@@ -1,29 +1,11 @@
-import {
-  type Clip,
-  isVisual,
-  joinInto,
-  type Transition,
-  type TransitionType,
-  touching,
-} from "@arture/video";
+import { type Clip, isVisual, joinInto, type Transition, touching } from "@arture/video";
+import { TRANSITIONS as STYLES } from "@arture/video/library";
 import type { Session } from "./session";
 
-export const TRANSITIONS: { value: TransitionType; label: string }[] = [
-  { value: "crossfade", label: "Crossfade" },
-  { value: "fade-black", label: "Fade through black" },
-  { value: "fade-white", label: "Fade through white" },
-  { value: "blur", label: "Blur" },
-  { value: "luma", label: "Luma fade" },
-  { value: "slide", label: "Slide" },
-  { value: "push", label: "Push" },
-  { value: "whip", label: "Whip pan" },
-  { value: "wipe", label: "Wipe" },
-  { value: "split", label: "Split" },
-  { value: "circle", label: "Circle" },
-  { value: "clock", label: "Clock" },
-  { value: "zoom", label: "Zoom" },
-  { value: "page", label: "Page turn" },
-];
+// one for each kind; the ones that differ only in their side go by the first
+export const TRANSITIONS = [
+  ...new Map(STYLES.toReversed().map((t) => [t.type, { value: t.type, label: t.name }])).values(),
+].reverse();
 
 // the cut a clip starts at: what may change there and what does
 export function cutOf(session: Session, clip: Clip) {

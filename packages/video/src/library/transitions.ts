@@ -4,7 +4,7 @@ import type { Side } from "../model/style";
 import type { Timeline } from "../model/timeline";
 import { touching } from "../model/transition";
 
-export const CUT_GROUPS = ["Dissolve", "Move", "Reveal"] as const;
+export const CUT_GROUPS = ["Dissolve", "Move", "Reveal", "Effect"] as const;
 export interface CutStyle {
   id: string;
   name: string;
@@ -144,6 +144,24 @@ export const TRANSITIONS: readonly CutStyle[] = [
     0.8,
     "The last picture is turned over like a page. Albums and stories.",
   ),
+  style("Move", "Spin", "spin", 0.6, "Both turn round once, quickly. Travel, fun."),
+  style("Move", "Flip", "flip", 0.7, "The picture turns round, with the next one on its back."),
+  style("Reveal", "Blinds", "blinds", 0.7, "Slats open on the next picture."),
+  style("Reveal", "Tiles", "tiles", 0.8, "Squares of the next picture pop up here and there."),
+  style("Reveal", "Heart", "heart", 0.8, "The next picture grows out of a heart. Weddings, love."),
+  style("Reveal", "Star", "star", 0.8, "The next picture grows out of a star. Children, prizes."),
+  style(
+    "Effect",
+    "Glitch",
+    "glitch",
+    0.5,
+    "The signal breaks and comes back changed. Tech, games.",
+  ),
+  style("Effect", "Pixels", "mosaic", 0.6, "Into big squares and out of them. Games, retro."),
+  style("Effect", "Film burn", "burn", 0.9, "Warm light floods the picture. Travel, memories."),
+  style("Effect", "Ripple", "ripple", 0.8, "The picture bends like water. Dreams, a look back."),
+  style("Effect", "Shake", "shake", 0.4, "A jolt from one picture to the next. Hits in the music."),
+  style("Effect", "Rush", "rush", 0.5, "Everything streaks away from the middle. Speed, sport."),
 ];
 
 // the clips that start where another ends, on one track or on all of them
