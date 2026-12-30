@@ -12,21 +12,58 @@ import type { Session } from "../session";
 import { PAINTS, RETOUCH, type Retouch } from "../tools";
 import { Do, ic } from "./parts";
 
-export function PaintOptions({ s }: { s: Session }) {
-  const { tool, brush, wand, run } = s;
-  const tip = PAINTS.has(tool);
-  const bar = (label: string, key: keyof typeof brush, min: number, max: number) => (
+// one setting of the tip in hand
+export function Tip({
+  s,
+  label,
+  of,
+  min,
+  max,
+}: {
+  s: Session;
+  label: string;
+  of: keyof Session["brush"];
+  min: number;
+  max: number;
+}) {
+  const set = (v: number) => s.setBrush({ [of]: v });
+  return (
     <div className="ml-1.5 w-56">
-      <Slider
-        label={label}
-        min={min}
-        max={max}
-        value={brush[key]}
-        onMove={(v) => s.setBrush({ [key]: v })}
-        onChange={(v) => s.setBrush({ [key]: v })}
-      />
+      <Slider {...{ label, min, max }} value={s.brush[of]} onMove={set} onChange={set} />
     </div>
   );
+}
+
+// what counts as alike, for filling and for choosing
+export function Alike({ s }: { s: Session }) {
+  const { wand } = s;
+  return (
+    <>
+      <div className="ml-1.5 w-56">
+        <Slider
+          label="Tolerance"
+          min={0}
+          max={200}
+          value={wand.tolerance}
+          onChange={(tolerance) => s.set("wand", { ...wand, tolerance })}
+        />
+      </div>
+      <SegmentedControl
+        label="Where"
+        items={[
+          { value: "touching", label: "What touches" },
+          { value: "all", label: "Everywhere" },
+        ]}
+        value={wand.touching ? "touching" : "all"}
+        onChange={(v) => s.set("wand", { ...wand, touching: v === "touching" })}
+      />
+    </>
+  );
+}
+
+export function PaintOptions({ s }: { s: Session }) {
+  const { tool, run } = s;
+  const tip = PAINTS.has(tool);
   return (
     <>
       {tool === "retouch" && (
@@ -52,28 +89,7 @@ export function PaintOptions({ s }: { s: Session }) {
           <Crosshair {...ic} />
         </Do>
       )}
-      {tool === "bucket" && (
-        <div className="ml-1.5 w-56">
-          <Slider
-            label="Tolerance"
-            min={0}
-            max={200}
-            value={wand.tolerance}
-            onChange={(tolerance) => s.set("wand", { ...wand, tolerance })}
-          />
-        </div>
-      )}
-      {tool === "bucket" && (
-        <SegmentedControl
-          label="What is filled"
-          items={[
-            { value: "touching", label: "What touches" },
-            { value: "all", label: "Everywhere" },
-          ]}
-          value={wand.touching ? "touching" : "all"}
-          onChange={(v) => s.set("wand", { ...wand, touching: v === "touching" })}
-        />
-      )}
+      {tool === "bucket" && <Alike s={s} />}
       {tool === "gradient" && (
         <>
           <SegmentedControl
@@ -96,9 +112,17 @@ export function PaintOptions({ s }: { s: Session }) {
           />
         </>
       )}
-      {tip && bar("Size", "size", 1, 800)}
-      {tip && bar("Hardness", "hardness", 0, 100)}
-      {tool !== "heal" && bar(tool === "retouch" ? "Strength" : "Opacity", "opacity", 1, 100)}
+      {tip && <Tip s={s} label="Size" of="size" min={1} max={800} />}
+      {tip && <Tip s={s} label="Hardness" of="hardness" min={0} max={100} />}
+      {tool !== "heal" && (
+        <Tip
+          s={s}
+          label={tool === "retouch" ? "Strength" : "Opacity"}
+          of="opacity"
+          min={1}
+          max={100}
+        />
+      )}
       {s.side === "mask" && <span className="px-1 text-fg-muted">On the mask</span>}
     </>
   );

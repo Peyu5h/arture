@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Outline } from "../choose/outline";
 import { Ring } from "../paint/ring";
 import type { Session } from "../session";
 import { Cropping } from "./cropping";
@@ -46,8 +47,11 @@ export function Stage({ s }: { s: Session }) {
     }
     let frame = 0;
     const paper = backOf(el);
+    let still = false;
     const draw = () => {
       frame = 0;
+      const again = still;
+      still = true;
       const { camera, renderer } = s;
       if (!renderer || !camera.w || !camera.h || s.photo.empty) return;
       // a very large window is drawn a little coarser, or the graphics card runs out of room
@@ -56,13 +60,27 @@ export function Stage({ s }: { s: Session }) {
         ...{ x: camera.x, y: camera.y, zoom: camera.zoom * dpr },
         ...{ w: Math.round(camera.w * dpr), h: Math.round(camera.h * dpr) },
       };
-      renderer.show({ view, paper: paper(), squares: SQUARES, unit: dpr, frame: s.cut?.box });
+      const ants = s.chosen && { chosen: s.chosen, time: calm ? 0 : performance.now() / 600 };
+      renderer.show(
+        { view, ants, paper: paper(), squares: SQUARES, unit: dpr, frame: s.cut?.box },
+        again,
+      );
       c.dataset.ready = String(renderer.complete);
     };
     const later = () => {
       frame ||= requestAnimationFrame(draw);
     };
-    const off = s.onDraw(later);
+    const off = s.onDraw(() => {
+      still = false;
+      later();
+    });
+    // the edge of what is chosen moves, and nothing else has to be drawn for that
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const step = setInterval(() => {
+      if (!s.chosen || calm || document.hidden) return;
+      still ||= !frame;
+      later();
+    }, 120);
     const watch = new ResizeObserver(([e]) => {
       const { width, height } = e!.contentRect;
       s.camera.resize(width, height, s.photo.size);
@@ -82,6 +100,7 @@ export function Stage({ s }: { s: Session }) {
       unbind();
       c.removeEventListener("webglcontextlost", lost);
       off();
+      clearInterval(step);
       watch.disconnect();
       themed.disconnect();
       cancelAnimationFrame(frame);
@@ -97,6 +116,7 @@ export function Stage({ s }: { s: Session }) {
           {failed}
         </p>
       )}
+      <Outline s={s} />
       <Ring s={s} />
       {s.cut && <Cropping s={s} />}
       {s.tool === "move" && <Frame s={s} guides={guides} at={(e) => locate(s, box.current!)(e)} />}

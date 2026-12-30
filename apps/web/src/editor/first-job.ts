@@ -2,7 +2,7 @@ import { PhotoEdit } from "@arture/schema";
 import { editImage } from "./edit-image";
 import type { Session } from "./workspace";
 
-// what a photo was brought for on the dashboard ("cutout", "adjust", "expand 4:5"): the photo is
+// what a photo was brought for on the dashboard ("cutout", "expand 4:5"): the photo is
 // picked, and an edit starts at once. the settings beside it show how that goes
 export function firstJob({ engine, pageId }: Session, job: string) {
   const [id] = engine.store.childIds(pageId);

@@ -1,18 +1,16 @@
-import { alike, type Spot } from "@arture/photo";
+import { alike, type How, type Spot } from "@arture/photo";
 import { Painter } from "@arture/photo/render";
 import { toast } from "@arture/ui";
 import { drag } from "@/video/timeline/drag";
+import { join, rasterSize } from "../choose/shapes";
 import { render } from "../export/render";
 import type { Session } from "../session";
 import type { Locate } from "../stage/move";
 import { keep, leave, surface, tintOf } from "./stroke";
 
-// more px than this are not looked at one by one
-const MOST = 4096;
 // everything that is seen, as px that can be looked at
 export async function looked(s: Session) {
-  const { w, h } = s.photo.size;
-  const scale = Math.min(1, MOST / Math.max(w, h));
+  const { k: scale } = rasterSize(s.photo.size);
   const canvas = await render(s, scale);
   const { width: cw, height: ch } = canvas;
   const { data } = canvas.getContext("2d")!.getImageData(0, 0, cw, ch);
@@ -28,6 +26,14 @@ export async function pour(s: Session, spot: Spot) {
   const { tolerance, touching } = s.wand;
   const where = alike(px, spot.x * scale, spot.y * scale, tolerance, touching);
   fill(s, where);
+}
+
+// chooses what looks like the spot that was pressed
+export async function wand(s: Session, spot: Spot, how: How) {
+  if (!s.renderer || !onPicture(s, spot)) return;
+  const { px, scale } = await looked(s);
+  const { tolerance, touching } = s.wand;
+  join(s, alike(px, spot.x * scale, spot.y * scale, tolerance, touching), how);
 }
 
 // one colour over a raster, a selection or everything

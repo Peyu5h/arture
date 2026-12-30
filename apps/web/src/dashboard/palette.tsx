@@ -113,7 +113,7 @@ export function Palette({
             <ImageUp />,
             make.pickPhoto,
             "",
-            "remove background crop expand adjust",
+            "remove background crop expand adjust retouch layers",
           )}
           {item("Import files", <Upload />, make.pickFiles, "", "open upload")}
         </CommandGroup>

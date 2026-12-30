@@ -184,7 +184,9 @@ export const localDocs = {
   },
   // what was kept under it moves up in its place
   remove(id: string) {
-    const parent = localDocs.get(id)?.parent;
+    const { parent, kind } = localDocs.get(id) ?? {};
+    // what was painted on a photo is kept beside its document
+    if (kind === "photo") void import("@/photo/pieces").then((m) => m.dropPieces(id));
     const rest = read().filter((d) => d.id !== id);
     write(rest.map((d) => (d.parent === id ? { ...d, parent } : d)));
     localStorage.removeItem(THUMB + id);

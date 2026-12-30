@@ -4,7 +4,7 @@ import { keyLabel } from "@/editor/key-label";
 import { iconBtn } from "@/editor/toolbar";
 import { COMMANDS } from "./commands";
 
-const GROUPS = ["Tools", "Edit", "Layers", "View"] as const;
+const GROUPS = ["Tools", "Edit", "Selection", "Layers", "View"] as const;
 
 export function ShortcutsButton() {
   return (

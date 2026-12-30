@@ -132,6 +132,8 @@ function placeAll(photo: Photo, size: Size, to: (p: Place) => Place) {
       write(photo.stored.get(l.id)!, { x, y, w, h, rotation, flip });
     }
     photo.size = size;
+    // it was drawn on the picture as it was
+    photo.chosen = null;
   });
 }
 const whole = (v: number) => Math.min(SIDE, Math.max(1, Math.round(v)));

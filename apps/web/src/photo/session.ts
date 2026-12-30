@@ -3,6 +3,8 @@ import {
   type Cut,
   crop,
   type Develop,
+  extent,
+  type How,
   type Layer,
   Photo,
   type Raster,
@@ -15,6 +17,7 @@ import { IndexeddbPersistence } from "y-indexeddb";
 import * as Y from "yjs";
 import { localDocs } from "@/lib/local-docs";
 import { Camera } from "./camera";
+import type { Sketch } from "./choose/shapes";
 import { keepPicture, Pictures } from "./files";
 import { PieceStore } from "./pieces";
 import { type Retouch, TIPS, type Tip, type ToolId } from "./tools";
@@ -49,6 +52,14 @@ export class Session {
   active: string | null = null;
   side: Side = "pixels";
   chosen: Raster | null = null;
+  // what was chosen before that, to go back to it
+  private had: Raster | null = null;
+  how: How = "new";
+  frame: "box" | "round" = "box";
+  corners = false;
+  // the outline that is being drawn, and what becomes of it
+  sketch: Sketch | null = null;
+  sketchHow: How = "new";
   // settings that are being tried and are written nowhere
   private trying: Trial = new Map();
   // what is left of the picture while it is cropped, and the shape that is kept to
@@ -68,7 +79,10 @@ export class Session {
     let told = false;
     this.pieces = new PieceStore(
       id,
-      () => this.redraw(),
+      () => {
+        this.readChosen();
+        this.redraw();
+      },
       () => {
         if (!told)
           toast.error("There is not enough space to keep your brush strokes", {
@@ -78,10 +92,12 @@ export class Session {
       },
     );
     this.active = this.photo.layers.at(-1)?.id ?? null;
+    this.readChosen();
     this.off.push(
       this.photo.onChange(() => {
         // a step back is not about a crop that has only begun
         if (this.cut) this.endCrop(false);
+        this.readChosen();
         if (!this.photo.layer(this.active)) this.active = this.photo.layers.at(-1)?.id ?? null;
         if (this.side === "mask" && !this.photo.mask(this.active ?? "")) this.side = "pixels";
         this.changed();
@@ -126,6 +142,7 @@ export class Session {
   use(tool: ToolId) {
     if (this.tool === tool) return;
     if (this.cut) this.endCrop(false);
+    this.sketch = null;
     this.tool = tool;
     if (tool === "crop" && !this.photo.empty)
       this.cut = { box: { x: 0, y: 0, ...this.photo.size }, turn: 0, shape: "free" };
@@ -152,7 +169,10 @@ export class Session {
     this.tool = "move";
     this.changed();
   }
-  set<K extends "chosen" | "retouch" | "wand" | "run" | "sourcing">(key: K, value: this[K]) {
+  set<K extends "retouch" | "wand" | "run" | "sourcing" | "how" | "frame" | "corners">(
+    key: K,
+    value: this[K],
+  ) {
     Object.assign(this, { [key]: value });
     this.changed();
   }
@@ -176,6 +196,38 @@ export class Session {
     this.shift = null;
     this.sourcing = false;
     this.changed();
+  }
+
+  // what can be painted on from now on; null is everything
+  choose(raster: Raster | null, as?: string) {
+    if (raster && !extent(raster)) raster = null;
+    if (!raster && !this.chosen) return;
+    if (this.chosen) this.had = this.chosen;
+    const { photo } = this;
+    this.chosen = raster;
+    const id = raster && this.pieces.put(raster.data as Uint8Array<ArrayBuffer>);
+    this.known = id;
+    photo.edit(() => {
+      photo.chosen = raster && id ? { id, w: raster.w, h: raster.h } : null;
+    }, as);
+  }
+  draw(sketch: Sketch | null) {
+    this.sketch = sketch;
+    this.redraw();
+  }
+  chooseAgain() {
+    if (this.had) this.choose(this.had);
+  }
+  // the name of the raster that is at hand
+  private known: string | null = null;
+  private readChosen() {
+    const c = this.photo.chosen;
+    if ((c?.id ?? null) === this.known) return;
+    const data = c && this.pieces.get(c.id);
+    // on its way, and it says so when it is there
+    if (data === undefined) return;
+    this.known = c?.id ?? null;
+    this.chosen = c && data ? { w: c.w, h: c.h, data } : null;
   }
 
   // shown at once and written when it is let go
@@ -223,10 +275,14 @@ export class Session {
     return this.as({ ...this.layer?.develop, ...develop }, () => this.whole(0, { w, h }));
   }
   private as<T>(develop: Develop, fn: (r: Renderer) => T): T | null {
-    const { renderer, active } = this;
-    if (!renderer || !active) return null;
+    return this.trial(new Map([[this.active ?? "", { develop }]]), fn);
+  }
+  // reads something as if the layers were like this
+  trial<T>(as: Trial, fn: (r: Renderer) => T): T | null {
+    const { renderer } = this;
+    if (!renderer) return null;
     const { trial } = renderer;
-    renderer.trial = new Map([[active, { develop }]]);
+    renderer.trial = as;
     try {
       return fn(renderer);
     } finally {

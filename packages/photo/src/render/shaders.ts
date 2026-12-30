@@ -263,7 +263,7 @@ void main() {
     float here = at(p);
     if (at(p + vec2(px.x, 0.0)) != here || at(p + vec2(0.0, px.y)) != here) {
       vec2 v = q * view / unit;
-      o = vec3(step(0.5, fract((v.x + v.y) / 8.0 - time)));
+      o = vec3(step(0.5, fract((v.x + v.y * 0.62) / 8.0 - time)));
     }
   }
   color = vec4(o, 1.0);

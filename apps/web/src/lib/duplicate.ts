@@ -9,15 +9,21 @@ export async function duplicateDoc(id: string) {
   const a = new IndexeddbPersistence(`arture:doc:${id}`, from);
   await a.whenSynced;
   const title = `${src.title} copy`;
-  const copy =
-    src.kind === "video"
-      ? localDocs.createVideo({ w: src.w, h: src.h, title })
-      : src.kind
-        ? localDocs.createDoc({ title, parent: src.parent })
-        : localDocs.create(src.w, src.h, title);
+  const { w, h, parent } = src;
+  const make = {
+    video: () => localDocs.createVideo({ w, h, title }),
+    photo: () => localDocs.createPhoto({ w, h, title }),
+    doc: () => localDocs.createDoc({ title, parent }),
+    design: () => localDocs.create(w, h, title),
+  };
+  const copy = make[src.kind ?? "design"]();
   if (!src.blank) localDocs.update(copy.id, { blank: undefined });
   const to = new Y.Doc();
   Y.applyUpdate(to, Y.encodeStateAsUpdate(from));
+  if (src.kind === "photo") {
+    const { ownPieces } = await import("@/photo/own-pieces");
+    await ownPieces(to, copy.id);
+  }
   const b = new IndexeddbPersistence(`arture:doc:${copy.id}`, to);
   await b.whenSynced;
   const thumb = localDocs.thumb(id);

@@ -25,8 +25,8 @@ const through = async (bytes: Bytes, by: CompressionStream | DecompressionStream
 const pack = (b: Bytes) => through(b, new CompressionStream("deflate-raw"));
 const unpack = (b: Bytes) => through(b, new DecompressionStream("deflate-raw"));
 
-// about 100 MB of them, so that stepping back and forth need not wait
-const KEPT = 400;
+// bytes of them, so that stepping back and forth need not wait
+const KEPT = 120e6;
 const DAY = 86_400_000;
 let count = 0;
 const all = (id: string) => IDBKeyRange.bound(`${id}/`, `${id}/\uffff`);
@@ -34,6 +34,7 @@ const all = (id: string) => IDBKeyRange.bound(`${id}/`, `${id}/\uffff`);
 // the painted px of one photo
 export class PieceStore {
   private live = new Map<string, Bytes | null>();
+  private held = 0;
   private asked = new Set<string>();
   private saving = new Map<string, Promise<unknown>>();
   constructor(
@@ -65,10 +66,13 @@ export class PieceStore {
   };
   private keep(name: string, b: Bytes | null) {
     this.live.set(name, b);
-    for (const old of this.live.keys()) {
-      if (this.live.size <= KEPT) break;
+    this.held += b?.length ?? 0;
+    for (const [old, bytes] of this.live) {
+      if (this.held <= KEPT) break;
       // nobody else has these yet
-      if (!this.saving.has(old)) this.live.delete(old);
+      if (this.saving.has(old)) continue;
+      this.live.delete(old);
+      this.held -= bytes?.length ?? 0;
     }
   }
 

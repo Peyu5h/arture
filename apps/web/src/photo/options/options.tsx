@@ -1,5 +1,6 @@
 import type { Session } from "../session";
-import { TIPS } from "../tools";
+import { CHOOSES, TIPS } from "../tools";
+import { ChooseOptions } from "./choose";
 import { CropOptions } from "./crop";
 import { MoveOptions } from "./move";
 import { PaintOptions } from "./paint";
@@ -10,6 +11,8 @@ export function Options({ s }: { s: Session }) {
     <CropOptions s={s} cut={s.cut} />
   ) : s.tool === "move" ? (
     <MoveOptions s={s} />
+  ) : CHOOSES.has(s.tool) ? (
+    <ChooseOptions s={s} />
   ) : s.tool in TIPS ? (
     <PaintOptions s={s} />
   ) : null;

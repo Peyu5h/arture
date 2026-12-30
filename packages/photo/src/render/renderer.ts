@@ -2,6 +2,7 @@ import { settled } from "../model/looks";
 import type { Photo } from "../model/photo";
 import { type Box, inverse, type Matrix, matrixOf, times } from "../model/place";
 import { BLENDS, type Layer, type LayerOf } from "../model/schema";
+import type { Raster } from "../select/raster";
 import { Developer, reachOf } from "./developer";
 import { type Format, type Gl, mat3, onto, Pass, Pool, type Target, texture } from "./gl";
 import { type Brushes, brushes } from "./painter";
@@ -26,7 +27,8 @@ export type Shown = {
   unit: number;
   // what is kept of the picture while it is cropped; the rest is seen faintly
   frame?: Box | undefined;
-  ants?: { tex: WebGLTexture; time: number } | null;
+  // the edge of what is chosen, which moves with the time
+  ants?: { chosen: Raster; time: number } | null;
 };
 // settings that are being tried out and are written nowhere yet
 export type Trial = ReadonlyMap<string, Partial<Layer>>;
@@ -45,6 +47,9 @@ export class Renderer {
   private words = new Map<string, { made: Layer; scale: number; origin: Origin }>();
   private runs = new Map<string, { of: unknown; tex: WebGLTexture }>();
   private pool: Pool;
+  // what was shown last
+  private last: Target | null = null;
+  private ants: { of: Raster; tex: WebGLTexture } | null = null;
   private developer: Developer;
   private place: Pass;
   private fill: Pass;
@@ -264,7 +269,7 @@ export class Renderer {
         ...{ pic: sheet.tex, to: mat3([k, 0, 0, k, 0, 0]), box: [x, y, bw, bh] },
         ...{ view: [w, h], crisp: false },
       });
-    const px = this.bytesOf(made);
+    const px = plain(this.bytesOf(made));
     if (mask)
       for (let i = 0; i < px.length; i += 4) {
         const v = px[i + 3] ? px[i]! : base;
@@ -300,13 +305,30 @@ export class Renderer {
     for (const id of this.words.keys()) if (!this.photo.layer(id)) this.words.delete(id);
   }
 
-  // onto the canvas itself
-  show(o: Shown, last?: string) {
+  private chosenAs(chosen: Raster): WebGLTexture {
+    if (this.ants?.of === chosen) return this.ants.tex;
+    const { gl } = this;
+    if (this.ants) gl.deleteTexture(this.ants.tex);
+    const tex = texture(gl, chosen.w, chosen.h, "one");
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    const { w, h, data } = chosen;
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RED, gl.UNSIGNED_BYTE, data);
+    this.ants = { of: chosen, tex };
+    return tex;
+  }
+
+  // onto the canvas itself. `again` says that only the moving edge is to be drawn anew
+  show(o: Shown, again = false) {
     const { gl, canvas } = this;
     const { view } = o;
     if (canvas.width !== view.w) canvas.width = view.w;
     if (canvas.height !== view.h) canvas.height = view.h;
-    const made = this.draw(view, last);
+    const same = again && this.last?.w === view.w && this.last.h === view.h;
+    const made = same ? this.last! : this.draw(view);
+    if (!same) {
+      this.pool.give(this.last);
+      this.last = made;
+    }
     const { size } = this.photo;
     const { x, y, w, h } = o.frame ?? { x: 0, y: 0, ...size };
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -324,9 +346,12 @@ export class Renderer {
         dim: o.frame ? 0.72 : 1,
       },
       ...{ paper: o.paper, squares: o.squares, unit: o.unit },
-      ...{ ants: !!o.ants, chosen: o.ants?.tex ?? this.blank, time: o.ants?.time ?? 0 },
+      ...{
+        ants: !!o.ants,
+        chosen: o.ants ? this.chosenAs(o.ants.chosen) : this.blank,
+        time: o.ants?.time ?? 0,
+      },
     });
-    this.done(made);
   }
 
   // one layer without the others, or for an adjustment what it is laid over
@@ -341,12 +366,16 @@ export class Renderer {
     const nothing = this.pool.take(view.w, view.h);
     const top = l.type && this.top(l, view, nothing);
     this.pool.give(nothing);
-    return top ? this.bytesOf(top) : null;
+    return top ? plain(this.bytesOf(top)) : null;
   }
 
   // px of a part of the picture, not multiplied with how see-through they are
   read(view: View, last?: string): Uint8ClampedArray<ArrayBuffer> {
-    return this.bytesOf(this.draw(view, last));
+    return plain(this.bytesOf(this.draw(view, last)));
+  }
+  // the way painted pieces are kept
+  readRaw(view: View): Uint8Array<ArrayBuffer> {
+    return this.bytesOf(this.draw(view));
   }
   // how far beyond a part one has to look for the part to come out right
   get reach(): number {
@@ -367,7 +396,7 @@ export class Renderer {
     gl.bindFramebuffer(gl.FRAMEBUFFER, flat.fbo);
     gl.readPixels(0, 0, flat.w, flat.h, gl.RGBA, gl.UNSIGNED_BYTE, out);
     this.bytes.give(flat);
-    return plain(out);
+    return out;
   }
   private bytesPool: Pool | null = null;
   private get bytes() {
@@ -387,8 +416,10 @@ export class Renderer {
 
   close() {
     for (const s of [...this.pixels.values(), ...this.masks.values()]) s.close();
+    this.pool.give(this.last);
     this.pool.empty();
     this.bytesPool?.empty();
+    if (this.ants) this.gl.deleteTexture(this.ants.tex);
     this.developer.close();
     for (const r of this.runs.values()) this.gl.deleteTexture(r.tex);
     this.gl.getExtension("WEBGL_lose_context")?.loseContext();

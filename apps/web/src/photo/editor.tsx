@@ -111,10 +111,6 @@ function Exporter(props: { s: Session; open: boolean; onOpenChange: (o: boolean)
 }
 
 const SIDE = "flex min-h-0 flex-col bg-surface";
-// on a phone a panel lies over the lower half, so the picture it changes stays in sight
-const BELOW =
-  "max-md:absolute max-md:inset-x-0 max-md:bottom-0 max-md:z-20 max-md:h-[45dvh] max-md:border-t max-md:border-border";
-
 function Work({ s, onImport }: { s: Session; onImport: () => void }) {
   useSession(s);
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -140,19 +136,19 @@ function Work({ s, onImport }: { s: Session; onImport: () => void }) {
         <div className="relative isolate min-h-0 flex-1 overflow-hidden bg-canvas">
           <Stage s={s} />
           {s.photo.empty ? <Start s={s} onImport={onImport} /> : <ViewBar s={s} />}
-          {panel && (
-            <aside
-              aria-label={panel === "adjust" ? "Adjust" : "Layers"}
-              className={cn(SIDE, BELOW, "md:hidden")}
-            >
-              {panel === "adjust" ? (
-                <div className="min-h-0 overflow-y-auto">{adjust}</div>
-              ) : (
-                <Layers s={s} onImport={onImport} />
-              )}
-            </aside>
-          )}
         </div>
+        {panel && (
+          <aside
+            aria-label={panel === "adjust" ? "Adjust" : "Layers"}
+            className={cn(SIDE, "h-[45dvh] shrink-0 border-border border-t md:hidden")}
+          >
+            {panel === "adjust" ? (
+              <div className="min-h-0 overflow-y-auto">{adjust}</div>
+            ) : (
+              <Layers s={s} onImport={onImport} />
+            )}
+          </aside>
+        )}
       </main>
       <aside
         aria-label="Settings and layers"

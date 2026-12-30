@@ -138,9 +138,9 @@ test("a photo is cropped to a size, or opens with the tool it came for", async (
 
   await page.goto("/app?make=photo");
   await givePhoto(page);
-  await area.getByRole("button", { name: /Adjust/ }).click();
-  await expect(page).toHaveURL(/\/app\/d\//);
-  await expect(page.getByLabel("Exposure")).toBeVisible();
+  await area.getByRole("button", { name: /Edit it/ }).click();
+  await expect(page).toHaveURL(/\/app\/p\//);
+  await expect(page.getByRole("slider", { name: "Exposure" })).toBeVisible();
 });
 
 test("the photo chooser goes on with what was tapped before", async ({ page }) => {

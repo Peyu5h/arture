@@ -2,7 +2,8 @@ import { canMove, holds } from "@arture/photo";
 import { on } from "@/editor/on";
 import { taken } from "@/lib/keys";
 import { drag } from "@/video/timeline/drag";
-import { gradient, pour } from "../paint/pour";
+import { corner, frame, howOf, lasso, sweep } from "../choose/shapes";
+import { gradient, pour, wand } from "../paint/pour";
 import { stroke } from "../paint/stroke";
 import type { Session } from "../session";
 import { PAINTS } from "../tools";
@@ -60,6 +61,11 @@ export function bindStage(s: Session, el: HTMLElement, guide: (g: Guides | null)
     return undefined;
   };
   const work = (e: PointerEvent) => {
+    if (s.tool === "frame") return frame(s, e, at);
+    if (s.tool === "lasso") return (s.corners ? corner : lasso)(s, e, at);
+    if (s.tool === "sweep") return sweep(s, e, at);
+    if (s.tool === "wand") void wand(s, at(e), howOf(s, e));
+    if (s.tool === "wand") return undefined;
     if (PAINTS.has(s.tool)) {
       const sets = s.tool === "clone" && (e.altKey || s.sourcing);
       if (!sets) return stroke(s, e, at);
@@ -113,6 +119,10 @@ export function bindStage(s: Session, el: HTMLElement, guide: (g: Guides | null)
     });
     fingers.set(e.pointerId, e);
   };
+  const hover = (e: PointerEvent) => {
+    const { sketch } = s;
+    if (s.corners && sketch) s.draw({ ...sketch, spots: [...sketch.spots.slice(0, -1), at(e)] });
+  };
   const lift = (e: PointerEvent) => void fingers.delete(e.pointerId);
   const wheel = (e: WheelEvent) => {
     e.preventDefault();
@@ -135,6 +145,7 @@ export function bindStage(s: Session, el: HTMLElement, guide: (g: Guides | null)
   const offs = [
     s.subscribe(cursor),
     on(el, "pointerdown", down),
+    on(el, "pointermove", hover),
     on(window, "pointermove", pinch),
     on(window, "pointerup", lift),
     on(window, "pointercancel", lift),

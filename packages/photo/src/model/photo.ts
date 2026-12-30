@@ -1,6 +1,6 @@
 import { compareOrder } from "@arture/schema";
 import * as Y from "yjs";
-import { Layer, type Mask, type Pieces, Size } from "./schema";
+import { Chosen, Layer, type Mask, type Pieces, Size } from "./schema";
 
 export const LOCAL = "local";
 export const newId = () => Math.random().toString(36).slice(2, 10).padEnd(8, "0");
@@ -73,6 +73,13 @@ export class Photo {
     this.root.set("w", Math.round(s.w));
     this.root.set("h", Math.round(s.h));
   }
+  get chosen(): Chosen | null {
+    return Chosen.safeParse(this.root.get("chosen")).data ?? null;
+  }
+  set chosen(c: Chosen | null) {
+    if (c) this.root.set("chosen", c);
+    else if (this.root.has("chosen")) this.root.delete("chosen");
+  }
   get empty() {
     return !this.root.has("w");
   }
@@ -114,7 +121,7 @@ export class Photo {
 
   // the names of all painted pieces that are in use
   used(): Set<string> {
-    const out = new Set<string>();
+    const out = new Set<string>(this.chosen ? [this.chosen.id] : []);
     for (const id of this.stored.keys()) {
       for (const p of this.pixels(id).values()) out.add(p);
       for (const p of this.mask(id)?.pieces.values() ?? []) out.add(p);

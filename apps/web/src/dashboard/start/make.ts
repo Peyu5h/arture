@@ -63,6 +63,15 @@ export function maker(open: (doc: LocalDoc) => void) {
     open(made);
   };
 
+  // in the photo editor; without a file it asks for one there, or for a size
+  const edit = (files?: File[]) => {
+    const [first] = files ?? [];
+    const title = first && plainName(first.name, "Photo");
+    const made = localDocs.createPhoto({ w: 1080, h: 1080, ...(title && { title }) });
+    if (files) handOver(made.id, files);
+    open(made);
+  };
+
   // pictures become a design with one page each, with footage they become a video, and a word
   // or markdown file becomes a document; other kinds are named honestly
   const files = async (list: Iterable<File> | null) => {
@@ -101,7 +110,7 @@ export function maker(open: (doc: LocalDoc) => void) {
     const title = plainName(first.name, UNTITLED);
     open(localDocs.create(first.width, first.height, title, undefined, images));
   };
-  return { design, template, video, doc, photo, files };
+  return { design, template, video, doc, photo, edit, files };
 }
 
 export type Maker = ReturnType<typeof maker> & {

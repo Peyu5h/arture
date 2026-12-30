@@ -4,7 +4,7 @@ import type { StartId } from "@/docs/starts";
 const ASK = "arture:ask:";
 const FIRST = "arture:first:";
 export type DocStart = StartId;
-export type PhotoJob = "cutout" | "adjust" | `expand ${string}`;
+export type PhotoJob = "cutout" | `expand ${string}`;
 
 export function leaveAsk(id: string, text: string) {
   sessionStorage.setItem(ASK + id, text);

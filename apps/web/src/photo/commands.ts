@@ -1,8 +1,10 @@
 import {
   add,
+  blank,
   canMove,
   change,
   duplicate,
+  inverted,
   mirror,
   type NewLayer,
   remove,
@@ -10,13 +12,17 @@ import {
   setMask,
   turn,
 } from "@arture/photo";
+import { copy } from "./choose/clip";
+import { closeCorners, rasterSize } from "./choose/shapes";
+import { clear, fill } from "./paint/pour";
+import { chooseLayer, flatten, lift, maskChosen, mergeAll, mergeDown } from "./paint/stamp";
 import type { Session } from "./session";
 import { TOOLS, type ToolId } from "./tools";
 
 export type Command = {
   id: string;
   label: string;
-  group: "Tools" | "Edit" | "Layers" | "Picture" | "View";
+  group: "Tools" | "Edit" | "Selection" | "Layers" | "Picture" | "View";
   keys?: string;
   when?: (s: Session) => boolean;
   run: (s: Session) => void;
@@ -24,6 +30,12 @@ export type Command = {
 
 const some = (s: Session) => !s.photo.empty;
 const one = (s: Session) => !!s.layer;
+const chosen = (s: Session) => !!s.chosen;
+const masked = (s: Session) => one(s) && !!s.photo.mask(s.active!);
+const all = (s: Session) => {
+  const { w, h } = rasterSize(s.photo.size);
+  return blank(w, h, 255);
+};
 const free = (s: Session) => !!s.layer && !s.layer.locked;
 
 export function addLayer(s: Session, layer: NewLayer) {
@@ -51,6 +63,54 @@ export const COMMANDS: Command[] = [
   {
     ...{ id: "crop-leave", label: "Leave the crop", keys: "Escape", group: "Edit" },
     ...{ when: (s) => !!s.cut, run: (s) => s.endCrop(false) },
+  },
+  {
+    ...{ id: "corners-done", label: "Close the outline", keys: "Enter", group: "Selection" },
+    ...{ when: (s) => !!s.sketch, run: closeCorners },
+  },
+  {
+    ...{ id: "corners-leave", label: "Leave the outline", keys: "Escape", group: "Selection" },
+    ...{ when: (s) => !!s.sketch, run: (s) => s.draw(null) },
+  },
+  {
+    ...{ id: "all", label: "Select everything", keys: "Mod A", group: "Selection", when: some },
+    run: (s) => s.choose(all(s)),
+  },
+  {
+    ...{ id: "none", label: "Select nothing", keys: "Mod D", group: "Selection" },
+    ...{ when: chosen, run: (s) => s.choose(null) },
+  },
+  {
+    ...{ id: "again", label: "Select it again", keys: "Mod Shift D", group: "Selection" },
+    ...{ when: some, run: (s) => s.chooseAgain() },
+  },
+  {
+    ...{ id: "others", label: "Select the rest", keys: "Mod Shift I", group: "Selection" },
+    ...{ when: chosen, run: (s) => s.choose(inverted(s.chosen!)) },
+  },
+  {
+    ...{ id: "choose-layer", label: "Select what the layer shows", group: "Selection" },
+    ...{ when: one, run: (s) => void chooseLayer(s, s.active!) },
+  },
+  {
+    ...{ id: "copy", label: "Copy what is seen", keys: "Mod C", group: "Edit" },
+    ...{ when: some, run: (s) => void copy(s) },
+  },
+  {
+    ...{ id: "lift", label: "Copy it to a new layer", keys: "Mod J", group: "Selection" },
+    ...{ when: (s) => chosen(s) && one(s), run: (s) => void lift(s, s.active!, false) },
+  },
+  {
+    ...{ id: "cut", label: "Cut it to a new layer", keys: "Mod Shift J", group: "Selection" },
+    ...{ when: (s) => chosen(s) && one(s), run: (s) => void lift(s, s.active!, true) },
+  },
+  {
+    ...{ id: "clear", label: "Clear it", keys: "Del", group: "Selection" },
+    ...{ when: chosen, run: clear },
+  },
+  {
+    ...{ id: "fill", label: "Fill with the colour", keys: "Alt Del", group: "Edit" },
+    ...{ when: some, run: (s) => fill(s, null) },
   },
   { id: "undo", label: "Undo", keys: "Mod Z", group: "Edit", run: (s) => s.undo() },
   { id: "redo", label: "Redo", keys: "Mod Shift Z", group: "Edit", run: (s) => s.redo() },
@@ -96,6 +156,31 @@ export const COMMANDS: Command[] = [
     ...{ when: one, run: (s) => step(s, -1) },
   },
   {
+    ...{ id: "merge", label: "Merge with the layer below", keys: "Mod E", group: "Layers" },
+    when: (s) => one(s) && s.photo.layers[0]?.id !== s.active,
+    run: (s) => void mergeDown(s, s.active!),
+  },
+  {
+    ...{ id: "merge-all", label: "Merge all layers", group: "Layers" },
+    ...{ when: (s) => s.photo.layers.length > 1, run: (s) => void mergeAll(s) },
+  },
+  {
+    ...{ id: "flatten", label: "Turn into pixels", group: "Layers" },
+    ...{ when: one, run: (s) => void flatten(s, s.active!) },
+  },
+  {
+    ...{ id: "mask-flip", label: "Turn the mask round", group: "Layers", when: masked },
+    run: (s) => change(s.photo, s.active!, { maskFlip: !s.layer!.maskFlip || undefined }),
+  },
+  {
+    ...{ id: "mask-off", label: "Use the mask or not", group: "Layers", when: masked },
+    run: (s) => change(s.photo, s.active!, { maskOff: !s.layer!.maskOff || undefined }),
+  },
+  {
+    ...{ id: "mask-remove", label: "Remove the mask", group: "Layers", when: masked },
+    run: (s) => setMask(s.photo, s.active!, null),
+  },
+  {
     ...{ id: "clip", label: "Clip to the layer below", keys: "Mod Alt G", group: "Layers" },
     ...{ when: one, run: (s) => change(s.photo, s.active!, { clip: !s.layer!.clip }) },
   },
@@ -103,6 +188,7 @@ export const COMMANDS: Command[] = [
     ...{ id: "mask", label: "Add a mask", group: "Layers" },
     when: (s) => one(s) && !s.photo.mask(s.active!),
     run: (s) => {
+      if (s.chosen) return maskChosen(s, s.active!);
       setMask(s.photo, s.active!, { base: 1, pieces: new Map() });
       s.pick(s.active, "mask");
     },

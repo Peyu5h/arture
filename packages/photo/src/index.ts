@@ -6,4 +6,5 @@ export * from "./model/photo";
 export * from "./model/place";
 export * from "./model/schema";
 export * from "./select/raster";
+export * from "./select/refine";
 export * from "./select/wand";

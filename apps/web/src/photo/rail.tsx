@@ -40,7 +40,7 @@ export function Rail({
         ))}
       </div>
       <Colors s={s} />
-      <div className="ml-auto flex gap-0.5 pl-2 md:hidden">
+      <div className="sticky -right-1 ml-auto flex gap-0.5 bg-surface pr-1 pl-2 md:hidden">
         {(
           [
             ["adjust", "Adjust", SlidersHorizontal],

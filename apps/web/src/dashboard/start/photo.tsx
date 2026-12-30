@@ -44,7 +44,7 @@ const ART = {
       <span className="absolute inset-[14%_14%_30%] border border-zinc-950" />
     </>
   ),
-  adjust: (
+  edit: (
     <>
       <Img src={SAMPLE} className="brightness-90 contrast-75 saturate-50" />
       <Right>
@@ -69,9 +69,9 @@ const ART = {
 };
 type Job = keyof typeof ART;
 const JOBS: { id: Job; name: string; note: string }[] = [
+  { id: "edit", name: "Edit it", note: "Light, retouch, layers" },
   { id: "cutout", name: "Remove background", note: "Keeps the subject" },
   { id: "crop", name: "Crop to a size", note: "Post, story, print" },
-  { id: "adjust", name: "Adjust", note: "Light and colour" },
   { id: "expand", name: "Expand", note: "Paints new edges" },
   { id: "design", name: "Put on a design", note: "Add words and shapes" },
 ];
@@ -87,6 +87,7 @@ export function PhotoStarts({ photo }: { photo: Photo }) {
   const pick = (j: Job) =>
     photo.need((f) => {
       if (asks(j)) setJob(j);
+      else if (j === "edit") make.edit([new File([f.blob], f.name, { type: f.blob.type })]);
       else make.photo(f, { job: j });
     });
   const sizes: Size[] =
@@ -169,6 +170,13 @@ export function PhotoStarts({ photo }: { photo: Photo }) {
           </ul>
         </div>
       )}
+      <button
+        type="button"
+        onClick={() => make.edit()}
+        className="mt-7 rounded-xs text-fg-muted text-xs underline-offset-4 hover:text-fg hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        Or begin with a blank picture
+      </button>
     </>
   );
 }

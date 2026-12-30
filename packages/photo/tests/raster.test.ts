@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   alike,
   blank,
@@ -9,6 +9,7 @@ import {
   inverted,
   lineThrough,
   lookup,
+  refined,
   settled,
   tidy,
 } from "../src";
@@ -85,4 +86,16 @@ it("a look is laid under the settings of the layer", () => {
   expect(half.contrast).toBe(31);
   expect(half.grey).toBe(0.5);
   expect(tidy({ look: { id: "noir", amount: 0 }, hue: 0 })).toBeUndefined();
+});
+
+describe("refined", () => {
+  it("is the same as doing it to all of the picture", () => {
+    const a = blank(90, 70);
+    for (let y = 25; y < 45; y++) for (let x = 30; x < 60; x++) a.data[y * 90 + x] = 255;
+    const all = feathered(grown(a, 4), 3);
+    const some = refined(a, 4, 3);
+    const far = all.data.reduce((m, v, i) => Math.max(m, Math.abs(v - some.data[i]!)), 0);
+    expect(far).toBeLessThanOrEqual(1);
+    expect(refined(a, 0, 0)).toBe(a);
+  });
 });

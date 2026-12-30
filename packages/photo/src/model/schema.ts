@@ -78,6 +78,10 @@ export const hasBox = (l: Layer) => l.type !== "fill" && l.type !== "adjust";
 export const Size = z.object({ w: side.max(SIDE), h: side.max(SIDE) });
 export type Size = z.infer<typeof Size>;
 
+// what is chosen: a raster kept like a painted piece, which may be coarser than the picture
+export const Chosen = z.object({ id: z.string(), w: side, h: side });
+export type Chosen = z.infer<typeof Chosen>;
+
 // painted pieces of a layer or a mask, by the place of each: "0,3" is the fourth from the top
 export type Pieces = ReadonlyMap<string, string>;
 export type Mask = {
