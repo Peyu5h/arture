@@ -196,6 +196,24 @@ test("requests queue while the agent works, and an older one rewinds the rest", 
     agentHost: string | null;
   };
   test.skip(!agentHost, "no agent configured");
+  // the answers are held until the list has been looked at, or a fast one empties it first
+  let hear = () => {};
+  const free = new Promise<void>((r) => {
+    hear = r;
+  });
+  await page.routeWebSocket(/\/agents\//, (ws) => {
+    const server = ws.connectToServer();
+    let sent = false;
+    ws.onMessage((m) => {
+      sent ||= String(m).includes("Spring open day");
+      server.send(m);
+    });
+    server.onMessage(async (m) => {
+      if (sent) await free;
+      ws.send(m);
+    });
+  });
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(`/app/d/e2e-ask-queue-${Date.now()}`);
   await expect(page.getByText("Saved on this device")).toBeVisible();
   const dock = page.getByRole("region", { name: "Ask Arture" });
@@ -208,6 +226,7 @@ test("requests queue while the agent works, and an older one rewinds the rest", 
   await expect(next.getByRole("listitem")).toHaveText(["Doors at ten", "Bring a friend"]);
   await next.getByRole("button", { name: "Remove “Bring a friend”" }).click();
   await expect(next.getByRole("listitem")).toHaveCount(1);
+  hear();
 
   // the waiting one goes out by itself
   await expect(dock.getByText(/I added your request/)).toHaveCount(2, { timeout: 20000 });
