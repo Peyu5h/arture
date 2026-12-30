@@ -5,6 +5,7 @@ import { type Ctx, command } from "./commands";
 import { Section } from "./controls";
 import { CaptionProps } from "./inspector/caption";
 import { Edges, GreenScreen } from "./inspector/edges";
+import { EffectProps } from "./inspector/effects";
 import { Entrance } from "./inspector/entrance";
 import { LookProps } from "./inspector/look";
 import { Picture } from "./inspector/picture";
@@ -28,7 +29,7 @@ const ShapeProps = lazy(() =>
   import("./panel/shape-props").then((m) => ({ default: m.ShapeProps })),
 );
 const TextLook = lazy(() => import("./inspector/text-look").then((m) => ({ default: m.TextLook })));
-export function Inspector({ ctx }: { ctx: Ctx }) {
+export function Inspector({ ctx, onPanel }: { ctx: Ctx; onPanel: (p: "effects") => void }) {
   const { session } = ctx;
   useSession(session);
   const { store } = session.tl;
@@ -88,6 +89,7 @@ export function Inspector({ ctx }: { ctx: Ctx }) {
         <>
           <Picture ctx={ctx} />
           <LookProps key={clip.id} session={session} clip={clip} {...edit} />
+          <EffectProps clip={clip} {...edit} onMore={() => onPanel("effects")} />
           <Edges clip={clip} {...edit} />
           <GreenScreen session={session} clip={clip} {...edit} />
         </>

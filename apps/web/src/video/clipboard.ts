@@ -82,7 +82,17 @@ export function duplicate(c: Ctx) {
 
 // what a clip looks and sounds like, without what it is and when it plays
 const PLACE = ["x", "y", "scale", "rotation", "opacity", "blend"];
-const FOOTAGE = ["crop", "flipX", "flipY", "look", "chroma", "radius", "border", "shadow"];
+const FOOTAGE = [
+  "crop",
+  "flipX",
+  "flipY",
+  "look",
+  "chroma",
+  "effects",
+  "radius",
+  "border",
+  "shadow",
+];
 const MOVES = ["enter", "exit", "loop"];
 const TEXT = [
   "font",

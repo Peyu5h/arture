@@ -7,6 +7,8 @@ export interface Carried {
   drop: (to: Drop) => void;
   // belongs on a cut and not in a free place
   onCut?: (clip: Clip) => void;
+  // or on a clip itself
+  onClip?: (clip: Clip) => void;
 }
 // what is being dragged out of a panel; browsers hide a drag's data until it is dropped
 export const carry: { now: Carried | null } = { now: null };

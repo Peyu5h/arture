@@ -1,4 +1,4 @@
-import { type Clip, NEW_TRACK } from "@arture/video";
+import { type Clip, clipAt, isFootage, NEW_TRACK } from "@arture/video";
 import { useRef } from "react";
 import { addFiles, type Drop } from "../add-media";
 import { carry } from "../panel/carry";
@@ -28,6 +28,12 @@ export function useDrop(session: Session, view: TimelineView) {
         const clip = cutUnder(session, view, e);
         at.current = clip;
         session.show(clip && { insert: { trackId: clip.trackId, at: clip.start } });
+        return;
+      }
+      if (thing?.onClip) {
+        const clip = clipUnder(session, view, e);
+        at.current = clip;
+        session.show(clip && { ghost: clip });
         return;
       }
       const dur = thing?.dur ?? GUESS * session.tl.store.project.fps;
@@ -60,7 +66,7 @@ export function useDrop(session: Session, view: TimelineView) {
       e.stopPropagation();
       clear();
       if (!l) return;
-      if ("id" in l) return thing?.onCut?.(l);
+      if ("id" in l) return (thing?.onCut ?? thing?.onClip)?.(l);
       if (!thing) return void (files.length && addFiles(session, files, { start: l.start }));
       const where: Drop = { start: l.start, insert: l.insert };
       thing.drop(
@@ -72,13 +78,23 @@ export function useDrop(session: Session, view: TimelineView) {
   };
 }
 
-// the cut nearest to the pointer, in the row it is over if there is one there
-function cutUnder(session: Session, view: TimelineView, e: React.DragEvent) {
-  const frame = view.frameAt(e.clientX);
-  const row = view.rows().find((r) => {
+const rowUnder = (view: TimelineView, e: React.DragEvent) =>
+  view.rows().find((r) => {
     const b = r.getBoundingClientRect();
     return e.clientY >= b.top && e.clientY < b.bottom;
   });
+
+// the picture the pointer is on
+function clipUnder(session: Session, view: TimelineView, e: React.DragEvent) {
+  const row = rowUnder(view, e)?.dataset.track;
+  const clip = row && clipAt(session.tl.store.clips(row), view.frameAt(e.clientX));
+  return clip && isFootage(clip) ? clip : null;
+}
+
+// the cut nearest to the pointer, in the row it is over if there is one there
+function cutUnder(session: Session, view: TimelineView, e: React.DragEvent) {
+  const frame = view.frameAt(e.clientX);
+  const row = rowUnder(view, e);
   const cuts = [...session.tl.store.allClips()]
     .filter((c) => cutOf(session, c))
     .sort((a, b) => Math.abs(a.start - frame) - Math.abs(b.start - frame));

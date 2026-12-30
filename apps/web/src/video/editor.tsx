@@ -40,6 +40,7 @@ const TITLES: Record<Shelf, string> = {
   text: "Text",
   stickers: "Stickers and shapes",
   transitions: "Transitions",
+  effects: "Effects",
   sounds: "Sounds",
   captions: "Captions",
   templates: "Templates",
@@ -226,7 +227,9 @@ export function VideoEditor({ id }: { id: string }) {
                       <Shown session={session} />
                     </Suspense>
                   ) : (
-                    <div className="min-h-0 overflow-y-auto">{ctx && <Inspector ctx={ctx} />}</div>
+                    <div className="min-h-0 overflow-y-auto">
+                      {ctx && <Inspector ctx={ctx} onPanel={setPanel} />}
+                    </div>
                   )}
                 </aside>
               )}
@@ -248,7 +251,7 @@ export function VideoEditor({ id }: { id: string }) {
                 aria-label="Inspector"
                 className="w-[264px] shrink-0 overflow-y-auto border-border border-l bg-surface max-lg:hidden"
               >
-                {ctx ? <Inspector ctx={ctx} /> : <PanelSkeleton />}
+                {ctx ? <Inspector ctx={ctx} onPanel={setPanel} /> : <PanelSkeleton />}
               </aside>
             </div>
           }
