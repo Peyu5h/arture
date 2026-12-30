@@ -85,7 +85,8 @@ function tableOf(html: string): string[][] | null {
       while (row[c] !== undefined) c++;
       for (const br of td.querySelectorAll("br")) br.replaceWith("\n");
       const text = (td.textContent ?? "").replace(/\u00a0/g, " ").trim();
-      for (let y = 0; y < td.rowSpan; y++)
+      const tall = Math.min(td.rowSpan, table.rows.length - r);
+      for (let y = 0; y < tall; y++)
         for (let x = 0; x < td.colSpan; x++) {
           out[r + y] ??= [];
           out[r + y]![c + x] = x || y ? "" : text;

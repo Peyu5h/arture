@@ -35,6 +35,8 @@ export function fitCols(s: Session, c: number) {
     const head = sheet.tables.some((t) => t.r0 === r && i >= t.c0 && i <= t.c1);
     const { text } = said(sheet.value(r, i), style.format);
     const button = sheet.filter?.r0 === r ? 20 : 0;
+    // no letter is wider than this, so most need not be measured
+    if (text.length * (style.size ?? SIZE) * 1.2 + button <= widest.get(i)!) return;
     const w = widthOf(text, fontOf(head ? { ...style, bold: true } : style, font)) + button;
     if (w > widest.get(i)!) widest.set(i, w);
   });

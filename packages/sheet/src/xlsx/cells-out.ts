@@ -21,6 +21,9 @@ export class Strings {
   }
 }
 
+// excel refuses a file with more letters than this in a cell
+const LONGEST = 32_767;
+
 // how far a result reaches past its own cell
 function reach(sheet: Sheet, r: number, c: number): Rect | null {
   const spilled = (y: number, x: number) =>
@@ -89,7 +92,7 @@ function cell(sheet: Sheet, r: number, c: number, looks: Looks, strings: Strings
   const v = sheet.content(r, c);
   if (v === undefined) return look ? `${head}/>` : "";
   if (typeof v === "number") return `${head}><v>${v}</v></c>`;
-  if (typeof v === "string") return `${head} t="s"><v>${strings.of(v)}</v></c>`;
+  if (typeof v === "string") return `${head} t="s"><v>${strings.of(v.slice(0, LONGEST))}</v></c>`;
   if (typeof v === "boolean") return `${head} t="b"><v>${v ? 1 : 0}</v></c>`;
   if (!isFormula(v)) return "";
   const now = sheet.value(r, c);
