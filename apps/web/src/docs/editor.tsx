@@ -10,7 +10,7 @@ import { keyLabel } from "@/editor/key-label";
 import { iconBtn } from "@/editor/toolbar";
 import { takeFirst } from "@/lib/first-ask";
 import { docHref, type LocalDoc, localDocs } from "@/lib/local-docs";
-import { isWriting, takeOver } from "@/video/handoff";
+import { handOver, isWriting, takeOver } from "@/video/handoff";
 import { openFile } from "./convert/files";
 import "./docs.css";
 import "./text.css";
@@ -143,7 +143,14 @@ export function DocEditor({ id }: { id: string }) {
         const file = [...e.dataTransfer.files].find(isWriting);
         if (!file || !editor || !open) return;
         e.preventDefault();
-        void openFile(id, editor, open.page, file).then((r) => !r.ok && toast.error(r.error));
+        if (editor.isEmpty)
+          return void openFile(id, editor, open.page, file).then(
+            (r) => !r.ok && toast.error(r.error),
+          );
+        // what is written here stays; the file becomes a document of its own
+        const made = localDocs.createDoc();
+        handOver(made.id, [file]);
+        router.push(docHref(made));
       }}
     >
       <Header
