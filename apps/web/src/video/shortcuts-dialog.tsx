@@ -1,8 +1,8 @@
 import { Dialog, DialogContent, DialogTrigger, Kbd, Tooltip } from "@arture/ui";
 import { Keyboard } from "lucide-react";
+import { keyLabel } from "@/editor/key-label";
 import { iconBtn } from "@/editor/toolbar";
 import { COMMANDS } from "./commands";
-import { keyLabel } from "./keys";
 
 const GROUPS = ["Playback", "Edit", "Picture", "View"] as const;
 // what the picture does with keys once something on it has been pressed
