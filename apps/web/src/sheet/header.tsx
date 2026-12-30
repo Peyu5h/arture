@@ -8,7 +8,7 @@ import { localDocs } from "@/lib/local-docs";
 import { icon } from "./bar/icons";
 import type { Session } from "./session";
 import { ShortcutsButton } from "./shortcuts";
-import { useAll } from "./use-session";
+import { useSteps } from "./use-session";
 
 export function Header({
   id,
@@ -53,7 +53,7 @@ export function Header({
 }
 
 function Steps({ s }: { s: Session }) {
-  useAll(s);
+  useSteps(s);
   const { history } = s.book;
   return (
     <>

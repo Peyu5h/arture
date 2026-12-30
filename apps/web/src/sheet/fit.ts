@@ -1,7 +1,7 @@
 import { isFitted, ROW, resize, type Sheet, said } from "@arture/sheet";
 import type { Session } from "./session";
-import { LINE } from "./view/cells";
 import { fontOf, SIZE, widthOf, wrapped } from "./view/text";
+import { LINE } from "./view/words";
 
 const family = () => getComputedStyle(document.body).fontFamily;
 const MOST = 3000;

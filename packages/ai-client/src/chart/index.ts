@@ -3,7 +3,15 @@ import { donut } from "./donut";
 import { lines } from "./line";
 import type { Chart, Input } from "./parts";
 
-export { type Box, type Chart, type ChartStyle, type Wide, written } from "./parts";
+export {
+  type Box,
+  type Chart,
+  type ChartStyle,
+  type Layer,
+  type Wide,
+  written,
+} from "./parts";
+export { linePath, ticks } from "./scale";
 
 // real layers for real numbers: the same data always gives the same chart, and nothing in it is
 // guessed by a model

@@ -72,7 +72,7 @@ const DOTS = {
   amber: "#dd9b3c",
   red: "#e5715c",
 };
-const CHARTS: Record<(typeof CHART_TYPES)[number], string> = {
+export const CHARTS: Record<(typeof CHART_TYPES)[number], string> = {
   columns: "Columns",
   bars: "Bars",
   line: "Line",

@@ -4,6 +4,7 @@ import { cellName, rectOf } from "@arture/sheet";
 import { ContextMenu, ContextMenuTrigger, cn } from "@arture/ui";
 import { useTheme } from "next-themes";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { ChartBar, followChart } from "./chart/bar";
 import { Charts } from "./chart/charts";
 import { copy, put } from "./clipboard";
 import { Field } from "./field";
@@ -12,7 +13,7 @@ import { type Asks, onGridKey } from "./keys";
 import { GridMenu } from "./menu";
 import type { Session } from "./session";
 import { Suggestions } from "./suggestions";
-import { useAll } from "./use-session";
+import { useSteps } from "./use-session";
 import { GridView } from "./view/grid";
 import { HEAD } from "./view/layout";
 import { listen } from "./view/pointer";
@@ -20,7 +21,7 @@ import { SIZE } from "./view/text";
 import { tones } from "./view/theme";
 
 export function Grid({ s, onFind }: { s: Session; onFind: Asks["find"] }) {
-  useAll(s);
+  useSteps(s);
   const root = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const spacer = useRef<HTMLDivElement>(null);
@@ -29,6 +30,7 @@ export function Grid({ s, onFind }: { s: Session; onFind: Asks["find"] }) {
   const field = useRef<HTMLTextAreaElement>(null);
   const floor = useRef<HTMLDivElement>(null);
   const view = useRef<GridView | null>(null);
+  const bar = useRef<HTMLDivElement>(null);
   const plain = useRef(false);
   const [filter, setFilter] = useState<{ c: number; at: DOMRect } | null>(null);
   const dark = useTheme().resolvedTheme === "dark";
@@ -54,6 +56,7 @@ export function Grid({ s, onFind }: { s: Session; onFind: Asks["find"] }) {
       f.style.height = `${at.h}px`;
       const inner = f.firstElementChild as HTMLElement | null;
       if (inner) inner.style.transform = `translate(${at.side - at.sx}px, ${HEAD - at.sy}px)`;
+      followChart(bar.current, s, at);
     };
     v.onDraw = place;
     place();
@@ -110,11 +113,17 @@ export function Grid({ s, onFind }: { s: Session; onFind: Asks["find"] }) {
             <div ref={spacer} />
           </div>
           <canvas ref={canvas} aria-hidden className="pointer-events-none absolute top-0 left-0" />
-          <div ref={floor} className="pointer-events-none absolute top-0 left-0">
+          <div
+            ref={floor}
+            // a wheel over a chart goes on to the cells under it
+            onWheel={(e) => scroller.current?.scrollBy(e.deltaX, e.deltaY)}
+            className="pointer-events-none absolute top-0 left-0"
+          >
             <div className="absolute">
               <Charts s={s} />
             </div>
           </div>
+          <ChartBar s={s} bar={bar} />
           {/* the field that has the focus stays the same one, so moving is told here */}
           <output className="sr-only">{!o && `${cellName(at)} ${sheet.text(at.r, at.c)}`}</output>
           <div

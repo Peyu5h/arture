@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { look, toggle } from "../actions";
 import type { Session } from "../session";
-import { useAll } from "../use-session";
+import { useSteps } from "../use-session";
 import { SIZE } from "../view/text";
 import { Borders } from "./borders";
 import { Colors } from "./colors";
@@ -37,7 +37,7 @@ const SIDES = { left: AlignLeft, center: AlignCenter, right: AlignRight };
 const Line = () => <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-border" />;
 
 export function Toolbar({ s }: { s: Session }) {
-  useAll(s);
+  useSteps(s);
   const { at } = s.sel;
   const style = s.sheet.style(at.r, at.c);
   const press = (

@@ -9,7 +9,8 @@ import { Footer } from "./footer";
 import { FormulaBar } from "./formula-bar";
 import { Grid } from "./grid";
 import { Header } from "./header";
-import { openSession, type Session } from "./session";
+import { openSession } from "./open";
+import type { Session } from "./session";
 import { watchThumbnail } from "./thumbnail";
 
 export function SheetEditor({ id }: { id: string }) {
@@ -22,12 +23,12 @@ export function SheetEditor({ id }: { id: string }) {
   );
 
   useEffect(() => {
-    let live = true;
+    const abort = new AbortController();
     let close: (() => void) | undefined;
     if (!localDocs.get(id)) localDocs.createSheet({ id });
-    openSession(id)
+    openSession(id, abort.signal)
       .then((s) => {
-        if (!live) return s.close();
+        if (!s) return;
         const unwatch = watchThumbnail(s);
         close = () => {
           unwatch();
@@ -35,9 +36,12 @@ export function SheetEditor({ id }: { id: string }) {
         };
         setSession(s);
       })
-      .catch((e: unknown) => live && setError(e instanceof Error ? e.message : String(e)));
+      .catch(
+        (e: unknown) =>
+          !abort.signal.aborted && setError(e instanceof Error ? e.message : String(e)),
+      );
     return () => {
-      live = false;
+      abort.abort();
       close?.();
       setSession(null);
     };

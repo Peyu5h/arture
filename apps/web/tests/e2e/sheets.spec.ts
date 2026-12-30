@@ -170,6 +170,7 @@ test("finds and replaces, freezes, merges and hides", async ({ page }) => {
   await page.mouse.click(...(await where(page, 0, 0)));
   await expect(field(page)).toHaveAccessibleName("Cell A1, Item");
 
+  await page.keyboard.press("ControlOrMeta+Home");
   await go(page, "A6:C7");
   await page.getByRole("button", { name: "Merge cells" }).click();
   await page.keyboard.type("Notes");

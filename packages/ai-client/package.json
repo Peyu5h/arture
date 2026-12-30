@@ -7,6 +7,7 @@
     ".": "./src/index.ts",
     "./approaches": "./src/approaches.ts",
     "./ask": "./src/ask.ts",
+    "./chart": "./src/chart/index.ts",
     "./deck": "./src/deck.ts",
     "./piece": "./src/piece/index.ts",
     "./piece-prompt": "./src/piece/prompt.ts",

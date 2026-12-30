@@ -8,13 +8,15 @@ import {
   type Rect,
   rectOf,
   type Sheet,
-  span,
 } from "@arture/sheet";
-import { IndexeddbPersistence } from "y-indexeddb";
-import * as Y from "yjs";
-import { z } from "zod";
+import type { IndexeddbPersistence } from "y-indexeddb";
+import type * as Y from "yjs";
+import { blockOf, wholeOf } from "./areas";
 import { Calc } from "./calc/calc";
 import { Editing } from "./editing";
+
+// where the results of formulas are kept beside the document
+export const RESULTS = "results";
 
 export type Selection = {
   // the cell that is typed into, and the corner across from it in the last area
@@ -47,6 +49,7 @@ export class Session {
   private views = new Map<string, View>();
   private listeners = new Set<() => void>();
   private version = 0;
+  private steps = 0;
   private off: (() => void)[] = [];
 
   constructor(
@@ -90,7 +93,13 @@ export class Session {
     return () => void this.listeners.delete(l);
   };
   getVersion = () => this.version;
+  // stays the same while words are only being typed
+  getSteps = () => this.steps;
   changed = () => {
+    this.steps++;
+    this.typed();
+  };
+  typed = () => {
     this.version++;
     for (const l of this.listeners) l();
   };
@@ -124,21 +133,7 @@ export class Session {
   }
 
   // areas grow to take in whole merged cells
-  whole(b: Rect): Rect {
-    let all = b;
-    for (let again = true; again; ) {
-      again = false;
-      for (const m of this.sheet.merges) {
-        const next = span(all, m);
-        if (m.r0 > all.r1 || m.r1 < all.r0 || m.c0 > all.c1 || m.c1 < all.c0) continue;
-        if (next.r0 < all.r0 || next.c0 < all.c0 || next.r1 > all.r1 || next.c1 > all.c1) {
-          all = next;
-          again = true;
-        }
-      }
-    }
-    return all;
-  }
+  whole = (b: Rect) => wholeOf(this.sheet, b);
   select(areas: Rect[], at: Cell, head: Cell = at) {
     this.view.sel = { at, head, areas };
     this.chart = null;
@@ -232,33 +227,7 @@ export class Session {
     this.changed();
   }
   // a single cell stands for everything written around it
-  block(b: Rect): Rect {
-    const { sheet } = this;
-    const m = sheet.mergeAt(b.r0, b.c0);
-    if (b.r0 !== b.r1 || b.c0 !== b.c1) if (!m || m.r1 !== b.r1 || m.c1 !== b.c1) return b;
-    const { rows, cols } = sheet.used;
-    const all = { ...b };
-    const row = (r: number) => {
-      if (r < 0 || r >= rows) return false;
-      for (let c = Math.max(0, all.c0 - 1); c <= Math.min(cols - 1, all.c1 + 1); c++)
-        if (sheet.content(r, c) !== undefined) return true;
-      return false;
-    };
-    const col = (c: number) => {
-      if (c < 0 || c >= cols) return false;
-      for (let r = Math.max(0, all.r0 - 1); r <= Math.min(rows - 1, all.r1 + 1); r++)
-        if (sheet.content(r, c) !== undefined) return true;
-      return false;
-    };
-    for (let more = true; more; ) {
-      more = false;
-      while (row(all.r0 - 1)) [all.r0, more] = [all.r0 - 1, true];
-      while (row(all.r1 + 1)) [all.r1, more] = [all.r1 + 1, true];
-      while (col(all.c0 - 1)) [all.c0, more] = [all.c0 - 1, true];
-      while (col(all.c1 + 1)) [all.c1, more] = [all.c1 + 1, true];
-    }
-    return all;
-  }
+  block = (b: Rect) => blockOf(this.sheet, b);
 
   private keep = 0;
   // the results stay with the document, so it opens with them next time
@@ -281,19 +250,4 @@ export class Session {
     this.ydoc.destroy();
   }
 }
-const RESULTS = "results";
-const Result = z.union([z.number(), z.string(), z.boolean(), z.object({ error: z.string() })]);
-const Kept = z.array(z.tuple([z.string(), z.array(z.tuple([z.string(), Result]))]));
 type StackEvent = { stackItem: { meta: Map<unknown, unknown> }; type: "undo" | "redo" };
-
-export const storeName = (id: string) => `arture:doc:${id}`;
-export async function openSession(id: string): Promise<Session> {
-  const doc = new Y.Doc();
-  const store = new IndexeddbPersistence(storeName(id), doc);
-  await store.whenSynced;
-  const kept = Kept.safeParse(await store.get(RESULTS));
-  const session = new Session(id, doc, store);
-  for (const [sheet, results] of kept.data ?? [])
-    for (const [key, v] of results) session.book.sheet(sheet)?.results.set(key, v);
-  return session;
-}

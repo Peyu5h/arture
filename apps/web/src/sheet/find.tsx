@@ -4,7 +4,7 @@ import { ChevronDown, ChevronUp, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { icon, tool } from "./bar/icons";
 import type { Session } from "./session";
-import { useAll } from "./use-session";
+import { useSteps } from "./use-session";
 
 const OPTIONS: [keyof Query, string][] = [
   ["exact", "Match case"],
@@ -21,7 +21,7 @@ export function Find({
   replacing: boolean;
   onClose: () => void;
 }) {
-  useAll(s);
+  useSteps(s);
   const [q, setQ] = useState<Query>({ text: "" });
   const [by, setBy] = useState("");
   const field = useRef<HTMLInputElement>(null);

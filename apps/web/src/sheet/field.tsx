@@ -1,7 +1,7 @@
 import { cn } from "@arture/ui";
 import { type CSSProperties, type RefObject, useLayoutEffect } from "react";
 import { marked, type Where } from "./editing";
-import { onFieldKey } from "./keys";
+import { onFieldKey } from "./field-keys";
 import type { Session } from "./session";
 import { useAll } from "./use-session";
 

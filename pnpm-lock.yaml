@@ -103,6 +103,9 @@ importers:
       '@arture/search':
         specifier: workspace:*
         version: link:../../packages/search
+      '@arture/sheet':
+        specifier: workspace:*
+        version: link:../../packages/sheet
       '@arture/templates':
         specifier: workspace:*
         version: link:../../packages/templates
@@ -118,6 +121,12 @@ importers:
       '@cloudflare/ai-chat':
         specifier: 0.12.5
         version: 0.12.5(@ai-sdk/react@4.0.195(react@19.3.1)(zod@4.6.7))(agents@0.35.0(@ai-sdk/provider@4.0.40)(@ai-sdk/react@4.0.195(react@19.3.1)(zod@4.6.7))(@babel/core@8.1.5)(@babel/runtime@7.29.17)(@modelcontextprotocol/client@2.4.0)(ai@7.1.0(zod@4.6.7))(react@19.3.1)(rolldown@1.4.0)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(zod@4.6.7))(ai@7.1.0(zod@4.6.7))(react@19.3.1)
+      '@ironcalc/wasm':
+        specifier: 0.9.1
+        version: 0.9.1
+      '@ironcalc/wasm-xlsx':
+        specifier: 0.9.1
+        version: 0.9.1
       '@tiptap/core':
         specifier: 3.35.2
         version: 3.35.2(@tiptap/pm@3.35.2)
@@ -506,6 +515,22 @@ importers:
       '@types/node':
         specifier: 26.6.11
         version: 26.6.11
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+
+  packages/sheet:
+    dependencies:
+      yjs:
+        specifier: 13.6.33
+        version: 13.6.33
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
       typescript:
         specifier: 6.0.3
         version: 6.0.3
@@ -1868,6 +1893,12 @@ packages:
     engines: {node: '>=20.9.0'}
     cpu: [x64]
     os: [win32]
+
+  '@ironcalc/wasm-xlsx@0.9.1':
+    resolution: {integrity: sha512-daihrrjAGGv55bgv+yqHmiyn1URmWaxZ6CFWmqbNUJpl5SYgbwO0HmX8vbG4+8OeAA7aTCNqXNmgFF9eFqsj5A==}
+
+  '@ironcalc/wasm@0.9.1':
+    resolution: {integrity: sha512-PYNQ9hhXhZddhrJsaqf3KEL2nE/hJbQtvPN6t+C3RxGDIu/bWAICpHf/p3wL/9uiffPCNYaCTyZ/Mj3UMQvT4A==}
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -5783,6 +5814,10 @@ snapshots:
 
   '@img/sharp-win32-x64@0.35.6':
     optional: true
+
+  '@ironcalc/wasm-xlsx@0.9.1': {}
+
+  '@ironcalc/wasm@0.9.1': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:

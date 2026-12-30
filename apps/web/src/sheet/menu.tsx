@@ -5,7 +5,7 @@ import { add, drop, erase, eraseLooks, hideChosen, sortBy } from "./actions";
 import { copyChosen, pasteFrom } from "./clipboard";
 import { fitCols, fitRows } from "./fit";
 import type { Session } from "./session";
-import { useAll } from "./use-session";
+import { useSteps } from "./use-session";
 
 type Line = { label: string; keys?: string; run: () => void; danger?: boolean } | null;
 const many = (n: number, one: string) => (n === 1 ? one : `${n} ${one}s`);
@@ -81,7 +81,7 @@ function hiddenIn(s: Session, b: Rect, rows: boolean): boolean {
 }
 
 export function GridMenu({ s }: { s: Session }) {
-  useAll(s);
+  useSteps(s);
   return (
     <ContextMenuContent
       className="w-60"

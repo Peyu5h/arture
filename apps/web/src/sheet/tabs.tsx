@@ -17,10 +17,10 @@ import { List, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { icon, tool } from "./bar/icons";
 import type { Session } from "./session";
-import { useAll } from "./use-session";
+import { useSteps } from "./use-session";
 
 export function Tabs({ s }: { s: Session }) {
-  useAll(s);
+  useSteps(s);
   const [naming, setNaming] = useState<string | null>(null);
   const all = s.book.sheets;
   const shown = all.filter((x) => !x.hidden);

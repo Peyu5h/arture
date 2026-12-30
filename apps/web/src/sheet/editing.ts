@@ -64,13 +64,13 @@ export class Editing {
     if (text.startsWith("=") && !this.open.text.startsWith("=")) this.s.calc.warm();
     Object.assign(this.open, { text, from, to, point: null, touched: true });
     this.pick = 0;
-    this.s.changed();
+    this.s.typed();
   }
   caret(from: number, to: number) {
     const o = this.open;
     if (!o || (o.from === from && o.to === to)) return;
     Object.assign(o, { from, to, point: null });
-    this.s.changed();
+    this.s.typed();
   }
   switch(where: Where) {
     if (this.open) this.open.where = where;
@@ -131,7 +131,7 @@ export class Editing {
     o.point = { from, to: o.to, at, head, sheet: sheet.id };
     o.touched = true;
     this.moved++;
-    this.s.changed();
+    this.s.typed();
   }
 
   // $ in and out of the reference at the caret: A1 $A$1 A$1 $A1
@@ -151,7 +151,7 @@ export class Editing {
     o.point = null;
     o.touched = true;
     this.moved++;
-    this.s.changed();
+    this.s.typed();
   }
 
   // functions that start with what is typed, or the one the caret is inside of
@@ -187,7 +187,7 @@ export class Editing {
       text.length + (fn.args.length ? 0 : 1),
     );
     this.moved++;
-    this.s.changed();
+    this.s.typed();
   }
 }
 

@@ -6,7 +6,7 @@ import { type CSSProperties, useRef } from "react";
 import { Field } from "./field";
 import type { Session } from "./session";
 import { Suggestions } from "./suggestions";
-import { useAll } from "./use-session";
+import { useSteps } from "./use-session";
 import { tones } from "./view/theme";
 
 const icon = { size: 14, strokeWidth: 1.5, absoluteStrokeWidth: true, "aria-hidden": true };
@@ -15,7 +15,7 @@ const small =
 
 // where it is, what stands in it, and what went wrong with it
 export function FormulaBar({ s }: { s: Session }) {
-  useAll(s);
+  useSteps(s);
   const field = useRef<HTMLTextAreaElement>(null);
   const dark = useTheme().resolvedTheme === "dark";
   const { sheet, sel, editing } = s;
