@@ -4,7 +4,7 @@ import { partsOf, shifted, toKept } from "../formula";
 import { type Content, isFormula, type Sheet } from "../sheet";
 import type { StylePatch } from "../style";
 import { merge, unmerge } from "./area";
-import { colsOf, type Entry, lay, put, type } from "./cells";
+import { colsOf, lay, put, type } from "./cells";
 
 // what was taken from a sheet, as it was then
 export type Clip = {
@@ -146,12 +146,15 @@ export function pasteText(book: Book, sheet: Sheet, at: Rect, rows: string[][]):
   const one = rows.length === 1 && w === 1;
   const area = one ? (sheet.trimmed(at) ?? at) : at;
   const to = one ? area : { ...at, r1: at.r0 + rows.length - 1, c1: at.c0 + w - 1 };
-  const entries = function* (): Iterable<Entry> {
-    for (let r = to.r0; r <= to.r1; r++)
-      for (let c = to.c0; c <= to.c1; c++)
-        yield { r, c, text: one ? rows[0]![0]! : (rows[r - to.r0]![c - to.c0] ?? "") };
-  };
-  if ((to.r1 - to.r0 + 1) * w < 2000) type(book, sheet, entries());
-  else lay(book, sheet, to.r0, to.c0, rows);
+  const wide = to.c1 - to.c0 + 1;
+  const tall = to.r1 - to.r0 + 1;
+  const all = one ? Array(tall).fill(Array(wide).fill(rows[0]![0]!)) : rows;
+  if (tall * wide >= 2000) lay(book, sheet, to.r0, to.c0, all);
+  else {
+    const entries = all.flatMap((row: string[], r) =>
+      Array.from({ length: wide }, (_, c) => ({ r: to.r0 + r, c: to.c0 + c, text: row[c] ?? "" })),
+    );
+    type(book, sheet, entries);
+  }
   return to;
 }

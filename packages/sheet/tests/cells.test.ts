@@ -11,6 +11,7 @@ import {
   lay,
   paste,
   pasteText,
+  put,
   remove,
   replace,
   restyle,
@@ -233,4 +234,14 @@ it("takes a batch whole or not at all", () => {
   const bad = applyBatch(book, { label: "x", writes: [{ at: "nowhere", rows: [[1]] }] });
   expect(bad).toEqual({ ok: false, error: "not a place on a sheet: nowhere" });
   expect(applyBatch(book, { label: "x", sheet: "None" }).ok).toBe(false);
+});
+
+it("pastes one value into every cell of a large area", () => {
+  const { book, sheet } = made();
+  const area = at("B1:B5000");
+  put(sheet, area, () => 1);
+  pasteText(book, sheet, area, [["7"]]);
+  expect([sheet.value(0, 1), sheet.value(2500, 1), sheet.value(4999, 1)]).toEqual([7, 7, 7]);
+  // beyond what is written, only the first cells there are to fill
+  expect(sheet.value(5000, 1)).toBeUndefined();
 });
