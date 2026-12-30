@@ -10,18 +10,28 @@ function pattern({ text, exact, whole }: Query) {
   return new RegExp(whole ? `^${safe}$` : safe, exact ? "gu" : "giu");
 }
 
-// row by row, as one reads
-export function find(sheet: Sheet, q: Query, most = 5000): Cell[] {
-  if (!q.text) return [];
-  const re = pattern(q);
+// row by row, as one reads; stops after every few cells, so a large sheet need not hold up the page
+export function* search(sheet: Sheet, q: Query): Generator<void, Cell[]> {
   const out: Cell[] = [];
-  sheet.cells.each((row, col) => {
-    const [r, c] = [sheet.rows.index(row), sheet.cols.index(col)];
-    if (r < 0 || c < 0) return;
-    re.lastIndex = 0;
-    if (re.test(q.formulas ? sheet.input(r, c) : sheet.text(r, c))) out.push({ r, c });
-  });
-  return out.sort((a, b) => a.r - b.r || a.c - b.c).slice(0, most);
+  if (!q.text) return out;
+  const re = pattern(q);
+  for (const key of sheet.cells.map.keys()) {
+    sheet.cells.eachOf(key, (row, col) => {
+      const [r, c] = [sheet.rows.index(row), sheet.cols.index(col)];
+      if (r < 0 || c < 0) return;
+      re.lastIndex = 0;
+      if (re.test(q.formulas ? sheet.input(r, c) : sheet.text(r, c))) out.push({ r, c });
+    });
+    yield;
+  }
+  return out.sort((a, b) => a.r - b.r || a.c - b.c);
+}
+export function find(sheet: Sheet, q: Query): Cell[] {
+  const work = search(sheet, q);
+  for (;;) {
+    const step = work.next();
+    if (step.done) return step.value;
+  }
 }
 
 // in what was typed, so a result of a formula is never written over

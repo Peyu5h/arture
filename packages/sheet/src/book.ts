@@ -1,7 +1,7 @@
 import * as Y from "yjs";
 import { COLS, ROWS } from "./a1";
 import type { Places } from "./formula";
-import { Sheet } from "./sheet";
+import { isBroad, Sheet } from "./sheet";
 
 export const LOCAL = "local";
 export const newId = () => Math.random().toString(36).slice(2, 8).padEnd(6, "0");
@@ -137,6 +137,7 @@ export class Book implements Places {
       } else if (part === "cells" || part === "looks") {
         const keys = [...e.keys.keys()];
         if (part === "cells") this.saw(s, keys);
+        else if (keys.some(isBroad)) s.forget("broad");
         changes.push({ sheet, part, keys });
       } else
         for (const p of part ? [part] : (e as Y.YMapEvent<unknown>).keysChanged) {

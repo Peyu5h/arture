@@ -128,12 +128,17 @@ export class Sheet {
     if (map.keys().next().done) return NONE;
     const row = this.rows.id(r);
     const col = this.cols.id(c);
-    const wide = [map.get(","), map.get(keyOf("", col)), map.get(keyOf(row, ""))];
     const own = this.looks.get(row, col);
+    if (!this.broad) return (own as Style) ?? NONE;
+    const wide = [map.get(","), map.get(keyOf("", col)), map.get(keyOf(row, ""))];
     if (!wide.some(Boolean)) return (own as Style) ?? NONE;
     const all = Object.assign({}, ...wide, own) as StylePatch;
     for (const [k, v] of Object.entries(all)) if (v === null) delete all[k as keyof Style];
     return all as Style;
+  }
+  // whether any whole row or column has a look, which most sheets go without
+  private get broad() {
+    return this.once("broad", () => [...this.looks.map.keys()].some(isBroad));
   }
   text(r: number, c: number): string {
     return said(this.value(r, c), this.style(r, c).format).text;
@@ -189,12 +194,14 @@ export class Sheet {
   }
 
   private placed<T>(name: string, range: (v: T) => string) {
-    return [...this.part<T>(name).entries()].flatMap(([id, v]) => {
-      const b = this.rect(range(v));
-      return b
-        ? [{ ...(typeof v === "object" ? (v as T & object) : ({} as T & object)), ...b, id }]
-        : [];
-    });
+    return [...this.part<T>(name).entries()]
+      .flatMap(([id, v]) => {
+        const b = this.rect(range(v));
+        return b
+          ? [{ ...(typeof v === "object" ? (v as T & object) : ({} as T & object)), ...b, id }]
+          : [];
+      })
+      .sort((a, b) => a.r0 - b.r0 || a.c0 - b.c0 || (a.id < b.id ? -1 : 1));
   }
 }
 const NONE: Style = Object.freeze({});

@@ -65,6 +65,8 @@ function broad(sheet: Sheet, b: Rect, tall: boolean, wide: boolean, patch: Style
   const keys = all ? [","] : ids.map((id) => keyOf("", id));
   if (!tall) for (let r = b.r0; r <= b.r1; r++) keys.push(keyOf(rows.id(r), ""));
   for (const key of keys) map.set(key, { ...map.get(key), ...patch });
+  // it may be read again before this edit is over
+  sheet.forget("broad");
 }
 
 export type BorderKind = "all" | "outer" | "inner" | EdgeSide | "none";

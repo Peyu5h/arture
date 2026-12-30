@@ -58,15 +58,18 @@ export class Grid<T extends object | string | number | boolean> {
   }
 
   each(fn: (row: string, col: string, v: T) => void) {
-    for (const [key, v] of this.map.entries()) {
-      const [row, col] = unkey(key);
-      if (key[0] !== "#") {
-        if (v !== null) fn(row, col, v as T);
-        continue;
-      }
+    for (const key of this.map.keys()) this.eachOf(key, fn);
+  }
+  // what is there now by one entry of the map
+  eachOf(key: string, fn: (row: string, col: string, v: T) => void) {
+    const [row, col] = unkey(key);
+    if (key[0] === "#")
       this.inBlock(key, (r, value) => {
         if (value !== null && !this.map.has(keyOf(r, col))) fn(r, col, value);
       });
+    else {
+      const v = this.map.get(key);
+      if (v != null) fn(row, col, v as T);
     }
   }
 

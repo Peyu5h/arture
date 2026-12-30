@@ -1,8 +1,9 @@
-import { find, type Query, replace } from "@arture/sheet";
+import { find, type Query, replace, search } from "@arture/sheet";
 import { Button, cn, Input } from "@arture/ui";
 import { ChevronDown, ChevronUp, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { icon, tool } from "./bar/icons";
+import { inTurns } from "./in-turns";
 import type { Session } from "./session";
 import { useSteps } from "./use-session";
 
@@ -29,8 +30,11 @@ export function Find({
   const hits = s.find?.hits ?? [];
   const at = s.find?.at ?? 0;
 
-  const look = (next: Query, from = s.sel.at) => {
-    const found = next.text ? find(sheet, next) : [];
+  const turn = useRef(0);
+  const look = async (next: Query, from = s.sel.at) => {
+    const mine = ++turn.current;
+    const found = await inTurns(search(sheet, next), () => mine !== turn.current);
+    if (!found) return;
     // the next one from where one is
     const i = found.findIndex((h) => h.r > from.r || (h.r === from.r && h.c >= from.c));
     s.find = next.text ? { hits: found, at: Math.max(0, i) } : null;
@@ -45,6 +49,7 @@ export function Find({
   useEffect(() => {
     field.current?.focus();
     field.current?.select();
+    return () => void turn.current++;
   }, []);
 
   const go = (to: number) => {
@@ -53,8 +58,7 @@ export function Find({
     s.go(hits[s.find.at]!);
   };
   const change = (all: boolean) => {
-    const some = all ? hits : hits.slice(at, at + 1);
-    replace(s.book, sheet, some, q, by);
+    replace(s.book, sheet, all ? find(sheet, q) : hits.slice(at, at + 1), q, by);
     look(q);
   };
   const set = (patch: Partial<Query>) => {
