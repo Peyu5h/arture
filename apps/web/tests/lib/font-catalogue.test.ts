@@ -91,7 +91,7 @@ it("tells the canvas when the browser has fetched a face by itself", async () =>
 });
 
 it("a font out of a file is written with first, and one like it has the letters it lacks", async () => {
-  vi.stubGlobal("URL", { createObjectURL: () => "blob:font" });
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:font");
   const { bringFont } = await import("../../src/lib/brought-fonts");
   const { fontFiles, registerFont } = await open();
   const like = { family: "Tinos", weight: 700, italic: false } as const;
