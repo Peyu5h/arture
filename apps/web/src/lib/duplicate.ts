@@ -1,4 +1,15 @@
-import { localDocs } from "./local-docs";
+import { type LocalDoc, localDocs } from "./local-docs";
+
+function listed(src: LocalDoc, id: string): LocalDoc {
+  const { w, h, parent, blank } = src;
+  const title = `${src.title} copy`;
+  if (src.kind === "video") localDocs.createVideo({ id, w, h, title });
+  else if (src.kind === "photo") localDocs.createPhoto({ id, w, h, title });
+  else if (src.kind === "doc") localDocs.createDoc({ id, title, parent });
+  else localDocs.ensure(id, w, h, false);
+  localDocs.update(id, { title, blank });
+  return localDocs.get(id)!;
+}
 
 // copies the stored yjs state into a new on-device document
 export async function duplicateDoc(id: string) {
@@ -8,24 +19,17 @@ export async function duplicateDoc(id: string) {
   const from = new Y.Doc();
   const a = new IndexeddbPersistence(`arture:doc:${id}`, from);
   await a.whenSynced;
-  const title = `${src.title} copy`;
-  const { w, h, parent } = src;
-  const make = {
-    video: () => localDocs.createVideo({ w, h, title }),
-    photo: () => localDocs.createPhoto({ w, h, title }),
-    doc: () => localDocs.createDoc({ title, parent }),
-    design: () => localDocs.create(w, h, title),
-  };
-  const copy = make[src.kind ?? "design"]();
-  if (!src.blank) localDocs.update(copy.id, { blank: undefined });
+  const own = crypto.randomUUID();
   const to = new Y.Doc();
   Y.applyUpdate(to, Y.encodeStateAsUpdate(from));
   if (src.kind === "photo") {
     const { ownPieces } = await import("@/photo/own-pieces");
-    await ownPieces(to, copy.id);
+    await ownPieces(to, own);
   }
-  const b = new IndexeddbPersistence(`arture:doc:${copy.id}`, to);
+  const b = new IndexeddbPersistence(`arture:doc:${own}`, to);
   await b.whenSynced;
+  // listed once all of it is there, as it can be opened from then on
+  const copy = listed(src, own);
   const thumb = localDocs.thumb(id);
   if (thumb) localDocs.setThumb(copy.id, thumb);
   await Promise.all([a.destroy(), b.destroy()]);
