@@ -24,7 +24,7 @@ async function fontOf(text: string) {
   const args = (op: number) => list.argsArray[list.fnArray.indexOf(op)];
   const glyphs = (args(OPS.showText)[0] as (Glyph | number)[]).filter((g) => typeof g !== "number");
   const { data } = page.commonObjs.get(args(OPS.setFont)[0]) as { data: Uint8Array };
-  return { data, letters: glyphs.map((g) => [g.unicode, g.fontChar] as const) };
+  return { data, letters: new Map(glyphs.map((g) => [g.unicode, g.fontChar])) };
 }
 
 type Made = {
@@ -36,7 +36,7 @@ const wide = (font: Made, c: string) => font.layout(c).positions[0]!.xAdvance / 
 
 it("puts the letters of a font under their own names, the space too", async () => {
   const { data, letters } = await fontOf("Rent due");
-  const made = refont(data, { seen: [...letters, ["\u00df\u00df", letters[0]![1]]], space: 278 })!;
+  const made = refont(data, { seen: letters.set("\u00df\u00df", letters.get("R")!), space: 278 })!;
   const font = create(made.data) as unknown as Made;
   for (const c of "Rent due") {
     expect(made.letters).toContain(c);
@@ -50,11 +50,11 @@ it("puts the letters of a font under their own names, the space too", async () =
 
 it("takes a letter the font has under another name", async () => {
   const { data, letters } = await fontOf("Rent");
-  const made = refont(data, { seen: [["\u0420", letters[0]![1]]] })!;
+  const made = refont(data, { seen: new Map([["\u0420", letters.get("R")!]]) })!;
   const font = create(made.data) as unknown as Made;
   expect(wide(font, "\u0420")).toBeCloseTo(0.722, 2);
 });
 
 it("has nothing to give without a character map", () => {
-  expect(refont(new Uint8Array(12), { seen: [] })).toBeNull();
+  expect(refont(new Uint8Array(12), { seen: new Map() })).toBeNull();
 });

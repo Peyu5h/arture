@@ -1,4 +1,4 @@
-import { degrees, PDFDocument, type PDFEmbeddedPage, PDFName, PDFPage } from "@cantoo/pdf-lib";
+import { degrees, PDFDocument, PDFName, PDFPage } from "@cantoo/pdf-lib";
 import { dropFields, fill, fix, hasForm, type Values } from "./form";
 import { prune } from "./prune";
 import { flat, lay, type Picture, quarter, twin } from "./sheet";
@@ -107,12 +107,23 @@ function order(doc: PDFDocument, pages: readonly PDFPage[]) {
   });
 }
 
-async function finish(page: PDFPage, sheet: Sheet, over: PDFEmbeddedPage | undefined) {
+// takes from a page what its sheet says
+async function cutDown(page: PDFPage, sheet: Sheet) {
   if (sheet.picture) await flat(page, sheet.picture, sheet.w, sheet.h);
   else if (sheet.from) strip(page, sheet.from.gone, sheet.from.strings);
   if (sheet.from && !sheet.picture)
     page.setRotation(degrees(quarter(page.getRotation().angle + sheet.from.turn)));
-  if (over) lay(page, over.ref);
+}
+
+// lays the drawings over their pages
+async function layOver(doc: PDFDocument, pages: readonly PDFPage[], { drawings, sheets }: Job) {
+  const lain = [...new Set(sheets.flatMap((s) => (s.over === undefined ? [] : [s.over])))];
+  if (!drawings || !lain.length) return;
+  const all = await doc.embedPdf(drawings, lain);
+  pages.forEach((page, i) => {
+    const { over, w, h } = sheets[i]!;
+    if (over !== undefined) lay(page, all[lain.indexOf(over)]!, w, h);
+  });
 }
 
 // what a page no longer shows must not stay in the file by another way: a list of pictures that
@@ -132,19 +143,12 @@ export async function write(job: Job) {
   if (hidden.length && hasForm(doc)) dropFields(doc, hidden);
   order(doc, pages);
 
-  const lain = job.sheets.flatMap((s) => (s.over === undefined ? [] : [s.over]));
-  const drawn = job.drawings && lain.length ? await doc.embedPdf(job.drawings, lain) : [];
-  for (const [i, page] of pages.entries()) {
-    const sheet = job.sheets[i]!;
-    await finish(
-      page,
-      sheet,
-      sheet.over === undefined ? undefined : drawn[lain.indexOf(sheet.over)],
-    );
-  }
+  for (const [i, page] of pages.entries()) await cutDown(page, job.sheets[i]!);
   const kept = new Set(job.sheets.flatMap((s) => (s.from?.file === main ? [s.from?.page] : [])));
   if (hidden.length || kept.size < before || job.sheets.some((s) => s.from?.gone.length))
     forget(doc, pages);
+  // after that, since what is laid over a page is not in its content yet
+  await layOver(doc, pages, job);
 
   doc.setTitle(job.title);
   doc.setProducer("Arture");

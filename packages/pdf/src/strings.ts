@@ -1,7 +1,8 @@
+import type { Letters } from "./font";
 import { type Matrix, SAME, times } from "./matrix";
 
 // the drawing list of a page as pdf.js gives it: glyphs and the gaps between them
-type Glyph = { unicode: string; width: number; isSpace: boolean };
+type Glyph = { unicode: string; fontChar: string; width: number; isSpace: boolean };
 export type DrawingList = { fnArray: ArrayLike<number>; argsArray: ArrayLike<unknown> };
 export type Codes = Readonly<Record<string, number>>;
 
@@ -26,6 +27,9 @@ export type Said = {
   hidden: boolean;
   room: number;
 };
+
+// what a page says, and which letters it says it with, by font
+export type Read = { said: Said[]; letters: Map<string, Letters> };
 
 type State = {
   ctm: Matrix;
@@ -68,6 +72,7 @@ class Reader {
   private line: readonly [number, number] = [0, 0];
   private at: readonly [number, number] = [0, 0];
   readonly said: Said[] = [];
+  readonly letters = new Map<string, Letters>();
 
   constructor(view: Matrix) {
     this.s = { ...START, ctm: view };
@@ -105,6 +110,8 @@ class Reader {
     let text = "";
     let along = 0;
     const ends: number[] = [];
+    const known: Letters = this.letters.get(font) ?? { seen: new Map() };
+    this.letters.set(font, known);
     for (const g of glyphs) {
       if (typeof g === "number") {
         along -= (g * size) / 1000;
@@ -114,6 +121,8 @@ class Reader {
         }
         continue;
       }
+      known.seen.set(g.unicode, g.fontChar);
+      if (g.unicode === " ") known.space = g.width;
       along += (g.width * size) / 1000 + letter + (g.isSpace ? word : 0);
       text += g.unicode;
       for (const _ of g.unicode) ends.push(along);
@@ -179,10 +188,10 @@ class Reader {
 
 // every string of a page in the order it is drawn. notes and form fields are drawn after the page
 // and are not a part of its content, so the list has to be asked for without them
-export function strings(list: DrawingList, codes: Codes, view: Matrix): Said[] {
+export function readPage(list: DrawingList, codes: Codes, view: Matrix): Read {
   const reader = new Reader(view);
   const by = new Map(Object.entries(reader.run).map(([name, run]) => [codes[name], run]));
   for (let i = 0; i < list.fnArray.length; i++)
     by.get(list.fnArray[i]!)?.((list.argsArray[i] ?? []) as never);
-  return reader.said;
+  return { said: reader.said, letters: reader.letters };
 }

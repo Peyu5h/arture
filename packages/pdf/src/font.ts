@@ -131,9 +131,9 @@ function blank(v: DataView, all: readonly Table[], width: number) {
 
 export type Letters = {
   // letters seen in the file, each with the character the font has it under now
-  seen: Iterable<readonly [letter: string, now: string]>;
+  seen: Map<string, string>;
   // how wide a space is, in thousandths of the size
-  space?: number | undefined;
+  space?: number;
 };
 
 // the font under plain characters, and which ones it has; null when it has none

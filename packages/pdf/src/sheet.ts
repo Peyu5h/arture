@@ -3,10 +3,10 @@ import {
   drawObject,
   PDFArray,
   PDFDict,
+  type PDFEmbeddedPage,
   PDFName,
   PDFNumber,
   PDFPage,
-  type PDFRef,
   popGraphicsState,
   pushGraphicsState,
 } from "@cantoo/pdf-lib";
@@ -43,13 +43,14 @@ const unitOf = (page: PDFPage) => {
   return unit instanceof PDFNumber ? unit.asNumber() : 1;
 };
 
-// lays a finished drawing over the page the way it is seen
-export function lay(page: PDFPage, drawing: PDFRef) {
+// lays a finished drawing over the page the way it is seen, as large as the page
+export function lay(page: PDFPage, drawing: PDFEmbeddedPage, w: number, h: number) {
   const matrix = upright(seen(page), quarter(page.getRotation().angle), unitOf(page));
-  const key = page.node.newXObject("Arture", drawing);
+  const key = page.node.newXObject("Arture", drawing.ref);
   page.pushOperators(
     pushGraphicsState(),
     concatTransformationMatrix(...matrix),
+    concatTransformationMatrix(w / drawing.width, 0, 0, h / drawing.height, 0, 0),
     drawObject(key),
     popGraphicsState(),
   );
