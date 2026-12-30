@@ -1,7 +1,7 @@
 import { toast } from "@arture/ui";
 import { type Clip, type Footage, isFootage, MOST_EFFECTS } from "@arture/video";
 import { EFFECT_KINDS, EFFECTS, type EffectStyle } from "@arture/video/library";
-import { drawEffect, loadEffects, type Picture } from "@arture/video/media";
+import { canShade, drawEffect, loadEffects, type Picture } from "@arture/video/media";
 import { useMemo } from "react";
 import type { Session } from "../session";
 import { nameOf } from "../timeline/clip";
@@ -48,7 +48,9 @@ export function EffectsPanel({ session }: { session: Session }) {
       empty="Try a feeling or a thing: retro, dream, dots."
       top={
         <p className="truncate text-fg-muted text-xs">
-          {!clip ? (
+          {!canShade() ? (
+            "Turn on graphics acceleration to see these."
+          ) : !clip ? (
             "They go on a video or a picture."
           ) : (
             <>

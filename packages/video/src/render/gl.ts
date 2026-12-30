@@ -28,6 +28,17 @@ export function board(lost: () => void): Gl | null {
   return gl;
 }
 
+let able: boolean | undefined;
+// without it effects, looks and green screens draw nothing
+export function canShade() {
+  if (able === undefined) {
+    const gl = new OffscreenCanvas(1, 1).getContext("webgl2");
+    able = !!gl;
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+  }
+  return able;
+}
+
 export function programOf(gl: Gl, fragment: string): Program | null {
   const use = gl.createProgram();
   for (const [kind, source] of [

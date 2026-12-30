@@ -1,6 +1,7 @@
 import { Button } from "@arture/ui";
 import { clock } from "@arture/video";
 import type { Codecs } from "@arture/video/export";
+import { canShade } from "@arture/video/media";
 
 const NAMES: Record<string, string> = {
   avc: "H.264",
@@ -34,6 +35,13 @@ export function Notes({ codecs }: { codecs: Codecs | null }) {
     return (
       <p className="text-[11px] text-fg-muted">
         This browser cannot encode sound, so the file will be silent.
+      </p>
+    );
+  if (!canShade())
+    return (
+      <p className="text-[11px] text-fg-muted">
+        Graphics acceleration is off in this browser, so effects, looks and green screens are left
+        out.
       </p>
     );
   if (!odd.length) return null;

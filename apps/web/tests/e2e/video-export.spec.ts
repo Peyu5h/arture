@@ -44,6 +44,23 @@ test("what is heard is saved on its own", async ({ page }) => {
   expect(heard.peak).toBeGreaterThan(0.05);
 });
 
+test("a browser without graphics acceleration says what is left out", async ({ page }) => {
+  await page.addInitScript(() => {
+    const own = OffscreenCanvas.prototype.getContext;
+    OffscreenCanvas.prototype.getContext = function (this: OffscreenCanvas, kind: string) {
+      return kind === "webgl2" ? null : own.call(this, kind as "2d");
+    } as typeof own;
+  });
+  await start(page);
+  await page
+    .getByRole("navigation", { name: "Insert" })
+    .getByRole("button", { name: "Effects" })
+    .click();
+  await expect(page.getByText("Turn on graphics acceleration")).toBeVisible();
+  await page.getByRole("button", { name: "Export", exact: true }).click();
+  await expect(page.getByText("Graphics acceleration is off")).toBeVisible();
+});
+
 test("the export menu can be read out", async ({ page }) => {
   await start(page);
   await accessible(page, ["[role=dialog]"], () =>
