@@ -219,6 +219,44 @@ test("requests queue while the agent works, and an older one rewinds the rest", 
   await expect(dock.getByText("Undone")).toHaveCount(2);
 });
 
+test("a request can still be taken back after a reload", async ({ page, request }) => {
+  const { agentHost } = (await (await request.get("/api/config")).json()) as {
+    agentHost: string | null;
+  };
+  test.skip(!agentHost, "no agent configured");
+  await page.goto(`/app/d/e2e-ask-reload-${Date.now()}`);
+  await expect(page.getByText("Saved on this device")).toBeVisible();
+  const dock = page.getByRole("region", { name: "Ask Arture" });
+  const box = dock.getByLabel("Message Arture");
+  const layers = page.getByRole("region", { name: "Layers" }).getByRole("listitem");
+  const done = dock.getByText(/I added your request/);
+  await box.fill("Spring open day");
+  await box.press("Enter");
+  await expect(done).toHaveCount(1, { timeout: 15000 });
+  const one = await layers.count();
+  await box.fill("Doors at ten");
+  await box.press("Enter");
+  await expect(done).toHaveCount(2, { timeout: 15000 });
+  const two = await layers.count();
+  expect(two).toBeGreaterThan(one);
+
+  await page.waitForTimeout(500);
+  await page.reload();
+  await expect(done).toHaveCount(2, { timeout: 15000 });
+  await dock.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(layers).toHaveCount(one);
+  // it is one step like any other
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(layers).toHaveCount(two);
+
+  await page.reload();
+  await dock
+    .getByRole("button", { name: /^(Rewind|Undo)$/ })
+    .first()
+    .click();
+  await expect(page.getByText("Empty page.")).toBeVisible();
+});
+
 test("stopping the agent pauses the queue until you send it on", async ({ page, request }) => {
   const { agentHost } = (await (await request.get("/api/config")).json()) as {
     agentHost: string | null;
