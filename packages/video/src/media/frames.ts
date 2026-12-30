@@ -23,7 +23,7 @@ export class FrameReader<F extends Frame> {
   private current: F | null = null;
   private next: F | null = null;
   private want = 0;
-  // the current frame covers everything back to here, even before its own time
+  // the first frame after a jump covers everything back to here, even before its own time
   private from = 0;
   private noKeyBefore = 0;
   // time between the last two frames, to tell a late frame from one that simply lasts
@@ -105,6 +105,7 @@ export class FrameReader<F extends Frame> {
     const old = this.current;
     this.current = this.next;
     this.next = null;
+    this.from = Number.POSITIVE_INFINITY;
     if (old && this.current) this.step = this.current.timestamp - old.timestamp;
     release(old);
   }

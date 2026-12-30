@@ -46,6 +46,16 @@ describe("FrameReader", () => {
     r.close();
   });
 
+  it("steps back to a frame it has just walked past", async () => {
+    const { source } = clip(4, 30);
+    const r = new FrameReader(source);
+    await r.at(0);
+    expect((await r.at(0.7))?.n).toBe(21);
+    expect((await r.at(20.5 / 30))?.n).toBe(20);
+    expect(r.peek(20.5 / 30)?.n).toBe(20);
+    r.close();
+  });
+
   it("settles on the newest request while scrubbing", async () => {
     const { source } = clip(20, 30);
     const r = new FrameReader(source);
