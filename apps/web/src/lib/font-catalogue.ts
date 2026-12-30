@@ -1,9 +1,9 @@
 import { clearTextLayouts, setFontFallbacks } from "@arture/engine";
+import { broughtFaces, broughtFile, type Face, likeOf } from "./brought-fonts";
 import { CANVAS_FACES } from "./canvas-fonts";
 import { FALLBACK_FAMILIES, INDIC, SCRIPT_FALLBACK, SCRIPTS, scriptsIn } from "./indic-fonts";
 
 export type FontCategory = "Sans" | "Serif" | "Display" | "Script" | "Mono" | "World";
-type Face = readonly [file: string, weight: string, style?: string, range?: string];
 export type CatalogueFont = {
   family: string;
   cat: FontCategory;
@@ -25,6 +25,16 @@ const s = (family: string, cat: FontCategory, slug: string, weights: number[]): 
   cat,
   weight: weights[0]!,
   faces: weights.map((w) => [`cat-${slug}-${w}`, String(w)] as const),
+});
+// regular and bold, both also slanted
+const four = (family: string, cat: FontCategory, slug: string): CatalogueFont => ({
+  family,
+  cat,
+  weight: 400,
+  faces: ["400", "700"].flatMap((w): Face[] => [
+    [`cat-${slug}-${w}`, w],
+    [`cat-${slug}-${w}-italic`, w, "italic"],
+  ]),
 });
 
 // open licence families (OFL, one Apache 2.0) from Fontsource, latin only, fetched when first used
@@ -67,15 +77,28 @@ export const CATALOGUE: readonly CatalogueFont[] = [
   })),
 ];
 
+// as wide as arial, times and courier letter by letter, for files written in those. the agent does
+// not hear of them, since nothing new is designed with them
+export const OFFICE: readonly CatalogueFont[] = [
+  four("Arimo", "Sans", "arimo"),
+  four("Tinos", "Serif", "tinos"),
+  four("Cousine", "Mono", "cousine"),
+];
+const inCatalogue = (family: string) => [...CATALOGUE, ...OFFICE].find((x) => x.family === family);
+
 const loads = new Map<string, Promise<boolean>>();
 const listeners = new Set<() => void>();
 const faces = new Map<string, FontFace>();
 
+const addressOf = (file: string) => (file.startsWith("blob:") ? file : `/fonts/${file}.woff2`);
+
 const facesOf = (family: string): readonly Face[] => {
+  const brought = broughtFaces(family, facesOf);
+  if (brought) return brought;
   const own = CANVAS_FACES.filter((f) => f.family === family);
   return own.length
     ? own.map((f) => [f.file, f.weight, f.style] as const)
-    : (CATALOGUE.find((x) => x.family === family)?.faces ?? []);
+    : (inCatalogue(family)?.faces ?? []);
 };
 // the interface is set in the same geist file (app/theme-fonts.ts), so it is not fetched twice
 const cssGeist = () => [...document.fonts].find((f) => f.family.replace(/["']/g, "") === "Geist");
@@ -88,21 +111,22 @@ export function fontFace(
   style = "normal",
   range?: string,
 ) {
-  let f = faces.get(file) ?? (family === "Geist" ? cssGeist() : undefined);
+  const key = `${family}/${file}`;
+  let f = faces.get(key) ?? (family === "Geist" ? cssGeist() : undefined);
   // a face that failed stays failed; trying again takes a new one
   if (f?.status === "error") {
     document.fonts.delete(f);
     f = undefined;
   }
   if (!f) {
-    f = new FontFace(family, `url(/fonts/${file}.woff2)`, {
+    f = new FontFace(family, `url(${addressOf(file)})`, {
       weight,
       style,
       ...(range ? { unicodeRange: range } : {}),
     });
     document.fonts.add(f);
   }
-  faces.set(file, f);
+  faces.set(key, f);
   return f;
 }
 
@@ -181,6 +205,11 @@ export type FallbackFile = FontFile & { family: string };
 // the woff2 files that draw a family at a weight (several when split by unicode range);
 // a weight like "100 900" is a variable file
 export function fontFiles(family: string, weight: number, italic = false): FontFile[] {
+  const like = likeOf(family);
+  if (like) {
+    const file = broughtFile(family, weight >= 600, italic);
+    return [...(file ? [file] : []), ...fontFiles(like.family, weight, italic)];
+  }
   const own = CANVAS_FACES.filter((f) => f.family === family);
   if (own.length) {
     const styled = own.filter((f) => (f.style === "italic") === italic);
@@ -188,19 +217,21 @@ export function fontFiles(family: string, weight: number, italic = false): FontF
     const f = pool.find((x) => covers(x.weight, weight)) ?? pool[0]!;
     return [{ url: `/fonts/${f.file}.woff2`, weight: f.weight, italic: f.style === "italic" }];
   }
-  const c = CATALOGUE.find((x) => x.family === family);
+  const c = inCatalogue(family);
   if (!c) return [];
   const ranged = c.faces.filter((f) => f[3]);
+  const styled = c.faces.filter((f) => (f[2] === "italic") === italic);
+  const pool = styled.length ? styled : c.faces;
   const picked = ranged.length
     ? ranged
-    : [c.faces.find(([, w]) => w.includes(" ")) ?? nearest(c.faces, weight)];
+    : [pool.find(([, w]) => w.includes(" ")) ?? nearest(pool, weight)];
   return picked.flatMap((f) =>
     f
       ? [
           {
             url: `/fonts/${f[0]}.woff2`,
             weight: f[1],
-            italic: false,
+            italic: f[2] === "italic",
             ...(f[3] ? { range: f[3] } : {}),
           },
         ]

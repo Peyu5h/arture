@@ -1,10 +1,13 @@
 import { create, type Font, registerFormat, registerShaper } from "fontkit/core";
+import { TTFFont } from "fontkit/formats/TTFFont";
 import { WOFF2Font } from "fontkit/formats/WOFF2Font";
 import { IndicShaper } from "fontkit/shapers/IndicShaper";
 import { UniversalShaper } from "fontkit/shapers/UniversalShaper";
 import { type FontFile, fallbackFiles, fontFiles } from "@/lib/font-catalogue";
 
 registerFormat(WOFF2Font);
+// a font out of an opened file comes as it is
+registerFormat(TTFFont);
 // core ships only the default shaper; indian scripts need reordering and conjuncts
 registerShaper(UniversalShaper);
 registerShaper(IndicShaper);

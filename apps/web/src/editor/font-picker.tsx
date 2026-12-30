@@ -4,7 +4,14 @@ import { FONTS } from "@arture/templates";
 import { cn, Input, Popover, PopoverContent, PopoverTrigger } from "@arture/ui";
 import { ChevronDown, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CATALOGUE, type CatalogueFont, ensureFont, type FontCategory } from "@/lib/font-catalogue";
+import { fontLabel } from "@/lib/brought-fonts";
+import {
+  CATALOGUE,
+  type CatalogueFont,
+  ensureFont,
+  type FontCategory,
+  OFFICE,
+} from "@/lib/font-catalogue";
 
 type Pick = { family: string; weight: number };
 const BRAND: (Pick & { cat: FontCategory })[] = [
@@ -19,7 +26,7 @@ const BRAND: (Pick & { cat: FontCategory })[] = [
 type Row = Pick & { cat: FontCategory; note?: string | undefined; sample?: string | undefined };
 const ALL: Row[] = [
   ...BRAND.map((b) => ({ family: b.family, weight: b.weight, cat: b.cat })),
-  ...CATALOGUE.map((c: CatalogueFont) => ({
+  ...[...CATALOGUE, ...OFFICE].map((c: CatalogueFont) => ({
     family: c.family,
     weight: c.weight,
     cat: c.cat,
@@ -61,11 +68,11 @@ export function FontPicker({
   return (
     <Popover>
       <PopoverTrigger
-        aria-label={`${label}: ${value}`}
+        aria-label={`${label}: ${fontLabel(value)}`}
         className="flex h-7 w-24 shrink-0 items-center justify-between gap-1 rounded-sm px-1.5 text-left text-xs sm:w-36 hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-ring"
       >
         <span className="truncate" style={{ fontFamily: `"${value}"` }}>
-          {value}
+          {fontLabel(value)}
         </span>
         <ChevronDown size={12} strokeWidth={1.5} className="shrink-0 text-fg-muted" />
       </PopoverTrigger>

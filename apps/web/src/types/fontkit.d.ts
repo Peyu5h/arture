@@ -23,6 +23,9 @@ declare module "fontkit/core" {
   export function registerFormat(format: unknown): void;
   export function registerShaper(shaper: unknown): void;
 }
+declare module "fontkit/formats/TTFFont" {
+  export const TTFFont: unknown;
+}
 declare module "fontkit/formats/WOFF2Font" {
   export const WOFF2Font: unknown;
 }

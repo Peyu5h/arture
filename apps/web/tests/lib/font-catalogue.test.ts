@@ -89,3 +89,22 @@ it("tells the canvas when the browser has fetched a face by itself", async () =>
   events.dispatchEvent(new Event("loadingdone"));
   expect(redraw).toHaveBeenCalledOnce();
 });
+
+it("a font out of a file is written with first, and one like it has the letters it lacks", async () => {
+  vi.stubGlobal("URL", { createObjectURL: () => "blob:font" });
+  const { bringFont } = await import("../../src/lib/brought-fonts");
+  const { fontFiles, registerFont } = await open();
+  const like = { family: "Tinos", weight: 700, italic: false } as const;
+  bringFont("Mine", new Blob([]), like);
+  const files = (weight: number, italic: boolean) =>
+    fontFiles("Mine", weight, italic).map((f) => f.url);
+  expect(files(700, false)).toEqual(["blob:font", "/fonts/cat-tinos-700.woff2"]);
+  expect(files(400, true)).toEqual(["/fonts/cat-tinos-400-italic.woff2"]);
+
+  registerFont("Mine");
+  const mine = [...(document.fonts as unknown as Iterable<Face>)].filter(
+    (f) => f.family === "Mine",
+  );
+  expect(mine).toHaveLength(5);
+  expect(mine.at(-1)).toMatchObject({ src: "url(blob:font)", weight: "700", style: "normal" });
+});

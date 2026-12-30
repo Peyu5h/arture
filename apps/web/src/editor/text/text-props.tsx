@@ -41,7 +41,7 @@ export function TextProps({ n, vp, edit }: Props) {
   const lines = (v: number) => ({ lineHeight: v / 100, ...fitText({ ...n, lineHeight: v / 100 }) });
   return (
     <>
-      <div className="flex items-center justify-between gap-1 [&>button]:w-auto! [&>button]:flex-1">
+      <div className="flex items-center justify-between gap-1 [&>button]:w-auto! [&>button]:min-w-0 [&>button]:flex-1 [&>button]:shrink">
         <FontPicker
           value={cur.font}
           onPick={(f) => style("Font", () => ({ font: f.family, weight: f.weight }))}
