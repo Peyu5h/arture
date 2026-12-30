@@ -58,6 +58,8 @@ export class Photo {
       return this.doc.transact(fn, LOCAL);
     } finally {
       this.last = { as, at: now };
+      // an edit inside a larger one is seen by the next, before anybody hears of them
+      this.memo = null;
     }
   }
   // whatever comes next is a step of its own

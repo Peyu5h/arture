@@ -128,3 +128,13 @@ it("passes over a layer it cannot read and keeps it", () => {
   expect(names(photo)).toEqual(["Hills"]);
   expect(photo.stored.has("later")).toBe(true);
 });
+
+it("keeps the order of layers added in one edit", () => {
+  const { photo } = made();
+  photo.edit(() => {
+    for (const name of ["a", "b", "c", "d"]) add(photo, { type: "paint", name });
+  });
+  expect(names(photo)).toEqual(["Hills", "a", "b", "c", "d"]);
+  photo.history.undo();
+  expect(names(photo)).toEqual(["Hills"]);
+});
