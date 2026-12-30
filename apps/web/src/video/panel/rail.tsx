@@ -7,6 +7,7 @@ import {
   CaseSensitive,
   Clapperboard,
   LayoutTemplate,
+  Orbit,
   Shapes,
   SlidersHorizontal,
   Sparkle,
@@ -22,6 +23,7 @@ export type Shelf =
   | "stickers"
   | "transitions"
   | "effects"
+  | "animations"
   | "sounds"
   | "captions"
   | "templates"
@@ -34,6 +36,7 @@ const ITEMS: { id: Shelf; label: string; Icon: typeof Clapperboard }[] = [
   { id: "stickers", label: "Stickers", Icon: Shapes },
   { id: "transitions", label: "Transitions", Icon: Blend },
   { id: "effects", label: "Effects", Icon: Sparkle },
+  { id: "animations", label: "Animate", Icon: Orbit },
   { id: "sounds", label: "Sounds", Icon: AudioLines },
   { id: "captions", label: "Captions", Icon: Captions },
   // the inspector has its own column on wide screens

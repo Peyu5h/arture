@@ -63,6 +63,18 @@ export function loopAt(loop: Loop | undefined, at: number) {
       return { ...rest, turn: 4 * wave() };
     case "spin":
       return { ...rest, turn: 360 * round };
+    // in and out again, so one round over twice a clip's length is one slow push in
+    case "zoom":
+      return { ...rest, scale: 1.1 - 0.1 * Math.cos(round * Math.PI * 2) };
+    case "heartbeat": {
+      const t = round - Math.floor(round);
+      const beat = (from: number) => Math.exp(-(((t - from) / 0.07) ** 2));
+      return { ...rest, scale: 1 + 0.12 * beat(0.15) + 0.07 * beat(0.38) };
+    }
+    case "shake":
+      return { ...rest, x: 0.03 * wave(5) + 0.02 * wave(8), y: 0.025 * wave(7), turn: wave(6) };
+    case "jump":
+      return { ...rest, y: -0.22 * Math.abs(Math.sin(round * Math.PI)) };
     case "blink":
       return { ...rest, alpha: 0.5 + 0.5 * Math.cos(round * Math.PI * 2) };
   }

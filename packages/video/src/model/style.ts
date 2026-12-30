@@ -11,6 +11,18 @@ export const MotionType = z.enum([
   "blur",
   "mask",
   "wipe",
+  "zoom",
+  "shrink",
+  "spin",
+  "bounce",
+  "swing",
+  "flip",
+  "jelly",
+  "roll",
+  "neon",
+  "iris",
+  "blinds",
+  "split",
   "type-on",
   "words",
   "typewriter",
@@ -25,13 +37,24 @@ export const Motion = z.object({
   by: z.enum(["line", "word", "letter"]).optional().describe("words one part after another"),
   from: Side.optional().describe("side it comes from or leaves to"),
 });
-export const LoopType = z.enum(["pulse", "drift", "bob", "sway", "spin", "blink"]);
+export const LoopType = z.enum([
+  "pulse",
+  "drift",
+  "bob",
+  "sway",
+  "spin",
+  "blink",
+  "zoom",
+  "heartbeat",
+  "shake",
+  "jump",
+]);
 export const Loop = z.object({ type: LoopType, dur: Length.describe("of one round") });
 
 // how anything on the picture arrives, leaves and moves in between
 export const motions = {
-  enter: Motion.optional().describe("how it arrives at the clip's start"),
-  exit: Motion.optional().describe("how it leaves before its end"),
+  enter: Motion.optional().describe("at the clip's start"),
+  exit: Motion.optional().describe("before its end"),
   loop: Loop.optional(),
 };
 

@@ -1,4 +1,4 @@
-import { type Clip, clipAt, isFootage, NEW_TRACK } from "@arture/video";
+import { type Clip, clipAt, NEW_TRACK } from "@arture/video";
 import { useRef } from "react";
 import { addFiles, type Drop } from "../add-media";
 import { carry } from "../panel/carry";
@@ -84,11 +84,10 @@ const rowUnder = (view: TimelineView, e: React.DragEvent) =>
     return e.clientY >= b.top && e.clientY < b.bottom;
   });
 
-// the picture the pointer is on
 function clipUnder(session: Session, view: TimelineView, e: React.DragEvent) {
   const row = rowUnder(view, e)?.dataset.track;
   const clip = row && clipAt(session.tl.store.clips(row), view.frameAt(e.clientX));
-  return clip && isFootage(clip) ? clip : null;
+  return clip && carry.now?.fits?.(clip) ? clip : null;
 }
 
 // the cut nearest to the pointer, in the row it is over if there is one there

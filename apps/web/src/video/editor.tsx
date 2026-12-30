@@ -41,6 +41,7 @@ const TITLES: Record<Shelf, string> = {
   stickers: "Stickers and shapes",
   transitions: "Transitions",
   effects: "Effects",
+  animations: "Animations",
   sounds: "Sounds",
   captions: "Captions",
   templates: "Templates",

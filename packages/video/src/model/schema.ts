@@ -88,8 +88,8 @@ const placed = {
   trackId: z.string(),
   start: Frame.describe("first frame on the timeline"),
   dur: Length.describe("length in frames"),
-  fadeIn: Frame.default(0).describe("frames it takes to appear, sound included"),
-  fadeOut: Frame.default(0).describe("frames it takes to go, sound included"),
+  fadeIn: Frame.default(0).describe("frames to appear, sound included"),
+  fadeOut: Frame.default(0).describe("frames to go, sound included"),
   group: z.string().max(40).optional().describe("clips of one group are moved together"),
 };
 
@@ -131,8 +131,8 @@ const keys = <T extends z.ZodRawShape>(shape: T) =>
     .describe("values that change over time; a property with keys ignores its plain value");
 
 const visual = {
-  x: range.x.default(0).describe("centre, in px right of the frame's centre"),
-  y: range.y.default(0).describe("centre, in px below the frame's centre"),
+  x: range.x.default(0).describe("px right of the frame's centre"),
+  y: range.y.default(0).describe("px below the frame's centre"),
   scale: range.scale.default(1).describe("1 fits the whole picture in the frame"),
   rotation: range.rotation.default(0).describe("degrees clockwise"),
   opacity: range.opacity.default(1),

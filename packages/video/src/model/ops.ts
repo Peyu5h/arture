@@ -58,7 +58,7 @@ export const SpeedOp = z.object({
   op: z.literal("speed"),
   id: Id,
   speed: Speed.describe(
-    "of a video, a sound or a caption; the clip gets shorter or longer to show the same part",
+    "of a video, a sound or a caption; its length follows, to show the same part",
   ),
   ripple: z.boolean().optional().describe("later clips on the track follow its end"),
 });

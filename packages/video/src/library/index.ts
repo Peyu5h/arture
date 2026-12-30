@@ -2,6 +2,7 @@ export { TITLES, textsOf } from "./all";
 export * from "./effects";
 export * from "./find";
 export type { Frame, Made } from "./kit";
+export * from "./motions";
 export * from "./sounds";
 export { fillSlots, slotsOf } from "./templates/fill";
 export { TEMPLATES, type VideoTemplate } from "./templates/list";

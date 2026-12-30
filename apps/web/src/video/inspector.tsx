@@ -29,7 +29,13 @@ const ShapeProps = lazy(() =>
   import("./panel/shape-props").then((m) => ({ default: m.ShapeProps })),
 );
 const TextLook = lazy(() => import("./inspector/text-look").then((m) => ({ default: m.TextLook })));
-export function Inspector({ ctx, onPanel }: { ctx: Ctx; onPanel: (p: "effects") => void }) {
+export function Inspector({
+  ctx,
+  onPanel,
+}: {
+  ctx: Ctx;
+  onPanel: (p: "effects" | "animations") => void;
+}) {
   const { session } = ctx;
   useSession(session);
   const { store } = session.tl;
@@ -81,7 +87,7 @@ export function Inspector({ ctx, onPanel }: { ctx: Ctx; onPanel: (p: "effects") 
       {clip.type === "caption" && <CaptionProps session={session} clip={clip} />}
       {isVisual(clip) && (
         <>
-          <Entrance session={session} clip={clip} />
+          <Entrance session={session} clip={clip} onMore={() => onPanel("animations")} />
           <Placement session={session} clip={clip} {...edit} />
         </>
       )}
