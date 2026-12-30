@@ -8,6 +8,7 @@ const SCREENS = [
   ["dashboard for slides", "/app?make=slides"],
   ["dashboard for video", "/app?make=video"],
   ["dashboard for a document", "/app?make=doc"],
+  ["dashboard for a sheet", "/app?make=sheet"],
   ["dashboard for a photo", "/app?make=photo"],
   ["editor", "/app?template=quote-card"],
 ] as const;

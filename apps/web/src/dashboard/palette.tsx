@@ -19,6 +19,7 @@ import {
   SquareDashed,
   Sun,
   Palette as Swatch,
+  Table2,
   Upload,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -28,6 +29,7 @@ import { STARTS } from "@/docs/ui/start-art";
 import { docHref, type LocalDoc, sizeLabel } from "@/lib/local-docs";
 import { GROUPS, SIZES, type Size, sizeText, VIDEO_SIZES } from "@/lib/presets";
 import { setTheme, THEMES, themeName } from "@/lib/theme";
+import { SHEET_STARTS } from "@/sheet/start-list";
 import { useMaker } from "./start/make";
 
 const slides = new Set<Size>(GROUPS.Slides);
@@ -106,6 +108,15 @@ export function Palette({
               () => make.doc(id === "blank" ? {} : { start: id }),
               "Document",
               "new",
+            ),
+          )}
+          {SHEET_STARTS.map(({ id, label }) =>
+            item(
+              label,
+              <Table2 />,
+              () => make.sheet({ start: id }),
+              "Sheet",
+              "new spreadsheet excel",
             ),
           )}
           {item(

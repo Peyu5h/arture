@@ -86,6 +86,7 @@ export function Box({
     Video: (t: string) =>
       make.video(VIDEO_SIZES.find((s) => s.id === shape)!, { ask: videoAsk(t, length) }),
     Doc: (t: string) => make.doc({ text: t }),
+    Sheet: (t: string) => make.sheet({ text: t }),
     Photo: (t: string) => photo.need((f) => make.photo(f, { ask: t })),
   };
 
@@ -104,8 +105,9 @@ export function Box({
         value={text}
         onChange={(e) => onText(e.target.value)}
         onKeyDown={(e) => {
-          // an outline and a document have lines of their own
-          const send = kind === "Doc" || follow ? e.metaKey || e.ctrlKey : !e.shiftKey;
+          // an outline, a document and a sheet have lines of their own
+          const send =
+            kind === "Doc" || kind === "Sheet" || follow ? e.metaKey || e.ctrlKey : !e.shiftKey;
           if (e.key !== "Enter" || !send || e.nativeEvent.isComposing) return;
           e.preventDefault();
           e.currentTarget.form?.requestSubmit();

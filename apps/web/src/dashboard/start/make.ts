@@ -4,7 +4,8 @@ import type { Card } from "@/components/cards";
 import type { LocalFile } from "@/lib/blobs";
 import { type DocStart, leaveAsk, leaveFirst, type PhotoJob } from "@/lib/first-ask";
 import { type LocalDoc, localDocs, UNTITLED } from "@/lib/local-docs";
-import { handOver, isFootage, isWriting } from "@/video/handoff";
+import { SHEET_STARTS, type SheetStart } from "@/sheet/start-list";
+import { handOver, isFootage, isTable, isWriting } from "@/video/handoff";
 
 const plainName = (file: string, otherwise: string) => file.replace(/\.\w+$/, "") || otherwise;
 // a short first line is the name of the document
@@ -13,6 +14,7 @@ function textFile(text: string) {
   const named = first.length <= 80 && !/^\s*([-*+#>|]|\d+[.)])\s/.test(first);
   return new File([named ? `# ${first}\n\n${more.join("\n")}` : text], "Notes.md");
 }
+const named = (s: SheetStart) => SHEET_STARTS.find((x) => x.id === s)!.label;
 type Shape = { w: number; h: number };
 
 // every way to begin something: each makes the document and opens its editor
@@ -45,6 +47,16 @@ export function maker(open: (doc: LocalDoc) => void) {
     if (file) handOver(made.id, [file]);
     open(made);
   };
+  const sheet = (from: { start?: SheetStart; file?: File; text?: string } = {}) => {
+    const file = from.file ?? (from.text && new File([from.text], "Pasted rows.csv"));
+    const made = localDocs.createSheet({
+      ...(file && { title: plainName(file.name, "Sheet") }),
+      ...(from.start && from.start !== "blank" && { title: named(from.start) }),
+    });
+    if (from.start && from.start !== "blank") leaveFirst(made.id, from.start);
+    if (file) handOver(made.id, [file]);
+    open(made);
+  };
   // the photo fills a page of its own size or another one, or lies whole on it inside a margin
   const photo = (
     f: LocalFile,
@@ -64,22 +76,28 @@ export function maker(open: (doc: LocalDoc) => void) {
   };
 
   // pictures become a design with one page each, with footage they become a video, and a word
-  // or markdown file becomes a document; other kinds are named honestly
+  // or markdown file becomes a document, a table a sheet; other kinds are named honestly
   const files = async (list: Iterable<File> | null) => {
     const all = [...(list ?? [])];
     if (!all.length) return;
     const { isImageFile, storeFile } = await import("@/lib/store-file");
-    const known = (f: File) => isFootage(f) || isWriting(f) || isImageFile(f);
+    const known = (f: File) => isFootage(f) || isWriting(f) || isTable(f) || isImageFile(f);
     const strange = all.find((f) => !known(f));
     if (strange)
       toast(`${kindOf(strange)} cannot be opened yet`, {
-        description: "Pictures, video, sound, Word, Markdown and text files can.",
+        description: "Pictures, video, sound, Excel, CSV, Word, Markdown and text files can.",
       });
     if (all.some(isFootage))
       return video(
         { w: 1920, h: 1080 },
         { files: all.filter((f) => isFootage(f) || isImageFile(f)) },
       );
+    const table = all.find(isTable);
+    if (table) {
+      if (all[1])
+        toast(`Only ${table.name} was opened`, { description: "Sheets open one at a time." });
+      return sheet({ file: table });
+    }
     const writing = all.filter(isWriting);
     if (writing[0]) {
       if (writing[1])
@@ -101,7 +119,7 @@ export function maker(open: (doc: LocalDoc) => void) {
     const title = plainName(first.name, UNTITLED);
     open(localDocs.create(first.width, first.height, title, undefined, images));
   };
-  return { design, template, video, doc, photo, files };
+  return { design, template, video, doc, sheet, photo, files };
 }
 
 export type Maker = ReturnType<typeof maker> & {
@@ -117,7 +135,7 @@ const KINDS: [RegExp, string][] = [
   [/\.pdf$/i, "PDF files"],
   [/\.(pptx?|key|odp)$/i, "Presentation files"],
   [/\.(doc|odt|rtf|pages)$/i, "Word files other than .docx"],
-  [/\.(xlsx?|csv|tsv|ods|numbers)$/i, "Spreadsheets"],
+  [/\.(xls|xlsb|ods|numbers)$/i, "Spreadsheets other than .xlsx and .csv"],
   [/\.svg$/i, "SVG files"],
   [/\.(hei[cf]|tiff?|bmp|dng|raw|cr2|nef|psd|ai|fig|sketch)$/i, "Pictures of this kind"],
   [/\.(zip|rar|7z)$/i, "Archives"],

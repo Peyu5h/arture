@@ -1,6 +1,6 @@
 "use client";
 
-import { cn, Tabs, TabsContent, TabsList, TabsTrigger, Tooltip } from "@arture/ui";
+import { cn, Tabs, TabsContent, TabsList, TabsTrigger } from "@arture/ui";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import type { Card } from "@/components/cards";
@@ -14,11 +14,13 @@ const load = {
   Slides: () => import("./slides").then((m) => m.SlideStarts),
   Video: () => import("./video").then((m) => m.VideoStarts),
   Doc: () => import("./doc").then((m) => m.DocStarts),
+  Sheet: () => import("./sheets").then((m) => m.SheetStarts),
   Photo: () => import("./photo").then((m) => m.PhotoStarts),
 };
 const SlideStarts = dynamic(load.Slides, { loading: Waiting });
 const VideoStarts = dynamic(load.Video, { loading: Waiting });
 const DocStarts = dynamic(load.Doc, { loading: Waiting });
+const SheetStarts = dynamic(load.Sheet, { loading: Waiting });
 const PhotoStarts = dynamic(load.Photo, { loading: Waiting });
 
 // one question, and everything that follows from its answer
@@ -82,11 +84,6 @@ export function StartArea({
             {k}
           </TabsTrigger>
         ))}
-        <Tooltip label="Spreadsheets are on the way">
-          <span className="flex h-9.5 shrink-0 items-center gap-1.5 text-base text-fg-subtle">
-            Sheet <span className="text-2xs">soon</span>
-          </span>
-        </Tooltip>
       </TabsList>
 
       <TabsContent value={kind} forceMount tabIndex={-1} className="outline-none">
@@ -152,6 +149,7 @@ export function StartArea({
           )}
           {kind === "Video" && <VideoStarts />}
           {kind === "Doc" && <DocStarts />}
+          {kind === "Sheet" && <SheetStarts />}
           {kind === "Photo" && <PhotoStarts photo={photo} />}
         </section>
       </TabsContent>
@@ -164,6 +162,7 @@ const NAMES: Record<Kind, string> = {
   Slides: "slides",
   Video: "a video",
   Doc: "a document",
+  Sheet: "a sheet",
   Photo: "a photo",
 };
 

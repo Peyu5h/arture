@@ -1,7 +1,7 @@
 import { wantsDeck } from "@/editor/ask/brief";
 import { SHOWCASES } from "@/editor/ask/showcase";
 
-export const KINDS = ["Design", "Slides", "Video", "Doc", "Photo"] as const;
+export const KINDS = ["Design", "Slides", "Video", "Doc", "Sheet", "Photo"] as const;
 export type Kind = (typeof KINDS)[number];
 
 type Example = { title: string; note: string; prompt: string; picture?: string };
@@ -69,6 +69,12 @@ export const BOX: Record<Kind, { label: string; hint: string; go: string; exampl
     label: "Text for the document",
     hint: "Paste notes or start typing. It opens as a document, Markdown included",
     go: "Open as a document",
+    examples: [],
+  },
+  Sheet: {
+    label: "Rows for the sheet",
+    hint: "Paste a table or type rows with commas between. It opens as a sheet",
+    go: "Open as a sheet",
     examples: [],
   },
   Photo: {
