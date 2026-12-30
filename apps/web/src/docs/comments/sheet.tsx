@@ -17,7 +17,14 @@ export function Sheet({
   const box = useRef<HTMLElement>(null);
   const lift = useLift();
   useEffect(() => {
-    if (!box.current?.contains(document.activeElement)) box.current?.focus({ preventScroll: true });
+    const before = document.activeElement;
+    const el = box.current;
+    if (!el?.contains(before)) el?.focus({ preventScroll: true });
+    return () => {
+      // back to where the person was, unless they have gone on somewhere else
+      if (document.activeElement === document.body && before instanceof HTMLElement)
+        before.focus({ preventScroll: true });
+    };
   }, []);
   return (
     <section

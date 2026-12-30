@@ -65,9 +65,10 @@ export default function Comments({
     onAdded();
     if (!at) return void toast("Select the words you want to comment on");
     setOn(null);
+    onListing(false);
     const quote = doc.textBetween(at.from, at.to, " ").slice(0, 300);
     setDraft({ ...pin(tieOf(editor.state), at), quote });
-  }, [adding, editor, onAdded]);
+  }, [adding, editor, onAdded, onListing]);
 
   // the words lead to their comment, and a click anywhere else in the text lets go of it
   useEffect(() => {

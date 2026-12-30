@@ -39,11 +39,13 @@ export function useThreads(editor: Editor, ydoc: Y.Doc, on: string | null, draft
     );
     return new Map(at.flatMap(([id, r]) => (r ? [[id, r] as const] : [])));
   };
+  const marked = useRef(0);
   const show = () => {
     const places = placesNow();
     for (const t of threads) if (t.done) places.delete(t.id);
     const fresh = draft && locate(tieOf(editor.state), draft);
     if (fresh) places.set("draft", fresh);
+    marked.current = places.size;
     mark(editor, places, draft ? "draft" : on);
   };
   const again = useRef(show);
@@ -52,8 +54,12 @@ export function useThreads(editor: Editor, ydoc: Y.Doc, on: string | null, draft
   useEffect(() => again.current(), [threads, on, draft]);
   // a change from another tab or an undo redraws whole blocks, and the marks in them with it
   useEffect(() => {
-    const changed = ({ transaction: tr }: { transaction: Transaction }) =>
-      tr.docChanged && tr.getMeta(ySyncPluginKey) && again.current();
+    const changed = ({ transaction: tr }: { transaction: Transaction }) => {
+      if (!tr.docChanged) return;
+      // a block that was moved here lost its marks on the way
+      const lost = (markedIn(editor)?.places.size ?? 0) < marked.current;
+      if (tr.getMeta(ySyncPluginKey) || lost) again.current();
+    };
     editor.on("transaction", changed);
     return () => {
       editor.off("transaction", changed);
