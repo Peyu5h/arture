@@ -55,7 +55,8 @@ const trim = (p: JSONContent): JSONContent => ({
 function pages(n: JSONContent): JSONContent {
   const href = n.marks?.find((m) => m.type === "link")?.attrs?.href;
   const page = href && pageAt(String(href));
-  if (page) return linkTo(page);
+  // words of its own stay a link with those words
+  if (page && (n.text === href || n.text === page.title)) return linkTo(page);
   return n.content ? { ...n, content: n.content.map(pages) } : n;
 }
 
@@ -78,7 +79,7 @@ function lift(nodes: JSONContent[]): JSONContent[] {
 }
 
 export const fromMarkdown = (text: string): JSONContent[] =>
-  lift((md().parse(text.replace(/^---\n[\s\S]*?\n---\n/, "")).content ?? []).map(pages));
+  lift((md().parse(text.replace(/^---\n(?=[\w-]+:)[\s\S]*?\n---\n/, "")).content ?? []).map(pages));
 
 // a file whose first line is a heading is named by it
 export function openMarkdown(text: string): { title: string | null; blocks: JSONContent[] } {

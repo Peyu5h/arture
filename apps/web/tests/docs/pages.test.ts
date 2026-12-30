@@ -23,6 +23,13 @@ test("the address of a page on this device is that page, and goes out as its add
   expect(other.map((n) => n.type)).toEqual(["text", "text", "text"]);
 });
 
+test("a link with words of its own keeps them", () => {
+  here();
+  const [line] = fromMarkdown("See [the budget](/app/w/p1), or /app/w/p1.");
+  expect(line!.content!.map((n) => n.type)).not.toContain("pageLink");
+  expect(line!.content![1]).toMatchObject({ text: "the budget", marks: [{ type: "link" }] });
+});
+
 test("a rewrite keeps the page it names", () => {
   here();
   const old = fromMarkdown(LINE);

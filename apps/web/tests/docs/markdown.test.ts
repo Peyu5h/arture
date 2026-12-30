@@ -65,3 +65,9 @@ describe("markdown", () => {
     }
   });
 });
+
+test("only real front matter is left out", () => {
+  const said = (md: string) => JSON.stringify(fromMarkdown(md));
+  expect(said("---\ntitle: x\ntags: [a]\n---\nHello")).not.toContain("tags");
+  expect(said("---\n\nIntro text\n\n---\n\nRest")).toContain("Intro text");
+});

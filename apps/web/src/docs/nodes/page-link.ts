@@ -41,9 +41,13 @@ export const PageLink = Node.create({
       // before the plain link has a look at it
       priority: 60,
       getAttrs: (el) => {
-        const page = pageAt(el.getAttribute("href") ?? "");
+        const href = el.getAttribute("href") ?? "";
+        const said = el.textContent;
+        const page = pageAt(href);
+        // words of its own stay a link with those words
+        if (!el.dataset.page && said !== href && said !== page?.title) return false;
         const id = page?.id ?? el.dataset.page;
-        return id ? { id, title: page?.title ?? el.textContent } : false;
+        return id ? { id, title: page?.title ?? said } : false;
       },
     },
   ],
