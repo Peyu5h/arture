@@ -38,10 +38,15 @@ export function copySheet(book: Book, sheet: Sheet): string {
   });
 }
 
+// begins with the time and a count, so that ids sort in the order they were made
+let count = 0;
+const laterId = () =>
+  `${Date.now().toString(36)}${String(count++ % 1000).padStart(3, "0")}${newId()}`;
+
 export type NewChart = { type: ChartType; range: Rect; title?: string; x: number; y: number };
 // a chart whose corner stands at some px of the sheet
 export function addChart(book: Book, sheet: Sheet, o: NewChart & { w?: number; h?: number }) {
-  const id = newId();
+  const id = laterId();
   const { range, x, y, w = 480, h = 300, type, title = "" } = o;
   const spec = { type, title, w, h, range: sheet.keep(range), ...guessHeads(sheet, range) };
   book.edit(() => sheet.part("charts").set(id, { ...spec, ...placed(sheet, x, y) }));

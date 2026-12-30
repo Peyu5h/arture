@@ -177,8 +177,11 @@ export class Sheet {
     return this.once("tables", () => this.placed<TableSpec>("tables", (v) => v.range));
   }
   get charts(): (ChartSpec & { id: string })[] {
+    // the newest one lies on top; a map alone may give them in another order next time
     return this.once("charts", () =>
-      [...this.part<ChartSpec>("charts").entries()].map(([id, v]) => ({ ...v, id })),
+      [...this.part<ChartSpec>("charts").entries()]
+        .map(([id, v]) => ({ ...v, id }))
+        .sort((a, b) => (a.id < b.id ? -1 : 1)),
     );
   }
   get filter(): (Rect & FilterSpec) | null {
@@ -204,6 +207,7 @@ export class Sheet {
       .sort((a, b) => a.r0 - b.r0 || a.c0 - b.c0 || (a.id < b.id ? -1 : 1));
   }
 }
+export const isBroad = (key: string) => key[0] === "," || key.at(-1) === ",";
 const NONE: Style = Object.freeze({});
 
 // a value the way it is shown, and the side it leans to

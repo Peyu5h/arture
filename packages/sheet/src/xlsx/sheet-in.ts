@@ -196,7 +196,7 @@ function charts({ files, sheet, done }: Job, path: string) {
         ? [size.w, size.h]
         : [colTrack.start(size.c) + size.dx - x, rowTrack.start(size.r) + size.dy - y];
     const { range, skip, ...rest } = chart;
-    sheet.part<ChartSpec>("charts").set(`file${i}`, {
+    sheet.part<ChartSpec>("charts").set(`file${String(i).padStart(3, "0")}`, {
       ...rest,
       ...(skip.length && { skip: skip.map((c) => sheet.cols.id(c)) }),
       ...{ range: sheet.keep(range), w: Math.max(160, w), h: Math.max(120, h) },
