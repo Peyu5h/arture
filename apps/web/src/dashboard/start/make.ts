@@ -4,6 +4,7 @@ import type { Card } from "@/components/cards";
 import type { LocalFile } from "@/lib/blobs";
 import { type DocStart, leaveAsk, leaveFirst, type PhotoJob } from "@/lib/first-ask";
 import { type LocalDoc, localDocs, UNTITLED } from "@/lib/local-docs";
+import { isPsd } from "@/photo/psd/kind";
 import { handOver, isFootage, isWriting } from "@/video/handoff";
 
 const plainName = (file: string, otherwise: string) => file.replace(/\.\w+$/, "") || otherwise;
@@ -77,6 +78,9 @@ export function maker(open: (doc: LocalDoc) => void) {
   const files = async (list: Iterable<File> | null) => {
     const all = [...(list ?? [])];
     if (!all.length) return;
+    // the photo editor takes its layers
+    const layered = all.find(isPsd);
+    if (layered) return edit([layered]);
     const { isImageFile, storeFile } = await import("@/lib/store-file");
     const known = (f: File) => isFootage(f) || isWriting(f) || isImageFile(f);
     const strange = all.find((f) => !known(f));
@@ -128,7 +132,7 @@ const KINDS: [RegExp, string][] = [
   [/\.(doc|odt|rtf|pages)$/i, "Word files other than .docx"],
   [/\.(xlsx?|csv|tsv|ods|numbers)$/i, "Spreadsheets"],
   [/\.svg$/i, "SVG files"],
-  [/\.(hei[cf]|tiff?|bmp|dng|raw|cr2|nef|psd|ai|fig|sketch)$/i, "Pictures of this kind"],
+  [/\.(hei[cf]|tiff?|bmp|dng|raw|cr2|nef|ai|fig|sketch)$/i, "Pictures of this kind"],
   [/\.(zip|rar|7z)$/i, "Archives"],
 ];
 const kindOf = (f: File) => KINDS.find(([re]) => re.test(f.name))?.[1] ?? "This kind of file";

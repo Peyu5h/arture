@@ -13,11 +13,12 @@ import { download, safeName } from "@/editor/export/files";
 import { Slider } from "@/editor/slider";
 import { localDocs } from "@/lib/local-docs";
 import type { Session } from "../session";
-import { encode, type Format, render } from "./render";
+import { encode, type Format as Flat, render } from "./render";
 
+type Format = Flat | "psd";
 const KEY = "arture:photo-export";
 const Options = z.object({
-  format: z.enum(["png", "jpg", "webp"]).catch("jpg"),
+  format: z.enum(["png", "jpg", "webp", "psd"]).catch("jpg"),
   scale: z.enum(["0.25", "0.5", "1", "2"]).catch("1"),
   quality: z.number().min(10).max(100).catch(90),
 });
@@ -32,11 +33,13 @@ const FORMATS: { value: Format; label: string }[] = [
   { value: "jpg", label: "JPG" },
   { value: "png", label: "PNG" },
   { value: "webp", label: "WebP" },
+  { value: "psd", label: "PSD" },
 ];
 const HINT: Record<Format, string> = {
   jpg: "Small, opens everywhere",
   png: "Every pixel as it is, keeps see-through parts",
   webp: "Smallest, for the web",
+  psd: "With all layers, for Photoshop and programs like it",
 };
 // what every browser can hold in one canvas
 const MOST = 8192 * 8192;
@@ -74,7 +77,8 @@ export function ExportMenu({
     localStorage.setItem(KEY, JSON.stringify(next));
   };
   const size = s?.photo.size ?? { w: 0, h: 0 };
-  const scale = Number(o.scale);
+  const layered = o.format === "psd";
+  const scale = layered ? 1 : Number(o.scale);
   const [w, h] = [Math.round(size.w * scale), Math.round(size.h * scale)];
   const large = w * h > MOST;
 
@@ -84,9 +88,12 @@ export function ExportMenu({
     job.current = ac;
     setPart(0);
     try {
-      const canvas = await render(s, scale, setPart, ac.signal);
-      const name = `${safeName(localDocs.get(s.id)?.title ?? "photo")}.${o.format}`;
-      const blob = await encode(canvas, o.format, o.quality);
+      const { format } = o;
+      const blob =
+        format === "psd"
+          ? await import("../psd/save").then((m) => m.savePsd(s, setPart, ac.signal))
+          : await encode(await render(s, scale, setPart, ac.signal), format, o.quality);
+      const name = `${safeName(localDocs.get(s.id)?.title ?? "photo")}.${format}`;
       await download([{ name, blob }], name);
       toast(`Exported ${name}`, {
         description: `${w} × ${h}, ${weight(blob.size)}`,
@@ -126,19 +133,23 @@ export function ExportMenu({
           <p className="mt-1.5 text-2xs text-fg-subtle">{HINT[o.format]}</p>
         </div>
         <div>
-          <p className="mb-1.5 font-medium text-fg-muted text-xs">Size</p>
-          <SegmentedControl
-            label="Size"
-            items={SCALES}
-            value={o.scale}
-            onChange={(v) => set({ scale: v })}
-            className="w-full [&>*]:flex-1"
-          />
+          {!layered && (
+            <>
+              <p className="mb-1.5 font-medium text-fg-muted text-xs">Size</p>
+              <SegmentedControl
+                label="Size"
+                items={SCALES}
+                value={o.scale}
+                onChange={(v) => set({ scale: v })}
+                className="w-full [&>*]:flex-1"
+              />
+            </>
+          )}
           <p className="mt-1.5 text-2xs text-fg-subtle tabular-nums">
             {large ? "Too large for a browser to write, choose a smaller size" : `${w} × ${h}`}
           </p>
         </div>
-        {o.format !== "png" && (
+        {(o.format === "jpg" || o.format === "webp") && (
           <Slider
             label="Quality"
             min={10}

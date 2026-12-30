@@ -99,7 +99,7 @@ export function PhotoEditor({ id }: { id: string }) {
           ref={picker}
           type="file"
           multiple
-          accept="image/*"
+          accept="image/*,.psd"
           className="hidden"
           aria-label="Choose pictures"
           onChange={(e) => {

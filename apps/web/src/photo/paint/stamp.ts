@@ -6,15 +6,15 @@ import { trial } from "../reading";
 import type { Session } from "../session";
 import { keep } from "./stroke";
 
-// only these layers, the lowest of them laid plainly on nothing
-function only(s: Session, ids: readonly string[]): Trial {
+// only these layers, the lowest of them laid plainly on nothing, with something else about it
+export function only(s: Session, ids: readonly string[], more: Partial<Layer> = {}): Trial {
   const low = s.photo.layers.find((l) => ids.includes(l.id))?.id;
   return new Map(
     s.photo.layers.map((l): [string, Partial<Layer>] => {
       if (!ids.includes(l.id)) return [l.id, { visible: false }];
       return [
         l.id,
-        l.id === low ? { visible: true, blend: "normal", opacity: 1, clip: false } : {},
+        l.id === low ? { visible: true, blend: "normal", opacity: 1, clip: false, ...more } : {},
       ];
     }),
   );
