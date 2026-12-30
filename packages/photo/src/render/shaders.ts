@@ -91,7 +91,7 @@ export const DEVELOP = `${COMMON}
 uniform sampler2D pic, wide, table, bands;
 uniform vec2 span, corner, size; uniform vec3 gain, tintLow, tintHigh, toneLow, toneHigh;
 uniform float contrast, highlights, shadows, whites, blacks, vibrance, saturation, hue;
-uniform float split, grey, tones, posterize, threshold, fade, vignette, grain;
+uniform float split, grey, tones, posterize, threshold, fade, vignette, grain, speck;
 uniform bool local, tabled, banded, invert, cut;
 vec3 linear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
 vec3 seen(vec3 c) { return mix(c * 12.92, 1.055 * pow(max(c, 0.0), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
@@ -174,7 +174,7 @@ void main() {
     c = vignette < 0.0 ? c * (1.0 + vignette * k) : mix(c, vec3(1.0), vignette * k);
   }
   if (grain > 0.0) {
-    float n = noise(floor(at * 1.0)) + noise(floor(at * 0.5) + 17.0) - 1.0;
+    float n = noise(floor(at / speck)) + noise(floor(at / speck * 0.5) + 17.0) - 1.0;
     c += n * grain * 0.22 * (1.0 - abs(2.0 * y - 1.0) * 0.6);
   }
   color = vec4(clamp(c, 0.0, 1.0) * p.a, p.a);

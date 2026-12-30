@@ -12,6 +12,8 @@ export const MASK = "mask";
 const BASE = "base";
 type Stored = Y.Map<unknown>;
 const NONE: Pieces = new Map();
+// ms between two edits that belong together
+const SOON = 1000;
 
 // one picture with its layers, one way in for every change, and the steps back
 export class Photo {
@@ -20,7 +22,7 @@ export class Photo {
   readonly stored: Y.Map<Stored>;
   private memo: { list: Layer[]; by: Map<string, Layer> } | null = null;
   private listeners = new Set<() => void>();
-  private last: string | undefined;
+  private last: { as: string | undefined; at: number } | undefined;
 
   constructor(readonly doc: Y.Doc) {
     this.root = doc.getMap("photo");
@@ -45,14 +47,16 @@ export class Photo {
     return () => void this.listeners.delete(l);
   }
 
-  // everything in it is one step back; so are edits in a row that go by the same name
+  // everything in it is one step back; so are edits that go by the same name, one right after the
+  // other
   edit<T>(fn: () => T, as?: string): T {
-    const joins = as !== undefined && as === this.last;
+    const now = Date.now();
+    const joins = !!as && as === this.last?.as && now - this.last.at < SOON;
     this.history.captureTimeout = joins ? Number.POSITIVE_INFINITY : 0;
     try {
       return this.doc.transact(fn, LOCAL);
     } finally {
-      this.last = as;
+      this.last = { as, at: now };
     }
   }
   // whatever comes next is a step of its own
