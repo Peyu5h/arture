@@ -1,6 +1,14 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { clips, colourAt, exported, far, keepFrames, oneSecond, start } from "./video-kit";
+import {
+  accessible,
+  clips,
+  colourAt,
+  exported,
+  far,
+  keepFrames,
+  oneSecond,
+  start,
+} from "./video-kit";
 
 const inspector = (page: Page) => page.getByLabel("Inspector", { exact: true });
 const undo = (page: Page) => page.getByRole("button", { name: "Undo" }).click();
@@ -57,12 +65,7 @@ test("a mask is moved on the picture and is the same in the export", async ({ pa
 test("the mask can be read out, and none takes it away", async ({ page }) => {
   await start(page);
   await masked(page, "Heart");
-  const { violations } = await new AxeBuilder({ page })
-    .include("aside[aria-label=Inspector]")
-    .include("main")
-    .analyze();
-  const bad = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  expect(bad.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
+  await accessible(page, ["aside[aria-label=Inspector]", "main"]);
   await expect.poll(() => colourAt(page, 0.1, 0.1)).toBe("black");
   await inspector(page).getByTitle("None", { exact: true }).click();
   await expect.poll(() => colourAt(page, 0.1, 0.1)).not.toBe("black");

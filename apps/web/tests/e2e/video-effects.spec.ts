@@ -1,6 +1,14 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { clips, exported, far, keepFrames, oneSecond, picture, start } from "./video-kit";
+import {
+  accessible,
+  clips,
+  exported,
+  far,
+  keepFrames,
+  oneSecond,
+  picture,
+  start,
+} from "./video-kit";
 
 const panel = (page: Page) => page.getByRole("complementary", { name: "Effects" });
 const add = (page: Page, name: string) => panel(page).getByRole("button", { name: `Add ${name}` });
@@ -78,23 +86,17 @@ test("an effect is dragged onto one clip and taken off with a second press", asy
   await expect(page.locator("[data-effects]")).toHaveCount(0);
 });
 
-for (const scheme of ["light", "dark"] as const)
-  test.describe(scheme, () => {
-    test.use({ colorScheme: scheme });
-    test(`no serious accessibility failures in ${scheme}`, async ({ page }) => {
-      await start(page);
-      await shelf(page);
-      await add(page, "Glitch").click();
-      await inspector(page).getByRole("button", { name: "Effects" }).click();
-      const { violations } = await new AxeBuilder({ page })
-        .include("aside[aria-label=Inspector]")
-        .include("aside[aria-label=Effects]")
-        .include("[aria-label=Timeline]")
-        .analyze();
-      const bad = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-      expect(bad.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
-    });
-  });
+test("no serious accessibility failures in either theme", async ({ page }) => {
+  await start(page);
+  await shelf(page);
+  await add(page, "Glitch").click();
+  await inspector(page).getByRole("button", { name: "Effects" }).click();
+  await accessible(page, [
+    "aside[aria-label=Inspector]",
+    "aside[aria-label=Effects]",
+    "[aria-label=Timeline]",
+  ]);
+});
 
 test("a cut made with an effect is the same in the export", async ({ page }) => {
   test.setTimeout(150_000);

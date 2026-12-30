@@ -1,6 +1,14 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { clips, exported, far, keepFrames, oneSecond, picture, start } from "./video-kit";
+import {
+  accessible,
+  clips,
+  exported,
+  far,
+  keepFrames,
+  oneSecond,
+  picture,
+  start,
+} from "./video-kit";
 
 const panel = (page: Page) => page.getByRole("complementary", { name: "Animations" });
 const add = (page: Page, name: string) =>
@@ -69,18 +77,9 @@ test("words get their own ways, and a second press takes one off", async ({ page
   await expect(inspector(page).getByRole("combobox", { name: "Loop" })).toHaveText("Heartbeat");
 });
 
-for (const scheme of ["light", "dark"] as const)
-  test.describe(scheme, () => {
-    test.use({ colorScheme: scheme });
-    test(`no serious accessibility failures in ${scheme}`, async ({ page }) => {
-      await start(page);
-      await shelf(page);
-      await add(page, "Flip").click();
-      const { violations } = await new AxeBuilder({ page })
-        .include("aside[aria-label=Inspector]")
-        .include("aside[aria-label=Animations]")
-        .analyze();
-      const bad = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-      expect(bad.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
-    });
-  });
+test("no serious accessibility failures in either theme", async ({ page }) => {
+  await start(page);
+  await shelf(page);
+  await add(page, "Flip").click();
+  await accessible(page, ["aside[aria-label=Inspector]", "aside[aria-label=Animations]"]);
+});
