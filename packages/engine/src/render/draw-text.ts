@@ -1,17 +1,15 @@
 import type { NodeOf } from "@arture/schema";
-import { fontOf, type Line, layoutText, type Piece, topOf } from "./text";
+import { type Line, layoutText, type Piece, setFont, topOf } from "./text";
 
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
 export function drawText(ctx: Ctx, n: NodeOf<"text">) {
   const layout = layoutText(ctx, n);
   const top = topOf(n, layout);
-  ctx.textBaseline = "alphabetic";
   const each = (line: Line, draw: (p: Piece, x: number, y: number) => void) => {
     for (const p of line.pieces) {
       if (/^\s+$/.test(p.text) && !p.run.underline) continue;
-      ctx.font = fontOf(p.run);
-      ctx.letterSpacing = `${p.run.spacing ?? 0}px`;
+      setFont(ctx, p.run);
       const y = top + line.baseline + (p.y ?? 0);
       if (!p.turn) {
         draw(p, p.x, y);

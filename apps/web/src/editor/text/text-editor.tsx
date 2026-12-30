@@ -115,7 +115,9 @@ export function TextEditor({ vp, engine, id }: { vp: Viewport; engine: Engine; i
       // a bent line is written straight, over the middle of its box
       const bent = isBent(n);
       Object.assign(words.current!.style, {
-        width: bent ? "max-content" : "",
+        // a line that grows with its words does so while it is typed
+        width: bent || n.autoSize === "width" ? "max-content" : "",
+        minWidth: "100%",
         alignSelf: bent ? "center" : "",
       });
       inner.style.minHeight = `${n.h}px`;
@@ -157,7 +159,7 @@ export function TextEditor({ vp, engine, id }: { vp: Viewport; engine: Engine; i
 
   return (
     <div ref={box} className="pointer-events-auto absolute top-0 left-0 z-10 origin-top-left">
-      <div className="flex flex-col whitespace-pre-wrap break-normal [font-kerning:normal]">
+      <div className="flex flex-col whitespace-pre-wrap break-normal [font-kerning:normal] [text-rendering:geometricPrecision]">
         <div ref={words}>
           <div ref={mount} className="cursor-text [&_p]:m-0 [&_.ProseMirror]:outline-none" />
           {early &&

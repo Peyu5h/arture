@@ -43,10 +43,13 @@ export function setFontFallbacks(families: readonly string[]) {
 export const fontOf = (r: TextRun) =>
   `${r.italic ? "italic " : ""}${r.weight} ${r.size}px "${r.font}", ${fallback}sans-serif`;
 
-// heights are measured from the baseline, and the canvas may have been left with another one
+// heights are measured from the baseline, and the canvas may have been left with another one.
+// letters keep their exact widths, which some systems round to whole px when text is small
 export function setFont(ctx: Ctx, r: TextRun) {
   ctx.font = fontOf(r);
   ctx.textBaseline = "alphabetic";
+  ctx.letterSpacing = `${r.spacing ?? 0}px`;
+  ctx.textRendering = "geometricPrecision";
 }
 
 const segmenter = (granularity: "word" | "grapheme") =>
@@ -133,7 +136,6 @@ function bentLayout(ctx: Ctx, n: Text): TextLayout {
     height = Math.max(height, m.above + m.below);
     cap = Math.max(cap, capHeight(ctx, run));
     spacing = run.spacing ?? 0;
-    ctx.letterSpacing = `${spacing}px`;
     const wide = (s: string) => ctx.measureText(s).width;
     // joined scripts keep whole words, since a letter alone changes its shape
     const parts = dir ? words(run.text).reverse() : signs(run.text);
@@ -173,8 +175,7 @@ function straightLayout(ctx: Ctx, n: Text): TextLayout {
   for (const para of paragraphs(n.runs)) {
     const tokens: Token[] = [];
     for (const seg of para) {
-      ctx.font = fontOf(seg.run);
-      ctx.letterSpacing = `${seg.run.spacing ?? 0}px`;
+      setFont(ctx, seg.run);
       words(seg.text).forEach((text, i) => {
         const space = /^\s+$/.test(text);
         const prev = tokens[tokens.length - 1];
