@@ -4,8 +4,8 @@ import {
   type MenuItem,
   type MenuSeparator,
 } from "@arture/ui";
+import { keyLabel } from "@/editor/key-label";
 import { type Ctx, command } from "./commands";
-import { keyLabel } from "./keys";
 
 // commands by name with lines between them; one that starts with ? is left out while it cannot run
 export function MenuItems({

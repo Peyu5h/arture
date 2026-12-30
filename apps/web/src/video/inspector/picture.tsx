@@ -1,10 +1,10 @@
 import { cn, Tooltip } from "@arture/ui";
 import type { Place } from "@arture/video";
+import { keyLabel } from "@/editor/key-label";
 import { iconBtn } from "@/editor/toolbar";
 import { putAt } from "../clip-actions";
 import { type Ctx, command } from "../commands";
 import { Section } from "../controls";
-import { keyLabel } from "../keys";
 
 const TOOLS = ["crop", "flip-x", "flip-y", "turn", "replace"];
 // where a picture goes, drawn as the frame with the part it takes, in tenths
