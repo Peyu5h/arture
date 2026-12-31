@@ -1,14 +1,12 @@
 import { Film } from "lucide-react";
-import { MessageBox, type MessageBoxProps } from "@/editor/ask/message-box";
+import type { BoxProps } from "@/components/ask/chat";
+import { MessageBox } from "@/editor/ask/message-box";
 import type { Session } from "../session";
 import { nameOf } from "../timeline/clip";
 import { useSession } from "../use-session";
 
 // the message box; its chip names the clips the next request is about
-export function Box({
-  session,
-  ...box
-}: { session: Session } & Omit<MessageBoxProps, "placeholder" | "chip">) {
+export function Box({ session, ...box }: { session: Session } & BoxProps) {
   useSession(session);
   const { tl } = session;
   const [id, ...more] = tl.selected;
