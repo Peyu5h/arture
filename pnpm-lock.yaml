@@ -360,6 +360,9 @@ importers:
       '@arture/schema':
         specifier: workspace:*
         version: link:../schema
+      '@arture/sheet':
+        specifier: workspace:*
+        version: link:../sheet
       '@arture/templates':
         specifier: workspace:*
         version: link:../templates
