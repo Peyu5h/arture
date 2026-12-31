@@ -48,7 +48,11 @@ function SaveForm({ s }: { s: PdfSession }) {
   const [password, setPassword] = useState("");
   const [form, setForm] = useState(false);
   const [fixed, setFixed] = useState(false);
-  useEffect(() => void s.hasForm().then(setForm), [s]);
+  useEffect(() => {
+    // a line that is being written is a part of the file once it is closed
+    s.use("select");
+    s.hasForm().then(setForm, () => undefined);
+  }, [s]);
   const pages = readRange(range, count);
   const size = each ? Number(each) : 0;
   const parts = pages ? split(pages, size) : [];

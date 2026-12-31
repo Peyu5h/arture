@@ -1,4 +1,11 @@
-import { degrees, PDFDocument, type PDFPage, PDFString, StandardFonts } from "@cantoo/pdf-lib";
+import {
+  degrees,
+  PDFDocument,
+  PDFName,
+  type PDFPage,
+  PDFString,
+  StandardFonts,
+} from "@cantoo/pdf-lib";
 import { OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { describe, expect, it } from "vitest";
 import type { Gone } from "../src";
@@ -9,7 +16,11 @@ const PICTURES = [OPS.paintImageXObject, OPS.paintInlineImageXObject, OPS.paintS
 
 type Draw = (page: PDFPage, n: number) => void;
 
-async function made(names: string[], draw?: Draw, after?: (doc: PDFDocument) => void) {
+async function made(
+  names: string[],
+  draw?: Draw,
+  after?: (doc: PDFDocument) => void | Promise<void>,
+) {
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
   names.forEach((name, n) => {
@@ -17,7 +28,7 @@ async function made(names: string[], draw?: Draw, after?: (doc: PDFDocument) => 
     page.drawText(name, { x: 40, y: 200, size: 20, font });
     draw?.(page, n);
   });
-  after?.(doc);
+  await after?.(doc);
   return doc.save({ useObjectStreams: false });
 }
 
@@ -135,11 +146,23 @@ describe("making a file", () => {
       ),
       (c) => c.charCodeAt(0),
     );
-    const a = await made(["secret", "open"], (page, n) => {
-      const field = page.doc.getForm().createTextField(`f${n}`);
-      field.setText(n ? "shown" : "hush");
-      field.addToPage(page, { x: 10, y: 10, width: 100, height: 20 });
-    });
+    const a = await made(
+      ["secret", "open"],
+      (page, n) => {
+        const field = page.doc.getForm().createTextField(`f${n}`);
+        field.setText(n ? "shown" : "hush");
+        field.addToPage(page, { x: 10, y: 10, width: 100, height: 20 });
+      },
+      // and wherever else a file may say it
+      async (doc) => {
+        const { context, catalog } = doc;
+        const first = context.register(context.obj({ Title: PDFString.of("bookmark hush") }));
+        catalog.set(PDFName.of("Outlines"), context.register(context.obj({ First: first })));
+        catalog.set(PDFName.of("Metadata"), context.register(context.stream("secret")));
+        doc.setSubject("secret");
+        await doc.attach(new TextEncoder().encode("secret"), "secret.txt");
+      },
+    );
     const sheet = { ...from("a", 0), picture: { bytes: png, type: "png" as const } };
     const out = await write({
       files: new Map([["a", a]]),

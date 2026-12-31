@@ -1,4 +1,4 @@
-import { degrees, PDFDocument, PDFName, PDFPage } from "@cantoo/pdf-lib";
+import { degrees, PDFDict, PDFDocument, PDFName, PDFPage } from "@cantoo/pdf-lib";
 import { dropFields, fill, fix, hasForm, type Values } from "./form";
 import { prune } from "./prune";
 import { flat, lay, type Picture, quarter, twin } from "./sheet";
@@ -139,13 +139,26 @@ function forget(doc: PDFDocument, pages: readonly PDFPage[]) {
   doc.catalog.delete(PDFName.of("MarkInfo"));
 }
 
+// where a file repeats what is on its pages: bookmarks, files inside it, and notes about itself
+const BESIDES = ["Outlines", "Metadata", "PieceInfo", "AF", "Collection"];
+const ABOUT = ["Subject", "Keywords", "Author"];
+function silence(doc: PDFDocument) {
+  for (const key of BESIDES) doc.catalog.delete(PDFName.of(key));
+  doc.catalog.lookupMaybe(PDFName.of("Names"), PDFDict)?.delete(PDFName.of("EmbeddedFiles"));
+  const about = doc.context.lookupMaybe(doc.context.trailerInfo.Info, PDFDict);
+  for (const key of ABOUT) about?.delete(PDFName.of(key));
+}
+
 export async function write(job: Job) {
   const main = mainOf(job.sheets);
   const doc = main ? await open(job, main, !!job.fixed) : await PDFDocument.create();
   const before = main ? doc.getPageCount() : 0;
   const pages = await pagesOf(doc, main, job);
   const hidden = pages.filter((_, i) => job.sheets[i]!.picture);
-  if (hidden.length && hasForm(doc)) dropFields(doc, hidden);
+  if (hidden.length) {
+    if (hasForm(doc)) dropFields(doc, hidden);
+    silence(doc);
+  }
   order(doc, pages);
 
   for (const [i, page] of pages.entries()) await cutDown(page, job.sheets[i]!);

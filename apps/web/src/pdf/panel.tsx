@@ -122,6 +122,7 @@ function LayerProps({ s, n }: { s: PdfSession; n: Node }) {
           <Note>
             When you save, this page becomes a picture with the box in it, so what is under it is
             not in the file any more. The other words of the page can still be searched and copied.
+            Bookmarks and attached files are left out as well, since they may repeat it.
           </Note>
         </Section>
         {place}

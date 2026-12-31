@@ -81,14 +81,19 @@ export function PdfEditor({ id }: { id: string }) {
 function Work({ s }: { s: PdfSession }) {
   useSession(s);
   const pages = useRef<HTMLInputElement>(null);
+  // the page that chosen files go after
+  const after = useRef<string>(undefined);
   const picture = useRef<HTMLInputElement>(null);
   // on a phone one of the two panels at a time, over the lower half
   const [drawer, setDrawer] = useState<Drawer | null>(null);
   const { picking, empty } = s;
   useEffect(() => {
     if (picking === undefined) return;
+    after.current = picking ?? undefined;
     pages.current?.click();
-  }, [picking]);
+    // asked for once; nobody says when a file window is closed without choosing
+    s.set("picking", undefined);
+  }, [s, picking]);
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: drop target; the buttons are the way in for keys
     <div
@@ -115,8 +120,7 @@ function Work({ s }: { s: PdfSession }) {
         onChange={(e) => {
           const files = [...(e.target.files ?? [])];
           e.target.value = "";
-          s.set("picking", undefined);
-          if (files.length) void bringPages(s, files, picking ?? undefined);
+          if (files.length) void bringPages(s, files, after.current);
         }}
       />
       <input
