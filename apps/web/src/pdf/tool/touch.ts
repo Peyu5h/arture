@@ -19,7 +19,8 @@ export function bindTouch(host: HTMLElement, s: PdfSession) {
     return b ? { at: between(a, b), apart: Math.hypot(a.x - b.x, a.y - b.y) } : { at: a, apart: 0 };
   };
   const mine = (e: PointerEvent) => {
-    e.stopPropagation();
+    // the tools listen on the same element
+    e.stopImmediatePropagation();
     e.preventDefault();
   };
   const down = (e: PointerEvent) => {
