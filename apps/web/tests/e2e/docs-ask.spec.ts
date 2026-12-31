@@ -43,6 +43,7 @@ test("a block goes in from the side, and the outline leads to it", async ({ page
   await page.keyboard.type("We open the hall");
   await panel(page, "Blocks");
   await page.getByRole("button", { name: /^Heading 2/ }).click();
+  await expect(text(page)).toBeFocused();
   await page.keyboard.type("Before");
   await expect(text(page).locator("p").first()).toHaveText("We open the hall");
   await expect(text(page).getByRole("heading", { name: "Before" })).toBeVisible();
