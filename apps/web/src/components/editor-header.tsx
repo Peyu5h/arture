@@ -49,7 +49,7 @@ export function EditorHeader({
       data-chrome
       className={cn(
         "z-(--z-panel) grid h-12 shrink-0 grid-cols-[1fr_auto] items-center gap-2 border-border border-b bg-surface px-2",
-        middle && "lg:grid-cols-[1fr_auto_1fr]",
+        middle && "grid-cols-[1fr_auto_1fr]",
       )}
     >
       <div className="flex min-w-0 items-center gap-1">
@@ -69,7 +69,7 @@ export function EditorHeader({
           <span className="max-xl:sr-only">{saved}</span>
         </span>
       </div>
-      {middle && <div className="max-lg:hidden">{middle}</div>}
+      {middle}
       <div className="flex items-center justify-end gap-1">
         {tools}
         {onSearch && (
