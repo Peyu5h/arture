@@ -5,18 +5,22 @@ import { type Version, versions } from "@/lib/versions";
 import { clockOf, read } from "./restore";
 
 const EVERY = 10 * 60_000;
+// by then the small picture of a file has caught up with it
+const DRAWN = 2500;
 
 async function keep(file: string, doc: Y.Doc, name?: string) {
   const clock = clockOf(doc);
   // deleted a moment ago, or nothing in it yet
   if (!clock || !localDocs.get(file)) return;
   const [last] = await versions.list(file);
-  if (last?.clock === clock) return name ? versions.name(last, name) : undefined;
+  if (last?.clock === clock) return name ? versions.note(last, { name }) : undefined;
   const thumb = localDocs.thumb(file);
-  await versions.add(
-    { file, at: Date.now(), clock, ...(name && { name }), ...(thumb && { thumb }) },
-    Y.encodeStateAsUpdate(doc),
-  );
+  const made = { file, at: Date.now(), clock, ...(name && { name }), ...(thumb && { thumb }) };
+  await versions.add(made, Y.encodeStateAsUpdate(doc));
+  setTimeout(() => {
+    const later = localDocs.thumb(file);
+    if (later && later !== thumb) void versions.note(made, { thumb: later });
+  }, DRAWN);
 }
 
 // keeps versions of a file: how it was when it was opened, then every ten minutes of work
