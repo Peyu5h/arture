@@ -193,6 +193,7 @@ export const localDocs = {
     write(rest.map((d) => (d.parent === id ? { ...d, parent } : d)));
     localStorage.removeItem(THUMB + id);
     indexedDB.deleteDatabase(`arture:doc:${id}`);
+    void import("./versions").then(({ versions }) => versions.forget(id)).catch(() => {});
   },
   thumb: (id: string) => localStorage.getItem(THUMB + id),
   setThumb(id: string, url: string) {
