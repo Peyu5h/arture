@@ -19,7 +19,14 @@ const FORMATS = [
   { value: "pdf", label: "PDF" },
   { value: "png", label: "PNG" },
   { value: "jpg", label: "JPG" },
+  { value: "docx", label: "Word" },
+  { value: "txt", label: "Text" },
 ] as const;
+
+const NOTES: Partial<Record<Format, string>> = {
+  docx: "Headings, paragraphs and lists, without pictures, columns and tables.",
+  txt: "Only the words.",
+};
 
 export function SaveMenu({ s }: { s: PdfSession }) {
   useSession(s);
@@ -78,7 +85,7 @@ function SaveForm({ s }: { s: PdfSession }) {
         if (fine) go();
       }}
     >
-      <Field label="Format">
+      <Field label="Format" note={NOTES[format]}>
         <SegmentedControl
           label="Format"
           items={FORMATS}

@@ -87,9 +87,9 @@ export const boxesOver = (s: PdfSession, page: string): Box[] =>
     return n?.role === HIDE && n.visible ? n : [];
   });
 
-// what can still be found on a page that is saved as a picture: all its words but the hidden ones
-export async function wordsLeft(s: PdfSession, page: PageNode): Promise<Words[]> {
+// all words but the hidden ones: those of the page, and those that were laid over it
+export async function wordsLeft(s: PdfSession, page: PageNode) {
   const boxes = boxesOver(s, page.id);
-  const all = [...(await onPage(s, page)), ...inLayers(s, page.id)];
-  return all.filter((w) => !boxes.some((box) => meets(w, box)));
+  const left = (all: Words[]) => all.filter((w) => !boxes.some((box) => meets(w, box)));
+  return { page: left(await onPage(s, page)), layers: left(inLayers(s, page.id)) };
 }

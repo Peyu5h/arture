@@ -7,6 +7,7 @@ import {
   ImagePlus,
   Maximize,
   MoveHorizontal,
+  Printer,
   Redo2,
   RotateCcw,
   RotateCw,
@@ -93,6 +94,15 @@ export const COMMANDS: readonly Cmd[] = [
     keys: "Mod K",
     icon: Search,
     run: (s) => s.set("searching", true),
+  },
+  {
+    id: "print",
+    label: "Print",
+    group: "Edit",
+    keys: "Mod P",
+    icon: Printer,
+    when: (s) => !s.empty,
+    run: (s) => void s.during("Preparing", async () => (await import("./save/print")).print(s)),
   },
   {
     id: "sign",
