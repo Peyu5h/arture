@@ -31,6 +31,7 @@ export function Menus(props: {
   id: string;
   editor: Editor;
   page: Page;
+  onFind: () => void;
   onCover: () => void;
   onImport: () => void;
 }) {

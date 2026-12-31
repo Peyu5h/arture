@@ -19,7 +19,7 @@ function shape(n: JSONContent): string {
   const inner = text ? words(n).replace(/\s+/g, " ").trim() : n.content!.map(shape).join();
   return `${n.type}(${attrs}|${inner})`;
 }
-const survives = (n: JSONContent) => {
+export const survives = (n: JSONContent) => {
   const back = fromMarkdown(toMarkdown({ type: "doc", content: [n] }));
   return back.length === 1 && shape(back[0]!) === shape(n);
 };

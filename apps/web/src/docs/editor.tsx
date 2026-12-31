@@ -45,6 +45,7 @@ import { useDocument } from "./ui/use-document";
 import type { Mode } from "./write/choices";
 
 // read when they are asked for
+const AskPanel = dynamic(() => import("./ask/panel"), { ssr: false });
 const DesignPicker = dynamic(() => import("./ui/design-picker"), { ssr: false });
 
 export function DocEditor({ id }: { id: string }) {
@@ -196,6 +197,7 @@ export function DocEditor({ id }: { id: string }) {
               id={id}
               editor={editor}
               page={open.page}
+              onFind={() => setFinding("replace")}
               onCover={() => ask("cover")}
               onImport={() => ask("file")}
             />
@@ -211,7 +213,22 @@ export function DocEditor({ id }: { id: string }) {
       </EditorHeader>
       {input}
       <div className="flex min-h-0 flex-1 max-md:flex-col">
-        <Side side={side} items={panels(comments.count)} ask={null}>
+        <Side
+          side={side}
+          items={panels(comments.count)}
+          ask={
+            editor &&
+            open && (
+              <AskPanel
+                id={id}
+                editor={editor}
+                ydoc={open.ydoc}
+                focus={side.asks}
+                onClose={() => side.show(null)}
+              />
+            )
+          }
+        >
           {(panel) =>
             panel === "pages" ? (
               <PagesPanel id={id} onClose={() => side.show(null)} />

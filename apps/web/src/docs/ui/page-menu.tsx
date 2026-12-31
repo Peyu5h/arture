@@ -23,6 +23,7 @@ import {
   Moon,
   MoveHorizontal,
   Sun,
+  TextSearch,
   Trash2,
 } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -46,12 +47,14 @@ export function PageMenu({
   id,
   page,
   words,
+  onFind,
   onCover,
   onImport,
 }: {
   id: string;
   page: Page;
   words: string;
+  onFind: () => void;
   onCover: () => void;
   onImport: () => void;
 }) {
@@ -63,6 +66,7 @@ export function PageMenu({
   const held = localDocs.list().some((d) => d.parent === id);
   const dark = resolvedTheme === "dark";
   const rows: (Row | null)[] = [
+    ["Find and replace", TextSearch, onFind],
     ["Full width", MoveHorizontal, () => page.setWide(!wide), wide],
     [cover ? "Change cover" : "Add cover", ImagePlus, onCover],
     ...(cover ? [["Remove cover", ImageOff, () => page.setCover(null)] as Row] : []),

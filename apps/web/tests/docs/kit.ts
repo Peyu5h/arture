@@ -10,7 +10,9 @@ export const schema = getSchema(content);
 // the commands need a state and somewhere to send changes, not a page
 export function page(md: string, plugins: Plugin[] = []) {
   const doc = Node.fromJSON(schema, { type: "doc", content: fromMarkdown(md) });
+  const heard = new Set<(e: { transaction: Transaction }) => void>();
   const editor = {
+    on: (_: string, l: (e: { transaction: Transaction }) => void) => void heard.add(l),
     state: EditorState.create({ doc, plugins }),
     schema,
     steps: 0,
@@ -20,6 +22,7 @@ export function page(md: string, plugins: Plugin[] = []) {
         editor.state = editor.state.apply(tr);
         if (tr.docChanged) editor.steps++;
         editor.state.doc.check();
+        for (const l of heard) l({ transaction: tr });
       },
     },
   };

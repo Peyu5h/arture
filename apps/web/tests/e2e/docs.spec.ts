@@ -90,7 +90,7 @@ test("a toggle hides what is under it, and finding opens it again", async ({ pag
   await page.waitForTimeout(400);
   await page.reload();
   await expect(inside).toBeHidden();
-  await page.getByRole("button", { name: "Find in this document" }).click();
+  await page.keyboard.press("ControlOrMeta+f");
   await page.keyboard.type("woollen");
   await expect(inside).toBeVisible();
   // at the start of the line it becomes plain text again, with all it held
