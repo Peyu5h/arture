@@ -1,7 +1,9 @@
 "use client";
 
 import { Button, TooltipProvider } from "@arture/ui";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
+import { asked } from "@/lib/first-ask";
 import { localDocs } from "@/lib/local-docs";
 import { Toolbar } from "./bar/toolbar";
 import { Export, ExportButton } from "./files/export";
@@ -14,10 +16,24 @@ import { openSession } from "./open";
 import type { Session } from "./session";
 import { watchThumbnail } from "./thumbnail";
 
+const AskPanel = dynamic(() => import("./ask/panel").then((m) => m.AskPanel), { ssr: false });
+
 export function SheetEditor({ id }: { id: string }) {
   const [session, setSession] = useState<Session | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [find, setFind] = useState<{ replacing: boolean; n: number } | null>(null);
+  // goes up each time the message box is asked for; once open the agent stays, so its work goes on
+  const [asks, setAsks] = useState(0);
+  const [asking, setAsking] = useState(false);
+  const ask = (on: boolean) => {
+    setAsking(on);
+    if (on) setAsks((n) => n + 1);
+  };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once for each sheet
+  useEffect(() => {
+    if (asked(id) || (localDocs.get(id)?.chat && matchMedia("(min-width: 1024px)").matches))
+      ask(true);
+  }, [id]);
   const onFind = useCallback(
     (replacing: boolean) => setFind((f) => ({ replacing, n: (f?.n ?? 0) + 1 })),
     [],
@@ -51,7 +67,7 @@ export function SheetEditor({ id }: { id: string }) {
   return (
     <TooltipProvider>
       <div className="flex h-dvh flex-col bg-bg text-fg">
-        <Header id={id} session={session}>
+        <Header id={id} session={session} asking={asking} onAsk={() => ask(!asking)}>
           {session ? <Export s={session} /> : <ExportButton disabled />}
         </Header>
         {error ? (
@@ -74,6 +90,14 @@ export function SheetEditor({ id }: { id: string }) {
                     session.focus();
                   }}
                 />
+              )}
+              {asks > 0 && (
+                <div
+                  hidden={!asking}
+                  className="w-80 shrink-0 border-border border-l bg-surface max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-20 max-sm:w-full max-sm:border-l-0"
+                >
+                  <AskPanel s={session} focus={asks} onClose={() => ask(false)} />
+                </div>
               )}
             </div>
             <Footer s={session} />

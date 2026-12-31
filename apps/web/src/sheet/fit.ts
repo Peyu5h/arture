@@ -20,12 +20,10 @@ function chosen(s: Session, i: number, across: boolean): number[] {
   return Array.from({ length: Math.min(MOST, to - from + 1) }, (_, k) => from + k);
 }
 
-// as wide as the widest thing in it
-export function fitCols(s: Session, c: number) {
-  const { sheet } = s;
+// how wide the widest thing in each of these columns is; nothing for an empty one
+function widths(sheet: Sheet, cols: readonly number[]) {
   const font = family();
-  const all = chosen(s, c, true);
-  const widest = new Map(all.map((i) => [i, 0]));
+  const widest = new Map(cols.map((i) => [i, 0]));
   sheet.cells.each((row, col) => {
     const i = sheet.cols.index(col);
     if (!widest.has(i)) return;
@@ -40,18 +38,23 @@ export function fitCols(s: Session, c: number) {
     const w = widthOf(text, fontOf(head ? { ...style, bold: true } : style, font)) + button;
     if (w > widest.get(i)!) widest.set(i, w);
   });
+  return cols.map((i) => {
+    const w = widest.get(i);
+    return [i, w ? Math.min(600, Math.max(32, Math.ceil(w) + 15)) : null] as const;
+  });
+}
+export function fitCols(s: Session, c: number) {
+  const all = chosen(s, c, true);
   s.book.edit(() => {
-    resize(
-      s.book,
-      sheet,
-      "cols",
-      all.map((i) => [
-        i,
-        widest.get(i) ? Math.min(600, Math.max(32, Math.ceil(widest.get(i)!) + 15)) : null,
-      ]),
-    );
+    resize(s.book, s.sheet, "cols", widths(s.sheet, all));
     refit(s, all);
   });
+}
+// room for what was just written, in columns nobody sized by hand. `as` joins the edit it is for
+export function widen(s: Session, sheet: Sheet, cols: readonly number[], as: string) {
+  const free = cols.filter((c) => isFitted(sheet, "cols", c));
+  const wider = widths(sheet, free).filter(([c, w]) => w && w > sheet.colTrack.sizeOf(c));
+  if (wider.length) s.book.edit(() => resize(s.book, sheet, "cols", wider, true), as);
 }
 
 function tall(sheet: Sheet, r: number, font: string): number {
@@ -100,7 +103,7 @@ export function refit(s: Session, cols: number[], from = 0, to = Number.POSITIVE
   tallest(
     s,
     [...rows]
-      .filter((r) => r >= from && r <= last && rowSeen(sheet, r) && isFitted(sheet, r))
+      .filter((r) => r >= from && r <= last && rowSeen(sheet, r) && isFitted(sheet, "rows", r))
       .slice(0, MOST),
   );
 }

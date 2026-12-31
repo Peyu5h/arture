@@ -1,4 +1,5 @@
 import { Button, cn, Tooltip } from "@arture/ui";
+import { Face } from "@arture/ui/agent";
 import { ChevronLeft, Redo2, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useSyncExternalStore } from "react";
@@ -13,10 +14,14 @@ import { useSteps } from "./use-session";
 export function Header({
   id,
   session,
+  asking,
+  onAsk,
   children,
 }: {
   id: string;
   session: Session | null;
+  asking: boolean;
+  onAsk: () => void;
   // what needs an open sheet
   children: ReactNode;
 }) {
@@ -46,6 +51,19 @@ export function Header({
         <div className="mx-1 max-md:hidden">
           <ModeSwitch />
         </div>
+        {session && (
+          <Tooltip label="Ask Arture">
+            <button
+              type="button"
+              aria-label="Ask Arture"
+              aria-pressed={asking}
+              onClick={onAsk}
+              className={cn(iconBtn, asking && "bg-surface-active text-fg")}
+            >
+              <Face size={20} />
+            </button>
+          </Tooltip>
+        )}
         {children}
       </div>
     </header>
