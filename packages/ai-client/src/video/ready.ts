@@ -1,8 +1,10 @@
 import type { TimelineOpInput as Op, Timeline } from "@arture/video";
-import { endOf } from "@arture/video";
+import { endOf, isFootage, maskOf, shownSize } from "@arture/video";
 import {
+  curveOf,
   fillSlots,
   isMusic,
+  RAMPS,
   SOUNDS,
   slotsOf,
   soundAsset,
@@ -14,7 +16,7 @@ import {
   writeTitle,
 } from "@arture/video/library";
 import type { z } from "zod";
-import type { SoundOp, TemplateOp, TitleOp } from "./schema";
+import type { DressOp, SoundOp, TemplateOp, TitleOp } from "./schema";
 
 // ready titles, sounds and whole videos as ordinary ops, or what is wrong with asking for one
 export function writeTitled(tl: Timeline, op: z.infer<typeof TitleOp>): Op[] | string {
@@ -70,4 +72,28 @@ export function writeReady(
     tl,
     places.flatMap((c, i) => (files[i] ? [[c, files[i]] as const] : [])),
   );
+}
+
+// effects, a mask and a changing speed on some shots, or on all of them
+export function writeDressed(tl: Timeline, op: z.infer<typeof DressOp>): Op[] | string {
+  const { store } = tl;
+  const { ids, amount, mask, curve } = op;
+  const clips = ids?.map((id) => store.clip(id)) ?? [...store.allClips()].filter(isFootage);
+  const effects = op.effects?.map((type) => ({ type, amount }));
+  const points = RAMPS.find((r) => curveOf(r) === curve)?.points ?? null;
+  const ops: Op[] = [];
+  for (const [i, c] of clips.entries()) {
+    if (!c || !isFootage(c)) return `${ids?.[i]} is not a video or an image`;
+    const { project } = store;
+    const size = shownSize(store.asset(c.asset) ?? project, project, c.crop);
+    const props = {
+      ...(effects && { effects: effects.length ? effects : null }),
+      ...(mask && { mask: mask === "none" ? null : maskOf(mask, size) }),
+    };
+    if (Object.keys(props).length) ops.push({ op: "update", id: c.id, props });
+    const moves = c.type === "video" && !c.still;
+    if (curve && moves) ops.push({ op: "ramp", id: c.id, points, ripple: true });
+    else if (curve && ids) return `${c.id} is a still picture, which has no speed`;
+  }
+  return ops;
 }

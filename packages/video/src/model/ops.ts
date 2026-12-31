@@ -18,10 +18,10 @@ export const AddOp = z.object({
   op: z.literal("add"),
   as: Tmp.optional(),
   type: z.enum(["video", "audio", "image", "text", "shape"]),
-  trackId: Id.optional().describe("omit to use the usual track for this kind of clip"),
+  trackId: Id.optional().describe("else the usual one"),
   start: Frame.default(0),
-  dur: z.number().int().min(1).optional().describe("omit for the source's own length"),
-  insert: z.boolean().optional().describe("push later clips right to make room"),
+  dur: z.number().int().min(1).optional().describe("else all of the file"),
+  insert: z.boolean().optional().describe("later clips make room"),
   props: Props.default({}),
 });
 export const UpdateOp = z.object({
@@ -34,7 +34,7 @@ export const MoveOp = z.object({
   id: Id,
   trackId: Id.optional(),
   start: Frame,
-  insert: z.boolean().optional().describe("push later clips right to make room"),
+  insert: z.boolean().optional().describe("later clips make room"),
 });
 export const TrimOp = z.object({
   op: z.literal("trim"),
@@ -44,9 +44,9 @@ export const TrimOp = z.object({
     .number()
     .int()
     .describe(
-      "timeline frame the edge moves to; stops at the source and at neighbours; below 0 only with ripple",
+      "timeline frame the edge moves to; stops at the source and neighbours; below 0 only with ripple",
     ),
-  ripple: z.boolean().optional().describe("later clips on the track follow the edge"),
+  ripple: z.boolean().optional().describe("later clips follow"),
 });
 export const SplitOp = z.object({
   op: z.literal("split"),
@@ -57,10 +57,8 @@ export const SplitOp = z.object({
 export const SpeedOp = z.object({
   op: z.literal("speed"),
   id: Id,
-  speed: Speed.describe(
-    "of a video, a sound or a caption; its length follows, to show the same part",
-  ),
-  ripple: z.boolean().optional().describe("later clips on the track follow its end"),
+  speed: Speed.describe("of a video, sound or caption; its length follows"),
+  ripple: z.boolean().optional().describe("later clips follow"),
 });
 export const DeleteOp = z.object({
   op: z.literal("delete"),

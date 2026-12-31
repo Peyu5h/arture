@@ -22,7 +22,7 @@ export const CaptionStyleOp = z.object({
 export const EditCaptionOp = z.object({
   op: z.literal("edit_caption"),
   id: Id,
-  text: z.string().min(1).max(5000).describe("words that stay the same keep their times"),
+  text: z.string().min(1).max(5000).describe("words that stay keep their times"),
 });
 export const SplitCaptionOp = z.object({
   op: z.literal("split_caption"),
@@ -43,7 +43,7 @@ export const ReplaceInCaptionsOp = z.object({
 export const ShiftCaptionsOp = z.object({
   op: z.literal("shift_captions"),
   by: z.number().int().describe("frames later, or earlier below 0"),
-  from: z.number().int().min(0).default(0).describe("only captions that start here or after"),
+  from: z.number().int().min(0).default(0).describe("captions from here on"),
 });
 export const RemakeCaptionsOp = z.object({
   op: z.literal("remake_captions"),

@@ -24,7 +24,7 @@ export const CaptionPlace = z.object({ x: z.number().min(0).max(1), y: z.number(
 // one for all captions, so a film reads as one voice
 export const CaptionStyle = z.object({
   look: CaptionLook.default("plain").describe(
-    "big is capitals half as large again; one-word shows only the word being said; highlight moves a box along with it",
+    "big is larger capitals; one-word shows only the word being said; highlight boxes it",
   ),
   font: z.string().default("Geist"),
   weight: z.number().int().min(100).max(900).default(700),
@@ -34,12 +34,7 @@ export const CaptionStyle = z.object({
   accent: Color.default("#ffd400").describe("behind the word being said when highlight"),
   x: CaptionPlace.shape.x.default(0.5),
   y: CaptionPlace.shape.y.default(1),
-  margin: z
-    .number()
-    .min(0)
-    .max(0.4)
-    .default(0.08)
-    .describe("part of the frame kept clear on every side"),
+  margin: z.number().min(0).max(0.4).default(0.08).describe("part of the frame kept clear"),
 });
 
 export type Word = z.infer<typeof Word>;

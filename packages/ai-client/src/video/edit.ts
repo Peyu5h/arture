@@ -80,7 +80,8 @@ function run(tl: Timeline, ops: readonly Raw[], host: Host) {
     held = [];
   };
   const wide = (asked: Raw) => {
-    const op = WholeOp.safeParse(asked);
+    const named = Array.isArray(asked.ids) && asked.ids.map((id) => ids[id] ?? meant(id, tl, ids));
+    const op = WholeOp.safeParse(named ? { ...asked, ids: named } : asked);
     if (!op.success) return said(op.error);
     const apply = (all: TimelineOpInput[]) => {
       const own: Ids = {};

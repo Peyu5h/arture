@@ -72,8 +72,8 @@ const placed = {
   trackId: z.string(),
   start: Frame.describe("first frame on the timeline"),
   dur: Length.describe("length in frames"),
-  fadeIn: Frame.default(0).describe("frames to appear, sound included"),
-  fadeOut: Frame.default(0).describe("frames to go, sound included"),
+  fadeIn: Frame.default(0).describe("sound too"),
+  fadeOut: Frame.default(0).describe("sound too"),
   group: z.string().max(40).optional().describe("clips of one group are moved together"),
 };
 

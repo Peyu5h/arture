@@ -1,8 +1,13 @@
 import {
+  curveOf,
+  EFFECTS,
   isMusic,
   kitOf,
+  MaskShape,
+  MOST_EFFECTS,
   MUSIC_GROUPS,
   PLANS,
+  RAMPS,
   SOUNDS,
   TEMPLATES,
   TITLE_GROUPS,
@@ -12,8 +17,9 @@ import {
 import { TimelineOp } from "@arture/video/ops";
 import { z } from "zod";
 
-// files come from the person, never from the agent, and so do those made of them. captions are
-// made from the sound, by the panel that can hear it, and it breaks their lines as well
+// files come from the person, never from the agent, and so do those made of them. a changing speed
+// is asked for by name, with dress. captions are made from the sound, by the panel that can hear
+// it, and it breaks their lines as well
 const NOT_ITS = new Set([
   "add_asset",
   "delete_asset",
@@ -38,8 +44,8 @@ export const CutOp = z.object({
   ranges: z
     .array(z.tuple([z.number().min(0), z.number()]))
     .min(1)
-    .describe("[from, to] each, all in times as they are now"),
-  sound: z.array(z.string()).optional().describe("audio tracks to cut as well, such as a voice"),
+    .describe("[from, to] each, in times as they are now"),
+  sound: z.array(z.string()).optional().describe("audio tracks to cut too, as a voice"),
 });
 export const PaceOp = z.object({
   op: z.literal("pace"),
@@ -75,7 +81,23 @@ export const TemplateOp = z.strictObject({
   files: z
     .array(z.string())
     .default([])
-    .describe("names or stock ids, for its sample pictures in the order shown"),
+    .describe("names or stock ids for its sample pictures, in order"),
+});
+const OFF = "none";
+export const DressOp = z.strictObject({
+  op: z.literal("dress"),
+  ids: z.array(z.string()).optional().describe("else every shot"),
+  effects: z
+    .array(oneOf(EFFECTS.map((e) => e.id)))
+    .max(MOST_EFFECTS)
+    .optional()
+    .describe("in place of those it has"),
+  amount: z.number().min(0).max(100).default(50),
+  mask: z.enum([...MaskShape.options, OFF]).optional(),
+  curve: z
+    .enum([...RAMPS.map(curveOf), OFF])
+    .optional()
+    .describe("of its speed; silent"),
 });
 export const WholeOp = z.discriminatedUnion("op", [
   CutOp,
@@ -84,6 +106,7 @@ export const WholeOp = z.discriminatedUnion("op", [
   TitleOp,
   SoundOp,
   TemplateOp,
+  DressOp,
 ]);
 export type WholeOp = z.infer<typeof WholeOp>;
 export const WHOLE: ReadonlySet<string> = new Set(WholeOp.options.map((o) => o.shape.op.value));
@@ -98,7 +121,8 @@ const styles = TITLES.map(({ group, ...t }) => {
 });
 export const READY = `styles by kind, /how many texts. ${inGroups(TITLE_GROUPS, styles)}
 music by mood. ${inGroups(MUSIC_GROUPS, SOUNDS)}
-effects: ${names(SOUNDS.filter((s) => !isMusic(s)))}
+sounds: ${names(SOUNDS.filter((s) => !isMusic(s)))}
+effects: ${names(EFFECTS)}
 templates, seconds/pictures: ${TEMPLATES.map((t) => {
   const { shots } = PLANS[t.slug]!(kitOf({ ...t, fps: 30 }));
   return `${t.slug} ${t.w}x${t.h} ${t.seconds}/${shots.length}`;

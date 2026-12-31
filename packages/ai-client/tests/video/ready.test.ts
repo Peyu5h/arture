@@ -1,5 +1,5 @@
 import type { ClipOf } from "@arture/video";
-import { slotsOf, TEMPLATES, TITLES, textsOf } from "@arture/video/library";
+import { RAMPS, slotsOf, TEMPLATES, TITLES, textsOf } from "@arture/video/library";
 import { describe, expect, it } from "vitest";
 import { editTimeline } from "../../src/video";
 import { edit } from "./fixture";
@@ -116,5 +116,54 @@ describe("a whole video", () => {
     const gone = [talk, song].map((id) => ({ op: "delete", id }));
     const r = editTimeline(tl, batch(...gone, { op: "template", name }), host);
     expect(r).toMatchObject({ ok: true, issues: [] });
+  });
+});
+
+describe("dressing shots", () => {
+  const shots = (tl: ReturnType<typeof edit>["tl"]) => tl.store.clips("video-1");
+
+  it("puts effects, a mask and a speed curve on one shot, as one step", () => {
+    const { tl, host, talk } = edit();
+    const dress = { op: "dress", ids: [talk], effects: ["vhs", "grain"], amount: 40 };
+    const r = editTimeline(tl, batch({ ...dress, mask: "ellipse", curve: "hero" }), host);
+    expect(r).toMatchObject({ ok: true, changed: [talk], long: 20 });
+    expect(tl.store.clip(talk)).toMatchObject({
+      effects: [
+        { type: "vhs", amount: 40 },
+        { type: "grain", amount: 40 },
+      ],
+      mask: { shape: "ellipse", w: 0.7 * (9 / 16), h: 0.7 },
+      ramp: RAMPS.find((x) => x.name === "Hero")!.points,
+    });
+    expect(r.ok && r.timeline).toContain('"curve":"hero"');
+    tl.history.undo();
+    expect(tl.store.clip(talk)).not.toHaveProperty("mask");
+    expect(tl.history.canUndo).toBe(false);
+  });
+
+  it("takes every shot when none is named, and clips made in the same batch", () => {
+    const { tl, host, talk } = edit();
+    const photo = { op: "add", as: "tmp_p", type: "image", asset: "photo.mp4", start: 20, dur: 3 };
+    editTimeline(tl, batch(photo, { op: "dress", ids: ["tmp_p"], mask: "heart" }), host);
+    expect(shots(tl).map((c) => "mask" in c)).toEqual([false, true]);
+    // a still picture has no speed to change, which is no reason to leave the others as they are
+    const all = editTimeline(tl, batch({ op: "dress", effects: ["snow"], curve: "montage" }), host);
+    expect(all).toMatchObject({ ok: true });
+    for (const c of shots(tl)) expect(c).toMatchObject({ effects: [{ type: "snow", amount: 50 }] });
+    // the shot got shorter, and the next one follows it
+    expect(shots(tl)[1]!.start).toBe(tl.store.clip(talk)!.dur);
+    editTimeline(tl, batch({ op: "dress", effects: [], mask: "none", curve: "none" }), host);
+    for (const c of shots(tl))
+      for (const gone of ["effects", "mask", "ramp"]) expect(c).not.toHaveProperty(gone);
+    expect(tl.store.clip(talk)!.dur).toBeLessThan(600);
+  });
+
+  it.each([
+    [{ effects: ["sparkles"] }, 'there is no "sparkles"'],
+    [{ ids: ["n999"], mask: "box" }, "n999 is not a video or an image"],
+  ])("says what is wrong with %o", (props, said) => {
+    const { tl, host } = edit();
+    const r = editTimeline(tl, batch({ op: "dress", ...props }), host);
+    expect(JSON.stringify(r).replaceAll('\\"', '"')).toContain(said);
   });
 });

@@ -32,7 +32,7 @@ export const DetachSoundOp = z.object({
 export const ReplaceOp = z.object({
   op: z.literal("replace"),
   id: Id,
-  asset: z.string().min(1).describe("the file to show there instead"),
+  asset: z.string().min(1).describe("the file to show instead"),
 });
 export const ReverseOp = z.object({
   op: z.literal("reverse"),

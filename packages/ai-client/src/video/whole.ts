@@ -13,7 +13,7 @@ import {
   type VisualClip,
 } from "@arture/video";
 import type { Host } from "./host";
-import { writeHeard, writeTitled } from "./ready";
+import { writeDressed, writeHeard, writeTitled } from "./ready";
 import type { WholeOp } from "./schema";
 
 // changes to the whole edit, written out as ordinary ops
@@ -24,6 +24,7 @@ export function writeOut(
 ): Op[] | string {
   if (op.op === "title") return writeTitled(tl, op);
   if (op.op === "sound") return writeHeard(tl, op);
+  if (op.op === "dress") return writeDressed(tl, op);
   if (op.op === "resize") return resize(tl, op, host);
   if (op.op === "pace") return pace(tl, op.by);
   const { fps } = tl.store.project;

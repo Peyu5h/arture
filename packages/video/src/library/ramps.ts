@@ -14,3 +14,13 @@ export const RAMPS: readonly { name: string; points: Ramp }[] = [
   { name: "Montage", points: points([0, 0.7], [0.2, 4], [0.4, 0.7], [0.6, 4], [0.8, 0.7], [1, 4]) },
   { name: "Jump", points: points([0, 1], [0.4, 1], [0.5, 6], [0.6, 1], [1, 1]) },
 ];
+
+// a name as it is written in an op
+export const curveOf = (r: { name: string }) => r.name.toLowerCase().replace(" ", "-");
+export function curveNamed(points: Ramp) {
+  const same = (r: { points: Ramp }) =>
+    r.points.length === points.length &&
+    r.points.every((p, i) => p.at === points[i]!.at && p.speed === points[i]!.speed);
+  const ready = RAMPS.find(same);
+  return ready ? curveOf(ready) : "drawn by hand";
+}

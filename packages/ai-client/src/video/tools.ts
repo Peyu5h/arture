@@ -22,11 +22,11 @@ function lines(all: Iterable<readonly [string, z.ZodObject]>, times: boolean) {
 }
 const whole = WholeOp.options.map((o) => [o.shape.op.value, o] as const);
 
-const EDIT = `One batch, one undo step, ops in order. Times are seconds of the timeline as it is when the op's turn comes. ? may be left out. A batch with a mistake changes nothing. What changes words or pictures comes back with frames of them.
+const EDIT = `Ops in order, one undo step. Times are seconds of the timeline as it is at the op's turn. ? may be left out. A batch with a mistake changes nothing. Changed words and pictures come back as frames.
 The whole edit at once, or ready pieces:
 ${lines(whole, false)}
 ${READY}
-template is a finished video with music, in an empty timeline or after what is there. music plays to the end of the picture.
+template is a finished video with music, put after what is there. music plays to the end of the picture.
 cut takes the ranges out of the footage and closes up; words, captions and music stay with the picture they were on. resize refits every picture, text and caption.
 One thing at a time:
 ${lines(OPS, true)}
@@ -34,7 +34,7 @@ id is from the timeline, or tmp_<name> given with as in this batch. asset is a f
 Props:
 ${describeClips(Clip.options)}
 all captions, by caption_style: ${describe(Track.shape.style.unwrap()).slice(1, -1).replaceAll("?", "")}
-scale may be "fill" (no bars) or "fit". keys {property: [{at s from the clip's start, value, ease ${Ease.options.join("|")}}]} make a property change over time, instead of its plain value.
+scale may be "fill" (no bars) or "fit". keys {property: [{at s from the clip's start, value, ease ${Ease.options.join("|")}}]} make a property change over time.
 project: w, h, background.`;
 
 const Told = z.looseObject({
@@ -125,7 +125,7 @@ A reel, a short or a promo, or a video where there is none: the nearest template
 Sound: music when asked or in a template; an effect only where something happens.
 Captions say what is spoken: read them to cut by meaning. You cannot hear: when that needs captions and there are none, send the user to the Captions panel.
 Transitions: crossfade 0.5 between scenes, none inside one shot. The clips have to touch.
-Mood: one filter at 40 to 70, the same on every shot. Dark or flat: brightness and contrast up to 20. Green screen: chroma with its colour, the new background on the track below. Two at once: place left and right.
+Mood: one filter at 40 to 70, the same on every shot. Effects when asked, or one at 30 to 60 where something hits; curve hero for action. Dark or flat: brightness and contrast up to 20. Green screen: chroma with its colour, the new background on the track below. Two at once: place left and right.
 Photos last 3 to 5 s and move a little: keys on scale from 1 to 1.06 of their fill.
 On an empty timeline use words on a background, or the files not in the edit yet.
 

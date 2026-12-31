@@ -4,8 +4,10 @@ import {
   type Clip,
   captionText,
   endOf,
+  type Ramp,
   type Timeline,
 } from "@arture/video";
+import { curveNamed } from "@arture/video/catalogue";
 import { Clip as ClipSchema } from "@arture/video/schema";
 import { z } from "zod";
 import { DRAWING } from "./describe";
@@ -50,7 +52,9 @@ function line(c: Clip, asset: Asset | undefined, tl: Timeline, host: Host, withS
   const { project } = tl.store;
   const { fps } = project;
   const s = (f: number) => secs(f, fps);
-  const set = Object.entries(differs(c, plain.get(c.type))).filter(([k]) => !SAID.has(k));
+  const own = Object.entries(differs(c, plain.get(c.type))).filter(([k]) => !SAID.has(k));
+  // a changing speed goes by the name it is asked for with
+  const set = own.map(([k, v]) => (k === "ramp" ? ["curve", curveNamed(v as Ramp)] : [k, v]));
   const parts = [
     `${c.id} ${c.type} ${short(wordsOf(c) ?? asset?.name ?? "")} ${s(c.start)} to ${s(endOf(c))}`,
   ];

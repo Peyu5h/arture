@@ -34,8 +34,8 @@ export const Side = z.enum(["left", "right", "up", "down"]);
 export const Motion = z.object({
   type: MotionType,
   dur: Length,
-  by: z.enum(["line", "word", "letter"]).optional().describe("words one part after another"),
-  from: Side.optional().describe("side it comes from or leaves to"),
+  by: z.enum(["line", "word", "letter"]).optional().describe("one after another"),
+  from: Side.optional().describe("side"),
 });
 export const LoopType = z.enum([
   "pulse",
@@ -82,7 +82,7 @@ export const TransitionType = z.enum([
 export const Transition = z.object({
   type: TransitionType,
   dur: Length.describe("centred on the cut"),
-  from: Side.optional().describe("side the new clip comes from"),
+  from: Side.optional().describe("of the new clip"),
 });
 export type TransitionType = z.infer<typeof TransitionType>;
 export type Transition = z.infer<typeof Transition>;

@@ -43,9 +43,12 @@ function fields(j: Json, way: Way): string {
   const { skip = [], told } = way;
   const all = Object.entries(j.properties ?? {}).filter(([k]) => !skip.includes(k));
   const parts = all.map(([key, p]) => {
-    const full = kind(p, key, way);
-    const type = told?.has(full) ? `as ${told.get(full)}` : full;
-    if (full.length > LONG) told?.set(full, key);
+    // what is written the same way twice names the first one
+    const same = JSON.stringify({ ...p, description: undefined });
+    const full = told?.has(same) ? "" : kind(p, key, way);
+    const as = told?.get(same) ?? told?.get(full);
+    const type = as ? `as ${as}` : full;
+    if (full.length > LONG) for (const said of [full, same]) told?.set(said, key);
     const note = p.description ?? "";
     const said = note && !REF.test(note) && !told?.has(note) ? ` (${spoken(note)})` : "";
     if (note) told?.set(note, key);
