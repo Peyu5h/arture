@@ -12,6 +12,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Actions } from "@/components/actions";
 import { EditorHeader } from "@/components/editor-header";
 import { PanelHead, Side, useSide } from "@/components/frame/side";
+import { ToolRow } from "@/components/frame/tools";
+import { useWide } from "@/components/frame/wide";
 import { localDocs } from "@/lib/local-docs";
 import { takeOver } from "@/video/handoff";
 import { bring } from "./bring";
@@ -35,9 +37,13 @@ import { ToolBar } from "./tool-bar";
 import { useSession } from "./use-session";
 import { ViewBar } from "./view-bar";
 
+// there is room for the tools in the header
+const ROOMY = 1024;
+
 export function PhotoEditor({ id }: { id: string }) {
   const [s, setSession] = useState<Session | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const wide = useWide(ROOMY);
   const [exporting, setExporting] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
   const pick = useCallback(() => picker.current?.click(), []);
@@ -91,7 +97,7 @@ export function PhotoEditor({ id }: { id: string }) {
           id={id}
           what="photo"
           steps={s}
-          middle={s && <ToolBar s={s} />}
+          middle={wide && s && <ToolBar s={s} />}
           onSearch={() => s?.set("window", "search")}
         >
           {s ? (
@@ -133,6 +139,7 @@ function Exporter(props: { s: Session; open: boolean; onOpenChange: (o: boolean)
 const SIDE = "flex min-h-0 flex-col bg-surface";
 function Work({ s, onImport }: { s: Session; onImport: () => void }) {
   useSession(s);
+  const wide = useWide(ROOMY);
   const side = useSide<Panel>(s.id);
   const { defaultLayout, onLayoutChanged } = useDefaultLayout({
     id: "arture:photo-layout",
@@ -144,9 +151,11 @@ function Work({ s, onImport }: { s: Session; onImport: () => void }) {
         {(panel) => <SidePanel s={s} panel={panel} onImport={onImport} />}
       </Side>
       <main className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <div className="flex h-10 shrink-0 items-center overflow-x-auto border-border border-b bg-surface px-2 [scrollbar-width:none] lg:hidden">
-          <ToolBar s={s} />
-        </div>
+        {!wide && (
+          <ToolRow>
+            <ToolBar s={s} />
+          </ToolRow>
+        )}
         <Options s={s} />
         <div className="relative isolate min-h-0 flex-1 overflow-hidden bg-canvas">
           <Stage s={s} />
