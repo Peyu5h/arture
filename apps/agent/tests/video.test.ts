@@ -18,10 +18,10 @@ it("gives a video its own prompt and tools, and everything else the design ones"
   const page = { pageId: "p", page: { w: 100, h: 100 }, items: [] };
   const design = openWork({ doc: page });
   expect(design.system.startsWith(SYSTEM)).toBe(true);
-  expect(design).toMatchObject({ video: false, blank: true });
+  expect(design).toMatchObject({ kind: "design", blank: true });
   expect(Object.keys(design.with)).toContain("apply_ops");
   // an old page, or a request without the design in it
-  expect(openWork(undefined)).toMatchObject({ video: false, system: SYSTEM, blank: false });
+  expect(openWork(undefined)).toMatchObject({ kind: "design", system: SYSTEM, blank: false });
 });
 
 it("cuts a very long timeline short instead of refusing it", () => {

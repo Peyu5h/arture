@@ -3,9 +3,12 @@ import { piecePrompt, startsWithPhoto } from "@arture/ai-client/piece-prompt";
 import { ReadDocResult, SYSTEM, tools, withDesign } from "@arture/ai-client/tools";
 import { VideoBody, videoTools, withTimeline } from "@arture/ai-client/video-tools";
 import { isToolUIPart, type ToolSet, type UIMessage } from "ai";
+import { FILES, openFile } from "./files";
+
+export const KINDS = ["design", "video", ...Object.keys(FILES)];
 
 type Open = {
-  video: boolean;
+  kind: string;
   system: string;
   with: ToolSet;
   blank: boolean;
@@ -31,27 +34,29 @@ function withoutOld(messages: UIMessage[]) {
   );
 }
 
-// what a request is about: the browser sends the open video or design along, which saves the
+// what a request is about: the browser sends the open file or design along, which saves the
 // round trip of reading it. it goes after the fixed prompt, so the cached prefix stays the same
 export function openWork(body: Record<string, unknown> = {}, messages: UIMessage[] = []): Open {
   const video = VideoBody.safeParse(body).data;
   if (video)
     return {
-      video: true,
+      kind: "video",
       system: withTimeline(video.doc),
       with: videoTools,
       blank: false,
       messages: withoutOld(messages),
     };
+  const file = openFile(body);
+  if (file) return { ...file, blank: false, messages };
   const doc = ReadDocResult.safeParse(body.doc).data;
   const blank = doc?.items.length === 0;
   const design = (system: string) => (doc ? withDesign(system, doc) : system);
   const piece = blank && PieceBrief.safeParse(body.piece).data;
-  if (!piece) return { video: false, system: design(SYSTEM), with: tools, blank, messages };
+  if (!piece) return { kind: "design", system: design(SYSTEM), with: tools, blank, messages };
   const asked = saidLast(messages);
   const system = design(`${SYSTEM}\n\n${piecePrompt(piece, asked, doc.page)}`);
   const photo = startsWithPhoto(piece, asked);
-  return { video: false, system, with: tools, blank, photo, messages };
+  return { kind: "design", system, with: tools, blank, photo, messages };
 }
 
 const saidLast = (messages: UIMessage[]) =>
