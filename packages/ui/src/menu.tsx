@@ -32,7 +32,11 @@ export function MenuContent({
       <D.Content
         data-slot="menu"
         sideOffset={sideOffset}
-        className={cn(floating, className)}
+        className={cn(
+          floating,
+          "max-h-(--radix-dropdown-menu-content-available-height) overflow-y-auto",
+          className,
+        )}
         {...props}
       />
     </D.Portal>
@@ -73,7 +77,15 @@ export const ContextMenuTrigger = C.Trigger;
 export function ContextMenuContent({ className, ...props }: ComponentProps<typeof C.Content>) {
   return (
     <C.Portal>
-      <C.Content data-slot="context-menu" className={cn(floating, className)} {...props} />
+      <C.Content
+        data-slot="context-menu"
+        className={cn(
+          floating,
+          "max-h-(--radix-context-menu-content-available-height) overflow-y-auto",
+          className,
+        )}
+        {...props}
+      />
     </C.Portal>
   );
 }

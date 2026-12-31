@@ -122,3 +122,19 @@ test("a cut made with an effect is the same in the export", async ({ page }) => 
   await shelf.getByRole("button", { name: "Remove" }).click();
   await expect.poll(() => far(page, 14)).toBeGreaterThan(3);
 });
+
+test("the long menu of a cut stays on a short screen", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 640 });
+  await start(page);
+  await oneSecond(page);
+  await page.keyboard.press("Home");
+  for (let now = 0; now < 15; now++) await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("s");
+  await page.getByLabel(/^Add a transition, at/).click();
+  const menu = page.getByRole("menu");
+  const box = (await menu.boundingBox())!;
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.y + box.height).toBeLessThanOrEqual(640);
+  await menu.getByRole("menuitemradio", { name: "Rush" }).click();
+  await expect(page.getByLabel(/^Rush, at/)).toBeVisible();
+});
