@@ -45,7 +45,10 @@ export async function saveAs(s: Session, as: "xlsx" | "csv") {
   s.editing.finish();
   await s.calc.idle();
   const m = await run({
-    ...{ kind: "save", as, doc: Y.encodeStateAsUpdate(s.ydoc), sheet: s.sheet.id },
+    kind: "save",
+    as,
+    doc: Y.encodeStateAsUpdate(s.ydoc),
+    sheet: s.sheet.id,
     results: kept(s, (sheet) => [...sheet.results]),
     spills: kept(s, (sheet) => [...sheet.spills]),
   });

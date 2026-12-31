@@ -62,8 +62,13 @@ describe("a file from another program", () => {
 
   it("brings looks, sizes, frozen rows and merged cells", () => {
     expect(s.style(0, 0)).toMatchObject({
-      ...{ bold: true, color: "#ffffff", fill: "#264653", align: "center" },
-      ...{ valign: "middle", wrap: true, size: 15 },
+      bold: true,
+      color: "#ffffff",
+      fill: "#264653",
+      align: "center",
+      valign: "middle",
+      wrap: true,
+      size: 15,
     });
     expect(s.style(1, 0)).toMatchObject({ italic: true, underline: true, strike: true });
     expect(s.style(2, 0).fill).toBe("#b9cde5");

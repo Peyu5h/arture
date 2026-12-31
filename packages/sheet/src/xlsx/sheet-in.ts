@@ -199,8 +199,13 @@ function charts({ files, sheet, done }: Job, path: string) {
     sheet.part<ChartSpec>("charts").set(`file${String(i).padStart(3, "0")}`, {
       ...rest,
       ...(skip.length && { skip: skip.map((c) => sheet.cols.id(c)) }),
-      ...{ range: sheet.keep(range), w: Math.max(160, w), h: Math.max(120, h) },
-      ...{ row: sheet.rows.id(at.r), col: sheet.cols.id(at.c), dx: at.dx, dy: at.dy },
+      range: sheet.keep(range),
+      w: Math.max(160, w),
+      h: Math.max(120, h),
+      row: sheet.rows.id(at.r),
+      col: sheet.cols.id(at.c),
+      dx: at.dx,
+      dy: at.dy,
     });
   });
   for (const _ of all(root, "pic")) note(done, "pictures");

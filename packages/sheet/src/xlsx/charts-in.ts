@@ -35,8 +35,10 @@ export function anchors(
   const corner = (n: Node | undefined) => {
     const v = (name: string) => Number(kid(n, name)?.text ?? 0);
     return {
-      ...{ r: v("row"), c: v("col") },
-      ...{ dx: Math.round(v("colOff") / EMU), dy: Math.round(v("rowOff") / EMU) },
+      r: v("row"),
+      c: v("col"),
+      dx: Math.round(v("colOff") / EMU),
+      dy: Math.round(v("rowOff") / EMU),
     };
   };
   return (drawing.kids[0]?.kids ?? []).flatMap((n) => {
@@ -86,13 +88,11 @@ export function chartOf(root: Node, on: string): Omit<FoundChart, "at" | "size">
   if (parts.some((p) => p.names && !sameRect(p.names, first.names ?? p.names))) return null;
   const title = [...(kid(chart, "title") ? all(kid(chart, "title")!, "t") : [])];
   return {
-    ...{
-      type,
-      range,
-      skip: skip.filter((c) => !taken.has(c)),
-      head: !!first.head,
-      names: !!first.names,
-    },
+    type,
+    range,
+    skip: skip.filter((c) => !taken.has(c)),
+    head: !!first.head,
+    names: !!first.names,
     title: title
       .map((t) => t.text)
       .join("")

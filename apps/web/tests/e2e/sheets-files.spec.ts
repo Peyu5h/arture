@@ -94,7 +94,8 @@ test("a sheet begins with something on it, or with the rows that were pasted", a
 test("a file that is not what it says is answered plainly", async ({ page }) => {
   await page.goto("/app?make=sheet");
   await page.getByLabel("Choose a spreadsheet").setInputFiles({
-    ...{ name: "notes.xlsx", mimeType: "application/octet-stream" },
+    name: "notes.xlsx",
+    mimeType: "application/octet-stream",
     buffer: Buffer.from("just words"),
   });
   await expect(page.getByText("notes.xlsx could not be opened")).toBeVisible();

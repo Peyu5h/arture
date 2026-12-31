@@ -45,7 +45,11 @@ function put<T>(map: Map<number, T[]>, c: number, r: number, v: T) {
 
 export function readCells(xml: string, strings: string[], plain: (look: number) => boolean): Read {
   const out: Read = {
-    ...{ cells: new Map(), looks: new Map(), results: [], masters: new Map(), rows: [] },
+    cells: new Map(),
+    looks: new Map(),
+    results: [],
+    masters: new Map(),
+    rows: [],
   };
   let r = -1;
   for (const [, head, inner = ""] of xml.matchAll(ROW)) {
