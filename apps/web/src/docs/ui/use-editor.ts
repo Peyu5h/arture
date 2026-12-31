@@ -24,7 +24,7 @@ export function useEditorValue<T>(editor: Editor, read: (e: Editor) => T): T {
   );
 }
 
-const ELSEWHERE = ".doc-title, header, search, [role=dialog]";
+const ELSEWHERE = ".doc-title, header, search, nav, aside[data-chrome], [role=dialog]";
 
 // whether the person is in the text, or in one of the bars and menus that belong to it. looked at
 // a moment later, since the focus passes through nowhere on its way into a menu
@@ -77,4 +77,15 @@ export function useLift() {
     };
   }, []);
   return lift;
+}
+
+// whether the page is at least that many px wide, beside whatever panels are open
+export function useRoom(page: HTMLElement, px: number) {
+  const [room, setRoom] = useState(() => page.clientWidth >= px);
+  useEffect(() => {
+    const watch = new ResizeObserver(() => setRoom(page.clientWidth >= px));
+    watch.observe(page);
+    return () => watch.disconnect();
+  }, [page, px]);
+  return room;
 }

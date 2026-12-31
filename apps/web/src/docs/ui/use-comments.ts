@@ -4,9 +4,8 @@ import type * as Y from "yjs";
 const nothing = () => () => {};
 
 // what the page needs to know before the code for comments is there
-export function useComments(ydoc: Y.Doc | undefined) {
+export function useComments(ydoc: Y.Doc | undefined, listing: boolean) {
   const [adding, setAdding] = useState(false);
-  const [listing, setListing] = useState(false);
   const count = useSyncExternalStore(
     useCallback(
       (l) => {
@@ -30,9 +29,7 @@ export function useComments(ydoc: Y.Doc | undefined) {
     count,
     used,
     adding,
-    listing,
     add: useCallback(() => setAdding(true), []),
     added: useCallback(() => setAdding(false), []),
-    list: setListing,
   };
 }

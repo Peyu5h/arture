@@ -19,7 +19,6 @@ import {
   FolderInput,
   ImageOff,
   ImagePlus,
-  Keyboard,
   type LucideIcon,
   Moon,
   MoveHorizontal,
@@ -39,7 +38,6 @@ import { useCover } from "./cover";
 const i = { strokeWidth: 1.5, absoluteStrokeWidth: true, "aria-hidden": true } as const;
 
 // read when they are asked for
-const Shortcuts = dynamic(() => import("./shortcuts"), { ssr: false });
 const MovePage = dynamic(() => import("./move-page"), { ssr: false });
 
 type Row = [string, LucideIcon, () => void, boolean?];
@@ -59,7 +57,7 @@ export function PageMenu({
 }) {
   const router = useRouter();
   const { resolvedTheme, setTheme } = useTheme();
-  const [dialog, setDialog] = useState<"keys" | "move" | "delete" | null>(null);
+  const [dialog, setDialog] = useState<"move" | "delete" | null>(null);
   const wide = useSyncExternalStore(page.subscribe, page.wide, page.wide);
   const cover = useCover(page);
   const held = localDocs.list().some((d) => d.parent === id);
@@ -81,7 +79,6 @@ export function PageMenu({
       },
     ],
     ["Move to", FolderInput, () => setDialog("move")],
-    ["Keyboard shortcuts", Keyboard, () => setDialog("keys")],
     null,
   ];
   return (
@@ -115,9 +112,6 @@ export function PageMenu({
           <p className="px-2 py-1 text-fg-subtle text-xs tabular-nums">{words}</p>
         </MenuContent>
       </Menu>
-      <Dialog open={dialog === "keys"} onOpenChange={() => setDialog(null)}>
-        <Shortcuts />
-      </Dialog>
       <Dialog open={dialog === "move"} onOpenChange={() => setDialog(null)}>
         <MovePage id={id} onDone={() => setDialog(null)} />
       </Dialog>

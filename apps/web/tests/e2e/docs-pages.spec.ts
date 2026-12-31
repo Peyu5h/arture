@@ -3,7 +3,7 @@ import { expect, type Page, test } from "@playwright/test";
 
 const text = (page: Page) => page.getByRole("textbox", { name: "Document text" });
 const title = (page: Page) => page.getByRole("textbox", { name: "Document title" });
-const pages = (page: Page) => page.getByRole("navigation", { name: "Pages" });
+const pages = (page: Page) => page.getByRole("complementary", { name: "Pages" });
 const row = (page: Page, name: string) => pages(page).getByRole("link", { name, exact: true });
 
 async function open(page: Page, name: string) {
@@ -52,7 +52,7 @@ test("pages move, and those in a deleted one stay", async ({ page }) => {
   await inside(page, "Rye");
   await page.getByRole("button", { name: "Pages", exact: true }).click();
   // out of its place, onto the heading of the list
-  await row(page, "Rye").dragTo(pages(page).getByRole("heading", { name: "Pages" }));
+  await row(page, "Rye").dragTo(pages(page).getByRole("heading", { name: "On this device" }));
   await expect(page.getByRole("navigation", { name: "Kept in" })).toHaveCount(0);
   await page.getByRole("button", { name: "Page menu" }).click();
   await page.getByRole("menuitem", { name: "Move to" }).click();

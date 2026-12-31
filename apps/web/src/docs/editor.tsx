@@ -1,13 +1,13 @@
 "use client";
 
-import { Tooltip, toast } from "@arture/ui";
+import { toast } from "@arture/ui";
 import type { Editor } from "@tiptap/core";
-import { Search } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { keyLabel } from "@/editor/key-label";
-import { iconBtn } from "@/editor/toolbar";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Actions } from "@/components/actions";
+import { EditorHeader } from "@/components/editor-header";
+import { Side } from "@/components/frame/side";
 import { takeFirst } from "@/lib/first-ask";
 import { docHref, type LocalDoc, localDocs } from "@/lib/local-docs";
 import { handOver, isWriting, takeOver } from "@/video/handoff";
@@ -16,23 +16,29 @@ import "./docs.css";
 import "./text.css";
 import "./blocks.css";
 import "./print.css";
-import { type Block, emptyTable, insertBlock, turnInto } from "./edit/blocks";
+import { COMMANDS, GROUPS, MORE_KEYS } from "./commands";
+import { type Block, emptyTable, insertBlock, newLine, turnInto } from "./edit/blocks";
 import { fill } from "./edit/fill";
 import { makeEditor } from "./edit/make";
 import { openPages } from "./edit/slash";
 import { linkTo } from "./nodes/page-link";
+import { BlocksPanel } from "./side/blocks";
+import { panels } from "./side/list";
+import { OutlinePanel } from "./side/outline";
+import { PagesPanel } from "./side/pages";
+import { usePanels } from "./side/use-panels";
 import { watchPage } from "./thumbnail";
-import { CommentsButton } from "./ui/comments-button";
 import { AddCover, Cover } from "./ui/cover";
+import { ExportButton, ExportMenu } from "./ui/export-menu";
 import { useFileWindow } from "./ui/file-window";
 import { FindBar } from "./ui/find-bar";
 import { Floating } from "./ui/floating";
 import { followPage } from "./ui/follow";
 import { Failed, Menus, Scroller, Skeleton } from "./ui/frame";
-import { Header } from "./ui/header";
 import { Outline } from "./ui/outline";
-import { usePages } from "./ui/pages-button";
+import { Path } from "./ui/path";
 import { Starts } from "./ui/starts";
+import { stepsOf } from "./ui/steps";
 import { Title } from "./ui/title";
 import { useComments } from "./ui/use-comments";
 import { useDocument } from "./ui/use-document";
@@ -40,31 +46,36 @@ import type { Mode } from "./write/choices";
 
 // read when they are asked for
 const DesignPicker = dynamic(() => import("./ui/design-picker"), { ssr: false });
-const Pages = dynamic(() => import("./ui/pages"), { ssr: false });
 
 export function DocEditor({ id }: { id: string }) {
   const { open, error } = useDocument(id);
   const [editor, setEditor] = useState<Editor | null>(null);
   const [finding, setFinding] = useState<"find" | "replace" | null>(null);
   const [linking, setLinking] = useState(false);
+  const [searching, setSearching] = useState(false);
   const [menu, setMenu] = useState(false);
   const [designs, setDesigns] = useState(false);
   const [writing, setWriting] = useState<Mode | null>(null);
   const [named, setNamed] = useState(false);
   const [scroller, setScroller] = useState<HTMLElement | null>(null);
   const [root, setRoot] = useState<HTMLElement | null>(null);
-  const [pages, showPages] = usePages();
   const router = useRouter();
   const mount = useRef<HTMLDivElement>(null);
   const head = useRef<HTMLDivElement>(null);
-  const comments = useComments(open?.ydoc);
+  const side = usePanels(id);
+  // where the panel of comments wants them listed
+  const [list, setList] = useState<HTMLElement | null>(null);
+  const comments = useComments(open?.ydoc, side.panel === "comments");
   const { add: comment } = comments;
   const { ask, input } = useFileWindow(id, editor, open?.page ?? null);
+
+  const steps = useMemo(() => editor && stepsOf(editor), [editor]);
 
   useEffect(() => {
     if (!open || !mount.current) return;
     const e = makeEditor(mount.current, open.ydoc, {
-      link: () => setLinking(true),
+      link: () =>
+        (e.state.selection.empty && !e.isActive("link") ? setSearching : setLinking)(true),
       find: () => setFinding((f) => f ?? "find"),
       blockMenu: () => setMenu(true),
       write: () => setWriting("change"),
@@ -99,19 +110,22 @@ export function DocEditor({ id }: { id: string }) {
     return () => watch.disconnect();
   }, [scroller]);
 
-  // these keys work from the title and the bars too
+  // these keys work from the title and the panels too
+  const { show } = side;
+  const opened = side.panel;
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.defaultPrevented || !(e.metaKey || e.ctrlKey)) return;
       // with alt held a mac types another sign
       if (e.code === "KeyF") setFinding((f) => (e.altKey ? "replace" : (f ?? "find")));
-      else if (e.key === "\\") showPages(!pages);
+      else if (e.key === "k") setSearching(true);
+      else if (e.key === "\\") show(opened === "pages" ? null : "pages");
       else return;
       e.preventDefault();
     };
     addEventListener("keydown", key);
     return () => removeEventListener("keydown", key);
-  }, [pages, showPages]);
+  }, [opened, show]);
 
   const pick = (b: Block) => {
     if (!editor) return;
@@ -127,6 +141,23 @@ export function DocEditor({ id }: { id: string }) {
       router.push(docHref(made));
     } else setDesigns(true);
   };
+  // from the panel it goes in on a line of its own
+  const add = (b: Block) => {
+    if (editor && b.text) newLine(editor);
+    pick(b);
+  };
+  const doc = editor &&
+    open && {
+      editor,
+      page: open.page,
+      pick,
+      link: () => setLinking(true),
+      comment,
+      find: setFinding,
+      cover: () => ask("cover"),
+      file: () => ask("file"),
+      search: () => setSearching(true),
+    };
   const place = (d: LocalDoc) => {
     setDesigns(false);
     const width = d.h > d.w ? 60 : 100;
@@ -153,45 +184,47 @@ export function DocEditor({ id }: { id: string }) {
         router.push(docHref(made));
       }}
     >
-      <Header
+      <EditorHeader
         id={id}
-        editor={editor}
-        page={open?.page ?? null}
-        named={named}
-        pages={pages}
-        onPages={showPages}
+        what="document"
+        steps={steps}
+        title={<Path id={id} named={named} />}
+        tools={
+          editor &&
+          open && (
+            <Menus
+              id={id}
+              editor={editor}
+              page={open.page}
+              onCover={() => ask("cover")}
+              onImport={() => ask("file")}
+            />
+          )
+        }
+        onSearch={() => setSearching(true)}
       >
-        <Tooltip label="Find" keys={keyLabel("Mod F")!}>
-          <button
-            type="button"
-            aria-label="Find in this document"
-            disabled={!editor}
-            onClick={() => setFinding("find")}
-            className={`${iconBtn} max-sm:hidden`}
-          >
-            <Search size={16} strokeWidth={1.25} absoluteStrokeWidth aria-hidden />
-          </button>
-        </Tooltip>
-        <CommentsButton
-          count={comments.count}
-          open={comments.listing}
-          disabled={!editor}
-          onClick={() => comments.list(!comments.listing)}
-        />
-        {editor && open && (
-          <Menus
-            id={id}
-            editor={editor}
-            page={open.page}
-            onCover={() => ask("cover")}
-            onImport={() => ask("file")}
-          />
+        {editor && open ? (
+          <ExportMenu id={id} editor={editor} page={open.page} />
+        ) : (
+          <ExportButton disabled />
         )}
-      </Header>
+      </EditorHeader>
       {input}
-      <div className="flex min-h-0 flex-1">
-        {pages && <Pages id={id} onClose={() => showPages(false)} />}
-        <div className="doc-frame-outer relative min-w-0 flex-1">
+      <div className="flex min-h-0 flex-1 max-md:flex-col">
+        <Side side={side} items={panels(comments.count)} ask={null}>
+          {(panel) =>
+            panel === "pages" ? (
+              <PagesPanel id={id} onClose={() => side.show(null)} />
+            ) : panel === "comments" ? (
+              <div ref={setList} className="space-y-2 p-3" />
+            ) : !editor ? null : panel === "blocks" ? (
+              <BlocksPanel onPick={add} />
+            ) : (
+              scroller && <OutlinePanel editor={editor} scroller={scroller} />
+            )
+          }
+        </Side>
+        <div className="doc-frame-outer relative min-h-0 min-w-0 flex-1">
           {editor && finding && (
             <FindBar
               editor={editor}
@@ -230,6 +263,7 @@ export function DocEditor({ id }: { id: string }) {
                   onReplace={() => ask("replace")}
                   ydoc={open.ydoc}
                   comments={comments}
+                  list={list}
                   writing={writing}
                   onWriting={setWriting}
                 />
@@ -238,6 +272,14 @@ export function DocEditor({ id }: { id: string }) {
           </Scroller>
         </div>
       </div>
+      <Actions
+        ctx={doc}
+        commands={COMMANDS}
+        groups={GROUPS}
+        more={MORE_KEYS}
+        open={searching}
+        onOpenChange={setSearching}
+      />
       {designs && <DesignPicker open={designs} onOpenChange={setDesigns} onPick={place} />}
     </div>
   );

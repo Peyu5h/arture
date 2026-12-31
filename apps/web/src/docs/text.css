@@ -13,7 +13,7 @@
   width: 100%;
   max-width: 96rem;
 }
-@media (min-width: 1240px) {
+@container page (min-width: 1190px) {
   .doc-scroll[data-wide]:has(.doc-outline) .doc-column {
     padding-right: 17rem;
   }

@@ -18,7 +18,7 @@ import { chip, ic, useLift, useNear } from "./use-editor";
 
 const tap = `${chip} size-10`;
 
-// on a phone the tools sit on top of the keyboard, where a hovering bar and handles cannot
+// on a phone the tools sit on top of the keyboard, or of the names of the panels, where a hovering bar and handles cannot
 export function PhoneBar({
   editor,
   onLink,
@@ -40,7 +40,7 @@ export function PhoneBar({
       aria-label="Writing tools"
       data-chrome
       onMouseDown={(e) => e.preventDefault()}
-      style={{ bottom: lift }}
+      style={lift ? { bottom: lift } : undefined}
       className="doc-tools fixed inset-x-0 z-(--z-panel) flex h-11 items-center gap-0.5 overflow-x-auto border-border border-t bg-surface px-1.5 md:hidden"
     >
       <button

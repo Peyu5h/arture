@@ -199,15 +199,30 @@ export function turnInto(editor: Editor, id: BlockId) {
   return done;
 }
 
+const blankLine = ($p: ResolvedPos) =>
+  $p.parent.type.name === "paragraph" && !$p.parent.content.size;
+
+// an empty line to go on with, under the block with the caret unless that is one
+export function newLine(editor: Editor) {
+  editor.commands.command(({ tr, state }) => {
+    const { $from, $to } = state.selection;
+    if (blankLine($from) && $from.depth === 1) return true;
+    const at = $to.depth ? $to.after(1) : state.selection.to;
+    tr.insert(at, state.schema.nodes.paragraph!.create());
+    tr.setSelection(TextSelection.create(tr.doc, at + 1)).scrollIntoView();
+    return true;
+  });
+}
+
 // takes the place of an empty line, or goes in after the block with the caret. a list holds only
 // its items, so there the new block goes in below the list
 export function insertBlock(editor: Editor, block: JSONContent) {
-  const blank = ($p: ResolvedPos) => $p.parent.type.name === "paragraph" && !$p.parent.content.size;
-  if (blank(editor.state.selection.$from) && blockAt(editor) !== "text") turnInto(editor, "text");
+  if (blankLine(editor.state.selection.$from) && blockAt(editor) !== "text")
+    turnInto(editor, "text");
   editor.commands.command(({ tr, state }) => {
     const { $from } = state.selection;
     const node = state.schema.nodeFromJSON(block);
-    const empty = blank($from);
+    const empty = blankLine($from);
     let depth = $from.depth;
     for (let d = 1; d <= $from.depth; d++) if (isList($from.node(d))) depth = Math.min(depth, d);
     const after = depth ? $from.after(depth) : state.selection.to;

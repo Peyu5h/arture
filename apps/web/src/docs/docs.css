@@ -1,4 +1,8 @@
 /* the frame. what only this page needs is here and not in classes, which every page would load */
+/* what lies beside the text goes by the room there is next to the panels */
+.doc-frame-outer {
+  container: page / inline-size;
+}
 .doc-sheet {
   padding-top: 2.5rem;
 }
@@ -33,13 +37,16 @@
   top: 5rem;
   max-height: 60vh;
 }
-@media (min-width: 1240px) {
+@container page (min-width: 1190px) {
   .doc-outline {
     display: block;
   }
 }
 .doc-find output {
   min-width: 3rem;
+}
+.doc-tools {
+  bottom: calc(3.5rem + 1px + env(safe-area-inset-bottom));
 }
 .doc-tools button {
   min-width: 2.5rem;
@@ -56,9 +63,6 @@
 }
 .doc-designs {
   max-height: 50vh;
-}
-.doc-keys {
-  max-height: 85vh;
 }
 .doc-above {
   translate: 0 -100%;
@@ -117,7 +121,4 @@
 }
 .ProseMirror-focused .ProseMirror-gapcursor {
   display: block;
-}
-.doc-pages {
-  width: 15rem;
 }

@@ -2,8 +2,10 @@
 
 import { SegmentedControl, toast } from "@arture/ui";
 import type { Editor } from "@tiptap/core";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import type * as Y from "yjs";
+import { useRoom } from "../ui/use-editor";
 import { pin, snug, tieOf } from "./anchor";
 import { Composer } from "./composer";
 import { Margin } from "./margin";
@@ -14,16 +16,8 @@ import { type Acts, ThreadCard } from "./thread";
 import { type Draft, useThreads } from "./use-threads";
 import "./comments.css";
 
-const WIDE = "(min-width: 1240px)";
-const useWide = () =>
-  useSyncExternalStore(
-    (l) => {
-      const m = matchMedia(WIDE);
-      m.addEventListener("change", l);
-      return () => m.removeEventListener("change", l);
-    },
-    () => matchMedia(WIDE).matches,
-  );
+// from here on there is a margin for them beside the text
+const MARGIN = 1190;
 const key = () => crypto.randomUUID();
 
 export default function Comments({
@@ -31,22 +25,20 @@ export default function Comments({
   root,
   ydoc,
   adding,
-  listing,
+  list,
   onAdded,
-  onListing,
 }: {
   editor: Editor;
   root: HTMLElement;
   ydoc: Y.Doc;
   // the person wants to say something about the words that are selected
   adding: boolean;
-  // all of them in a list, also the ones that are resolved
-  listing: boolean;
+  // where all of them are listed, also the ones that are resolved
+  list: HTMLElement | null;
   onAdded: () => void;
-  onListing: (on: boolean) => void;
 }) {
   const me = useMe();
-  const wide = useWide();
+  const wide = useRoom(root, MARGIN);
   const [on, setOn] = useState<string | null>(null);
   const [tab, setTab] = useState<"open" | "done">("open");
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -65,10 +57,9 @@ export default function Comments({
     onAdded();
     if (!at) return void toast("Select the words you want to comment on");
     setOn(null);
-    onListing(false);
     const quote = doc.textBetween(at.from, at.to, " ").slice(0, 300);
     setDraft({ ...pin(tieOf(editor.state), at), quote });
-  }, [adding, editor, onAdded, onListing]);
+  }, [adding, editor, onAdded]);
 
   // the words lead to their comment, and a click anywhere else in the text lets go of it
   useEffect(() => {
@@ -76,11 +67,10 @@ export default function Comments({
     const click = (e: MouseEvent) => {
       const el = (e.target as Element).closest<HTMLElement>("[data-thread]");
       setOn(el?.dataset.thread ?? null);
-      if (el) onListing(false);
     };
     dom.addEventListener("click", click);
     return () => dom.removeEventListener("click", click);
-  }, [editor, onListing]);
+  }, [editor]);
 
   const cancel = () => {
     setDraft(null);
@@ -135,33 +125,31 @@ export default function Comments({
     </div>
   );
 
-  if (listing) {
+  if (list) {
     const shown = tab === "open" ? open : done;
-    return (
-      <Sheet
-        title="Comments"
-        onClose={() => onListing(false)}
-        head={
-          <SegmentedControl
-            label="Which comments"
-            value={tab}
-            onChange={setTab}
-            items={[
-              { value: "open", label: `Open ${open.length || ""}` },
-              { value: "done", label: `Resolved ${done.length || ""}` },
-            ]}
-          />
-        }
-      >
+    return createPortal(
+      <>
+        <SegmentedControl
+          label="Which comments"
+          className="w-full [&>*]:flex-1"
+          value={tab}
+          onChange={setTab}
+          items={[
+            { value: "open", label: `Open ${open.length || ""}` },
+            { value: "done", label: `Resolved ${done.length || ""}` },
+          ]}
+        />
+        {write}
         {shown.map((t) => card(t, true))}
-        {!shown.length && (
-          <p className="px-1 py-3 text-fg-muted text-sm">
+        {!shown.length && !write && (
+          <p className="text-fg-subtle text-xs">
             {tab === "open"
-              ? "No open comments. Select some words in the text to add one."
+              ? "Select some words in the text to comment on them."
               : "Nothing has been resolved yet."}
           </p>
         )}
-      </Sheet>
+      </>,
+      list,
     );
   }
   if (wide) {

@@ -5,12 +5,10 @@ import { chip, ic, useLift } from "../ui/use-editor";
 // the same cards where there is no margin: from below on a phone, in the corner on a tablet
 export function Sheet({
   title,
-  head,
   onClose,
   children,
 }: {
   title: string;
-  head?: ReactNode;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -41,7 +39,6 @@ export function Sheet({
     >
       <header className="flex h-10 shrink-0 items-center gap-2 border-border border-b pr-1.5 pl-3">
         <h2 className="flex-1 font-medium text-sm">{title}</h2>
-        {head}
         <button type="button" aria-label="Close comments" onClick={onClose} className={chip}>
           <X {...ic} />
         </button>

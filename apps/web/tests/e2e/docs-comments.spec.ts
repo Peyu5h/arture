@@ -59,14 +59,14 @@ test("resolving puts it away, and the list brings it back", async ({ page }) => 
   await expect(noted(page)).toHaveCount(0);
   await expect(margin(page)).toHaveCount(0);
   await page.getByRole("button", { name: "Comments", exact: true }).click();
-  const list = page.getByRole("region", { name: "Comments" });
-  await expect(list).toContainText("No open comments");
+  const list = page.getByRole("complementary", { name: "Comments" });
+  await expect(list).toContainText("Select some words");
   await list.getByRole("radio", { name: /^Resolved 1/ }).click();
   await list.getByRole("article").hover();
   await list.getByRole("button", { name: "Reopen" }).click();
   await list.getByRole("radio", { name: /^Open 1/ }).click();
   await expect(list.getByRole("article")).toContainText("Which one?");
-  await list.getByRole("button", { name: "Close comments" }).click();
+  await list.getByRole("button", { name: "Close panel" }).click();
   await expect(noted(page)).toHaveText("hall");
 });
 
@@ -105,7 +105,7 @@ test("on a phone it opens from below", async ({ browser }) => {
   await expect(sheet).toContainText("Which one?");
   await expect(noted(page)).toHaveText("hall");
   const box = (await sheet.boundingBox())!;
-  expect(box.y + box.height).toBeGreaterThan(740);
+  expect(box.y + box.height).toBeGreaterThan(700);
   await sheet.getByRole("button", { name: "Close comments" }).tap();
   await expect(sheet).toHaveCount(0);
   await noted(page).tap();
@@ -127,7 +127,7 @@ for (const scheme of ["light", "dark"] as const)
       ).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`);
     await expect(margin(page).getByRole("article")).toBeVisible();
     expect(await look()).toEqual([]);
-    await page.getByRole("button", { name: /^Comments, 1/ }).click();
-    await expect(page.getByRole("region", { name: "Comments" })).toBeVisible();
+    await page.getByRole("button", { name: /^Comments/ }).click();
+    await expect(page.getByRole("complementary", { name: "Comments" })).toBeVisible();
     expect(await look()).toEqual([]);
   });

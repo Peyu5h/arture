@@ -26,6 +26,7 @@ export function Floating({
   onReplace,
   ydoc,
   comments,
+  list,
   writing,
   onWriting,
 }: {
@@ -40,6 +41,8 @@ export function Floating({
   onReplace: () => void;
   ydoc: Doc;
   comments: ReturnType<typeof useComments>;
+  // the open panel that lists all comments
+  list: HTMLElement | null;
   // Arture is asked to change what is selected, or to write something new
   writing: Mode | null;
   onWriting: (mode: Mode | null) => void;
@@ -57,9 +60,8 @@ export function Floating({
           root={root}
           ydoc={ydoc}
           adding={comments.adding}
-          listing={comments.listing}
+          list={list}
           onAdded={comments.added}
-          onListing={comments.list}
         />
       )}
       {writing ? (
