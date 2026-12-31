@@ -8,6 +8,8 @@
     "./approaches": "./src/approaches.ts",
     "./ask": "./src/ask.ts",
     "./deck": "./src/deck.ts",
+    "./doc": "./src/doc/index.ts",
+    "./doc-tools": "./src/doc/tools.ts",
     "./piece": "./src/piece/index.ts",
     "./piece-prompt": "./src/piece/prompt.ts",
     "./deck-kinds": "./src/deck-kinds.ts",
