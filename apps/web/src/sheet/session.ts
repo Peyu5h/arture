@@ -208,10 +208,13 @@ export class Session {
   addChart(type: Parameters<typeof addChart>[2]["type"]) {
     const { sheet } = this;
     const b = sheet.trimmed(this.block(this.area)) ?? this.area;
-    const [x, y] = [sheet.colTrack.start(b.c1 + 1) + 24, sheet.rowTrack.start(b.r0) + 24];
+    // past all that is written there, also what the chart does not show
+    const corner = { r0: b.r0, c0: b.c0, r1: b.r0, c1: b.c0 };
+    const right = Math.max(b.c1, this.block(corner).c1) + 1;
+    const [x, y] = [sheet.colTrack.start(right) + 24, sheet.rowTrack.start(b.r0) + 24];
     this.chart = addChart(this.book, sheet, { type, range: b, x, y });
     this.changed();
-    this.reveal({ r: b.r0 + 14, c: b.c1 + 5 });
+    this.reveal({ r: b.r0 + 14, c: right + 4 });
   }
   dropChart() {
     if (this.chart) dropChart(this.book, this.sheet, this.chart);
