@@ -46,8 +46,18 @@ for (const scheme of ["light", "dark"] as const)
       await page.getByRole("button", { name: group, exact: true }).click();
     await page.getByRole("button", { name: "Add a mask" }).click();
     expect(await failures(page)).toEqual([]);
-    for (const tool of ["Crop", "Select a box", "Brush", "Retouch", "Shape", "Gradient"]) {
-      await page.getByRole("button", { name: tool, exact: true }).click();
+    for (const [key, tool] of [
+      ["c", "Crop"],
+      ["m", "Select a box"],
+      ["b", "Brush"],
+      ["r", "Retouch"],
+      ["u", "Shape"],
+      ["Shift+g", "Gradient"],
+    ] as const) {
+      await page.keyboard.press(key);
+      await expect(
+        page.getByRole("button", { name: tool, exact: true, pressed: true }),
+      ).toBeVisible();
       expect(await failures(page)).toEqual([]);
     }
     await page.keyboard.press("ControlOrMeta+Alt+c");
