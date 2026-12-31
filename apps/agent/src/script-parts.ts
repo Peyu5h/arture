@@ -66,6 +66,9 @@ export const results = (prompt: LanguageModelV4Prompt) =>
     m.role === "tool" ? m.content.flatMap((p) => (p.type === "tool-result" ? [p] : [])) : [],
   );
 
-// what a tool in the browser answered
-export const json = ({ output }: ReturnType<typeof results>[number]) =>
-  output.type === "json" ? output.value : null;
+// what a tool in the browser answered; beside a picture it comes as text
+export function json({ output }: ReturnType<typeof results>[number]) {
+  if (output.type === "json") return output.value;
+  const said = output.type === "content" ? output.value.find((p) => p.type === "text") : undefined;
+  return said ? JSON.parse(said.text) : null;
+}
