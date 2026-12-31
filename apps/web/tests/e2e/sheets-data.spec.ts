@@ -145,6 +145,7 @@ test("any action is found by its name, and an older version comes back", async (
   await panel(page, "History");
   const side = page.getByRole("complementary", { name: "History" });
   await side.getByRole("button", { name: "Save this version" }).click();
+  await expect(side.getByRole("textbox", { name: "Name of this version" })).toBeFocused();
   await page.keyboard.press("Enter");
   await go(page, "D2");
   await page.keyboard.type("5");
