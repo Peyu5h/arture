@@ -179,6 +179,54 @@ test("a promo out of nothing shows stock pictures, and goes again with one undo"
   await expect(clips(page)).toHaveCount(0);
 });
 
+test("stock footage goes in, and an old film look is laid over it", async ({ page }) => {
+  await start(page);
+  const file = await talk(page);
+  const thumb = await page.screenshot({
+    type: "jpeg",
+    clip: { x: 0, y: 0, width: 320, height: 180 },
+  });
+  const headers = { "access-control-allow-origin": "*" };
+  await page.route("https://videos.pexels.com/**", (r) =>
+    r.fulfill(
+      r.request().url().endsWith(".mp4")
+        ? { body: file.buffer, contentType: "video/mp4", headers }
+        : { body: thumb, contentType: "image/jpeg", headers },
+    ),
+  );
+  await page.route("**/api/clips?**", (r) => {
+    const at = "https://videos.pexels.com/dough";
+    const clip = {
+      id: "7",
+      provider: "pexels",
+      w: 1920,
+      h: 1080,
+      seconds: 8,
+      thumb: `${at}.jpg`,
+      preview: `${at}-small.mp4`,
+      files: [{ w: 1920, h: 1080, url: `${at}.mp4` }],
+      alt: "Hands kneading dough",
+      author: "Mara Lind",
+      authorUrl: "https://www.pexels.com/@mara",
+      page: "https://www.pexels.com/video/7",
+    };
+    return r.fulfill({ json: { ok: true, clips: [clip], errors: [], missing: [] } });
+  });
+  await page.getByRole("button", { name: "Ask Arture" }).click();
+  await ask(page, "Some footage of dough");
+  const shot = page.locator("[data-clip][data-type=video]");
+  await expect(shot).toHaveAttribute("aria-label", /Hands kneading dough/, { timeout: 30_000 });
+  await expect(total(page)).toHaveText(/00:03:00/);
+
+  await ask(page, "Make it look like an old film");
+  await expect(shot.locator("[data-effects]")).toHaveCount(1, { timeout: 20_000 });
+  const card = dock(page).getByRole("region", { name: "Make it an old film" });
+  await expect(card.locator("img")).toBeVisible();
+  await card.getByRole("button", { name: "Undo" }).click();
+  await expect(shot.locator("[data-effects]")).toHaveCount(0);
+  await expect(shot).toHaveCount(1);
+});
+
 test("the conversation and the edit are there after a reload", async ({ page }) => {
   await start(page);
   // nothing of the agent is loaded for somebody who only looks

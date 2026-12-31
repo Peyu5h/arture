@@ -67,6 +67,12 @@ it("brings back frames of what changed how it looks, and none for cuts and fades
   expect(momentsAfter(tl, { ops: [{ op: "update", id, props: { scale: 2 } }] }, had())).toEqual([
     60, 150, 240,
   ]);
+  const dress = { op: "dress", ids: [id], effects: ["vhs"] };
+  expect(momentsAfter(tl, { ops: [dress] }, had())).toEqual([60, 150, 240]);
+  expect(momentsAfter(tl, { ops: [{ op: "dress", mask: "box" }] }, had()).length).toBeGreaterThan(
+    0,
+  );
+  none({ op: "dress", ids: [id], curve: "hero" });
   expect(momentsAfter(tl, { ops: [{ op: "resize", w: 1080, h: 1920 }] }, had())).toEqual(
     moments(tl),
   );

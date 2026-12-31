@@ -1,5 +1,5 @@
 import { SHEET } from "@arture/ai-client/video";
-import { type Clip, captionsOf, isVisual, type Timeline } from "@arture/video";
+import { type Clip, captionsOf, isFootage, isVisual, type Timeline } from "@arture/video";
 import { z } from "zod";
 
 const FEWEST = 6;
@@ -49,6 +49,10 @@ export const Ops = z.object({
       style: z.string().optional().catch(undefined),
       name: z.string().optional(),
       texts: z.array(z.string()).optional().catch(undefined),
+      // of shots dressed, and with what
+      ids: z.array(z.string()).optional().catch(undefined),
+      effects: z.unknown().optional(),
+      mask: z.unknown().optional(),
       props: Words.optional(),
     }),
   ),
@@ -67,6 +71,10 @@ export function momentsAfter(tl: Timeline, input: unknown, had: ReadonlySet<stri
       o.op === "update" && Object.keys({ ...o.props }).some((k) => !PLAIN.has(k)) ? o.id : [],
     ),
   );
+  // a changing speed is no other picture
+  const dressed = ops.filter((o) => o.op === "dress" && (o.effects || o.mask));
+  const worn = (c: Clip) =>
+    isFootage(c) && dressed.some((o) => !o.ids || o.ids.includes(c.id) || !had.has(c.id));
   const captions = ops.filter((o) => CAPTIONS.has(o.op)).map((o) => o.id);
   if (captions.length) {
     // a look they share is judged by the first few
@@ -77,6 +85,8 @@ export function momentsAfter(tl: Timeline, input: unknown, had: ReadonlySet<stri
   const added = ops.some((o) => o.op === "add" || o.op === "title");
   const clips = [...tl.store.allClips()].filter(isVisual);
   return momentsOf(
-    clips.filter((c) => redone.has(c.id) || (added && !had.has(c.id) && c.type !== "video")),
+    clips.filter(
+      (c) => redone.has(c.id) || worn(c) || (added && !had.has(c.id) && c.type !== "video"),
+    ),
   );
 }

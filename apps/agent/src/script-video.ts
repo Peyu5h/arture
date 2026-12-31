@@ -15,8 +15,8 @@ const facts = (r: Result) => {
   return said ? JSON.parse(said.text) : json(r);
 };
 
-// asks when the message is a question, else cuts pauses, fades music, makes a promo or puts the
-// words on screen
+// asks when the message is a question, else cuts pauses, fades music, makes a promo, brings in
+// footage, dresses the shots as an old film or puts the words on screen
 export function videoStep(
   system: string,
   ask: string,
@@ -39,6 +39,10 @@ export function videoStep(
     if (/\bpauses?\b/i.test(ask)) return call("find_silences", {});
     if (/\bpromo\b/i.test(ask))
       return call("find_stock", { shots: [{ of: "warm oven" }, { of: "fresh bread" }] });
+    if (/\bfootage\b/i.test(ask))
+      return call("find_stock", { shots: [{ of: "kneading dough", kind: "clip" }] });
+    if (/\bold film\b/i.test(ask))
+      return edit("Make it an old film", { op: "dress", effects: ["old-film"], mask: "ellipse" });
     const song = system.match(/^ {2}(\S+) audio /m)?.[1];
     if (/\bfade\b/i.test(ask) && song)
       return edit("Fade the music out", { op: "update", id: song, props: { fadeOut: 2 } });
@@ -53,6 +57,8 @@ export function videoStep(
   }
   if (last.toolName === "find_stock") {
     const all = Stock.safeParse(facts(last)).data?.photos ?? [];
+    if (all[0]?.id.startsWith("clip:"))
+      return edit("Add footage", { op: "add", type: "video", dur: 3, asset: all[0].id });
     const files = all.filter((p, i) => all[i - 1]?.shot !== p.shot).map((p) => p.id);
     return edit("Make a promo", { op: "template", name: "event-promo", files });
   }
