@@ -82,7 +82,7 @@ export function putShape(s: Session, name: string) {
   drawn(s, name, boxed((w - side) / 2, (h - side) / 2, side, side));
 }
 // dark words on a light picture, light ones on a dark one
-function inkFor(s: Session) {
+export function inkFor(s: Session) {
   const px = whole(s, 24)?.data ?? [];
   let sum = 0;
   for (let i = 0; i < px.length; i += 4)

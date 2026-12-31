@@ -1,3 +1,6 @@
+import { LOCAL } from "@arture/photo";
+import dynamic from "next/dynamic";
+import { bringBack } from "@/components/history/restore";
 import { TextPresets } from "@/editor/insert/text-presets";
 import { putShape, putWords } from "../node/make";
 import { AdjustPanel } from "../panel/adjust";
@@ -9,6 +12,8 @@ import type { Panel } from "./list";
 import { PhotosPanel } from "./photos";
 import { ShapesPanel } from "./shapes";
 
+const HistoryPanel = dynamic(() => import("@/components/history/panel"), { ssr: false });
+
 export function SidePanel({
   s,
   panel,
@@ -19,6 +24,17 @@ export function SidePanel({
   onImport: () => void;
 }) {
   if (panel === "photos") return <PhotosPanel s={s} />;
+  if (panel === "history")
+    return (
+      <HistoryPanel
+        id={s.id}
+        ydoc={s.ydoc}
+        onRestore={(was) => {
+          bringBack(s.ydoc, was, LOCAL);
+          s.camera.fit(s.photo.size);
+        }}
+      />
+    );
   if (panel === "layers") return <Layers s={s} onImport={onImport} />;
   if (panel === "adjust") return <AdjustPanel s={s} />;
   if (s.photo.empty)

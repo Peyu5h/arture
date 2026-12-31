@@ -8,12 +8,14 @@ import {
   TooltipProvider,
   useDefaultLayout,
 } from "@arture/ui";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Actions } from "@/components/actions";
 import { EditorHeader } from "@/components/editor-header";
 import { PanelHead, Side, useSide } from "@/components/frame/side";
 import { ToolRow } from "@/components/frame/tools";
 import { useWide } from "@/components/frame/wide";
+import { useKeep } from "@/components/history/use-versions";
 import { localDocs } from "@/lib/local-docs";
 import { takeOver } from "@/video/handoff";
 import { bring } from "./bring";
@@ -37,6 +39,8 @@ import { ToolBar } from "./tool-bar";
 import { useSession } from "./use-session";
 import { ViewBar } from "./view-bar";
 
+// read when it is asked for
+const AskPanel = dynamic(() => import("./ask/panel"), { ssr: false });
 // there is room for the tools in the header
 const ROOMY = 1024;
 
@@ -141,13 +145,18 @@ function Work({ s, onImport }: { s: Session; onImport: () => void }) {
   useSession(s);
   const wide = useWide(ROOMY);
   const side = useSide<Panel>(s.id);
+  useKeep(s.id, s.ydoc);
   const { defaultLayout, onLayoutChanged } = useDefaultLayout({
     id: "arture:photo-layout",
     storage: localStorage,
   });
   return (
     <div className="flex min-h-0 flex-1 max-md:flex-col">
-      <Side side={side} items={PANELS} ask={null}>
+      <Side
+        side={side}
+        items={PANELS}
+        ask={<AskPanel s={s} focus={side.asks} onClose={() => side.show(null)} />}
+      >
         {(panel) => <SidePanel s={s} panel={panel} onImport={onImport} />}
       </Side>
       <main className="flex min-h-0 min-w-0 flex-1 flex-col">

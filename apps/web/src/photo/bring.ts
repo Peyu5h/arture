@@ -9,7 +9,7 @@ const LIST = new Intl.ListFormat("en");
 type Bottom = Parameters<typeof add>[1];
 
 // an empty photo gets its size and its lowest layer, which is not a step to take back
-function begin(s: Session, w: number, h: number, layer: Bottom) {
+export function begin(s: Session, w: number, h: number, layer: Bottom) {
   const { photo } = s;
   photo.edit(() => {
     photo.size = { w, h };
