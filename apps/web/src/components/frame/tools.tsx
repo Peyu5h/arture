@@ -13,6 +13,13 @@ export type ToolItem<T extends string> = {
 const ic = { size: 17, strokeWidth: 1.25, absoluteStrokeWidth: true, "aria-hidden": true } as const;
 const ON = "bg-accent text-accent-fg hover:bg-accent-hover";
 
+// the tools under the header, where that has no room for them
+export const ToolRow = ({ children }: { children: ReactNode }) => (
+  <div className="flex h-10 shrink-0 items-center overflow-x-auto border-border border-b bg-surface px-2 [scrollbar-width:none]">
+    {children}
+  </div>
+);
+
 // what the pointer does. tools that belong together share a place, which shows the last one used
 export function Tools<T extends string>({
   places,
