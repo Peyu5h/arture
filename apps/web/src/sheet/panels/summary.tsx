@@ -85,6 +85,7 @@ export function SummaryPanel({ s }: { s: Session }) {
           const as = `summary ${crypto.randomUUID()}`;
           const done = summarize(s.book, sheet, from, spec, as);
           if (!done.ok) return toast("Could not add it up", { description: `${done.error}.` });
+          setPicked({});
           s.open(done.sheet);
           // columns are as wide as what their formulas come to
           const all = Array.from({ length: done.area.c1 + 1 }, (_, c) => c);
