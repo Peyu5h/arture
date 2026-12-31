@@ -1,10 +1,13 @@
+import { PDF_SYSTEM, pdfTools } from "@arture/ai-client/pdf-tools";
 import type { ToolSet } from "ai";
 import { z } from "zod";
 
 // kinds of files the agent works on besides designs and videos: each has a fixed prompt, tools that
 // run in the browser, and a page of plain text that says what is in the open one
 export type FileWork = { system: string; tools: ToolSet };
-export const FILES = {} satisfies Record<string, FileWork>;
+export const FILES = {
+  pdf: { system: PDF_SYSTEM, tools: pdfTools },
+} satisfies Record<string, FileWork>;
 
 const LONGEST = 60_000;
 export const FileBody = z.object({
