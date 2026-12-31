@@ -22,6 +22,14 @@ const WHY: Record<string, string> = {
   NotReadableError: "Another program is using the microphone.",
 };
 
+// what was said before the picture moved is left out, unless that is all there is
+export function heard(seconds: number, ahead: number, fps: number) {
+  const whole = Math.floor(seconds * fps);
+  const late = Math.round(ahead * fps);
+  const from = late < whole ? late : 0;
+  return { from, dur: whole - from };
+}
+
 // records a voice from the playhead on while the video plays, and puts it where it was spoken
 export class Recorder {
   private take: Take = { at: "idle" };
@@ -144,9 +152,9 @@ export class Recorder {
       session,
       new File([blob], `Voice ${many + 1}.${kind}`, { type: blob.type }),
     );
-    const from = Math.round(ahead * fps);
-    const dur = got.ok ? Math.floor(got.asset.seconds * fps) - from : 0;
-    if (!got.ok || dur < 1) return false;
+    if (!got.ok) return false;
+    const { from, dur } = heard(got.asset.seconds, ahead, fps);
+    if (dur < 1) return false;
     const made = put(session, "Record a voice", [
       ...got.ops,
       {
