@@ -30,10 +30,11 @@ export class Book implements Places {
   readonly root: Y.Map<Y.Map<unknown>>;
   private open = new Map<string, Sheet>();
   private last: string | undefined;
+  private inside = false;
   private listeners = new Set<(changes: Change[]) => void>();
 
   constructor(
-    readonly doc: Y.Doc,
+    readonly doc = new Y.Doc(),
     private size = { rows: ROWS, cols: COLS },
   ) {
     this.root = doc.getMap("sheets");
@@ -54,11 +55,15 @@ export class Book implements Places {
 
   // everything in it is one step back; so are edits in a row that go by the same name
   edit<T>(fn: () => T, as?: string): T {
+    // a part of an edit that is under way goes by the name of the whole
+    if (this.inside) return fn();
     const joins = as !== undefined && as === this.last;
     this.history.captureTimeout = joins ? Number.POSITIVE_INFINITY : 0;
+    this.inside = true;
     try {
       return this.doc.transact(fn, LOCAL);
     } finally {
+      this.inside = false;
       this.last = as;
     }
   }

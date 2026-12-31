@@ -59,13 +59,18 @@ export function compare(a: Result | null | undefined, b: Result | null | undefin
   return down ? -by : by;
 }
 
+export const unsortable = (sheet: Sheet, b: Rect) =>
+  sheet.merges.some((m) => meet(m, b))
+    ? "Merged cells cannot be sorted. Unmerge them first."
+    : undefined;
+
 // whole rows of the area change places, with their looks; what a formula reads beside it
 // goes along as copying would
 export function sort(book: Book, sheet: Sheet, area: Rect, keys: SortKey[]): Done {
   const b = sheet.trimmed(area);
   if (!b) return { ok: true };
-  if (sheet.merges.some((m) => meet(m, b)))
-    return { ok: false, error: "Merged cells cannot be sorted. Unmerge them first." };
+  const error = unsortable(sheet, b);
+  if (error) return { ok: false, error };
   const rows = Array.from({ length: b.r1 - b.r0 + 1 }, (_, i) => b.r0 + i);
   const values = keys.map(({ c }) => rows.map((r) => sheet.value(r, c)));
   const order = rows.map((_, i) => i);

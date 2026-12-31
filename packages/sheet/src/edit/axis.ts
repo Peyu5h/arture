@@ -132,8 +132,9 @@ export function resize(
     }
   });
 }
-export const isFitted = (sheet: Sheet, r: number) =>
-  typeof sheet.part("sizes").get(`r${sheet.rows.id(r)}`) !== "number";
+// whether nobody sized it by hand
+export const isFitted = (sheet: Sheet, side: Side, i: number) =>
+  typeof sheet.part("sizes").get(letter(side) + axisOf(sheet, side).id(i)) !== "number";
 // every row or column at once
 export function resizeAll(book: Book, sheet: Sheet, side: Side, px: number) {
   book.edit(() => {

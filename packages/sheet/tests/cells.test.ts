@@ -254,7 +254,7 @@ it("takes a batch whole or not at all", () => {
     styles: [{ at: "B2:C2", style: { bold: true } }],
     clear: ["A1"],
   });
-  expect(done).toEqual({ ok: true, written: 5 });
+  expect(done).toEqual({ ok: true, written: 5, sheet: sheet.id, areas: [at("B2:C4")] });
   expect(shown(sheet, "A1:C4")).toEqual([
     ["", "", ""],
     ["", "Rent", "900"],
