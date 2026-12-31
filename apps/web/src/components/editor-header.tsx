@@ -1,5 +1,5 @@
 import { Button, cn, Tooltip } from "@arture/ui";
-import { ChevronLeft, Redo2, Undo2 } from "lucide-react";
+import { ChevronLeft, Command, Redo2, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useSyncExternalStore } from "react";
 import { ModeSwitch } from "@/components/theme-switch";
@@ -22,7 +22,10 @@ export function EditorHeader({
   id,
   what,
   steps,
+  title,
+  middle,
   tools,
+  onSearch,
   children,
 }: {
   id: string;
@@ -30,13 +33,25 @@ export function EditorHeader({
   what: string;
   // absent while the file is being opened
   steps: Steps | null;
+  // in place of the name, where the page itself shows that
+  title?: ReactNode;
+  // what the pointer does, on a desk
+  middle?: ReactNode;
   tools?: ReactNode;
+  // opens the list of all actions
+  onSearch?: () => void;
   // the export button, which needs an open file
   children: ReactNode;
 }) {
   const saved = steps ? "Saved on this device" : "Opening";
   return (
-    <header className="grid h-12 shrink-0 grid-cols-[1fr_auto] items-center gap-2 border-border border-b bg-surface px-2">
+    <header
+      data-chrome
+      className={cn(
+        "z-(--z-panel) grid h-12 shrink-0 grid-cols-[1fr_auto] items-center gap-2 border-border border-b bg-surface px-2",
+        middle && "md:grid-cols-[1fr_auto_1fr]",
+      )}
+    >
       <div className="flex min-w-0 items-center gap-1">
         <Tooltip label="All designs">
           <Button asChild variant="ghost" size="icon" aria-label="All designs">
@@ -45,19 +60,32 @@ export function EditorHeader({
             </Link>
           </Button>
         </Tooltip>
-        <Title id={id} what={what} />
+        {title ?? <Title id={id} what={what} />}
         <span title={saved} className="flex shrink-0 items-center gap-1.5 text-fg-subtle text-xs">
           <span
             aria-hidden
             className={cn("size-1.5 rounded-full", steps ? "bg-success" : "bg-fg-subtle")}
           />
-          <span className="max-lg:sr-only">{saved}</span>
+          <span className="max-xl:sr-only">{saved}</span>
         </span>
       </div>
+      {middle && <div className="max-md:hidden">{middle}</div>}
       <div className="flex items-center justify-end gap-1">
         {tools}
+        {onSearch && (
+          <Tooltip label="Actions" keys="Mod K">
+            <button
+              type="button"
+              aria-label="Search actions"
+              onClick={onSearch}
+              className={cn(iconBtn, "max-lg:hidden")}
+            >
+              <Command {...icon} />
+            </button>
+          </Tooltip>
+        )}
         <StepButtons steps={steps} />
-        <div className="mx-1 max-md:hidden">
+        <div className="mx-1 max-xl:hidden">
           <ModeSwitch />
         </div>
         {children}
