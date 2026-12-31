@@ -35,22 +35,27 @@ export function EditorRail<P extends string>({
   onPanel: (p: P | "ask" | null) => void;
 }) {
   const feels = useSyncExternalStore(agentFocus.subscribe, mood, () => "idle" as const);
-  const item = (id: P | "ask", label: string, icon: ReactNode, name?: string, extra?: string) => (
+  const item = (id: P | "ask", label: string, icon: ReactNode, more: Partial<RailItem<P>> = {}) => (
     <button
       key={id}
       type="button"
-      aria-label={name}
+      aria-label={id === "ask" ? "Ask Arture" : undefined}
       aria-pressed={panel === id}
       data-anim={id === "text" ? "text-panel" : id}
       onClick={() => onPanel(panel === id ? null : id)}
       className={cn(
         "rail-btn anim relative flex h-14 min-w-[52px] shrink-0 flex-col items-center justify-center gap-1 rounded-sm text-fg-muted transition-colors duration-(--duration-fast) hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2 max-md:flex-1 md:w-[60px]",
         panel === id && "bg-surface-active text-fg",
-        extra,
+        more.className,
       )}
     >
       {icon}
       <span className="text-[11px] leading-none">{label}</span>
+      {!!more.count && (
+        <span className="absolute top-1.5 right-3 grid h-3.5 min-w-3.5 place-items-center rounded-full bg-fg px-1 text-[9px] text-bg tabular-nums">
+          {more.count}
+        </span>
+      )}
     </button>
   );
   return (
@@ -59,28 +64,20 @@ export function EditorRail<P extends string>({
       data-chrome
       className="flex shrink-0 gap-0.5 overflow-auto border-border bg-surface [scrollbar-width:none] max-md:order-last max-md:border-t max-md:px-1 max-md:pb-[env(safe-area-inset-bottom)] md:flex-col md:border-r md:px-1.5 md:py-2"
     >
-      {item("ask", "Arture", met ? <Mascot mood={feels} size={24} /> : <Face />, "Ask Arture")}
+      {item("ask", "Arture", met ? <Mascot mood={feels} size={24} /> : <Face />)}
       <span aria-hidden className="mx-2 my-1 h-px shrink-0 bg-border max-md:hidden" />
-      {items.map(({ id, label, Icon, count, className }) =>
+      {items.map((it) =>
         item(
-          id,
-          label,
-          <>
-            <Icon
-              size={20}
-              strokeWidth={1.25}
-              absoluteStrokeWidth
-              aria-hidden
-              className="text-fg"
-            />
-            {!!count && (
-              <span className="absolute top-1.5 right-3 grid h-3.5 min-w-3.5 place-items-center rounded-full bg-fg px-1 text-[9px] text-bg tabular-nums">
-                {count}
-              </span>
-            )}
-          </>,
-          count ? `${label}, ${count}` : undefined,
-          className,
+          it.id,
+          it.label,
+          <it.Icon
+            size={20}
+            strokeWidth={1.25}
+            absoluteStrokeWidth
+            aria-hidden
+            className="text-fg"
+          />,
+          it,
         ),
       )}
     </nav>
