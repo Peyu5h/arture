@@ -35,7 +35,6 @@ async function opened(s: PdfSession, file: File) {
 }
 
 async function bringPdf(s: PdfSession, file: File, after?: string) {
-  if (file.size > LARGEST) throw new Error(`${file.name} is over 300 MB`);
   const bytes = await opened(s, file);
   if (!bytes) return;
   const name = await keepFile(s.id, new Blob([bytes as BlobPart], { type: "application/pdf" }));
@@ -76,9 +75,22 @@ export function bringPages(s: PdfSession, files: readonly File[], after?: string
     const first = s.empty;
     let place = after;
     for (const file of files) {
-      if (isPdf(file)) place = (await bringPdf(s, file, place)) ?? place;
-      else if (isImageFile(file)) place = (await bringPicture(s, file, place)) ?? place;
-      else toast(`${file.name} cannot be added`, { description: "PDF files and pictures can." });
+      if (file.size > LARGEST) {
+        toast(`${file.name} is too large`, { description: "Files up to 300 MB can be added." });
+        continue;
+      }
+      const bring = isPdf(file) ? bringPdf : isImageFile(file) ? bringPicture : null;
+      if (!bring) {
+        toast(`${file.name} cannot be added`, { description: "PDF files and pictures can." });
+        continue;
+      }
+      try {
+        place = (await bring(s, file, place)) ?? place;
+      } catch (e) {
+        // the other files are still wanted
+        console.warn(e);
+        toast.error(`${file.name} could not be read`, { description: "It may be damaged." });
+      }
     }
     if (!first || s.empty) return;
     // stepping back to nothing helps nobody
@@ -91,12 +103,8 @@ export function bringPages(s: PdfSession, files: readonly File[], after?: string
 export const blankPage = (s: PdfSession, after?: string) =>
   addPages(s, [{ w: s.page?.w ?? A4.w, h: s.page?.h ?? A4.h }], after);
 
-// a picture laid on the page at a point of the screen
-export async function placePicture(
-  s: PdfSession,
-  file: File,
-  at?: { clientX: number; clientY: number },
-) {
+type Spot = { clientX: number; clientY: number };
+async function placePicture(s: PdfSession, file: File, at?: Spot) {
   const { vp, page } = s;
   if (!vp || !page) return;
   const { asset, name, width, height } = await pictureOf(s, file);
@@ -122,3 +130,9 @@ export async function placePicture(
   ]);
   if (ids.tmp_1) s.engine.select([ids.tmp_1]);
 }
+
+// pictures laid on the page at a point of the screen, or in its middle
+export const addPictures = (s: PdfSession, files: readonly File[], at?: Spot) =>
+  s.during("Adding", async () => {
+    for (const f of files) await placePicture(s, f, at);
+  });

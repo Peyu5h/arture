@@ -24,10 +24,12 @@ const PNG = Buffer.from(
 test("files are put together, and pages moved, turned and taken out", async ({ page }) => {
   await openPdf(page, [
     upload("Lease.pdf", await sample(["one", "two", "three"])),
+    upload("Broken.pdf", Buffer.from("%PDF-1.7 and nothing else")),
     upload("Notes.pdf", await sample(["four"])),
     { name: "stamp.png", mimeType: "image/png", buffer: PNG },
   ]);
   await count(page, "5 pages");
+  await expect(page.getByText("Broken.pdf could not be read")).toBeVisible();
   await expect(page.getByLabel("PDF title")).toHaveValue("Lease");
   await thumb(page, 3).click();
   await page.keyboard.press("Alt+ArrowUp");

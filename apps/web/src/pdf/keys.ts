@@ -4,7 +4,7 @@ import { on, typing } from "@/editor/on";
 import { ready } from "@/lib/command";
 import { matches, taken } from "@/lib/keys";
 import { isImageFile } from "@/lib/store-file";
-import { placePicture } from "./bring";
+import { addPictures } from "./bring";
 import { COMMANDS } from "./commands";
 import type { PdfSession } from "./session";
 
@@ -25,9 +25,7 @@ function pastePictures(s: PdfSession, e: ClipboardEvent) {
   e.preventDefault();
   // the canvas would send a copy to the uploads, and what is in a pdf stays here
   e.stopImmediatePropagation();
-  void s.during("Adding", async () => {
-    for (const f of files) await placePicture(s, f);
-  });
+  void addPictures(s, files);
 }
 
 export function bindKeys(s: PdfSession) {

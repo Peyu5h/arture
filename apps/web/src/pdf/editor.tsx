@@ -3,8 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import { CommandSearch } from "@/components/command-search";
 import { EditorHeader } from "@/components/editor-header";
 import { localDocs } from "@/lib/local-docs";
+import { isImageFile } from "@/lib/store-file";
 import { takeOver } from "@/video/handoff";
-import { bringPages, placePicture } from "./bring";
+import { addPictures, bringPages } from "./bring";
 import { COMMANDS, GROUPS } from "./commands";
 import { type Drawer, Drawers } from "./drawers";
 import { FindBar } from "./find-bar";
@@ -97,7 +98,10 @@ function Work({ s }: { s: PdfSession }) {
         const files = [...e.dataTransfer.files];
         if (!files.length) return;
         e.preventDefault();
-        void bringPages(s, files);
+        // pictures land where they are dropped, files after the last page
+        if (empty || !files.every(isImageFile)) return void bringPages(s, files);
+        const { clientX, clientY } = e;
+        void addPictures(s, files, { clientX, clientY });
       }}
     >
       <Toolbar s={s} onPicture={() => picture.current?.click()} />
@@ -125,9 +129,7 @@ function Work({ s }: { s: PdfSession }) {
         onChange={(e) => {
           const files = [...(e.target.files ?? [])];
           e.target.value = "";
-          void s.during("Adding", async () => {
-            for (const f of files) await placePicture(s, f);
-          });
+          void addPictures(s, files);
         }}
       />
       <div className="relative flex min-h-0 flex-1" inert={!!s.busy}>

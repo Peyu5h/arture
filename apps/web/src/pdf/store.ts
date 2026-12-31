@@ -7,6 +7,10 @@ function open() {
     r.onsuccess = () => resolve(r.result);
     r.onerror = () => reject(r.error);
   });
+  // asked for again the next time
+  db.catch(() => {
+    db = undefined;
+  });
   return db;
 }
 
