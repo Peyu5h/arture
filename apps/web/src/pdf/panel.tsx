@@ -58,7 +58,7 @@ export function PropsPanel({ s, open }: { s: PdfSession; open: boolean }) {
     <aside
       aria-label="Settings"
       className={cn(
-        "w-64 shrink-0 overflow-y-auto border-border border-l bg-surface",
+        "w-70 shrink-0 overflow-y-auto border-border border-l bg-surface",
         drawerClass(open),
       )}
     >
