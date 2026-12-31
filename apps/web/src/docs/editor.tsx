@@ -8,8 +8,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Actions } from "@/components/actions";
 import { EditorHeader } from "@/components/editor-header";
 import { Side } from "@/components/frame/side";
+import { useKeep } from "@/components/history/use-versions";
 import { takeFirst } from "@/lib/first-ask";
-import { docHref, type LocalDoc, localDocs } from "@/lib/local-docs";
+import { docHref, localDocs } from "@/lib/local-docs";
 import { handOver, isWriting, takeOver } from "@/video/handoff";
 import { openFile } from "./convert/files";
 import "./docs.css";
@@ -17,12 +18,8 @@ import "./text.css";
 import "./blocks.css";
 import "./print.css";
 import { COMMANDS, GROUPS, MORE_KEYS } from "./commands";
-import { type Block, READY } from "./edit/block-list";
-import { insertBlock, newLine, turnInto } from "./edit/blocks";
-import { fill } from "./edit/fill";
+import { fill, restore } from "./edit/fill";
 import { makeEditor } from "./edit/make";
-import { openPages } from "./edit/slash";
-import { linkTo } from "./nodes/page-link";
 import { BlocksPanel } from "./side/blocks";
 import { panels } from "./side/list";
 import { OutlinePanel } from "./side/outline";
@@ -41,12 +38,14 @@ import { Path } from "./ui/path";
 import { Starts } from "./ui/starts";
 import { stepsOf } from "./ui/steps";
 import { Title } from "./ui/title";
+import { useBlocks } from "./ui/use-blocks";
 import { useComments } from "./ui/use-comments";
 import { useDocument } from "./ui/use-document";
 import type { Mode } from "./write/choices";
 
 // read when they are asked for
 const AskPanel = dynamic(() => import("./ask/panel"), { ssr: false });
+const HistoryPanel = dynamic(() => import("@/components/history/panel"), { ssr: false });
 const DesignPicker = dynamic(() => import("./ui/design-picker"), { ssr: false });
 
 export function DocEditor({ id }: { id: string }) {
@@ -56,7 +55,6 @@ export function DocEditor({ id }: { id: string }) {
   const [linking, setLinking] = useState(false);
   const [searching, setSearching] = useState(false);
   const [menu, setMenu] = useState(false);
-  const [designs, setDesigns] = useState(false);
   const [writing, setWriting] = useState<Mode | null>(null);
   const [named, setNamed] = useState(false);
   const [scroller, setScroller] = useState<HTMLElement | null>(null);
@@ -70,6 +68,8 @@ export function DocEditor({ id }: { id: string }) {
   const comments = useComments(open?.ydoc, side.panel === "comments");
   const { add: comment } = comments;
   const { ask, input } = useFileWindow(id, editor, open?.page ?? null);
+
+  useKeep(id, open?.ydoc);
 
   const steps = useMemo(() => editor && stepsOf(editor), [editor]);
 
@@ -129,25 +129,10 @@ export function DocEditor({ id }: { id: string }) {
     return () => removeEventListener("keydown", key);
   }, [opened, show]);
 
-  const pick = (b: Block) => {
-    if (!editor) return;
-    const ready = READY[b.id];
-    if (b.text) turnInto(editor, b.id);
-    else if (ready) insertBlock(editor, ready());
-    else if (b.id === "picture") ask("picture");
-    else if (b.id === "write") setWriting("new");
-    else if (b.id === "pageLink") openPages(editor);
-    else if (b.id === "page") {
-      const made = localDocs.createDoc({ parent: id });
-      editor.commands.insertContent(linkTo(made));
-      router.push(docHref(made));
-    } else setDesigns(true);
-  };
-  // from the panel it goes in on a line of its own
-  const add = (b: Block) => {
-    if (editor && b.text) newLine(editor);
-    pick(b);
-  };
+  const { pick, add, designs } = useBlocks(id, editor, {
+    picture: () => ask("picture"),
+    write: setWriting,
+  });
   const doc = editor &&
     open && {
       editor,
@@ -160,12 +145,6 @@ export function DocEditor({ id }: { id: string }) {
       file: () => ask("file"),
       search: () => setSearching(true),
     };
-  const place = (d: LocalDoc) => {
-    setDesigns(false);
-    const width = d.h > d.w ? 60 : 100;
-    const attrs = { id: d.id, title: d.title, w: d.w, h: d.h, width };
-    if (editor) insertBlock(editor, { type: "design", attrs });
-  };
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: drop target; the menu is the accessible path
@@ -235,7 +214,9 @@ export function DocEditor({ id }: { id: string }) {
               <PagesPanel id={id} onClose={() => side.show(null)} />
             ) : panel === "comments" ? (
               <div ref={setList} className="space-y-2 p-3" />
-            ) : !editor ? null : panel === "blocks" ? (
+            ) : !editor || !open ? null : panel === "history" ? (
+              <HistoryPanel id={id} ydoc={open.ydoc} onRestore={(was) => restore(editor, was)} />
+            ) : panel === "blocks" ? (
               <BlocksPanel onPick={add} />
             ) : (
               scroller && <OutlinePanel editor={editor} scroller={scroller} />
@@ -298,7 +279,7 @@ export function DocEditor({ id }: { id: string }) {
         open={searching}
         onOpenChange={setSearching}
       />
-      {designs && <DesignPicker open={designs} onOpenChange={setDesigns} onPick={place} />}
+      {designs.open && <DesignPicker {...designs} />}
     </div>
   );
 }

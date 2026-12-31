@@ -1,5 +1,8 @@
 import type { Editor } from "@tiptap/core";
+import { yXmlFragmentToProsemirrorJSON } from "@tiptap/y-tiptap";
+import type { Doc } from "yjs";
 import { localDocs, UNTITLED_DOC } from "@/lib/local-docs";
+import { FIELD } from "../session";
 import type { StartId } from "../starts";
 import { replaceAll } from "./replace";
 
@@ -13,3 +16,7 @@ export async function fill(id: string, editor: Editor, what: string) {
   if ((localDocs.get(id)?.title ?? UNTITLED_DOC) === UNTITLED_DOC)
     localDocs.update(id, { title: start.title });
 }
+
+// the text as it was then. comments stay with the words that are still there
+export const restore = (editor: Editor, was: Doc) =>
+  replaceAll(editor, yXmlFragmentToProsemirrorJSON(was.getXmlFragment(FIELD)).content ?? []);
