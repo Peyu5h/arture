@@ -72,6 +72,8 @@ test("only what is selected is painted on, and it can become a layer", async ({ 
   await openPhoto(page);
   await page.keyboard.press("w");
   await stroke(page, [0.8, 0.8]);
+  await expect(page.getByRole("button", { name: "With the selection" })).toBeVisible();
+  await expect(page.getByRole("status")).toHaveCount(0);
   await page.keyboard.press("Alt+Delete");
   await shows(page, [0.8, 0.8], [28, 28, 28]);
   await shows(page, [0.8, 0.3], SKY);
