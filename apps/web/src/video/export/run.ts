@@ -45,6 +45,14 @@ export const runBackward = (
     work: { type: "backward", blob, ...part, path },
   }));
 
+// writes a copy of a file without the noise in its sound
+export const runClean = (blob: Blob, seconds: number, onProgress: (part: number) => void) =>
+  write(onProgress, async (path) => ({
+    ok: true,
+    work: { type: "clean", blob, seconds, path },
+  }));
+export type Writing = ReturnType<typeof runClean>;
+
 function write(onProgress: (part: number) => void, make: (path: string) => Promise<Made>) {
   const worker = new Worker(new URL("./export.worker.ts", import.meta.url), { type: "module" });
   const send = (m: ToWorker) => worker.postMessage(m);

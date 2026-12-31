@@ -35,6 +35,12 @@ export const ToWorker = z.discriminatedUnion("type", [
     to: z.number(),
     path: z.string(),
   }),
+  z.object({
+    type: z.literal("clean"),
+    blob: z.instanceof(Blob),
+    seconds: z.number(),
+    path: z.string(),
+  }),
   z.object({ type: z.literal("cancel") }),
 ]);
 export type ToWorker = z.infer<typeof ToWorker>;

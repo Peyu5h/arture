@@ -5,6 +5,7 @@ import {
   exportSound,
   StreamTarget,
   writeBackward,
+  writeClean,
 } from "@arture/video/export";
 import { type ExportFont, type FromWorker, ToWorker } from "./protocol";
 
@@ -32,9 +33,11 @@ self.onmessage = async (e: MessageEvent<unknown>) => {
     const r =
       m.type === "backward"
         ? await writeBackward({ ...m, ...to })
-        : m.type === "sound"
-          ? await exportSound({ cut: m.cut, blobOf: async (id) => m.files.get(id), ...to })
-          : await exportCut({ ...(await setUp(m)), ...to });
+        : m.type === "clean"
+          ? await writeClean({ ...m, ...to })
+          : m.type === "sound"
+            ? await exportSound({ cut: m.cut, blobOf: async (id) => m.files.get(id), ...to })
+            : await exportCut({ ...(await setUp(m)), ...to });
     if (!r.ok) return scope.postMessage({ type: "failed", error: r.error });
     const bytes = target instanceof BufferTarget ? target.buffer : null;
     scope.postMessage({ type: "done", ...(bytes && { bytes }) }, bytes ? [bytes] : []);
