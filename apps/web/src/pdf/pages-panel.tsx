@@ -7,15 +7,15 @@ import {
   Tooltip,
 } from "@arture/ui";
 import { FilePlus2, Files, RotateCw, Trash2 } from "lucide-react";
-import { type KeyboardEvent, type MouseEvent, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { CommandItems } from "@/components/command-items";
 import { ready } from "@/lib/command";
 import { command } from "./commands";
 import { drawerClass } from "./drawers";
 import { PAGES_LIST } from "./keys";
+import { Row } from "./page-row";
 import { movePages, removePages } from "./pages";
 import type { PageNode, PdfSession } from "./session";
-import { Thumb } from "./thumb";
 import { useSession } from "./use-session";
 import { showPage } from "./view";
 
@@ -177,86 +177,3 @@ export function PagesPanel({ s, open: shown }: { s: PdfSession; open: boolean })
 // the first page from there on that is not itself being moved
 const beforeAt = (pages: PageNode[], moving: ReadonlySet<string>, at: number) =>
   pages.slice(at).find((p) => !moving.has(p.id))?.id ?? null;
-
-type Row = {
-  s: PdfSession;
-  page: PageNode;
-  n: number;
-  open: boolean;
-  on: boolean;
-  line: "top" | "bottom" | null;
-  onChoose: (e: MouseEvent) => void;
-  onMenu: () => void;
-  onKeys: (e: KeyboardEvent) => void;
-  onDrag: () => void;
-  onOver: (below: boolean) => void;
-  onDrop: () => void;
-};
-const DRAG = "application/x-arture-pages";
-
-function Row({
-  s,
-  page,
-  n,
-  open,
-  on,
-  line,
-  onChoose,
-  onMenu,
-  onKeys,
-  onDrag,
-  onOver,
-  onDrop,
-}: Row) {
-  return (
-    <li className="relative px-2">
-      {line && (
-        <span
-          aria-hidden
-          className={cn(
-            "absolute inset-x-3 h-0.5 bg-accent",
-            line === "top" ? "-top-px" : "-bottom-px",
-          )}
-        />
-      )}
-      <button
-        type="button"
-        data-page={page.id}
-        aria-label={`Page ${n}`}
-        aria-current={open ? "page" : undefined}
-        aria-pressed={on}
-        draggable
-        onClick={onChoose}
-        onContextMenu={onMenu}
-        onKeyDown={onKeys}
-        onDragStart={(e) => {
-          onDrag();
-          e.dataTransfer.effectAllowed = "move";
-          e.dataTransfer.setData(DRAG, page.id);
-        }}
-        onDragOver={(e) => {
-          if (!e.dataTransfer.types.includes(DRAG)) return;
-          e.preventDefault();
-          const r = e.currentTarget.getBoundingClientRect();
-          onOver(e.clientY > r.top + r.height / 2);
-        }}
-        onDrop={(e) => {
-          if (!e.dataTransfer.types.includes(DRAG)) return;
-          e.preventDefault();
-          e.stopPropagation();
-          onDrop();
-        }}
-        className={cn(
-          "flex w-full flex-col items-center gap-1 rounded-sm py-2 text-fg-muted text-xs tabular-nums hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2",
-          on && "bg-surface-active text-fg",
-          open && "font-medium text-fg",
-        )}
-      >
-        <span className={cn("ring-1 ring-border", open && "ring-2 ring-fg")}>
-          <Thumb s={s} page={page} />
-        </span>
-        {n}
-      </button>
-    </li>
-  );
-}
