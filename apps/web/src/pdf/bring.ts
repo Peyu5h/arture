@@ -1,6 +1,7 @@
 import { toast } from "@arture/ui";
 import { localDocs } from "@/lib/local-docs";
 import { isImageFile } from "@/lib/store-file";
+import { isPdf } from "@/video/handoff";
 import { addPages } from "./pages";
 import type { PdfSession } from "./session";
 import { keepFile } from "./store";
@@ -8,7 +9,6 @@ import { keepFile } from "./store";
 const A4 = { w: 595, h: 842 };
 const LARGEST = 300e6;
 export const PICTURE = "pdf:";
-export const isPdf = (f: File) => f.type === "application/pdf" || /\.pdf$/i.test(f.name);
 
 const ask = (s: PdfSession, name: string, again: boolean) =>
   new Promise<string | null>((resolve) => {

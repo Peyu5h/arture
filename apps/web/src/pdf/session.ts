@@ -1,9 +1,12 @@
 import type { Engine } from "@arture/engine";
 import type { Reach } from "@arture/pdf";
+import type { Value } from "@arture/pdf/write";
 import type { NodeOf } from "@arture/schema";
 import { toast } from "@arture/ui";
+import type * as Y from "yjs";
 import type { Viewport } from "@/editor/viewport";
 import { drawOver } from "./draw";
+import { Forms } from "./form/fields";
 import { Reader } from "./reader";
 import { Sheets } from "./sheets";
 import { readFile } from "./store";
@@ -12,11 +15,17 @@ import { type PageWords, Words } from "./words";
 import { Work } from "./work/work";
 
 export type PageNode = NodeOf<"page">;
+type Box = { x: number; y: number; w: number; h: number };
 export type Question = {
   name: string;
   again: boolean;
   answer: (password: string | null) => void;
 };
+
+function watch(map: Y.Map<Value>, l: () => void) {
+  map.observe(l);
+  return () => map.unobserve(l);
+}
 
 // one open pdf and what is being done with it, with nothing from react
 export class PdfSession {
@@ -24,6 +33,7 @@ export class PdfSession {
   readonly reader: Reader;
   readonly sheets: Sheets;
   readonly words: Words;
+  readonly forms: Forms;
   readonly draw: ReturnType<typeof drawOver>;
   vp: Viewport | null = null;
   // a tool of this editor; the others are the canvas's
@@ -35,6 +45,8 @@ export class PdfSession {
   busy: string | null = null;
   // the page after which files are being picked; undefined while nobody is asked for any
   picking: string | null | undefined = undefined;
+  // where a signature is being asked for: in the middle of the screen, or in a field for one
+  signing: "here" | { page: string; box: Box } | null = null;
   // the window for saving, and which pages it begins with
   saving: "all" | "chosen" | null = null;
   searching = false;
@@ -62,8 +74,12 @@ export class PdfSession {
     this.sheets = new Sheets(this.reader, this.work, bytes, () => this.redraw());
     this.draw = drawOver(this.sheets);
     this.words = new Words(this.reader);
+    const values = engine.ydoc.getMap<Value>("values");
+    engine.history.manager.addToScope(values);
+    this.forms = new Forms(this.reader, values);
     this.offs = [
       engine.store.subscribe(this.changed),
+      watch(values, this.changed),
       engine.onSelect(() => {
         if (engine.selected.length) this.pick([]);
         this.changed();
@@ -153,9 +169,22 @@ export class PdfSession {
     this.chosen = new Set(pages);
     this.changed();
   }
-  set<K extends "asking" | "busy" | "picking" | "saving" | "searching">(key: K, value: this[K]) {
+  set<K extends "asking" | "busy" | "picking" | "signing" | "saving" | "searching">(
+    key: K,
+    value: this[K],
+  ) {
     Object.assign(this, { [key]: value });
     this.changed();
+  }
+
+  fill(file: string, field: string, value: Value) {
+    this.engine.transact(() => this.forms.values.set(`${file}/${field}`, value));
+  }
+
+  async hasForm() {
+    const files = new Set(this.pages.flatMap((p) => p.source?.file ?? []));
+    const docs = await Promise.all([...files].map((f) => this.reader.file(f)));
+    return (await Promise.all(docs.map((d) => d.getFieldObjects()))).some((f) => f !== null);
   }
 
   // something that takes a moment, one at a time

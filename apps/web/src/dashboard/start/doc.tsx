@@ -1,4 +1,4 @@
-import { FileUp } from "lucide-react";
+import { FilePenLine, FileUp } from "lucide-react";
 import { useRef } from "react";
 import { PageArt, STARTS } from "@/docs/ui/start-art";
 import { useMaker } from "./make";
@@ -9,6 +9,7 @@ const BIG = 1.2;
 export function DocStarts() {
   const make = useMaker();
   const input = useRef<HTMLInputElement>(null);
+  const pdf = useRef<HTMLInputElement>(null);
   return (
     <>
       <h2 className="font-semibold text-sm">What kind of document?</h2>
@@ -34,6 +35,24 @@ export function DocStarts() {
             <FileUp size={20} strokeWidth={1.25} absoluteStrokeWidth />
           </Sheet>
         </Begin>
+        <Begin
+          name="Open a PDF"
+          note="Change, sign, merge or split it"
+          onClick={() => pdf.current?.click()}
+        >
+          <Sheet w={210} h={273} zoom={BIG} className="border-dashed">
+            <FilePenLine size={20} strokeWidth={1.25} absoluteStrokeWidth />
+          </Sheet>
+        </Begin>
+        <input
+          ref={pdf}
+          type="file"
+          multiple
+          accept=".pdf,application/pdf"
+          aria-label="Choose PDF files"
+          className="hidden"
+          onChange={(e) => e.target.files?.length && make.pdf([...e.target.files])}
+        />
         <input
           ref={input}
           type="file"

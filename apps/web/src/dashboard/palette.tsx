@@ -10,6 +10,7 @@ import {
 } from "@arture/ui";
 import {
   FileImage,
+  FilePenLine,
   FileText,
   Film,
   ImageUp,
@@ -107,6 +108,13 @@ export function Palette({
               "Document",
               "new",
             ),
+          )}
+          {item(
+            "Edit a PDF",
+            <FilePenLine />,
+            () => make.pdf(),
+            "",
+            "new sign merge split pages fill form watermark",
           )}
           {item(
             "Edit a photo",

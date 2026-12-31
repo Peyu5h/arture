@@ -1,5 +1,5 @@
 import { cn, Tooltip } from "@arture/ui";
-import { ImagePlus } from "lucide-react";
+import { ImagePlus, Signature } from "lucide-react";
 import { iconBtn } from "@/editor/toolbar";
 import type { PdfSession } from "./session";
 import { TOOLS } from "./tools";
@@ -38,6 +38,16 @@ export function Toolbar({ s, onPicture }: { s: PdfSession; onPicture: () => void
         </div>
       ))}
       <Line />
+      <Tooltip label="Sign" keys="S">
+        <button
+          type="button"
+          aria-label="Sign"
+          onClick={() => s.set("signing", "here")}
+          className={cn(iconBtn, "shrink-0")}
+        >
+          <Signature {...ic} />
+        </button>
+      </Tooltip>
       <Tooltip label="Add a picture">
         <button
           type="button"

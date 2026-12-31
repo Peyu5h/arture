@@ -4,7 +4,7 @@ import type { Card } from "@/components/cards";
 import type { LocalFile } from "@/lib/blobs";
 import { type DocStart, leaveAsk, leaveFirst, type PhotoJob } from "@/lib/first-ask";
 import { type LocalDoc, localDocs, UNTITLED } from "@/lib/local-docs";
-import { handOver, isFootage, isWriting } from "@/video/handoff";
+import { handOver, isFootage, isPdf, isWriting } from "@/video/handoff";
 
 const plainName = (file: string, otherwise: string) => file.replace(/\.\w+$/, "") || otherwise;
 // a short first line is the name of the document
@@ -45,6 +45,12 @@ export function maker(open: (doc: LocalDoc) => void) {
     if (file) handOver(made.id, [file]);
     open(made);
   };
+  // the page picks files by itself when it is given none, and is named after the first
+  const pdf = (files: File[] = []) => {
+    const made = localDocs.createPdf();
+    if (files.length) handOver(made.id, files);
+    open(made);
+  };
   // the photo fills a page of its own size or another one, or lies whole on it inside a margin
   const photo = (
     f: LocalFile,
@@ -64,22 +70,23 @@ export function maker(open: (doc: LocalDoc) => void) {
   };
 
   // pictures become a design with one page each, with footage they become a video, and a word
-  // or markdown file becomes a document; other kinds are named honestly
+  // or markdown file becomes a document. pdf files open as one, with the pictures among them; other kinds are named honestly
   const files = async (list: Iterable<File> | null) => {
     const all = [...(list ?? [])];
     if (!all.length) return;
     const { isImageFile, storeFile } = await import("@/lib/store-file");
-    const known = (f: File) => isFootage(f) || isWriting(f) || isImageFile(f);
+    const known = (f: File) => isFootage(f) || isPdf(f) || isWriting(f) || isImageFile(f);
     const strange = all.find((f) => !known(f));
     if (strange)
       toast(`${kindOf(strange)} cannot be opened yet`, {
-        description: "Pictures, video, sound, Word, Markdown and text files can.",
+        description: "Pictures, video, sound, PDF, Word, Markdown and text files can.",
       });
     if (all.some(isFootage))
       return video(
         { w: 1920, h: 1080 },
         { files: all.filter((f) => isFootage(f) || isImageFile(f)) },
       );
+    if (all.some(isPdf)) return pdf(all.filter((f) => isPdf(f) || isImageFile(f)));
     const writing = all.filter(isWriting);
     if (writing[0]) {
       if (writing[1])
@@ -101,7 +108,7 @@ export function maker(open: (doc: LocalDoc) => void) {
     const title = plainName(first.name, UNTITLED);
     open(localDocs.create(first.width, first.height, title, undefined, images));
   };
-  return { design, template, video, doc, photo, files };
+  return { design, template, video, doc, pdf, photo, files };
 }
 
 export type Maker = ReturnType<typeof maker> & {
@@ -114,7 +121,6 @@ export const MakerContext = createContext<Maker | null>(null);
 export const useMaker = () => useContext(MakerContext)!;
 
 const KINDS: [RegExp, string][] = [
-  [/\.pdf$/i, "PDF files"],
   [/\.(pptx?|key|odp)$/i, "Presentation files"],
   [/\.(doc|odt|rtf|pages)$/i, "Word files other than .docx"],
   [/\.(xlsx?|csv|tsv|ods|numbers)$/i, "Spreadsheets"],

@@ -8,7 +8,7 @@ import {
   toast,
 } from "@arture/ui";
 import { Download } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { pagesOf } from "../commands";
 import type { PdfSession } from "../session";
 import { useSession } from "../use-session";
@@ -46,6 +46,9 @@ function SaveForm({ s }: { s: PdfSession }) {
   const [range, setRange] = useState(s.saving === "chosen" ? chosen : `1-${count}`);
   const [each, setEach] = useState("");
   const [password, setPassword] = useState("");
+  const [form, setForm] = useState(false);
+  const [fixed, setFixed] = useState(false);
+  useEffect(() => void s.hasForm().then(setForm), [s]);
   const pages = readRange(range, count);
   const size = each ? Number(each) : 0;
   const parts = pages ? split(pages, size) : [];
@@ -56,7 +59,7 @@ function SaveForm({ s }: { s: PdfSession }) {
     s.set("saving", null);
     void s.during("Saving", async () => {
       const { save } = await import("./save");
-      const out = await save(s, { format, parts: ids, ...(password && { password }) });
+      const out = await save(s, { format, parts: ids, fixed, ...(password && { password }) });
       toast(`Saved ${out.name}`, {
         description: `${(out.blob.size / 1024 / 1024).toFixed(2)} MB, in your downloads`,
       });
@@ -126,6 +129,17 @@ function SaveForm({ s }: { s: PdfSession }) {
             placeholder="None"
           />
         </Field>
+      )}
+      {format === "pdf" && form && (
+        <label className="flex items-start gap-2 text-xs">
+          <input
+            type="checkbox"
+            checked={fixed}
+            onChange={(e) => setFixed(e.target.checked)}
+            className="mt-0.5 accent-fg"
+          />
+          Make the form a part of the pages, so nobody can change it
+        </label>
       )}
       <Button type="submit" variant="primary" className="w-full" disabled={!fine}>
         Download

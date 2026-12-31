@@ -12,6 +12,7 @@ import { PropsPanel } from "./panel";
 import { PasswordWindow } from "./password";
 import { SaveMenu } from "./save/menu";
 import type { PdfSession } from "./session";
+import { SignWindow } from "./sign/window";
 import { Stage } from "./stage";
 import { Start } from "./start";
 import { watchThumbnail } from "./thumbnail";
@@ -142,6 +143,7 @@ function Work({ s }: { s: PdfSession }) {
         {!empty && <PropsPanel s={s} />}
       </div>
       {s.asking && <PasswordWindow key={String(s.asking.again)} asking={s.asking} />}
+      {s.signing && <SignWindow s={s} where={s.signing} />}
       <CommandSearch
         ctx={s}
         commands={COMMANDS}

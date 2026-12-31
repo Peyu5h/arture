@@ -1,6 +1,7 @@
 import type { Node } from "@arture/schema";
 import type { PageNode, PdfSession } from "./session";
 import type { Source } from "./sheets";
+import { keepWidth } from "./view";
 
 type New = { w: number; h: number; source?: Source; picture?: { asset: string; name: string } };
 
@@ -69,6 +70,7 @@ export function turnPages(s: PdfSession, ids: Iterable<string>, by: 90 | -90) {
     return [{ op: "update", id, props }, ...things];
   });
   s.vp?.apply("Turn page", ops);
+  if (s.vp) keepWidth(s.vp);
 }
 
 export function copyPages(s: PdfSession, ids: readonly string[]) {

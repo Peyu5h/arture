@@ -1,4 +1,4 @@
-import { degrees, PDFDocument, type PDFPage, StandardFonts } from "@cantoo/pdf-lib";
+import { degrees, PDFDocument, type PDFPage, PDFString, StandardFonts } from "@cantoo/pdf-lib";
 import { describe, expect, it } from "vitest";
 import type { Gone } from "../src";
 import { Locked, type Sheet, unlock, write } from "../src/writer";
@@ -164,7 +164,7 @@ describe("forms", () => {
       size.addOptionToPage("S", page, { x: 10, y: 70, width: 20, height: 20 });
       size.addOptionToPage("L", page, { x: 40, y: 70, width: 20, height: 20 });
     });
-  const values = { a: { name: "Asha", yes: true, size: "L", missing: "?" } };
+  const values = { a: { name: "Asha", yes: "Yes", size: "L", missing: "?" } };
 
   it("fills in fields that stay fields", async () => {
     const files = new Map([["a", await form()]]);
@@ -173,6 +173,31 @@ describe("forms", () => {
     expect(f.getTextField("name").getText()).toBe("Asha");
     expect(f.getCheckBox("yes").isChecked()).toBe(true);
     expect(f.getRadioGroup("size").getSelected()).toBe("L");
+  });
+
+  it("knows a choice by what it stands for, and draws what it says", async () => {
+    const list = await made(["form"], (page) => {
+      const f = page.doc.getForm().createDropdown("town");
+      f.addToPage(page, { x: 10, y: 10, width: 200, height: 20 });
+      const [a, b, c, d] = ["pnq", "Pune", "nsk", "Nashik"].map((t) => PDFString.of(t));
+      f.acroField.setOptions([
+        { value: a!, display: b! },
+        { value: c!, display: d! },
+      ]);
+    });
+    const files = new Map([["a", list]]);
+    const said = { a: { town: "nsk" } };
+    const out = await write({ files, sheets: [from("a", 0)], values: said, title: "" });
+    const field = (await PDFDocument.load(out)).getForm().getDropdown("town");
+    expect(field.acroField.getValues().map((v) => v.decodeText())).toEqual(["nsk"]);
+    const fixed = await write({
+      files,
+      sheets: [from("a", 0)],
+      values: said,
+      fixed: true,
+      title: "",
+    });
+    expect((await words(fixed))[0]).toContain("Nashik");
   });
 
   it("makes them a part of the page, always for an added file", async () => {
@@ -190,6 +215,25 @@ describe("forms", () => {
     expect((await words(fixed))[0]).toContain("Asha");
     expect((await words(added))[2]).toContain("Asha");
     expect((await PDFDocument.load(fixed)).getForm().getFields()).toHaveLength(0);
+  });
+
+  it("drops an empty place for a signature with the rest of the form", async () => {
+    const signing = await made(["sign"], (page) => {
+      const { context } = page.doc;
+      const form = page.doc.getForm();
+      const place = context.obj({
+        Subtype: "Widget",
+        FT: "Sig",
+        T: PDFString.of("s"),
+        Rect: [1, 1, 9, 9],
+      });
+      const ref = context.register(place);
+      page.node.addAnnot(ref);
+      form.acroForm.addField(ref);
+    });
+    const files = new Map([["a", signing]]);
+    const out = await write({ files, sheets: [from("a", 0)], fixed: true, title: "" });
+    expect((await PDFDocument.load(out)).getForm().getFields()).toHaveLength(0);
   });
 
   it("keeps letters the font of the form lacks", async () => {

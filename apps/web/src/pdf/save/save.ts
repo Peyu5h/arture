@@ -76,6 +76,9 @@ async function write(s: PdfSession, ids: readonly string[], { pictures, ...extra
     files: await filesOf(s, sheets),
     sheets,
     title: name,
+    values: Object.fromEntries(
+      sheets.flatMap(({ from }) => (from ? [[from.file, s.forms.of(from.file)]] : [])),
+    ),
     ...(drawn && { drawings: new Uint8Array(await drawn.blob.arrayBuffer()) }),
     ...extra,
   });

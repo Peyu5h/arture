@@ -4,6 +4,7 @@ import { CommandItems } from "@/components/command-items";
 import { command as canvasCommand } from "@/editor/commands";
 import { loadRich, TextEditor } from "@/editor/text/text-editor";
 import { Viewport } from "@/editor/viewport";
+import { FormLayer } from "./form/layer";
 import { bindKeys } from "./keys";
 import type { PdfSession } from "./session";
 import { bindPointer } from "./tool/bind";
@@ -72,6 +73,7 @@ export function Stage({ s }: { s: PdfSession }) {
           </ContextMenuContent>
         )}
       </ContextMenu>
+      {ready && vp && <FormLayer s={s} />}
       {ready && vp && editing && (
         <TextEditor key={editing} vp={vp} engine={s.engine} id={editing} />
       )}

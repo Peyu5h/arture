@@ -4,7 +4,7 @@ import type { Ink, InkTool } from "../tools";
 const r = (v: number) => Math.round(v * 100) / 100;
 const solid = (color: string) => ({ t: "solid", color });
 
-function boxOf(points: readonly Point[]) {
+export function boxOf(points: readonly Point[]) {
   const [xs, ys] = [points.map((p) => p.x), points.map((p) => p.y)];
   const [x, y] = [Math.min(...xs), Math.min(...ys)];
   return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };

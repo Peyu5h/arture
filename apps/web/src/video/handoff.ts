@@ -5,6 +5,8 @@ export const isFootage = (f: File) => /^(video|audio)\//.test(f.type);
 
 export const isWriting = (f: File) => /\.(docx|md|markdown|txt)$/i.test(f.name);
 
+export const isPdf = (f: File) => f.type === "application/pdf" || /\.pdf$/i.test(f.name);
+
 export function handOver(id: string, files: File[]) {
   waiting.set(id, files);
 }
