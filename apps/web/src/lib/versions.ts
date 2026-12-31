@@ -82,9 +82,13 @@ export const versions = {
     });
     changed();
   },
-  async name(v: Version, name: string) {
-    const { name: _, ...rest } = v;
-    await run("readwrite", (s) => s.list.put(name ? { ...rest, name } : rest));
+  // what is known of it besides how it was
+  async note({ file, at }: Version, more: Pick<Version, "name" | "thumb">) {
+    await run("readwrite", ({ list }) => {
+      const r = list.get([file, at]) as IDBRequest<Version | undefined>;
+      r.onsuccess = () => r.result && list.put({ ...r.result, ...more });
+      return r;
+    });
     changed();
   },
   async forget(file: string) {
