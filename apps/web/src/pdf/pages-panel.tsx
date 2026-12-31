@@ -11,6 +11,7 @@ import { type KeyboardEvent, type MouseEvent, useEffect, useRef, useState } from
 import { CommandItems } from "@/components/command-items";
 import { ready } from "@/lib/command";
 import { command } from "./commands";
+import { drawerClass } from "./drawers";
 import { PAGES_LIST } from "./keys";
 import { movePages, removePages } from "./pages";
 import type { PageNode, PdfSession } from "./session";
@@ -37,7 +38,7 @@ const BAR = [
   ["page-delete", Trash2],
 ] as const;
 
-export function PagesPanel({ s }: { s: PdfSession }) {
+export function PagesPanel({ s, open: shown }: { s: PdfSession; open: boolean }) {
   useSession(s);
   const list = useRef<HTMLOListElement>(null);
   // where a dragged page would go: before the page with this number
@@ -93,7 +94,10 @@ export function PagesPanel({ s }: { s: PdfSession }) {
   return (
     <aside
       aria-label="Pages"
-      className="flex w-44 shrink-0 flex-col border-border border-r bg-surface max-md:hidden"
+      className={cn(
+        "flex w-44 shrink-0 flex-col border-border border-r bg-surface",
+        drawerClass(shown),
+      )}
     >
       <div className="flex h-9 shrink-0 items-center justify-between border-border border-b px-3">
         <h2 className="font-medium text-xs">

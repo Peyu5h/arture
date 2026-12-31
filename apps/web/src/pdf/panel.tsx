@@ -1,5 +1,5 @@
 import type { Node } from "@arture/schema";
-import { NumberField } from "@arture/ui";
+import { cn, NumberField } from "@arture/ui";
 import type { ReactNode } from "react";
 import { FillControl } from "@/editor/fill";
 import { editing, Look } from "@/editor/look-props";
@@ -9,6 +9,8 @@ import { SeveralProps } from "@/editor/several-props";
 import { Border, Turn } from "@/editor/shape-props";
 import { Slider } from "@/editor/slider";
 import { TextProps } from "@/editor/text/text-props";
+import { drawerClass } from "./drawers";
+import { EveryPanel } from "./every/panel";
 import type { PdfSession } from "./session";
 import { HIDE } from "./tool/shapes";
 import { ALL_TOOLS, hasInk, type InkTool } from "./tools";
@@ -18,7 +20,7 @@ const Note = ({ children }: { children: ReactNode }) => (
   <p className="text-fg-muted text-xs leading-relaxed">{children}</p>
 );
 
-export function PropsPanel({ s }: { s: PdfSession }) {
+export function PropsPanel({ s, open }: { s: PdfSession; open: boolean }) {
   useSession(s);
   const { engine, vp, page } = s;
   const nodes = engine.selected.flatMap((id) => engine.store.get(id) ?? []);
@@ -55,7 +57,10 @@ export function PropsPanel({ s }: { s: PdfSession }) {
   return (
     <aside
       aria-label="Settings"
-      className="w-64 shrink-0 overflow-y-auto border-border border-l bg-surface max-md:hidden"
+      className={cn(
+        "w-64 shrink-0 overflow-y-auto border-border border-l bg-surface",
+        drawerClass(open),
+      )}
     >
       <h2 className="flex h-9 items-center border-border border-b px-3 font-medium text-xs">
         {title}
@@ -69,12 +74,15 @@ function PageProps({ s }: { s: PdfSession }) {
   const { w, h } = s.page!;
   const mm = (pt: number) => Math.round((pt / 72) * 254) / 10;
   return (
-    <Section>
-      <Note>
-        {mm(w)} × {mm(h)} mm
-      </Note>
-      <Note>Everything stays on this device. Files are not sent anywhere.</Note>
-    </Section>
+    <>
+      <Section>
+        <Note>
+          {mm(w)} × {mm(h)} mm
+        </Note>
+        <Note>Everything stays on this device. Files are not sent anywhere.</Note>
+      </Section>
+      <EveryPanel s={s} />
+    </>
   );
 }
 

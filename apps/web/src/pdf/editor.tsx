@@ -6,6 +6,8 @@ import { localDocs } from "@/lib/local-docs";
 import { takeOver } from "@/video/handoff";
 import { bringPages, placePicture } from "./bring";
 import { COMMANDS, GROUPS } from "./commands";
+import { type Drawer, Drawers } from "./drawers";
+import { FindBar } from "./find-bar";
 import { openPdf } from "./open";
 import { PagesPanel } from "./pages-panel";
 import { PropsPanel } from "./panel";
@@ -79,6 +81,8 @@ function Work({ s }: { s: PdfSession }) {
   useSession(s);
   const pages = useRef<HTMLInputElement>(null);
   const picture = useRef<HTMLInputElement>(null);
+  // on a phone one of the two panels at a time, over the lower half
+  const [drawer, setDrawer] = useState<Drawer | null>(null);
   const { picking, empty } = s;
   useEffect(() => {
     if (picking === undefined) return;
@@ -126,11 +130,12 @@ function Work({ s }: { s: PdfSession }) {
           });
         }}
       />
-      <div className="flex min-h-0 flex-1" inert={!!s.busy}>
-        {!empty && <PagesPanel s={s} />}
+      <div className="relative flex min-h-0 flex-1" inert={!!s.busy}>
+        {!empty && <PagesPanel s={s} open={drawer === "Pages"} />}
         <main className="relative isolate min-w-0 flex-1 overflow-hidden bg-canvas">
           <Stage s={s} />
           {empty && <Start s={s} onPick={() => pages.current?.click()} />}
+          {s.finding && <FindBar s={s} />}
           {s.busy && (
             <p
               role="status"
@@ -140,8 +145,9 @@ function Work({ s }: { s: PdfSession }) {
             </p>
           )}
         </main>
-        {!empty && <PropsPanel s={s} />}
+        {!empty && <PropsPanel s={s} open={drawer === "Settings"} />}
       </div>
+      {!empty && <Drawers open={drawer} onOpen={setDrawer} />}
       {s.asking && <PasswordWindow key={String(s.asking.again)} asking={s.asking} />}
       {s.signing && <SignWindow s={s} where={s.signing} />}
       <CommandSearch

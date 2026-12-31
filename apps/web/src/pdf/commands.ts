@@ -11,6 +11,7 @@ import {
   RotateCw,
   Search,
   Signature,
+  TextSearch,
   Trash2,
   Undo2,
   ZoomIn,
@@ -74,6 +75,15 @@ export const COMMANDS: readonly Cmd[] = [
     danger: true,
     when: some,
     run: (s) => s.vp && remove(s.vp, s.engine),
+  },
+  {
+    id: "find",
+    label: "Find in the file",
+    group: "Edit",
+    keys: "Mod F",
+    icon: TextSearch,
+    when: (s) => !s.empty,
+    run: (s) => s.set("finding", true),
   },
   {
     id: "search",

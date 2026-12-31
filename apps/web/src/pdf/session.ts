@@ -6,6 +6,8 @@ import { toast } from "@arture/ui";
 import type * as Y from "yjs";
 import type { Viewport } from "@/editor/viewport";
 import { drawOver } from "./draw";
+import { EveryPage } from "./every/layer";
+import type { Every } from "./every/settings";
 import { Forms } from "./form/fields";
 import { Reader } from "./reader";
 import { Sheets } from "./sheets";
@@ -22,7 +24,7 @@ export type Question = {
   answer: (password: string | null) => void;
 };
 
-function watch(map: Y.Map<Value>, l: () => void) {
+function watch<T>(map: Y.Map<T>, l: () => void) {
   map.observe(l);
   return () => map.unobserve(l);
 }
@@ -34,6 +36,7 @@ export class PdfSession {
   readonly sheets: Sheets;
   readonly words: Words;
   readonly forms: Forms;
+  readonly every: EveryPage;
   readonly draw: ReturnType<typeof drawOver>;
   vp: Viewport | null = null;
   // a tool of this editor; the others are the canvas's
@@ -50,6 +53,7 @@ export class PdfSession {
   // the window for saving, and which pages it begins with
   saving: "all" | "chosen" | null = null;
   searching = false;
+  finding = false;
   // what the page on screen says, once it is read
   near: PageWords | null = null;
   // the words of it that are chosen
@@ -72,14 +76,22 @@ export class PdfSession {
     };
     this.reader = new Reader(bytes);
     this.sheets = new Sheets(this.reader, this.work, bytes, () => this.redraw());
-    this.draw = drawOver(this.sheets);
+
     this.words = new Words(this.reader);
     const values = engine.ydoc.getMap<Value>("values");
-    engine.history.manager.addToScope(values);
+    const every = engine.ydoc.getMap<unknown>("every");
+    engine.history.manager.addToScope([values, every]);
     this.forms = new Forms(this.reader, values);
+    this.every = new EveryPage(every, () => this.pages);
+    this.draw = drawOver(this.sheets, this.every);
     this.offs = [
       engine.store.subscribe(this.changed),
       watch(values, this.changed),
+      watch(every, () => {
+        this.every.changed();
+        this.changed();
+        this.redraw();
+      }),
       engine.onSelect(() => {
         if (engine.selected.length) this.pick([]);
         this.changed();
@@ -169,7 +181,7 @@ export class PdfSession {
     this.chosen = new Set(pages);
     this.changed();
   }
-  set<K extends "asking" | "busy" | "picking" | "signing" | "saving" | "searching">(
+  set<K extends "asking" | "busy" | "picking" | "signing" | "saving" | "searching" | "finding">(
     key: K,
     value: this[K],
   ) {
@@ -179,6 +191,15 @@ export class PdfSession {
 
   fill(file: string, field: string, value: Value) {
     this.engine.transact(() => this.forms.values.set(`${file}/${field}`, value));
+  }
+
+  setEvery<K extends keyof Every>(kind: K, value: Every[K] | null) {
+    const { map } = this.every;
+    this.engine.transact(() => (value ? map.set(kind, value) : map.delete(kind)));
+  }
+  tryEvery(part: Every) {
+    this.every.try(part);
+    this.redraw();
   }
 
   async hasForm() {

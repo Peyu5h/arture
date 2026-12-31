@@ -5,6 +5,7 @@ import { usedFonts } from "@/editor/used-fonts";
 import { ensureFont } from "@/lib/font-catalogue";
 import { images } from "@/lib/images";
 import { localDocs } from "@/lib/local-docs";
+import { FONT } from "../every/marks";
 import type { PageNode, PdfSession } from "../session";
 import { readFile } from "../store";
 import { HIDE } from "../tool/shapes";
@@ -57,9 +58,9 @@ type Extra = Pick<Job, "password" | "fixed"> & { pictures?: ReadonlyMap<string, 
 async function write(s: PdfSession, ids: readonly string[], { pictures, ...extra }: Extra) {
   const name = localDocs.get(s.id)?.title ?? "File";
   // a blank page has a colour of its own, so it is drawn whether or not something is on it
-  const over = [...new Set(ids)].filter(
-    (id) => !pictures?.has(id) && (!pageOf(s, id).source || s.engine.store.childIds(id).length),
-  );
+  const plain = (page: PageNode) =>
+    page.source && !s.engine.store.childIds(page.id).length && !s.every.marks(page).length;
+  const over = [...new Set(ids)].filter((id) => !pictures?.has(id) && !plain(pageOf(s, id)));
   const drawn = over.length ? await pdfPages(overlayOf(s, over), over, name) : null;
   const sheets = ids.map((id): Sheet => {
     const { w, h, source } = pageOf(s, id);
@@ -114,7 +115,7 @@ async function pdfOf(s: PdfSession, ids: readonly string[], wish: Wish) {
 
 export async function save(s: PdfSession, wish: Wish) {
   const name = safeName(localDocs.get(s.id)?.title ?? "file");
-  await Promise.all(usedFonts(s.engine).map(ensureFont));
+  await Promise.all([FONT, ...usedFonts(s.engine)].map(ensureFont));
   await images.ready(s.engine);
   const files: Out[] = [];
   if (wish.format === "pdf")

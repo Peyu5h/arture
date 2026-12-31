@@ -1,6 +1,7 @@
 import { Engine } from "@arture/engine";
 import type { Node } from "@arture/schema";
-import type { PdfSession } from "../session";
+import { addMarks } from "../every/layer";
+import type { PageNode, PdfSession } from "../session";
 
 const CLEAR = "#ffffff00";
 
@@ -15,6 +16,7 @@ export function overlayOf(s: PdfSession, ids: readonly string[]) {
       over.writeNode(("source" in page ? { ...rest, background: CLEAR } : page) as Node);
       for (const child of s.engine.store.descendants(id))
         over.writeNode(s.engine.store.get(child)!);
+      addMarks(over, id, s.every.marks(page as PageNode));
     }
   });
   return over;

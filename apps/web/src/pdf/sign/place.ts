@@ -1,9 +1,8 @@
 import type { Point } from "@arture/pdf";
-import type { NodeOf } from "@arture/schema";
-import { fitText } from "@/editor/text/fit";
 import { ensureFont } from "@/lib/font-catalogue";
 import { pictureOf } from "../bring";
 import type { PdfSession } from "../session";
+import { LOOK, lineSize } from "../text-size";
 import { boxOf, smooth } from "../tool/shapes";
 import type { Signature } from "./kept";
 
@@ -35,23 +34,9 @@ function drawn({ strokes, color }: Extract<Signature, { kind: "drawn" }>): Drawn
 
 async function typed({ text, font, color }: Extract<Signature, { kind: "typed" }>): Promise<Drawn> {
   await ensureFont(font);
-  const size = 100;
-  const runs = [{ text, font, color, size, weight: 400 }];
-  const look = { lineHeight: 1.2, align: "left", valign: "top", autoSize: "width" } as const;
-  const { w = 1, h = 1 } = fitText({
-    ...look,
-    type: "text",
-    runs,
-    x: 0,
-    y: 0,
-    w: 1,
-    h: 1,
-  } as unknown as NodeOf<"text">);
-  const make = (at: Box) => ({
-    ...look,
-    type: "text",
-    runs: runs.map((r) => ({ ...r, size: Math.round((size * at.w * 10) / w) / 10 })),
-  });
+  const run = { text, font, color, weight: 400 };
+  const { w, h } = lineSize(run);
+  const make = (at: Box) => ({ ...LOOK, type: "text", runs: [{ ...run, size: at.w / w }] });
   return { w, h, make };
 }
 

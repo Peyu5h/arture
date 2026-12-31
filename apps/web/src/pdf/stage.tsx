@@ -8,6 +8,7 @@ import { FormLayer } from "./form/layer";
 import { bindKeys } from "./keys";
 import type { PdfSession } from "./session";
 import { bindPointer } from "./tool/bind";
+import { bindTouch } from "./tool/touch";
 import { useSession } from "./use-session";
 import { fitWidth, keepWidth } from "./view";
 import { WordsBar } from "./words-bar";
@@ -32,7 +33,12 @@ export function Stage({ s }: { s: PdfSession }) {
     fitWidth(vp);
     const room = new ResizeObserver(() => keepWidth(vp));
     room.observe(canvas.current);
-    const offs = [bindPointer(host.current, s), bindKeys(s), () => room.disconnect()];
+    const offs = [
+      bindTouch(host.current, s),
+      bindPointer(host.current, s),
+      bindKeys(s),
+      () => room.disconnect(),
+    ];
     setReady(true);
     void loadRich();
     return () => {

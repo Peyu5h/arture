@@ -5,13 +5,17 @@ import { usedFonts } from "@/editor/used-fonts";
 import { ensureFont, ensureScripts } from "@/lib/font-catalogue";
 import { images } from "@/lib/images";
 import { PICTURE } from "./bring";
+import { FONT } from "./every/marks";
 import { bringFonts } from "./fonts";
 import { PdfSession } from "./session";
 import { readFile } from "./store";
 
 function readyFonts(engine: Engine) {
   const words = [...engine.store.all()].flatMap((n) => (n.type === "text" ? n.runs : []));
-  void Promise.all([...usedFonts(engine).map(ensureFont), ensureScripts(words.map((r) => r.text))]);
+  void Promise.all([
+    ...[FONT, ...usedFonts(engine)].map(ensureFont),
+    ensureScripts(words.map((r) => r.text)),
+  ]);
 }
 
 export async function openPdf(id: string, off: AbortSignal) {
