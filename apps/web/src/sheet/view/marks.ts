@@ -52,10 +52,10 @@ export function paintMarks(
         if (b === s.area) ctx.rect(active.x, active.y, active.w - 1, active.h - 1);
         ctx.fill("evenodd");
       }
-      if (sel.areas.length > 1 || o) frame(ctx, box, p.select, 1);
-      else frame(ctx, box, p.select, 2);
+      if (sel.areas.length > 1 || o) frame(ctx, box, pane, p.select, 1);
+      else frame(ctx, box, pane, p.select, 2);
     }
-    if (!o) frame(ctx, active, p.select, 2);
+    if (!o) frame(ctx, active, pane, p.select, 2);
     if (!o && sel.areas.length === 1) handle(ctx, at.box(s.area), p);
   }
   for (const { b, tone } of readBy(s)) {
@@ -66,36 +66,38 @@ export function paintMarks(
     ctx.fillStyle = color;
     ctx.fillRect(box.x, box.y, box.w - 1, box.h - 1);
     ctx.globalAlpha = 1;
-    frame(ctx, box, color, 1.5);
+    frame(ctx, box, pane, color, 1.5);
   }
   if (s.clip?.sheet === s.sheet.id) {
     const box = seen(s.clip.from);
     if (box) {
       ctx.setLineDash([5, 4]);
       ctx.lineDashOffset = -(time / 60) % 9;
-      frame(ctx, box, p.select, 1.5);
+      frame(ctx, box, pane, p.select, 1.5);
       ctx.setLineDash([]);
     }
   }
   if (drag.fill) {
     const box = seen(drag.fill);
     ctx.setLineDash([3, 3]);
-    if (box) frame(ctx, box, p.muted, 1);
+    if (box) frame(ctx, box, pane, p.muted, 1);
     ctx.setLineDash([]);
   }
 }
 
-function frame(ctx: CanvasRenderingContext2D, b: Box, color: string, t: number) {
+function frame(ctx: CanvasRenderingContext2D, b: Box, pane: Pane, color: string, t: number) {
   ctx.strokeStyle = color;
   ctx.lineWidth = t;
-  // the line sits on the hairlines around the cells
+  // the line sits on the hairlines around the cells, or inside where the part of the view begins
   const o = t === 2 ? 0 : 0.5;
-  ctx.strokeRect(
-    Math.round(b.x) - 1 + o,
-    Math.round(b.y) - 1 + o,
-    Math.round(b.w) + (o ? 0 : 1),
-    Math.round(b.h) + (o ? 0 : 1),
-  );
+  const from = (at: number, edge: number) => {
+    const line = Math.round(at) - 1 + o;
+    return Math.abs(at - edge) < 1 ? Math.ceil(edge) + t / 2 : line;
+  };
+  const [x, y] = [from(b.x, pane.x), from(b.y, pane.y)];
+  const right = Math.round(b.x) + Math.round(b.w) - o;
+  const low = Math.round(b.y) + Math.round(b.h) - o;
+  ctx.strokeRect(x, y, right - x, low - y);
 }
 export const HANDLE = 7;
 function handle(ctx: CanvasRenderingContext2D, b: Box, p: Paint) {
