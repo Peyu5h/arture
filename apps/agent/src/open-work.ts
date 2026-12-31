@@ -1,13 +1,14 @@
 import { PieceBrief } from "@arture/ai-client/piece";
 import { piecePrompt, startsWithPhoto } from "@arture/ai-client/piece-prompt";
-import { SheetBody, sheetTools, withSheet } from "@arture/ai-client/sheet-tools";
 import { ReadDocResult, SYSTEM, tools, withDesign } from "@arture/ai-client/tools";
 import { VideoBody, videoTools, withTimeline } from "@arture/ai-client/video-tools";
 import { isToolUIPart, type ToolSet, type UIMessage } from "ai";
+import { FILES, openFile } from "./files";
 
-export const KINDS = ["design", "video", "sheet"] as const;
+export const KINDS = ["design", "video", ...Object.keys(FILES)];
+
 type Open = {
-  kind: (typeof KINDS)[number];
+  kind: string;
   system: string;
   with: ToolSet;
   blank: boolean;
@@ -33,7 +34,7 @@ function withoutOld(messages: UIMessage[]) {
   );
 }
 
-// what a request is about: the browser sends the open video, sheet or design along, which saves the
+// what a request is about: the browser sends the open file or design along, which saves the
 // round trip of reading it. it goes after the fixed prompt, so the cached prefix stays the same
 export function openWork(body: Record<string, unknown> = {}, messages: UIMessage[] = []): Open {
   const video = VideoBody.safeParse(body).data;
@@ -45,15 +46,8 @@ export function openWork(body: Record<string, unknown> = {}, messages: UIMessage
       blank: false,
       messages: withoutOld(messages),
     };
-  const sheet = SheetBody.safeParse(body).data;
-  if (sheet)
-    return {
-      kind: "sheet",
-      system: withSheet(sheet.doc),
-      with: sheetTools,
-      blank: false,
-      messages,
-    };
+  const file = openFile(body);
+  if (file) return { ...file, blank: false, messages };
   const doc = ReadDocResult.safeParse(body.doc).data;
   const blank = doc?.items.length === 0;
   const design = (system: string) => (doc ? withDesign(system, doc) : system);
