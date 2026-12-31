@@ -18,6 +18,8 @@ test("a version is saved, named and brought back, and undo goes forward again", 
   await side.getByRole("textbox", { name: "Name of this version" }).fill("Sent to Ana");
   await page.keyboard.press("Enter");
   await expect(side.getByText("Sent to Ana")).toBeVisible();
+  // saved before the page was drawn for the first time, it gets its picture a moment later
+  await expect(side.locator("img")).toBeVisible();
 
   await text.click();
   await page.keyboard.press("ControlOrMeta+a");
