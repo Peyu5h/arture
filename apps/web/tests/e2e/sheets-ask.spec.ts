@@ -109,6 +109,10 @@ for (const scheme of ["light", "dark"] as const)
     await open(page);
     await page.getByRole("button", { name: "Ask Arture" }).click();
     await ask(page, "What I spend", 1);
+    // the next steps fade in, and pale words on their way in are no failure
+    await expect
+      .poll(() => page.evaluate(() => document.getAnimations().length), { timeout: 5000 })
+      .toBe(0);
     const { violations } = await new AxeBuilder({ page }).analyze();
     const bad = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
     expect(bad.map((v) => v.id)).toEqual([]);
