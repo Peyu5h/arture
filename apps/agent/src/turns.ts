@@ -1,7 +1,6 @@
 import { getToolName, isToolUIPart, type UIMessage } from "ai";
 
 const KEEP = 2;
-const PICTURES = new Set(["look", "edit_timeline", "find_photos", "edit_photo"]);
 // a look at one layer says nothing about the page
 const close = (p: object) => "output" in p && !!(p.output as { layer?: string } | null)?.layer;
 
@@ -18,13 +17,9 @@ export function freshPictures(messages: UIMessage[]): UIMessage[] {
         .flatMap((p): UIMessage["parts"] => {
           // one that came with the request
           if (p.type === "file") return seen++ < KEEP ? [p] : [];
-          if (!isToolUIPart(p) || p.state !== "output-available" || !PICTURES.has(getToolName(p)))
-            return [p];
-          // most edits of a timeline show nothing new
-          if (getToolName(p) === "edit_timeline" && !(p.output as { image?: string }).image)
-            return [p];
-          if (seen++ < KEEP) return [p];
-          const { image: _, ...facts } = p.output as Record<string, unknown>;
+          if (!isToolUIPart(p) || p.state !== "output-available") return [p];
+          const { image, ...facts } = (p.output ?? {}) as Record<string, unknown>;
+          if (!image || seen++ < KEEP) return [p];
           return [{ ...p, output: facts } as typeof p];
         })
         .toReversed(),
