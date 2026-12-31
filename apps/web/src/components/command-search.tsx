@@ -40,7 +40,7 @@ export function CommandSearch<C>({
                 {items.map((cmd) => (
                   <CommandItem
                     key={cmd.id}
-                    value={`${cmd.label} ${cmd.group}`}
+                    value={`${cmd.name?.(ctx) ?? ""} ${cmd.label} ${cmd.group}`}
                     onSelect={() => {
                       onOpenChange(false);
                       cmd.run(ctx);
