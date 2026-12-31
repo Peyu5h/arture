@@ -45,7 +45,7 @@ export default function HistoryPanel({
     // what is there now stays within reach too
     await save();
     onRestore(was);
-    toast(`Back to ${v.name ?? `${dayOf(v.at)}, ${time.format(v.at)}`}. Undo takes you forward.`);
+    toast(`Back to ${v.name || `${dayOf(v.at)}, ${time.format(v.at)}`}. Undo takes you forward.`);
   };
   return (
     <>
@@ -90,10 +90,10 @@ function Row({
   onRestore: () => void;
 }) {
   const clock = time.format(v.at);
-  const what = v.name ?? clock;
+  const what = v.name || clock;
   const done = (name: string) => {
     onNaming(false);
-    if (name !== (v.name ?? "")) void versions.name(v, name);
+    if (name !== (v.name ?? "")) void versions.note(v, { name });
   };
   return (
     <div className="group flex items-center gap-2.5 rounded-sm p-1.5 hover:bg-surface-hover">
