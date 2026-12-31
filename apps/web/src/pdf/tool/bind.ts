@@ -1,4 +1,5 @@
 import { lineAt, wordAt } from "@arture/pdf";
+import { toast } from "@arture/ui";
 import { on } from "@/editor/on";
 import { slotAt } from "@/editor/stack";
 import type { PdfSession } from "../session";
@@ -39,7 +40,10 @@ export function bindPointer(host: HTMLElement, s: PdfSession) {
     if (own && !slot) return;
     if (own && slot && slot.id !== vp.pageId) vp.activate(slot.id);
     const p = at(e);
-    if (own === "words") return changeAt(s, p.p);
+    if (own === "words") {
+      changeAt(s, p.p).catch(() => toast("This page cannot be read"));
+      return;
+    }
     if (own) live = start(s, own, p);
     else if (choosing(e)) live = { kind: "words", tool: null, from: p.p };
     if (!live) return;

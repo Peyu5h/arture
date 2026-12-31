@@ -70,8 +70,11 @@ export function finish(s: PdfSession, live: Live) {
 }
 
 // a click with the text tool on a line of the page
-export function changeAt(s: PdfSession, p: Point) {
-  const { page, near } = s;
-  const line = near && lineAt(near.seen, p, 2);
-  if (page && line) void changeLine(s, page, line);
+export async function changeAt(s: PdfSession, p: Point) {
+  const { page } = s;
+  if (!page?.source) return;
+  // the page may still be being read
+  const { seen } = await s.words.page(page.source);
+  const line = lineAt(seen, p, 2);
+  if (line) await changeLine(s, page, line);
 }

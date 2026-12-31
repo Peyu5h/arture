@@ -14,7 +14,8 @@ type FileFont = {
   isSerifFont?: boolean;
 };
 
-export type Face = { font: string; weight: number; italic: boolean };
+// a run only says that it is italic, never that it is not
+export type Face = { font: string; weight: number; italic?: true };
 
 // fonts of the file by their family here: the name of the file each is kept in, and what it is like
 const Kept = z.object({
@@ -79,16 +80,16 @@ export async function faceOf(
 ): Promise<Face> {
   const known = page.commonObjs.get(font) as FileFont;
   const near = like(known);
-  const { weight, italic } = near;
+  const look = { weight: near.weight, ...(near.italic && { italic: true as const }) };
   const family = broughtName(plainName(known.name), mark(file + known.name));
   if (!likeOf(family)) {
     const made = known.data && letters && refont(known.data, letters);
-    if (!made) return { font: near.family, weight, italic };
+    if (!made) return { font: near.family, ...look };
     const blob = new Blob([made.data], { type: "font/ttf" });
     const name = await keepFile(s.id, blob);
     bringFont(family, blob, near);
-    if (!(await ensureFont(family))) return { font: near.family, weight, italic };
+    if (!(await ensureFont(family))) return { font: near.family, ...look };
     fontsOf(s.ydoc).set(family, { file: name, like: near });
   }
-  return { font: family, weight, italic };
+  return { font: family, ...look };
 }
