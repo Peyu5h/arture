@@ -16,6 +16,11 @@ export const pdfStep: Script = (ask, last) => {
   if (/\bsum\b/i.test(ask)) return call("read", { pages: [1] });
   if (/\bblack out\b/i.test(ask))
     return edit("Black out the name", [{ do: "hide", find: "Maya Lind" }]);
+  if (/\bmark\b/i.test(ask))
+    return edit("Mark the rent", [
+      { do: "mark", as: "highlight", find: "The rent is 420 a month" },
+      { do: "note", text: "Due on the first day of each month", find: "2. Rent" },
+    ]);
   if (/\bform\b/i.test(ask))
     return edit("Fill in the form", [
       { do: "fill", field: "name", value: "Maya Lind" },
