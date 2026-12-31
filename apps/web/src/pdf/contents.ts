@@ -1,17 +1,12 @@
 import type { Line } from "@arture/pdf";
 import type { PDFDocumentProxy } from "pdfjs-dist";
+import { pageAt } from "./note/in-file";
 import type { PdfSession } from "./session";
 
 export type Entry = { title: string; level: number; page: string };
 type Outline = Awaited<ReturnType<PDFDocumentProxy["getOutline"]>>;
 // deeper parts say no more in a narrow list
 const DEEPEST = 4;
-
-async function pageAt(doc: PDFDocumentProxy, dest: Outline[number]["dest"]) {
-  const [to] = (typeof dest === "string" ? await doc.getDestination(dest) : dest) ?? [];
-  if (typeof to === "number") return to;
-  return to ? doc.getPageIndex(to).catch(() => null) : null;
-}
 
 async function read(doc: PDFDocumentProxy, items: Outline, level: number): Promise<Raw[]> {
   const parts = await Promise.all(

@@ -6,6 +6,7 @@ import { loadRich, TextEditor } from "@/editor/text/text-editor";
 import { Viewport } from "@/editor/viewport";
 import { FormLayer } from "./form/layer";
 import { bindKeys } from "./keys";
+import { NoteCard } from "./note/card";
 import type { PdfSession } from "./session";
 import { bindPointer } from "./tool/bind";
 import { bindTouch } from "./tool/touch";
@@ -84,6 +85,7 @@ export function Stage({ s }: { s: PdfSession }) {
         <TextEditor key={editing} vp={vp} engine={s.engine} id={editing} />
       )}
       {ready && vp && <WordsBar s={s} />}
+      {ready && vp && <NoteCard s={s} />}
     </div>
   );
 }

@@ -5,6 +5,7 @@ import type { PageNode, PdfSession } from "../session";
 import { useSession } from "../use-session";
 import { Entry } from "./entry";
 import type { Field } from "./fields";
+import { PageLinks } from "./links";
 
 // the fields of the pages in view, as real inputs over them
 export function FormLayer({ s }: { s: PdfSession }) {
@@ -74,6 +75,7 @@ function PageFields({ s, page }: { s: PdfSession; page: PageNode }) {
   }, [s, file, n, turn]);
   return (
     <div data-page={page.id} className="absolute top-0 left-0 origin-top-left">
+      <PageLinks s={s} page={page} />
       {fields.map((f) => (
         <Entry key={f.id} s={s} page={page} field={f} />
       ))}

@@ -1,4 +1,5 @@
 import type { Node } from "@arture/schema";
+import { isNote } from "./note/note";
 import type { PageNode, PdfSession } from "./session";
 import type { Source } from "./sheets";
 import { keepWidth } from "./view";
@@ -64,7 +65,8 @@ export function turnPages(s: PdfSession, ids: Iterable<string>, by: 90 | -90) {
       const n = engine.store.get(child)!;
       const [x, y] = middle(n) as [number, number];
       const [cx, cy] = by > 0 ? [h - y, x] : [y, w - x];
-      const rotation = (((n.rotation + by) % 360) + 360) % 360;
+      // a note stays upright, as other readers show it
+      const rotation = isNote(n) ? 0 : (((n.rotation + by) % 360) + 360) % 360;
       return { op: "update", id: child, props: { x: cx - n.w / 2, y: cy - n.h / 2, rotation } };
     });
     return [{ op: "update", id, props }, ...things];

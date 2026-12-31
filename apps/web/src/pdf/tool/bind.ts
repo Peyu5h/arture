@@ -2,6 +2,7 @@ import { lineAt, wordAt } from "@arture/pdf";
 import { toast } from "@arture/ui";
 import { on } from "@/editor/on";
 import { slotAt } from "@/editor/stack";
+import { addNote } from "../note/note";
 import type { PdfSession } from "../session";
 import { changeAt, drag, finish, isWordTool, type Live, type Press, start } from "./gesture";
 import { paintOver } from "./paint";
@@ -40,6 +41,7 @@ export function bindPointer(host: HTMLElement, s: PdfSession) {
     if (own && !slot) return;
     if (own && slot && slot.id !== vp.pageId) vp.activate(slot.id);
     const p = at(e);
+    if (own === "note") return addNote(s, p.p.x, p.p.y);
     if (own === "words") {
       changeAt(s, p.p).catch(() => toast("This page cannot be read"));
       return;

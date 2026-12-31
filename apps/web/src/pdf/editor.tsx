@@ -5,6 +5,7 @@ import { EditorHeader } from "@/components/editor-header";
 import { Side, useSide } from "@/components/frame/side";
 import { ToolRow } from "@/components/frame/tools";
 import { useWide } from "@/components/frame/wide";
+import { useKeep } from "@/components/history/use-versions";
 import { localDocs } from "@/lib/local-docs";
 import { isImageFile } from "@/lib/store-file";
 import { takeOver } from "@/video/handoff";
@@ -93,6 +94,7 @@ function Work({ s }: { s: PdfSession }) {
   const wide = useWide(ROOMY);
   const side = useSide<Panel>(s.id, "pages");
   const { show } = side;
+  useKeep(s.id, s.engine.ydoc);
   const { picking, picturing, finding, empty } = s;
   useEffect(() => {
     if (picking === undefined) return;

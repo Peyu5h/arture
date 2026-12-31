@@ -11,6 +11,7 @@ import { Border, Turn } from "@/editor/shape-props";
 import { Slider } from "@/editor/slider";
 import { TextProps } from "@/editor/text/text-props";
 import { EveryPanel } from "./every/panel";
+import { colorOf, isNote } from "./note/note";
 import type { PdfSession } from "./session";
 import { HIDE } from "./tool/shapes";
 import { ALL_TOOLS, hasInk, type InkTool } from "./tools";
@@ -29,7 +30,7 @@ export function PropsPanel({ s, head = true }: { s: PdfSession; head?: boolean }
   let title = "Page";
   let body: ReactNode = page && <PageProps key={page.id} s={s} />;
   if (vp && page && n) {
-    title = more.length ? `${nodes.length} things` : nameOf(n);
+    title = more.length ? `${nodes.length} things` : isNote(n) ? "Note" : nameOf(n);
     body = more.length ? (
       <SeveralProps nodes={nodes} engine={engine} pageId={page.id} vp={vp} />
     ) : (
@@ -117,6 +118,24 @@ function LayerProps({ s, n }: { s: PdfSession; n: Node }) {
           </Note>
         </Section>
         {place}
+      </>
+    );
+  if (isNote(n))
+    return (
+      <>
+        <Section>
+          <Note>
+            It is saved as a comment, so other PDF readers show it. It is not printed and not in
+            pictures of the page.
+          </Note>
+        </Section>
+        <Section title="Look">
+          <ColorRow
+            label="Colour"
+            value={colorOf(n)}
+            onCommit={(color) => edit.set("Colour", { fills: [{ t: "solid", color }] })}
+          />
+        </Section>
       </>
     );
   const line = inkOf(n);

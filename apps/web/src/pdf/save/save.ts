@@ -6,12 +6,13 @@ import { ensureFont } from "@/lib/font-catalogue";
 import { images } from "@/lib/images";
 import { localDocs } from "@/lib/local-docs";
 import { FONT } from "../every/marks";
+import { commentsOn, isNote } from "../note/note";
 import type { PageNode, PdfSession } from "../session";
 import { readFile } from "../store";
 import { overlayOf } from "./copy";
 import { boxesOver, wordsLeft } from "./words";
 
-export type Format = "pdf" | "png" | "jpg";
+export type Format = "pdf" | "png" | "jpg" | "docx" | "txt";
 export type Wish = {
   format: Format;
   // one list for every file that is made
@@ -47,14 +48,19 @@ async function filesOf(s: PdfSession, sheets: readonly Sheet[]) {
 }
 
 type Flat = Pick<Sheet, "picture" | "words">;
-type Extra = Pick<Job, "password" | "fixed"> & { flat?: ReadonlyMap<string, Flat> };
+type Extra = Pick<Job, "password" | "fixed"> & {
+  // notes go along as comments; a picture has none
+  notes?: boolean;
+  flat?: ReadonlyMap<string, Flat>;
+};
 
 // these pages as one file
-async function write(s: PdfSession, ids: readonly string[], { flat, ...extra }: Extra) {
+async function write(s: PdfSession, ids: readonly string[], { flat, notes, ...extra }: Extra) {
   const name = localDocs.get(s.id)?.title ?? "File";
+  const { store } = s.engine;
+  const drawnOn = (id: string) => store.childIds(id).some((c) => !isNote(store.get(c)));
   // a blank page has a colour of its own, so it is drawn whether or not something is on it
-  const plain = (page: PageNode) =>
-    page.source && !s.engine.store.childIds(page.id).length && !s.every.marks(page).length;
+  const plain = (page: PageNode) => page.source && !drawnOn(page.id) && !s.every.marks(page).length;
   const over = [...new Set(ids)].filter((id) => !flat?.has(id) && !plain(pageOf(s, id)));
   const drawn = over.length ? await pdfPages(overlayOf(s, over), over, name) : null;
   const sheets = ids.map((id): Sheet => {
@@ -64,6 +70,7 @@ async function write(s: PdfSession, ids: readonly string[], { flat, ...extra }: 
       w,
       h,
       ...(source && { from: source }),
+      ...(notes && { comments: commentsOn(s, id) }),
       ...(flat?.get(id) ?? (at >= 0 && { over: at })),
     };
   });
@@ -100,20 +107,47 @@ async function pdfOf(s: PdfSession, ids: readonly string[], wish: Wish) {
     for await (const { id, canvas } of paint(s, hiding)) {
       const blob = await toBlob(canvas, "jpg");
       const picture = { bytes: new Uint8Array(await blob.arrayBuffer()), type: "jpg" } as const;
-      flat.set(id, { picture, words: await wordsLeft(s, pageOf(s, id)) });
+      const { page, layers } = await wordsLeft(s, pageOf(s, id));
+      flat.set(id, { picture, words: [...page, ...layers] });
     }
   const { password, fixed } = wish;
-  const extra = { ...(password && { password }), ...(fixed && { fixed }) };
+  const extra = {
+    notes: true,
+    ...(password && { password }),
+    ...(fixed && { fixed }),
+  };
   const bytes = await write(s, ids, { flat, ...extra });
   return new Blob([bytes as BlobPart], { type: "application/pdf" });
 }
 
-export async function save(s: PdfSession, wish: Wish) {
-  const name = safeName(localDocs.get(s.id)?.title ?? "file");
+async function ready(s: PdfSession) {
   await Promise.all([FONT, ...usedFonts(s.engine)].map(ensureFont));
   await images.ready(s.engine);
+}
+
+// these pages as one file, for the window that prints
+export async function forPrint(s: PdfSession) {
+  await ready(s);
+  return pdfOf(
+    s,
+    s.pages.map((p) => p.id),
+    { format: "pdf", parts: [] },
+  );
+}
+
+export async function save(s: PdfSession, wish: Wish) {
+  const title = localDocs.get(s.id)?.title ?? "File";
+  const name = safeName(title);
+  await ready(s);
   const files: Out[] = [];
-  if (wish.format === "pdf")
+  if (wish.format === "docx" || wish.format === "txt") {
+    const { wordsOf } = await import("./text");
+    const pages = wish.parts.flat().map((id) => pageOf(s, id));
+    files.push({
+      name: `${name}.${wish.format}`,
+      blob: await wordsOf(s, pages, wish.format, title),
+    });
+  } else if (wish.format === "pdf")
     for (const [i, ids] of wish.parts.entries()) {
       const n = wish.parts.length > 1 ? `${name}-${i + 1}` : name;
       files.push({ name: `${n}.pdf`, blob: await pdfOf(s, ids, wish) });

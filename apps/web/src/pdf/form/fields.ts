@@ -4,7 +4,7 @@ import type * as Y from "yjs";
 import type { Reader } from "../reader";
 import type { Source } from "../sheets";
 
-type Box = { x: number; y: number; w: number; h: number };
+export type Box = { x: number; y: number; w: number; h: number };
 type Place = { id: string; name: string; label: string; box: Box; size: number; must: boolean };
 // one place on a page where something is filled in
 export type Field = Place &
@@ -42,7 +42,7 @@ type Raw = {
 
 const LARGEST = 12;
 
-function boxOf(rect: number[], view: PageViewport): Box {
+export function boxOf(rect: number[], view: PageViewport): Box {
   const [x1, y1, x2, y2] = rect as [number, number, number, number];
   const [a, b] = view.convertToViewportPoint(x1, y1) as [number, number];
   const [c, d] = view.convertToViewportPoint(x2, y2) as [number, number];

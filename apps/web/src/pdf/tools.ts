@@ -9,6 +9,7 @@ import {
   PenLine,
   Slash,
   Square,
+  StickyNote,
   Strikethrough,
   TextCursorInput,
   Type,
@@ -25,7 +26,8 @@ export type OwnTool =
   | "highlight"
   | "underline"
   | "strike"
-  | "hide";
+  | "hide"
+  | "note";
 export type ToolId = OwnTool | Exclude<Tool, "frame">;
 
 type Entry = { id: ToolId; label: string; key: string; Icon: LucideIcon; hint?: string };
@@ -66,6 +68,15 @@ export const PLACES: readonly (readonly Entry[])[] = [
       key: "K",
       Icon: Strikethrough,
       hint: "Drag over words",
+    },
+  ],
+  [
+    {
+      id: "note",
+      label: "Note",
+      key: "M",
+      Icon: StickyNote,
+      hint: "Click where it should be",
     },
   ],
   [
