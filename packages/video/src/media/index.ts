@@ -6,6 +6,7 @@ export * from "../render/player";
 export * from "../render/scene";
 export { block } from "../render/text";
 export { transit } from "../render/transit";
+export * from "./beats";
 export * from "./frames";
 export * from "./listen";
 export * from "./mix";

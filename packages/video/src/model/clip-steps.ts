@@ -148,6 +148,10 @@ function replace(tl: Timeline, clip: Clip, id: string): Step {
   if (!fits || !("asset" in clip)) return fail(`${asset.name} cannot take the place of ${clip.id}`);
   const type = clip.type === "audio" ? "audio" : asset.kind;
   const was = store.asset(clip.asset);
+  if (asset.cleaned?.of === clip.asset || was?.cleaned?.of === id) {
+    tl.patch(clip.id, { asset: id });
+    return OK;
+  }
   const source = sourceFrames(asset, store.project.fps);
   // in the place of a sample a short video is slowed down as far as it takes to last as long
   const sample = clip.type === "image" && clip.slot;

@@ -63,6 +63,8 @@ export const Asset = z.object({
   addedAt: z.number().default(0),
   // a part of another file written back to front, in its seconds
   backward: z.object({ of: z.string(), from: z.number().min(0), to: z.number().min(0) }).optional(),
+  // the same take with the noise taken out of its sound
+  cleaned: z.object({ of: z.string() }).optional(),
   // who made it and where it is from, for what came from a stock library
   credit: z.object({ name: z.string(), url: z.url(), from: z.string() }).optional(),
 });
@@ -159,6 +161,7 @@ export const AudioClip = z.object({
   ...source,
   type: z.literal("audio"),
   speed: Speed.default(1),
+  beats: z.array(z.number().min(0)).max(5000).optional().describe("frames of its file with a beat"),
   keys: keys(soundKeys),
 });
 export const ImageClip = z.object({
