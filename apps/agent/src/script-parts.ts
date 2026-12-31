@@ -65,3 +65,7 @@ export const results = (prompt: LanguageModelV4Prompt) =>
   prompt.flatMap((m) =>
     m.role === "tool" ? m.content.flatMap((p) => (p.type === "tool-result" ? [p] : [])) : [],
   );
+
+// what a tool in the browser answered
+export const json = ({ output }: ReturnType<typeof results>[number]) =>
+  output.type === "json" ? output.value : null;
