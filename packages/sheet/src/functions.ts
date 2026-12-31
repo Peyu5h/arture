@@ -1,7 +1,8 @@
-export type Fn = { name: string; args: string[]; help: string };
+export type Fn = { name: string; args: string[]; help: string; group: string };
 
 // name, what goes in, what it does. [ ] is optional, ... may be repeated
 const LIST = `
+# Add up and count
 SUM(number, ...) Adds numbers
 AVERAGE(number, ...) The average of numbers
 COUNT(value, ...) How many of the cells hold numbers
@@ -33,6 +34,7 @@ CORREL(range, range) How closely two ranges move together, -1 to 1
 SLOPE(known_y, known_x) The slope of the best line through points
 INTERCEPT(known_y, known_x) Where the best line crosses zero
 GEOMEAN(number, ...) The geometric mean
+# Round and calculate
 ROUND(number, digits) Rounds to a number of decimals
 ROUNDUP(number, digits) Rounds away from zero
 ROUNDDOWN(number, digits) Rounds toward zero
@@ -67,6 +69,7 @@ GCD(number, ...) The greatest common divisor
 LCM(number, ...) The least common multiple
 RAND() A new random number between 0 and 1 at every change
 RANDBETWEEN(bottom, top) A new random whole number at every change
+# Decide
 IF(test, then, [else]) One value when a test is true, another when it is not
 IFS(test, value, ...) The value of the first test that is true
 IFERROR(value, instead) Something else when a formula fails
@@ -76,6 +79,7 @@ AND(test, ...) True when every test is true
 OR(test, ...) True when any test is true
 NOT(test) Turns true into false and back
 XOR(test, ...) True when an odd number of tests is true
+# Look up
 XLOOKUP(value, look_in, give_back, [if_none], [match], [search]) Finds a value and gives back what stands beside it
 VLOOKUP(value, table, column, [near]) Finds a value in the first column and gives back one from its row
 HLOOKUP(value, table, row, [near]) Finds a value in the first row and gives back one from its column
@@ -96,6 +100,7 @@ UNIQUE(range) Every different value once
 SEQUENCE(rows, [columns], [start], [step]) A run of numbers
 TRANSPOSE(range) Turns rows into columns
 LET(name, value, ..., result) Names a value to use it in the result
+# Words
 CONCATENATE(text, ...) Joins texts
 CONCAT(text, ...) Joins texts and ranges
 TEXTJOIN(between, skip_empty, text, ...) Joins texts with something between them
@@ -122,6 +127,7 @@ TEXTBEFORE(text, mark) What stands before a mark
 TEXTAFTER(text, mark) What stands after a mark
 T(value) A text as it is, anything else as nothing
 N(value) A value as a number
+# Dates and times
 TODAY() The date today
 NOW() The date and time now
 DATE(year, month, day) A date from its parts
@@ -143,6 +149,7 @@ DATEDIF(start, end, unit) Time between two dates; unit "Y", "M" or "D"
 NETWORKDAYS(start, end, [holidays]) Working days between two dates
 WORKDAY(start, days, [holidays]) The date some working days later
 YEARFRAC(start, end, [basis]) The part of a year between two dates
+# Money
 PMT(rate, periods, amount, [end_value], [type]) The payment on a loan
 PV(rate, periods, payment, [end_value], [type]) What future payments are worth today
 FV(rate, periods, payment, [amount], [type]) What savings grow to
@@ -155,6 +162,7 @@ IRR(range, [guess]) The yearly return of a run of amounts
 XNPV(rate, values, dates) What dated amounts are worth today
 XIRR(values, dates, [guess]) The yearly return of dated amounts
 SLN(cost, end_value, life) Yearly loss of value in equal parts
+# Check
 ISBLANK(value) True when a cell is empty
 ISNUMBER(value) True for a number
 ISTEXT(value) True for a text
@@ -166,10 +174,13 @@ ISODD(number) True for an odd number
 NA() Marks a value as not available`;
 
 export const FUNCTIONS: readonly Fn[] = LIST.trim()
-  .split("\n")
-  .map((l) => {
-    const [, name, args, help] = /^([\w.]+)\((.*?)\) (.*)$/.exec(l)!;
-    return { name: name!, args: args ? args.split(", ") : [], help: help! };
+  .split("# ")
+  .flatMap((part) => {
+    const [group, ...lines] = part.trim().split("\n");
+    return lines.map((l) => {
+      const [, name, args, help] = /^([\w.]+)\((.*?)\) (.*)$/.exec(l)!;
+      return { name: name!, args: args ? args.split(", ") : [], help: help!, group: group! };
+    });
   });
 const byName = new Map(FUNCTIONS.map((f) => [f.name, f]));
 export const functionOf = (name: string) => byName.get(name.toUpperCase());

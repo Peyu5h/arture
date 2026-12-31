@@ -196,6 +196,8 @@ export class Session {
     return this.sel.areas.some((b) => inside(b, r, c));
   }
 
+  canUndo = () => this.book.history.canUndo();
+  canRedo = () => this.book.history.canRedo();
   undo() {
     this.editing.drop();
     this.book.history.undo();

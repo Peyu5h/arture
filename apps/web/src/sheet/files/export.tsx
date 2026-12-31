@@ -6,7 +6,7 @@ import { saveAs } from "./files";
 
 export function ExportButton({ busy, ...props }: { busy?: boolean; disabled?: boolean }) {
   return (
-    <Button variant="primary" data-anim="export" className="anim ml-1" {...props}>
+    <Button size="sm" data-anim="export" className="anim ml-1" {...props}>
       <Download strokeWidth={1.25} absoluteStrokeWidth aria-hidden />
       {busy ? "Saving" : "Export"}
     </Button>

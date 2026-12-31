@@ -48,7 +48,7 @@ export type NewChart = { type: ChartType; range: Rect; title?: string; x: number
 export function addChart(book: Book, sheet: Sheet, o: NewChart & { w?: number; h?: number }) {
   const id = laterId();
   const { range, x, y, w = 480, h = 300, type, title = "" } = o;
-  const spec = { type, title, w, h, range: sheet.keep(range), ...guessHeads(sheet, range) };
+  const spec = { type, title, w, h, range: sheet.keep(range), ...headsOf(sheet, range) };
   book.edit(() => sheet.part("charts").set(id, { ...spec, ...placed(sheet, x, y) }));
   return id;
 }
@@ -86,7 +86,7 @@ export function placed(sheet: Sheet, x: number, y: number) {
 }
 
 // words over numbers are names of series; words or dates beside them are names of points
-function guessHeads(sheet: Sheet, b: Rect) {
+export function headsOf(sheet: Sheet, b: Rect) {
   const number = (r: number, c: number) => typeof sheet.value(r, c) === "number";
   const some = sheet.trimmed(b) ?? b;
   const names = some.c1 > some.c0 && !number(some.r1, some.c0);

@@ -177,11 +177,17 @@ export class Editing {
     return fn ? { fn, arg: arg! } : null;
   }
   accept(fn: Fn) {
-    const o = this.open;
     const { help } = this;
-    if (!o || !help || !("list" in help)) return;
-    const after = o.text.slice(o.to).replace(/^\(/, "");
-    const text = `${o.text.slice(0, help.from)}${fn.name}(`;
+    if (help && "list" in help) this.write(fn, help.from);
+  }
+  // puts a function where the caret is, and makes a formula of what is no formula yet
+  write(fn: Fn, from = this.open?.from ?? 0) {
+    const o = this.open;
+    if (!o) return;
+    const formula = o.text.startsWith("=");
+    const before = formula ? o.text.slice(0, Math.max(1, from)) : "=";
+    const after = formula ? o.text.slice(o.to).replace(/^\(/, "") : "";
+    const text = `${before}${fn.name}(`;
     this.type(
       text + (fn.args.length || after ? after : ")"),
       text.length + (fn.args.length ? 0 : 1),
