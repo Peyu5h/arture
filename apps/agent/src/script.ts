@@ -5,6 +5,7 @@ import { VIDEO_SYSTEM } from "@arture/ai-client/video-tools";
 import { simulateReadableStream } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { z } from "zod";
+import { scriptFor } from "./script-files";
 import { call, lastUserText, results, streamed, text, thought } from "./script-parts";
 import { videoStep } from "./script-video";
 
@@ -20,6 +21,8 @@ export function nextStep(prompt: LanguageModelV4Prompt): LanguageModelV4StreamPa
     return slideStep(first.content, last?.toolName);
   if (first?.role === "system" && first.content.startsWith(VIDEO_SYSTEM))
     return videoStep(first.content, lastUserText(prompt), last);
+  const file = first?.role === "system" && scriptFor(first.content);
+  if (file) return file(lastUserText(prompt), last);
   const ask = lastUserText(prompt).slice(0, 120) || "Your idea";
   if (!last)
     return [
