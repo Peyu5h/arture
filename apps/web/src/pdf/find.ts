@@ -1,4 +1,5 @@
 import { corners, type Reach } from "@arture/pdf";
+import { placesOf } from "./respell";
 import type { PdfSession } from "./session";
 
 // where a word stands: on the page of the file, or in a layer that lies over it
@@ -7,13 +8,6 @@ export type Hit = { page: string; before: string; words: string; after: string }
   | { reach: Reach }
   | { layer: string }
 );
-
-const plain = (s: string) => s.toLocaleLowerCase();
-function* places(text: string, wanted: string) {
-  const all = plain(text);
-  for (let at = all.indexOf(wanted); at >= 0; at = all.indexOf(wanted, at + wanted.length))
-    yield at;
-}
 
 const ROUND = 48;
 // cut between words
@@ -34,24 +28,24 @@ async function onPage(s: PdfSession, id: string, wanted: string): Promise<Hit[]>
   // a page that cannot be read has no words to find
   const words = page?.source && (await s.words.page(page.source).catch(() => null));
   const written = (words?.lines ?? []).flatMap((line) =>
-    [...places(line.text, wanted)].map((from) => ({
+    placesOf(line.text, wanted).map(({ from, to }) => ({
       page: id,
-      ...round(line.text, from, wanted.length),
-      reach: { line, from, to: from + wanted.length },
+      ...round(line.text, from, to - from),
+      reach: { line, from, to },
     })),
   );
   const layers = store.descendants(id).flatMap((layer) => {
     const n = store.get(layer);
     const text = n?.type === "text" ? n.runs.map((r) => r.text).join("") : "";
-    const from = plain(text).indexOf(wanted);
-    return from < 0 ? [] : { page: id, layer, ...round(text, from, wanted.length) };
+    const [first] = placesOf(text, wanted);
+    return first ? { page: id, layer, ...round(text, first.from, wanted.length) } : [];
   });
   return [...written, ...layers];
 }
 
 // the hits of one page after the other, from the first page on
 export async function* find(s: PdfSession, text: string): AsyncGenerator<Hit[]> {
-  const wanted = plain(text.trim());
+  const wanted = text.trim();
   if (!wanted) return;
   for (const { id } of s.pages) yield onPage(s, id, wanted);
 }

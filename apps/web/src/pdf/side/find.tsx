@@ -1,7 +1,8 @@
-import { Button, cn, Input } from "@arture/ui";
+import { Button, cn, Input, toast } from "@arture/ui";
 import { ChevronDown, ChevronUp, Search } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { find, type Hit, show } from "../find";
+import { replaceAll } from "../replace";
 import type { PdfSession } from "../session";
 
 const WAIT = 200;
@@ -12,31 +13,53 @@ const ic = { size: 15, strokeWidth: 1.5, absoluteStrokeWidth: true, "aria-hidden
 // every place the words are at, page by page
 export function FindPanel({ s }: { s: PdfSession }) {
   const [text, setText] = useState("");
+  const [words, setWords] = useState("");
   const [hits, setHits] = useState<Hit[]>([]);
   const [at, setAt] = useState(0);
   const [looking, setLooking] = useState(false);
 
+  // what is found changes with the file: with a replacement, a step back, a page that goes
+  const [seen, setSeen] = useState(0);
+  useEffect(() => {
+    let timer = 0;
+    const off = s.engine.store.subscribe(() => {
+      clearTimeout(timer);
+      timer = window.setTimeout(() => setSeen((n) => n + 1), WAIT);
+    });
+    return () => {
+      off();
+      clearTimeout(timer);
+    };
+  }, [s]);
+
+  const shown = useRef("");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: seen says that the file changed
   useEffect(() => {
     let off = false;
     const look = async () => {
-      setHits([]);
-      setAt(0);
+      // the same words again leave the view where it is
+      const jump = shown.current !== text;
+      shown.current = text;
+      if (jump) setHits([]);
       setLooking(true);
       let all: Hit[] = [];
       for await (const more of find(s, text)) {
         if (off) return;
-        if (!all.length && more[0]) show(s, more[0]);
+        if (jump && !all.length && more[0]) show(s, more[0]);
         all = [...all, ...more];
-        if (more.length) setHits(all);
+        if (jump && more.length) setHits(all);
       }
-      if (!off) setLooking(false);
+      if (off) return;
+      setHits(all);
+      setAt((at) => (jump ? 0 : Math.max(0, Math.min(at, all.length - 1))));
+      setLooking(false);
     };
     const timer = setTimeout(() => void look(), WAIT);
     return () => {
       off = true;
       clearTimeout(timer);
     };
-  }, [s, text]);
+  }, [s, text, seen]);
 
   const open = (i: number) => {
     setAt(i);
@@ -55,6 +78,11 @@ export function FindPanel({ s }: { s: PdfSession }) {
     : text.trim() && !looking
       ? "Not found"
       : "";
+  const swap = (hit?: Hit) =>
+    s.during("Replacing", async () => {
+      const count = await replaceAll(s, text.trim(), words, hit);
+      if (!hit) toast(count === 1 ? "Replaced in one place" : `Replaced in ${count} places`);
+    });
   const step = (label: string, by: number, Icon: typeof ChevronUp) => (
     <Button
       variant="ghost"
@@ -68,7 +96,7 @@ export function FindPanel({ s }: { s: PdfSession }) {
   );
   return (
     <>
-      <search className="sticky top-0 z-10 bg-surface p-3 pb-1.5">
+      <search className="sticky top-0 z-10 bg-surface p-3">
         <div className="relative">
           <Search
             size={14}
@@ -98,6 +126,24 @@ export function FindPanel({ s }: { s: PdfSession }) {
             {step("Previous", -1, ChevronUp)}
             {step("Next", 1, ChevronDown)}
           </span>
+        </div>
+        <Input
+          value={words}
+          placeholder="Replace with"
+          aria-label="Replace with"
+          onChange={(e) => setWords(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && hits[at]) void swap(hits[at]);
+          }}
+          className="mt-1"
+        />
+        <div className="mt-1.5 flex gap-1.5">
+          <Button size="sm" disabled={!hits[at]} onClick={() => void swap(hits[at])}>
+            Replace
+          </Button>
+          <Button size="sm" disabled={!hits.length || looking} onClick={() => void swap()}>
+            Replace all
+          </Button>
         </div>
       </search>
       {pages.map(([id, list]) => (
