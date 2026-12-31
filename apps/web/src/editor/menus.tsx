@@ -15,7 +15,7 @@ import {
 } from "@arture/ui";
 import { Ellipsis } from "lucide-react";
 import type { ReactNode } from "react";
-import { CommandSearch } from "@/components/command-search";
+import { Actions } from "@/components/actions";
 import { COMMANDS, type Command, type Ctx, command, keyLabel } from "./commands";
 
 const ready = (c: Ctx, cmd: Command) => cmd.when?.(c) ?? true;
@@ -130,4 +130,4 @@ export const Palette = (props: {
   ctx: Ctx | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-}) => <CommandSearch {...props} commands={COMMANDS} groups={GROUPS} />;
+}) => <Actions {...props} commands={COMMANDS} groups={GROUPS} />;

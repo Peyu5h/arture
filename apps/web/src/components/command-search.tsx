@@ -6,6 +6,7 @@ import {
   CommandList,
   CommandPalette,
 } from "@arture/ui";
+import { Keyboard } from "lucide-react";
 import { keyLabel } from "@/editor/key-label";
 import { type Command, ready } from "@/lib/command";
 
@@ -16,12 +17,15 @@ export function CommandSearch<C>({
   groups,
   open,
   onOpenChange,
+  onKeys,
 }: {
   ctx: C | null;
   commands: readonly Command<C>[];
   groups: readonly string[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  // shows the keyboard shortcuts
+  onKeys: () => void;
 }) {
   return (
     <CommandPalette open={open} onOpenChange={onOpenChange} label="Commands">
@@ -54,6 +58,18 @@ export function CommandSearch<C>({
               </CommandGroup>
             ) : null;
           })}
+        <CommandGroup heading="Help">
+          <CommandItem
+            value="Keyboard shortcuts Help"
+            onSelect={() => {
+              onOpenChange(false);
+              onKeys();
+            }}
+          >
+            <Keyboard strokeWidth={1.5} absoluteStrokeWidth />
+            Keyboard shortcuts
+          </CommandItem>
+        </CommandGroup>
       </CommandList>
     </CommandPalette>
   );
