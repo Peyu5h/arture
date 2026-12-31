@@ -1,4 +1,5 @@
 import { blank, inverted } from "@arture/photo";
+import { toast } from "@arture/ui";
 import {
   BoxSelect,
   CopyPlus,
@@ -8,16 +9,23 @@ import {
   SquareDashedMousePointer,
   SquareStack,
   SquareX,
+  UserRound,
 } from "lucide-react";
 import { closeCorners, rasterSize } from "../choose/shapes";
 import { clear } from "../paint/pour";
 import { chooseLayer, lift } from "../paint/stamp";
+import { canRetouch, subject } from "../retouch";
 import type { Session } from "../session";
 import { chosen, commands, one, some } from "./command";
 
 const everything = (s: Session) => {
   const { w, h } = rasterSize(s.photo.size);
   return blank(w, h, 255);
+};
+const chooseSubject = async (s: Session) => {
+  const r = await subject(s, s.active!);
+  if (r.ok) s.choose(r.raster);
+  else toast.error("That did not work", { description: r.error });
 };
 const drawing = (s: Session) => !!s.sketch;
 const onLayer = (s: Session) => chosen(s) && one(s);
@@ -30,6 +38,12 @@ export const SELECTION = commands("Selection", [
     "Select everything",
     (s) => s.choose(everything(s)),
     { icon: BoxSelect, keys: "Mod A", when: some },
+  ],
+  [
+    "subject",
+    "Select the subject",
+    (s) => void chooseSubject(s),
+    { icon: UserRound, when: (s) => canRetouch(s.layer) && !s.busy },
   ],
   ["none", "Select nothing", (s) => s.choose(null), { icon: SquareX, keys: "Mod D", when: chosen }],
   [

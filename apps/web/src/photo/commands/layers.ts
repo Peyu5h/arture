@@ -8,6 +8,7 @@ import {
   reorder,
   setMask,
 } from "@arture/photo";
+import { toast } from "@arture/ui";
 import {
   ArrowDown,
   ArrowUp,
@@ -22,11 +23,14 @@ import {
   Merge,
   PaintBucket,
   PencilLine,
+  Scissors,
   SlidersHorizontal,
+  Sparkles,
   SquareDashed,
   Trash2,
 } from "lucide-react";
 import { flatten, maskChosen, mergeAll, mergeDown } from "../paint/stamp";
+import { canRetouch, retouch } from "../retouch";
 import type { Session } from "../session";
 import { commands, free, one, some } from "./command";
 
@@ -50,6 +54,12 @@ const addMask = (s: Session) => {
 };
 const turnOver = (s: Session, key: "maskFlip" | "maskOff") =>
   change(s.photo, s.active!, { [key]: !s.layer![key] || undefined });
+
+const retouchable = (s: Session) => canRetouch(s.layer) && !s.busy;
+const retouchNow = async (s: Session, edit: "cutout" | "enhance") => {
+  const r = await retouch(s, s.active!, { edit });
+  if (!r.ok) toast.error("That did not work", { description: r.error });
+};
 
 const ARROWS = [
   ["Left", -1, 0],
@@ -119,6 +129,18 @@ export const LAYERS = commands("Layers", [
     "Turn into pixels",
     (s) => void s.work("Turning it into pixels", () => flatten(s, s.active!)),
     { icon: Grid2x2, when: one },
+  ],
+  [
+    "cutout",
+    "Remove the background",
+    (s) => void retouchNow(s, "cutout"),
+    { icon: Scissors, when: retouchable },
+  ],
+  [
+    "enhance",
+    "Enhance the light and noise",
+    (s) => void retouchNow(s, "enhance"),
+    { icon: Sparkles, when: retouchable },
   ],
   [
     "mask",

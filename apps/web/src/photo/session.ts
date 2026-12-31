@@ -27,6 +27,15 @@ type Setting =
   | ("retouch" | "wand" | "run" | "sourcing" | "how" | "frame" | "corners" | "shape")
   | ("naming" | "window" | "busy");
 
+// every layer without its light and colours
+export const undeveloped = (photo: Photo): Trial =>
+  new Map(
+    photo.layers.map((l) => [
+      l.id,
+      l.type === "adjust" ? { visible: false } : { develop: undefined },
+    ]),
+  );
+
 // one open photo and what is being done with it, with nothing from react
 export class Session {
   readonly photo: Photo;
@@ -74,6 +83,8 @@ export class Session {
   before = false;
   // what is being worked out from the whole picture, which has to stay as it is meanwhile
   busy: string | null = null;
+  // calls that off, where it can be
+  stop: (() => void) | null = null;
   private listeners = new Set<() => void>();
   private painters = new Set<() => void>();
   private version = 0;
@@ -253,10 +264,7 @@ export class Session {
   private tryAll() {
     const { renderer, before, photo, trying } = this;
     if (!renderer) return;
-    const plain = { develop: undefined };
-    renderer.trial = before
-      ? new Map(photo.layers.map((l) => [l.id, l.type === "adjust" ? { visible: false } : plain]))
-      : trying;
+    renderer.trial = before ? undeveloped(photo) : trying;
     this.redraw();
   }
 

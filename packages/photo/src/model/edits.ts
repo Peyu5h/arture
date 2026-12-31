@@ -59,6 +59,16 @@ export function develop(photo: Photo, id: string, patch: Develop, as?: string) {
   change(photo, id, { develop: tidy({ ...was, ...patch }) }, as);
 }
 
+// another picture in the place of what a layer was made of and of what was painted on it
+export function swap(photo: Photo, id: string, asset: string, at: Partial<Boxed>) {
+  const m = photo.stored.get(id);
+  if (!m) return;
+  photo.edit(() => {
+    write(m, { type: "picture", asset, ...at });
+    m.set(PIXELS, pixelsMap(new Map()));
+  });
+}
+
 // to its place among the layers, from the bottom
 export function reorder(photo: Photo, id: string, to: number) {
   const others = photo.layers.filter((l) => l.id !== id);
@@ -78,14 +88,18 @@ export function duplicate(photo: Photo, id: string): string | null {
   return add(photo, { ...rest, name, locked: false } as NewLayer, id, painted);
 }
 
-export function setMask(photo: Photo, id: string, mask: Mask | null) {
+export function setMask(photo: Photo, id: string, mask: Mask | null, more = false) {
   const m = photo.stored.get(id);
   if (!m) return;
-  photo.edit(() => {
-    if (mask) m.set(MASK, maskMap(mask));
-    else m.delete(MASK);
-    write(m, { maskOff: undefined, maskFlip: undefined });
-  });
+  photo.edit(
+    () => {
+      if (mask) m.set(MASK, maskMap(mask));
+      else m.delete(MASK);
+      write(m, { maskOff: undefined, maskFlip: undefined });
+    },
+    undefined,
+    more,
+  );
 }
 
 // what a brush left behind: new pieces by place, or null where nothing is painted any more

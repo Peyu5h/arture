@@ -1,4 +1,13 @@
-import { add, inverted, type Layer, merge, type NewLayer, setMask, TILE } from "@arture/photo";
+import {
+  add,
+  inverted,
+  type Layer,
+  merge,
+  type NewLayer,
+  type Raster,
+  setMask,
+  TILE,
+} from "@arture/photo";
 import { Painter, type Trial } from "@arture/photo/render";
 import { rasterSize } from "../choose/shapes";
 import { parts } from "../parts";
@@ -88,15 +97,20 @@ export async function lift(s: Session, id: string, cut: boolean) {
   s.pick(made);
 }
 
-// what is chosen stays to be seen, and the rest is hidden
-export function maskChosen(s: Session, id: string) {
-  const { chosen, renderer, photo } = s;
+// a part of the picture stays to be seen, and the rest is hidden. with `more` it belongs to the step
+// before
+export function maskRaster(s: Session, id: string, area: Raster, more = false) {
+  const { renderer, photo } = s;
   const layer = photo.layer(id);
-  if (!chosen || !renderer || !layer) return;
-  setMask(photo, id, { base: 0, pieces: new Map() });
+  if (!renderer || !layer) return;
+  setMask(photo, id, { base: 0, pieces: new Map() }, more);
   const painter = new Painter(renderer, layer, "mask", null);
-  painter.paint(painter.fill(chosen), { mode: "paint", amount: 1, color: [1, 1, 1, 1] });
+  painter.paint(painter.fill(area), { mode: "paint", amount: 1, color: [1, 1, 1, 1] });
   keep(s, painter, { layer, side: "mask", made: true });
+}
+export function maskChosen(s: Session, id: string) {
+  if (!s.chosen) return;
+  maskRaster(s, id, s.chosen);
   s.pick(id, "mask");
 }
 

@@ -64,6 +64,15 @@ export function ViewBar({ s }: { s: Session }) {
           {s.busy}
         </span>
       )}
+      {s.stop && (
+        <button
+          type="button"
+          onClick={s.stop}
+          className="h-8 rounded-sm px-2 text-fg-muted text-xs hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          Stop
+        </button>
+      )}
     </div>
   );
 }
