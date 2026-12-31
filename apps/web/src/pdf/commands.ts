@@ -4,6 +4,7 @@ import {
   FileOutput,
   FilePlus2,
   Files,
+  ImagePlus,
   Maximize,
   MoveHorizontal,
   Redo2,
@@ -101,6 +102,14 @@ export const COMMANDS: readonly Cmd[] = [
     icon: Signature,
     when: (s) => !s.empty,
     run: (s) => s.set("signing", "here"),
+  },
+  {
+    id: "picture",
+    label: "Add a picture",
+    group: "Tools",
+    icon: ImagePlus,
+    when: (s) => !s.empty,
+    run: (s) => s.set("picturing", true),
   },
   {
     id: "turn-right",

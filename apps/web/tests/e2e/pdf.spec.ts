@@ -109,9 +109,13 @@ test("words are marked, copied and found", async ({ page, context }) => {
   await expect(page.getByRole("status")).toHaveText("1 of 2");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("status")).toHaveText("2 of 2");
-  await expect(thumb(page, 2)).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("complementary", { name: "Find" })).toContainText("Page 2");
   await page.keyboard.press("Escape");
-  await expect(page.getByLabel("Find in the file")).toBeHidden();
+  await expect(page.getByLabel("Pages of the file")).toBeFocused();
+  await page.getByRole("button", { name: "Pages", exact: true }).click();
+  await expect(thumb(page, 2)).toHaveAttribute("aria-current", "page");
+  await page.getByRole("button", { name: "Contents", exact: true }).click();
+  await expect(page.getByText("This file has no table of contents.")).toBeVisible();
 });
 
 test("a form is filled in, signed and made a part of the page", async ({ page }) => {

@@ -29,7 +29,8 @@ export type OwnTool =
 export type ToolId = OwnTool | Exclude<Tool, "frame">;
 
 type Entry = { id: ToolId; label: string; key: string; Icon: LucideIcon; hint?: string };
-export const TOOLS: readonly (readonly Entry[])[] = [
+// those that belong together share a place in the header
+export const PLACES: readonly (readonly Entry[])[] = [
   [
     { id: "select", label: "Select", key: "V", Icon: MousePointer2 },
     { id: "hand", label: "Hand", key: "H", Icon: Hand },
@@ -42,8 +43,8 @@ export const TOOLS: readonly (readonly Entry[])[] = [
       Icon: TextCursorInput,
       hint: "Click a line of the page to write in it",
     },
-    { id: "text", label: "Add text", key: "T", Icon: Type },
   ],
+  [{ id: "text", label: "Add text", key: "T", Icon: Type }],
   [
     {
       id: "highlight",
@@ -73,6 +74,8 @@ export const TOOLS: readonly (readonly Entry[])[] = [
     { id: "arrow", label: "Arrow", key: "A", Icon: ArrowUpRight },
     { id: "rect", label: "Rectangle", key: "R", Icon: Square },
     { id: "ellipse", label: "Ellipse", key: "O", Icon: Circle },
+  ],
+  [
     {
       id: "hide",
       label: "Hide for good",
@@ -82,7 +85,7 @@ export const TOOLS: readonly (readonly Entry[])[] = [
     },
   ],
 ];
-export const ALL_TOOLS = TOOLS.flat();
+export const ALL_TOOLS = PLACES.flat();
 
 const CANVAS: ReadonlySet<ToolId> = new Set(["select", "hand", "text", "rect", "ellipse"]);
 export const isOwn = (tool: ToolId): tool is OwnTool => !CANVAS.has(tool);

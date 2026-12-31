@@ -1,28 +1,34 @@
 import { Button, TooltipProvider } from "@arture/ui";
 import { useEffect, useRef, useState } from "react";
-import { CommandSearch } from "@/components/command-search";
+import { Actions } from "@/components/actions";
 import { EditorHeader } from "@/components/editor-header";
+import { Side, useSide } from "@/components/frame/side";
+import { ToolRow } from "@/components/frame/tools";
+import { useWide } from "@/components/frame/wide";
 import { localDocs } from "@/lib/local-docs";
 import { isImageFile } from "@/lib/store-file";
 import { takeOver } from "@/video/handoff";
 import { addPictures, bringPages } from "./bring";
 import { COMMANDS, GROUPS } from "./commands";
-import { type Drawer, Drawers } from "./drawers";
-import { FindBar } from "./find-bar";
 import { openPdf } from "./open";
-import { PagesPanel } from "./pages-panel";
 import { PropsPanel } from "./panel";
 import { PasswordWindow } from "./password";
 import { SaveMenu } from "./save/menu";
 import type { PdfSession } from "./session";
+import { PANELS, type Panel } from "./side/list";
+import { SidePanel } from "./side/panel";
 import { SignWindow } from "./sign/window";
 import { Stage } from "./stage";
 import { Start } from "./start";
 import { watchThumbnail } from "./thumbnail";
-import { Toolbar } from "./toolbar";
+import { ToolBar } from "./tool-bar";
 import { useSession } from "./use-session";
 
+// there is room for the tools in the header
+const ROOMY = 1024;
+
 export function PdfEditor({ id }: { id: string }) {
+  const wide = useWide(ROOMY);
   const [s, setSession] = useState<PdfSession | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -57,14 +63,14 @@ export function PdfEditor({ id }: { id: string }) {
   return (
     <TooltipProvider>
       <div className="flex h-dvh flex-col bg-bg text-fg">
-        <EditorHeader id={id} what="PDF" steps={s}>
-          {s ? (
-            <SaveMenu s={s} />
-          ) : (
-            <Button size="sm" disabled>
-              Save
-            </Button>
-          )}
+        <EditorHeader
+          id={id}
+          what="PDF"
+          steps={s}
+          middle={wide && s && <ToolBar s={s} />}
+          onSearch={() => s?.set("searching", true)}
+        >
+          {s ? <SaveMenu s={s} /> : <Button disabled>Save</Button>}
         </EditorHeader>
         {error ? (
           <Failed error={error} />
@@ -84,9 +90,10 @@ function Work({ s }: { s: PdfSession }) {
   // the page that chosen files go after
   const after = useRef<string>(undefined);
   const picture = useRef<HTMLInputElement>(null);
-  // on a phone one of the two panels at a time, over the lower half
-  const [drawer, setDrawer] = useState<Drawer | null>(null);
-  const { picking, empty } = s;
+  const wide = useWide(ROOMY);
+  const side = useSide<Panel>(s.id, "pages");
+  const { show } = side;
+  const { picking, picturing, finding, empty } = s;
   useEffect(() => {
     if (picking === undefined) return;
     after.current = picking ?? undefined;
@@ -94,6 +101,16 @@ function Work({ s }: { s: PdfSession }) {
     // asked for once; nobody says when a file window is closed without choosing
     s.set("picking", undefined);
   }, [s, picking]);
+  useEffect(() => {
+    if (!picturing) return;
+    picture.current?.click();
+    s.set("picturing", false);
+  }, [s, picturing]);
+  useEffect(() => {
+    if (!finding) return;
+    show("find");
+    s.set("finding", false);
+  }, [s, finding, show]);
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: drop target; the buttons are the way in for keys
     <div
@@ -109,7 +126,6 @@ function Work({ s }: { s: PdfSession }) {
         void addPictures(s, files, { clientX, clientY });
       }}
     >
-      <Toolbar s={s} onPicture={() => picture.current?.click()} />
       <input
         ref={pages}
         type="file"
@@ -136,27 +152,41 @@ function Work({ s }: { s: PdfSession }) {
           void addPictures(s, files);
         }}
       />
-      <div className="relative flex min-h-0 flex-1" inert={!!s.busy}>
-        {!empty && <PagesPanel s={s} open={drawer === "Pages"} />}
-        <main className="relative isolate min-w-0 flex-1 overflow-hidden bg-canvas">
-          <Stage s={s} />
-          {empty && <Start s={s} onPick={() => pages.current?.click()} />}
-          {s.finding && <FindBar s={s} />}
-          {s.busy && (
-            <p
-              role="status"
-              className="absolute bottom-4 left-1/2 z-20 -translate-x-1/2 rounded-md border border-border bg-surface px-3 py-1.5 text-xs"
-            >
-              {s.busy}…
-            </p>
+      <div className="flex min-h-0 flex-1 max-md:flex-col" inert={!!s.busy}>
+        <Side side={side} items={PANELS} ask={null}>
+          {(panel) => <SidePanel s={s} panel={panel} />}
+        </Side>
+        <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+          {!wide && (
+            <ToolRow>
+              <ToolBar s={s} />
+            </ToolRow>
           )}
+          <div className="relative isolate min-h-0 flex-1 overflow-hidden bg-canvas">
+            <Stage s={s} />
+            {empty && <Start s={s} onPick={() => pages.current?.click()} />}
+            {s.busy && (
+              <p
+                role="status"
+                className="absolute bottom-4 left-1/2 z-20 -translate-x-1/2 rounded-md border border-border bg-surface px-3 py-1.5 text-xs"
+              >
+                {s.busy}…
+              </p>
+            )}
+          </div>
         </main>
-        {!empty && <PropsPanel s={s} open={drawer === "Settings"} />}
+        {!empty && wide && (
+          <aside
+            aria-label="Settings"
+            className="w-[280px] shrink-0 overflow-y-auto border-border border-l bg-surface"
+          >
+            <PropsPanel s={s} />
+          </aside>
+        )}
       </div>
-      {!empty && <Drawers open={drawer} onOpen={setDrawer} />}
       {s.asking && <PasswordWindow key={String(s.asking.again)} asking={s.asking} />}
       {s.signing && <SignWindow s={s} where={s.signing} />}
-      <CommandSearch
+      <Actions
         ctx={s}
         commands={COMMANDS}
         groups={GROUPS}

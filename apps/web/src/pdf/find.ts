@@ -2,13 +2,30 @@ import { corners, type Reach } from "@arture/pdf";
 import type { PdfSession } from "./session";
 
 // where a word stands: on the page of the file, or in a layer that lies over it
-export type Hit = { page: string } & ({ reach: Reach } | { layer: string });
+// with the words round it
+export type Hit = { page: string; before: string; words: string; after: string } & (
+  | { reach: Reach }
+  | { layer: string }
+);
 
 const plain = (s: string) => s.toLocaleLowerCase();
 function* places(text: string, wanted: string) {
   const all = plain(text);
   for (let at = all.indexOf(wanted); at >= 0; at = all.indexOf(wanted, at + wanted.length))
     yield at;
+}
+
+const ROUND = 48;
+// cut between words
+function round(text: string, from: number, long: number) {
+  const start = from > ROUND ? text.indexOf(" ", from - ROUND) + 1 : 0;
+  const end = from + long;
+  const stop = text.length > end + ROUND * 2 ? text.lastIndexOf(" ", end + ROUND * 2) : text.length;
+  return {
+    before: `${start ? "…" : ""}${text.slice(Math.min(start, from), from)}`,
+    words: text.slice(from, end),
+    after: `${text.slice(end, Math.max(stop, end))}${stop < text.length ? "…" : ""}`,
+  };
 }
 
 async function onPage(s: PdfSession, id: string, wanted: string): Promise<Hit[]> {
@@ -19,13 +36,15 @@ async function onPage(s: PdfSession, id: string, wanted: string): Promise<Hit[]>
   const written = (words?.lines ?? []).flatMap((line) =>
     [...places(line.text, wanted)].map((from) => ({
       page: id,
+      ...round(line.text, from, wanted.length),
       reach: { line, from, to: from + wanted.length },
     })),
   );
   const layers = store.descendants(id).flatMap((layer) => {
     const n = store.get(layer);
     const text = n?.type === "text" ? n.runs.map((r) => r.text).join("") : "";
-    return plain(text).includes(wanted) ? { page: id, layer } : [];
+    const from = plain(text).indexOf(wanted);
+    return from < 0 ? [] : { page: id, layer, ...round(text, from, wanted.length) };
   });
   return [...written, ...layers];
 }

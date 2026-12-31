@@ -26,7 +26,7 @@ export function SaveMenu({ s }: { s: PdfSession }) {
   return (
     <Popover open={!!s.saving} onOpenChange={(o) => s.set("saving", o ? "all" : null)}>
       <PopoverTrigger asChild>
-        <Button size="sm" variant="primary" className="ml-1" disabled={s.empty || !!s.busy}>
+        <Button className="ml-1" disabled={s.empty || !!s.busy}>
           <Download strokeWidth={1.25} absoluteStrokeWidth aria-hidden />
           {s.busy === "Saving" ? "Saving…" : "Save"}
         </Button>

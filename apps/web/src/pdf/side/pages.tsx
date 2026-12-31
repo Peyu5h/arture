@@ -1,23 +1,17 @@
-import {
-  Button,
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuTrigger,
-  cn,
-  Tooltip,
-} from "@arture/ui";
+import { ContextMenu, ContextMenuContent, ContextMenuTrigger, cn, Tooltip } from "@arture/ui";
 import { FilePlus2, Files, RotateCw, Trash2 } from "lucide-react";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { CommandItems } from "@/components/command-items";
+import { iconBtn } from "@/editor/toolbar";
 import { ready } from "@/lib/command";
-import { command } from "./commands";
-import { drawerClass } from "./drawers";
-import { PAGES_LIST } from "./keys";
-import { Row } from "./page-row";
-import { movePages, removePages } from "./pages";
-import type { PageNode, PdfSession } from "./session";
-import { useSession } from "./use-session";
-import { showPage } from "./view";
+import { command } from "../commands";
+import { PAGES_LIST } from "../keys";
+
+import { movePages, removePages } from "../pages";
+import type { PageNode, PdfSession } from "../session";
+import { useSession } from "../use-session";
+import { showPage } from "../view";
+import { Tile } from "./page-tile";
 
 const MENU = [
   "turn-left",
@@ -38,7 +32,7 @@ const BAR = [
   ["page-delete", Trash2],
 ] as const;
 
-export function PagesPanel({ s, open: shown }: { s: PdfSession; open: boolean }) {
+export function PagesPanel({ s }: { s: PdfSession }) {
   useSession(s);
   const list = useRef<HTMLOListElement>(null);
   // where a dragged page would go: before the page with this number
@@ -64,7 +58,12 @@ export function PagesPanel({ s, open: shown }: { s: PdfSession; open: boolean })
 
   const moved = () => pages.map((p) => p.id).filter((id) => chosen.has(id));
   const keys = (e: KeyboardEvent, i: number) => {
-    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    const across = list.current
+      ? getComputedStyle(list.current).gridTemplateColumns.split(" ").length
+      : 1;
+    const way = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: across, ArrowUp: -across }[e.key];
+    // a page is carried one place at a time
+    const step = way && e.altKey ? Math.sign(way) : way;
     if (step && e.altKey) {
       e.preventDefault();
       const ids = chosen.has(pages[i]!.id) ? moved() : [pages[i]!.id];
@@ -92,49 +91,64 @@ export function PagesPanel({ s, open: shown }: { s: PdfSession; open: boolean })
   }, [openId]);
 
   return (
-    <aside
-      aria-label="Pages"
-      className={cn(
-        "flex w-44 shrink-0 flex-col border-border border-r bg-surface",
-        drawerClass(shown),
-      )}
-    >
-      <div className="flex h-9 shrink-0 items-center justify-between border-border border-b px-3">
-        <h2 className="font-medium text-xs">
+    <>
+      <div className="sticky top-0 z-10 flex h-10 shrink-0 items-center justify-between bg-surface pr-1.5 pl-3">
+        <h3 className="text-fg-subtle text-xs">
           {chosen.size > 1
             ? `${chosen.size} of ${pages.length} pages`
             : pages.length === 1
               ? "1 page"
               : `${pages.length} pages`}
-        </h2>
+        </h3>
+        <div role="toolbar" aria-label="Page actions" className="flex">
+          {BAR.map(([id, Icon]) => {
+            const cmd = command(id);
+            const label = cmd.name?.(s) ?? cmd.label;
+            return (
+              <Tooltip key={id} label={label}>
+                <button
+                  type="button"
+                  aria-label={label}
+                  disabled={!ready(s, cmd)}
+                  onClick={() => cmd.run(s)}
+                  className={cn(iconBtn, "size-7")}
+                >
+                  <Icon size={15} strokeWidth={1.5} absoluteStrokeWidth aria-hidden />
+                </button>
+              </Tooltip>
+            );
+          })}
+        </div>
       </div>
       <ContextMenu>
         <ContextMenuTrigger asChild>
           <ol
             ref={list}
             id={PAGES_LIST}
-            className="min-h-0 flex-1 overflow-y-auto py-2"
+            className="grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] content-start gap-1 px-1.5 pb-3"
             onDragLeave={(e) =>
               !e.currentTarget.contains(e.relatedTarget as Element) && setGap(null)
             }
             onDragEnd={() => setGap(null)}
           >
             {pages.map((p, i) => (
-              <Row
+              <Tile
                 key={p.id}
                 s={s}
                 page={p}
                 n={i + 1}
                 open={p.id === openId}
                 on={chosen.has(p.id)}
-                line={gap === i ? "top" : gap === i + 1 && i === pages.length - 1 ? "bottom" : null}
+                line={
+                  gap === i ? "before" : gap === i + 1 && i === pages.length - 1 ? "after" : null
+                }
                 onChoose={(e) => choose(e, i)}
                 onMenu={() => !chosen.has(p.id) && s.choose([p.id])}
                 onKeys={(e) => keys(e, i)}
                 onDrag={() => {
                   if (!chosen.has(p.id)) s.choose([p.id]);
                 }}
-                onOver={(below) => setGap(below ? i + 1 : i)}
+                onOver={(after) => setGap(after ? i + 1 : i)}
                 onDrop={() => {
                   if (gap !== null) movePages(s, moved(), beforeAt(pages, chosen, gap));
                   setGap(null);
@@ -147,30 +161,7 @@ export function PagesPanel({ s, open: shown }: { s: PdfSession; open: boolean })
           <CommandItems ctx={s} find={command} ids={MENU} />
         </ContextMenuContent>
       </ContextMenu>
-      <div
-        role="toolbar"
-        aria-label="Page actions"
-        className="flex h-10 shrink-0 items-center justify-around border-border border-t px-2"
-      >
-        {BAR.map(([id, Icon]) => {
-          const cmd = command(id);
-          const label = cmd.name?.(s) ?? cmd.label;
-          return (
-            <Tooltip key={id} label={label} side="top">
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={label}
-                disabled={!ready(s, cmd)}
-                onClick={() => cmd.run(s)}
-              >
-                <Icon strokeWidth={1.5} absoluteStrokeWidth />
-              </Button>
-            </Tooltip>
-          );
-        })}
-      </div>
-    </aside>
+    </>
   );
 }
 

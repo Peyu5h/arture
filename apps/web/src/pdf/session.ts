@@ -24,6 +24,10 @@ export type Question = {
   answer: (password: string | null) => void;
 };
 
+type Setting =
+  | ("asking" | "busy" | "picking" | "picturing" | "signing" | "saving")
+  | ("searching" | "finding");
+
 function watch<T>(map: Y.Map<T>, l: () => void) {
   map.observe(l);
   return () => map.unobserve(l);
@@ -48,11 +52,14 @@ export class PdfSession {
   busy: string | null = null;
   // the page after which files are being picked; undefined while nobody is asked for any
   picking: string | null | undefined = undefined;
+  // pictures to lay on the page are being picked
+  picturing = false;
   // where a signature is being asked for: in the middle of the screen, or in a field for one
   signing: "here" | { page: string; box: Box } | null = null;
   // the window for saving, and which pages it begins with
   saving: "all" | "chosen" | null = null;
   searching = false;
+  // the panel for it is asked for
   finding = false;
   // what the page on screen says, once it is read
   near: PageWords | null = null;
@@ -181,10 +188,7 @@ export class PdfSession {
     this.chosen = new Set(pages);
     this.changed();
   }
-  set<K extends "asking" | "busy" | "picking" | "signing" | "saving" | "searching" | "finding">(
-    key: K,
-    value: this[K],
-  ) {
+  set<K extends Setting>(key: K, value: this[K]) {
     Object.assign(this, { [key]: value });
     this.changed();
   }

@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react";
 import { images } from "@/lib/images";
-import type { PageNode, PdfSession } from "./session";
+import type { PageNode, PdfSession } from "../session";
 
-const WIDTH = 112;
+const WIDTH = 124;
 
 // a page in small, drawn while it is in sight and again whenever something on it changes
 export function Thumb({ s, page }: { s: PdfSession; page: PageNode }) {

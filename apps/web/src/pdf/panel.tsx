@@ -1,6 +1,7 @@
 import type { Node } from "@arture/schema";
-import { cn, NumberField } from "@arture/ui";
+import { NumberField } from "@arture/ui";
 import type { ReactNode } from "react";
+import { PanelHead } from "@/components/frame/side";
 import { FillControl } from "@/editor/fill";
 import { editing, Look } from "@/editor/look-props";
 import { nameOf } from "@/editor/name-of";
@@ -9,7 +10,6 @@ import { SeveralProps } from "@/editor/several-props";
 import { Border, Turn } from "@/editor/shape-props";
 import { Slider } from "@/editor/slider";
 import { TextProps } from "@/editor/text/text-props";
-import { drawerClass } from "./drawers";
 import { EveryPanel } from "./every/panel";
 import type { PdfSession } from "./session";
 import { HIDE } from "./tool/shapes";
@@ -20,7 +20,7 @@ const Note = ({ children }: { children: ReactNode }) => (
   <p className="text-fg-muted text-xs leading-relaxed">{children}</p>
 );
 
-export function PropsPanel({ s, open }: { s: PdfSession; open: boolean }) {
+export function PropsPanel({ s, head = true }: { s: PdfSession; head?: boolean }) {
   useSession(s);
   const { engine, vp, page } = s;
   const nodes = engine.selected.flatMap((id) => engine.store.get(id) ?? []);
@@ -55,18 +55,10 @@ export function PropsPanel({ s, open }: { s: PdfSession; open: boolean }) {
     );
   }
   return (
-    <aside
-      aria-label="Settings"
-      className={cn(
-        "w-70 shrink-0 overflow-y-auto border-border border-l bg-surface",
-        drawerClass(open),
-      )}
-    >
-      <h2 className="flex h-9 items-center border-border border-b px-3 font-medium text-xs">
-        {title}
-      </h2>
+    <>
+      {head && <PanelHead title={title} />}
       {body}
-    </aside>
+    </>
   );
 }
 
@@ -79,7 +71,6 @@ function PageProps({ s }: { s: PdfSession }) {
         <Note>
           {mm(w)} × {mm(h)} mm
         </Note>
-        <Note>Everything stays on this device. Files are not sent anywhere.</Note>
       </Section>
       <EveryPanel s={s} />
     </>

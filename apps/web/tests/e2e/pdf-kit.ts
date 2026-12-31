@@ -30,8 +30,19 @@ export async function sample(words: string[], more?: (page: PDFPage, n: number) 
 export const list = (page: Page) => page.getByRole("complementary", { name: "Pages" });
 export const thumb = (page: Page, n: number) =>
   list(page).getByRole("button", { name: `Page ${n}`, exact: true });
-export const tool = (page: Page, name: string) =>
-  page.getByRole("toolbar", { name: "Tools" }).getByRole("button", { name, exact: true }).click();
+// it may be in the menu of the tools that are like it
+export async function tool(page: Page, name: string) {
+  const bar = page.getByRole("toolbar", { name: "Tools" });
+  const button = bar.getByRole("button", { name, exact: true });
+  if (await button.count()) return button.click();
+  for (const more of await bar.getByRole("button", { name: /^More like/ }).all()) {
+    await more.click();
+    const item = page.getByRole("menuitem", { name });
+    if (await item.count()) return item.click();
+    await page.keyboard.press("Escape");
+  }
+  throw new Error(`There is no tool called ${name}`);
+}
 export const count = (page: Page, text: string) =>
   expect(list(page).getByRole("heading", { name: text })).toBeVisible();
 
