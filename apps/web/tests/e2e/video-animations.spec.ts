@@ -18,7 +18,7 @@ const undo = (page: Page) => page.getByRole("button", { name: "Undo" }).click();
 
 async function shelf(page: Page) {
   await page
-    .getByRole("navigation", { name: "Insert" })
+    .getByRole("navigation", { name: "Panels" })
     .getByRole("button", { name: "Animate" })
     .first()
     .click();

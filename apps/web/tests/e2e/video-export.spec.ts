@@ -53,7 +53,7 @@ test("a browser without graphics acceleration says what is left out", async ({ p
   });
   await start(page);
   await page
-    .getByRole("navigation", { name: "Insert" })
+    .getByRole("navigation", { name: "Panels" })
     .getByRole("button", { name: "Effects" })
     .click();
   await expect(page.getByText("Turn on graphics acceleration")).toBeVisible();

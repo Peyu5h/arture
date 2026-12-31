@@ -190,7 +190,7 @@ export function ExportMenu({
 
 export function ExportButton({ children = "Export", ...props }: ComponentProps<typeof Button>) {
   return (
-    <Button variant="primary" data-anim="export" className="anim ml-1 tabular-nums" {...props}>
+    <Button size="sm" data-anim="export" className="anim ml-1 tabular-nums" {...props}>
       <Download strokeWidth={1.25} absoluteStrokeWidth aria-hidden />
       {children}
     </Button>

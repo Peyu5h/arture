@@ -1,12 +1,35 @@
-import { Download, Magnet, Maximize, ZoomIn, ZoomOut } from "lucide-react";
+import { Download, Command as Key, Magnet, Maximize, ZoomIn, ZoomOut } from "lucide-react";
 import { EDIT } from "./edit";
 import { PICTURE } from "./picture";
 import { PLAYBACK } from "./playback";
 import type { Command } from "./types";
 
-export type { Command, Ctx } from "./types";
+export { type Command, type Ctx, GROUPS } from "./types";
+
+// what the picture does with keys once something on it has been pressed
+export const ON_THE_PICTURE = [
+  [
+    "On the picture",
+    [
+      ["Edit the text", "Enter"],
+      ["Crop footage", "Double click"],
+      ["Move by a pixel", "←↑↓→"],
+      ["Move by ten", "Shift ←↑↓→"],
+      ["Choose several", "Shift click"],
+      ["Move without snapping", "Mod drag"],
+    ],
+  ],
+] as const;
 
 const VIEW: Command[] = [
+  {
+    id: "search",
+    label: "Find an action",
+    group: "View",
+    keys: "Mod K",
+    icon: Key,
+    run: (c) => c.search(),
+  },
   {
     id: "snap",
     label: "Snapping",

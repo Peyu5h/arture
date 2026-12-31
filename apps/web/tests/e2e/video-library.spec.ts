@@ -11,7 +11,7 @@ const clips = (page: Page, type = "") =>
   page.locator(type ? `[data-clip][data-type=${type}]` : "[data-clip]");
 const shelf = (page: Page, name: string) =>
   page
-    .getByRole("navigation", { name: "Insert" })
+    .getByRole("navigation", { name: "Panels" })
     .getByRole("button", { name, exact: true })
     .first()
     .click();

@@ -9,23 +9,24 @@ import {
   TooltipProvider,
   useDefaultLayout,
 } from "@arture/ui";
-import { X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Actions } from "@/components/actions";
+import { EditorRail } from "@/components/frame/rail";
+import { PanelHead } from "@/components/frame/side";
 import { typing } from "@/editor/on";
-import { iconBtn } from "@/editor/toolbar";
 import { asked, takeFirst } from "@/lib/first-ask";
 import { localDocs } from "@/lib/local-docs";
 import { ACCEPT, addFiles } from "./add-media";
 import { isSubtitles, openSubtitles } from "./captions/files";
 import { focusLine } from "./captions/focus";
-import type { Ctx } from "./commands";
+import { COMMANDS, type Ctx, GROUPS, ON_THE_PICTURE } from "./commands";
 import { ExportButton, ExportMenu } from "./export/menu";
 import { takeOver } from "./handoff";
 import { Header } from "./header";
 import { bindKeys } from "./keys";
 import { MediaPanel } from "./panel/media";
-import { type Panel, Rail, type Shelf } from "./panel/rail";
+import { NAMES, type Panel, type Shelf } from "./panel/names";
 import { SHELVES } from "./panel/shelves";
 import { openSession, type Session } from "./session";
 import { Stage } from "./stage/stage";
@@ -48,7 +49,7 @@ const TITLES: Record<Shelf, string> = {
   adjust: "Adjust",
 };
 const SIDE =
-  "z-20 flex min-h-0 flex-col bg-surface md:w-[300px] md:shrink-0 md:border-border md:border-r";
+  "z-20 flex min-h-0 flex-col bg-surface md:w-[300px] md:shrink-0 xl:w-[340px] md:border-border md:border-r";
 const OVER = "max-md:absolute max-md:inset-0";
 // on a phone the settings lie over the timeline, so the picture they change stays in sight
 const BELOW =
@@ -79,6 +80,7 @@ export function VideoEditor({ id }: { id: string }) {
     if (p === "ask") setAsks((n) => n + 1);
   };
   const [exporting, setExporting] = useState(false);
+  const [searching, setSearching] = useState(false);
   const view = useMemo(() => new TimelineView(), []);
   const picker = useRef<HTMLInputElement>(null);
 
@@ -114,7 +116,13 @@ export function VideoEditor({ id }: { id: string }) {
   }, [id]);
 
   const ctx = useMemo<Ctx | null>(
-    () => session && { session, view, openExport: () => setExporting(true) },
+    () =>
+      session && {
+        session,
+        view,
+        openExport: () => setExporting(true),
+        search: () => setSearching(true),
+      },
     [session, view],
   );
   useEffect(() => bindKeys(() => ctx), [ctx]);
@@ -161,7 +169,7 @@ export function VideoEditor({ id }: { id: string }) {
           if (rest.length) void addFiles(session, rest);
         }}
       >
-        <Header id={id} session={session}>
+        <Header id={id} session={session} onSearch={() => setSearching(true)}>
           {session ? (
             <ExportMenu session={session} open={exporting} onOpenChange={setExporting} />
           ) : (
@@ -186,7 +194,7 @@ export function VideoEditor({ id }: { id: string }) {
           top={
             <div className="relative flex min-h-0 flex-1 max-md:flex-col">
               <div className="flex max-md:hidden">
-                <Rail panel={panel} met={agent.current} onPanel={open} />
+                <EditorRail items={NAMES} panel={panel} met={agent.current} onPanel={open} />
               </div>
               {agent.current && (
                 <div className={cn(SIDE, OVER)} hidden={panel !== "ask"}>
@@ -208,17 +216,7 @@ export function VideoEditor({ id }: { id: string }) {
                     if ((e.target as Element).closest("[data-tile]")) setPanel(null);
                   }}
                 >
-                  <div className="flex h-10 shrink-0 items-center justify-between pr-1 pl-3">
-                    <h2 className="font-medium text-sm">{TITLES[panel]}</h2>
-                    <button
-                      type="button"
-                      aria-label="Close panel"
-                      onClick={() => setPanel(null)}
-                      className={iconBtn}
-                    >
-                      <X size={15} strokeWidth={1.25} aria-hidden />
-                    </button>
-                  </div>
+                  <PanelHead title={TITLES[panel]} onClose={() => setPanel(null)} />
                   {!session ? (
                     <PanelSkeleton />
                   ) : panel === "media" ? (
@@ -268,8 +266,16 @@ export function VideoEditor({ id }: { id: string }) {
           }
         />
         <div className="md:hidden">
-          <Rail panel={panel} met={agent.current} onPanel={open} />
+          <EditorRail items={NAMES} panel={panel} met={agent.current} onPanel={open} />
         </div>
+        <Actions
+          ctx={ctx}
+          commands={COMMANDS}
+          groups={GROUPS}
+          more={ON_THE_PICTURE}
+          open={searching}
+          onOpenChange={setSearching}
+        />
       </div>
     </TooltipProvider>
   );

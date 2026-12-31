@@ -17,7 +17,7 @@ const undo = (page: Page) => page.getByRole("button", { name: "Undo" }).click();
 
 async function shelf(page: Page) {
   await page
-    .getByRole("navigation", { name: "Insert" })
+    .getByRole("navigation", { name: "Panels" })
     .getByRole("button", { name: "Effects" })
     .first()
     .click();
@@ -107,7 +107,7 @@ test("a cut made with an effect is the same in the export", async ({ page }) => 
   await page.keyboard.press("s");
   await expect(clips(page)).toHaveCount(2);
   await page
-    .getByRole("navigation", { name: "Insert" })
+    .getByRole("navigation", { name: "Panels" })
     .getByRole("button", { name: "Transitions" })
     .first()
     .click();
