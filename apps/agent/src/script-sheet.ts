@@ -40,5 +40,11 @@ export function sheetStep(ask: string, last: Result | undefined): LanguageModelV
     return edit("Draw the costs", { charts: [{ type: "columns", at: "A1:B4", title: "Costs" }] });
   if (/\btotal\b/i.test(ask))
     return edit("Add a total", { writes: [{ at: "A5", rows: [["Total", "=SUM(B2:B4)"]] }] });
+  if (/\bhighlight\b/i.test(ask))
+    return edit("Mark what costs much", {
+      rules: [{ at: "B2:B4", when: "more", to: "300", style: { fill: "#fbe3df" } }],
+    });
+  if (/\bsummary\b/i.test(ask))
+    return edit("Add up by item", { summary: { at: "A1:B4", rows: "A", value: "B", how: "sum" } });
   return table("Make a table");
 }

@@ -3,8 +3,6 @@ import { tool } from "ai";
 import { AskUser } from "../ask";
 import { EditSheet, ReadSheet } from "./schema";
 
-export { SheetBody } from "./schema";
-
 // all run in the browser, where the sheet is
 export const sheetTools = {
   read_sheet: tool({
@@ -38,10 +36,7 @@ Formats are Excel codes: ${Object.values(FORMATS).join("  ")}. Use the currency 
 Colours are #rrggbb and few: one light fill for the names, none for the rest.
 A chart when asked, or when a new table is about a course over time or parts of a whole: line for time, columns to compare, donut for up to six parts. It draws names and numbers that stand side by side, without the totals.
 A new subject goes on a new sheet when the open one is in use.
+A status, a kind or an owner that repeats is a list in checks; a yes or no is a tick, written TRUE or FALSE. Colours that depend on what a cell says, like late dates or low stock, are rules, never fixed fills. "By month", "per shop" or "pivot" is a summary, whose names must stand on top of the area.
 
 ask_user once, only when you cannot start without the answer.
 Answer in the user's language, and write the sheet in the language it is in.`;
-
-// the sheet as it is when somebody asks; after the fixed prompt, so the cached part stays the same
-export const withSheet = (doc: string) =>
-  `${SHEET_SYSTEM}\n\nThe workbook when the user asked:\n${doc}`;

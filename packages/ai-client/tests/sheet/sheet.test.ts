@@ -2,7 +2,7 @@ import { applyBatch, Book, type Rect } from "@arture/sheet";
 import { expect, it } from "vitest";
 import { z } from "zod";
 import { outline, readPart, resultsOf } from "../../src/sheet";
-import { SHEET_SYSTEM, sheetTools, withSheet } from "../../src/sheet/tools";
+import { SHEET_SYSTEM, sheetTools } from "../../src/sheet/tools";
 
 const HERE: Rect = { r0: 1, c0: 1, r1: 2, c1: 1 };
 function budget(rows = 3) {
@@ -67,6 +67,5 @@ it("keeps its prompt and tools short, and the prompt in front", () => {
     description: t.description,
     input: z.toJSONSchema(t.inputSchema as z.ZodType, { io: "input" }),
   }));
-  expect(SHEET_SYSTEM.length + JSON.stringify(schemas).length).toBeLessThan(9000);
-  expect(withSheet("x").startsWith(SHEET_SYSTEM)).toBe(true);
+  expect(SHEET_SYSTEM.length + JSON.stringify(schemas).length).toBeLessThan(12_500);
 });

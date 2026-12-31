@@ -7,6 +7,8 @@ import {
   rectName,
   refRect,
   type Sheet,
+  sayCheck,
+  sayRule,
 } from "@arture/sheet";
 
 // what is on screen when somebody asks
@@ -18,6 +20,7 @@ const [ROWS, COLS] = [40, 26];
 const PEEK = 6;
 const MOST = 300;
 const LONG = 80;
+const EXTRAS = 40;
 
 const short = (t: string) => (t.length > LONG ? `${t.slice(0, LONG - 3)}...` : t);
 // a cell as the model reads it: a formula with what it comes to
@@ -61,11 +64,20 @@ function about(s: Sheet, open: boolean) {
   return `sheet ${JSON.stringify(s.name)}${open ? " (open)" : ""}${size}${kept}`;
 }
 function extras(s: Sheet) {
+  const said = (what: string, b: Rect, text = "") =>
+    `${what} on ${rectName(b)}${text && `: ${text}`}`;
   const placed = s.charts.flatMap((c) => {
     const b = s.rect(c.range);
     return b ? [`chart: ${c.type} of ${rectName(b)} ${JSON.stringify(c.title)}`] : [];
   });
-  return [...placed, ...(s.filter ? [`filter on ${rectName(s.filter)}`] : [])];
+  const over = [
+    ...s.tables.map((t) => said("table look", t, t.tone)),
+    ...s.merges.map((m) => said("merged", m)),
+    ...s.rules.map((r) => said("rule", r, sayRule(r.rule))),
+    ...s.checks.map((k) => said("only this may stand", k, sayCheck(k.check))),
+    ...(s.filter ? [said("filter", s.filter)] : []),
+  ];
+  return [...placed, ...over.slice(0, EXTRAS)];
 }
 
 const whole = (s: Sheet): Rect => ({ r0: 0, c0: 0, r1: s.rows.count - 1, c1: s.cols.count - 1 });
