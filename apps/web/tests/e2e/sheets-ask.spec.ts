@@ -75,6 +75,22 @@ test("makes a table, sorts it, adds it up and draws it, each one step back", asy
   expect(errors).toEqual([]);
 });
 
+test("marks cells, and adds them up on a sheet of their own", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: "Ask Arture" }).click();
+  await ask(page, "What I spend in a month", 1);
+  await ask(page, "Highlight what costs much", 2);
+  await page.getByRole("button", { name: "Highlight", exact: true }).click();
+  await expect(page.getByRole("button", { name: /Is more than 300/ })).toBeVisible();
+  await page.getByRole("button", { name: "Ask Arture" }).click();
+  await ask(page, "A summary of it", 3);
+  await expect(page.getByRole("tab", { name: "Item summary" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await shows(page, "B3", "$900");
+});
+
 test("asks first when it has to, and the talk is there after a reload", async ({ page }) => {
   await open(page);
   await page.getByRole("button", { name: "Ask Arture" }).click();
@@ -99,7 +115,7 @@ test("says so when the agent here does not know sheets", async ({ page }) => {
   const message = dock(page).getByLabel("Message Arture");
   await message.fill("A budget");
   await message.press("Enter");
-  await expect(dock(page).getByText("Arture cannot work on sheets here yet")).toBeVisible();
+  await expect(dock(page).getByText("Arture cannot work on a sheet here yet")).toBeVisible();
   await expect(dock(page).getByText("Thinking")).toHaveCount(0);
 });
 
