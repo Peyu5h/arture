@@ -27,7 +27,9 @@ async function turnBack(session: Session, clip: Taken) {
   working.add(clip.id);
   if (working.size > 1)
     toast("Reversing the clip", {
-      ...{ id: clip.id, description: "It waits for the one before.", duration: ALWAYS },
+      id: clip.id,
+      description: "It waits for the one before.",
+      duration: ALWAYS,
     });
   const turn = line.then(() => make(session, clip, asset));
   line = turn.catch(() => {});
@@ -116,13 +118,13 @@ async function make(session: Session, clip: Taken, asset: Asset): Promise<Asset 
   if (!kept.ok) toast("Reversed", { description: kept.error });
   session.found(id);
   return {
-    ...{
-      ...probed.media,
-      id,
-      type: "asset",
-      name: `${asset.name.replace(/\.\w+$/, "")}, reversed.mp4`,
-    },
-    ...{ bytes: r.file.size, addedAt: Date.now(), backward: { of: asset.id, from, to } },
+    ...probed.media,
+    id,
+    type: "asset",
+    name: `${asset.name.replace(/\.\w+$/, "")}, reversed.mp4`,
+    bytes: r.file.size,
+    addedAt: Date.now(),
+    backward: { of: asset.id, from, to },
     ...(asset.credit && { credit: asset.credit }),
   };
 }

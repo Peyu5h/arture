@@ -27,7 +27,10 @@ function follow(type: MotionType, p: number) {
     rotate: (a: number) => (m = m.by(Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a), 0, 0)),
     transform: (...t: [number, number, number, number, number, number]) => (m = m.by(...t)),
     getTransform: () => m,
-    ...{ beginPath() {}, rect() {}, arc() {}, clip() {} },
+    beginPath() {},
+    rect() {},
+    arc() {},
+    clip() {},
   };
   let now = m;
   arrive(ctx as unknown as Ctx, { type, p, leaving: false }, { w: 200, h: 100 }, 50, () => {

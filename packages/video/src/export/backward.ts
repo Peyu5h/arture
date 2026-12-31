@@ -118,7 +118,9 @@ function turnedSound(audio: AudioSampleSource, reader: PcmReader, { from, to }: 
       const [l, r] = await reader.read(start - lead, count + lead);
       const sample = new AudioSample({
         data: planar([l.subarray(lead).reverse(), r.subarray(lead).reverse()]),
-        ...{ format: "f32-planar", numberOfChannels: 2, sampleRate: RATE },
+        format: "f32-planar",
+        numberOfChannels: 2,
+        sampleRate: RATE,
         timestamp: said / RATE,
       });
       await audio.add(sample);

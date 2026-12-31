@@ -150,7 +150,11 @@ export class Recorder {
     const made = put(session, "Record a voice", [
       ...got.ops,
       {
-        ...{ op: "add", as: "tmp_voice", type: "audio", start, dur },
+        op: "add",
+        as: "tmp_voice",
+        type: "audio",
+        start,
+        dur,
         props: { asset: got.asset.id, in: from },
       },
     ]);

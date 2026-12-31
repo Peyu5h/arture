@@ -88,7 +88,8 @@ export function trimmed(
       Math.min(to, room, clip.start + (take ? roomIn(take, source) : source)),
     );
     return {
-      ...{ start: clip.start, dur: at - clip.start },
+      start: clip.start,
+      dur: at - clip.start,
       ...(take && ramped(take) && within(take, clip.start, at)),
     };
   }

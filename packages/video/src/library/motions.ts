@@ -21,7 +21,11 @@ const of = (
   from?: Side,
 ): MotionStyle => ({
   id: name.toLowerCase().replaceAll(" ", "-"),
-  ...{ name, group, type, seconds, about },
+  name,
+  group,
+  type,
+  seconds,
+  about,
   ...(from && { from }),
 });
 
@@ -114,7 +118,10 @@ export interface LoopStyle extends Named {
 const loop = (name: string, type: LoopType, seconds: number, about: string): LoopStyle => ({
   id: type,
   group: "Loop",
-  ...{ name, type, seconds, about },
+  name,
+  type,
+  seconds,
+  about,
 });
 export const LOOPS: readonly LoopStyle[] = [
   loop("Slow zoom", "zoom", 10, "In and out so slowly it is only felt. Brings photos to life."),

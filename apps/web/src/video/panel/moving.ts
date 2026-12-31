@@ -45,12 +45,21 @@ export function moving(
   const clip: Clip = Clips.parse({ id: "c", trackId: "t", start: 0, dur, ...what, ...moves });
   const cut: Cut = {
     project: Project.parse({
-      ...{ id: PROJECT_ID, type: "project", ...FRAME, fps: FPS, background: "#26282c" },
+      id: PROJECT_ID,
+      type: "project",
+      ...FRAME,
+      fps: FPS,
+      background: "#26282c",
     }),
     tracks: [
       {
-        ...{ id: "t", type: "track", kind: "visual", index: "" },
-        ...{ muted: false, hidden: false, clips: [clip] },
+        id: "t",
+        type: "track",
+        kind: "visual",
+        index: "",
+        muted: false,
+        hidden: false,
+        clips: [clip],
       },
     ],
     assets: {},

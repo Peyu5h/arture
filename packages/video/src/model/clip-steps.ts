@@ -70,7 +70,10 @@ export function clipStep(tl: Timeline, op: ClipOp, tools: Tools): Step {
     insertAt(tl, store.clips(clip.trackId), { trackId: clip.trackId, from: null, at, by: dur });
     tl.write({
       ...settled(clip, at - clip.start),
-      ...{ transition: undefined, ramp: undefined, fadeIn: 0, fadeOut: 0 },
+      transition: undefined,
+      ramp: undefined,
+      fadeIn: 0,
+      fadeOut: 0,
       ...{ id: claim(op.as), start: at, dur, in: sourceAt(clip, at), still: true },
     });
     return OK;
@@ -129,7 +132,9 @@ function reverse(tl: Timeline, clip: Clip, id: string): Step {
     return fail(`${id} does not reach as far as ${clip.id} does`);
   const ramp = "ramp" in clip && clip.ramp ? { ramp: rampBack(clip.ramp) } : {};
   tl.patch(clip.id, {
-    ...{ asset: id, in: Math.max(0, from), dur: Math.min(clip.dur, most) },
+    asset: id,
+    in: Math.max(0, from),
+    dur: Math.min(clip.dur, most),
     ...ramp,
   });
   return OK;

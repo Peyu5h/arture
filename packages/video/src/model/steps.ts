@@ -123,7 +123,10 @@ export function split(tl: Timeline, clip: Clip, at: number, id: string, joined: 
     return fail(`frame ${at} is not inside ${clip.id} (${clip.start} to ${endOf(clip)})`);
   const left = at - clip.start;
   tl.patch(clip.id, {
-    ...{ dur: left, fadeOut: 0, exit: null, ...keysWithin(clip, 0, left) },
+    dur: left,
+    fadeOut: 0,
+    exit: null,
+    ...keysWithin(clip, 0, left),
     ...("in" in clip && within(clip, clip.start, at)),
   });
   tl.write({
