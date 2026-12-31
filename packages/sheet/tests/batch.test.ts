@@ -106,3 +106,57 @@ it("joins an edit that goes by the same name, whatever is edited inside", () => 
   expect(sheet.value(0, 0)).toBe("a");
   expect(isError(sheet.value(0, 0))).toBe(false);
 });
+
+it("sets rules, choices, a filter and sizes, and takes all of it back at once", () => {
+  const { book, sheet } = made([
+    ["Item", "State", "Due"],
+    ["Print", "Open", "2027-01-08"],
+    ["Post", "Done", "2027-02-08"],
+  ]);
+  const done = applyBatch(book, {
+    label,
+    rules: [
+      { at: "C2:C3", when: "less", to: "today" },
+      { at: "C2:C3", when: "scale" },
+    ],
+    checks: [
+      { at: "B2:B3", take: "list", options: ["Open", "Done"] },
+      { at: "C2:C3", take: "date", least: "2027-01-01" },
+    ],
+    table: { at: "A1:C3", tone: "blue" },
+    filter: { at: "A1:C3", by: "B", test: "has", to: "Open" },
+    sizes: [{ at: "A:A", px: 200 }],
+    merge: ["E1:F1"],
+    rename: "Orders",
+  });
+  expect(done).toMatchObject({ ok: true, written: 0 });
+  expect(sheet.rules.map((r) => r.rule.kind)).toEqual(["when", "scale"]);
+  expect(sheet.checkAt(2, 1)).toMatchObject({ options: [{ text: "Open" }, { text: "Done" }] });
+  expect(sheet.checkAt(2, 2)).toMatchObject({ least: 46388 });
+  expect(sheet.rowTrack.sizeOf(2)).toBe(0);
+  expect(sheet.colTrack.sizeOf(0)).toBe(200);
+  expect(sheet.name).toBe("Orders");
+  book.history.undo();
+  expect([sheet.rules, sheet.checks, sheet.tables, sheet.merges]).toEqual([[], [], [], []]);
+  expect(sheet.filter).toBeNull();
+  expect(sheet.name).toBe("Plan");
+});
+
+it("says what it could not read before anything changes, and goes to a summary", () => {
+  const { book } = made([
+    ["Item", "Cost"],
+    ["Tea", "3"],
+  ]);
+  const wrong = applyBatch(book, {
+    label,
+    writes: [{ at: "A9", rows: [["x"]] }],
+    checks: [{ at: "A2", take: "number", least: "soon" }],
+  });
+  expect(wrong).toEqual({ ok: false, error: "not a limit: soon" });
+  expect(book.history.undoStack).toHaveLength(0);
+  const summary = { at: "A1:B2", rows: "A", value: "B", how: "sum" };
+  const done = applyBatch(book, { label, summary });
+  expect(done.ok && book.nameOf(done.sheet)).toBe("Item summary");
+  const none = { ...summary, at: "A1:B1" };
+  expect(applyBatch(book, { label, summary: none })).toHaveProperty("problem");
+});

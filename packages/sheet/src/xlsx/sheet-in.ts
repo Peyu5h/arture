@@ -4,10 +4,11 @@ import { tidy } from "../edit/cells";
 import { shifted, toKept } from "../formula";
 import { keyOf } from "../grid";
 import type { Content, Result, Sheet } from "../sheet";
-import type { ChartSpec, FilterSpec } from "../specs";
+import type { ChartSpec, FilterSpec, Marks } from "../specs";
 import type { StylePatch } from "../style";
 import { type Read, readCells } from "./cells-in";
 import { anchors, chartOf } from "./charts-in";
+import { checksIn, rulesIn } from "./rules-in";
 import type { Files } from "./unpack";
 import { all, down, kid, kids, type Node, parse } from "./xml";
 
@@ -34,6 +35,9 @@ type Job = {
   files: Files;
   book: Book;
   looks: (StylePatch | null)[];
+  // what rules put on cells, and the colours of the file
+  marks: Marks[];
+  theme: string[];
   strings: string[];
   names: Map<string, string>;
   done: Opened;
@@ -80,8 +84,8 @@ export function readSheet(o: Job) {
     if (kid(table, "autoFilter")) filtered ??= b;
   }
   if (filtered) sheet.y.set("filter", { range: sheet.keep(filtered), by: {} } satisfies FilterSpec);
-  if (kid(page, "conditionalFormatting")) note(done, "colours that follow a rule");
-  if (kid(page, "dataValidations")) note(done, "rules for what may be typed");
+  if (!rulesIn(sheet, page, o.marks, o.theme)) note(done, "some colours that follow a rule");
+  if (!checksIn(sheet, page)) note(done, "some rules for what may be typed");
   sheet.forget();
   const drawing = [...near.values()].find((r) => r.kind === "drawing");
   if (drawing) charts(o, drawing.path);

@@ -5,7 +5,17 @@ import { isBroad, Sheet } from "./sheet";
 
 export const LOCAL = "local";
 export const newId = () => Math.random().toString(36).slice(2, 8).padEnd(6, "0");
-const MAPS = ["cells", "looks", "sizes", "hide", "merges", "charts", "tables"] as const;
+const MAPS = [
+  "cells",
+  "looks",
+  "sizes",
+  "hide",
+  "merges",
+  "charts",
+  "tables",
+  "rules",
+  "checks",
+] as const;
 // what has to be worked out again when a part of a sheet changes
 const STALE: Record<string, string[]> = {
   sizes: ["rowTrack", "colTrack"],
@@ -14,6 +24,8 @@ const STALE: Record<string, string[]> = {
   merges: ["merges"],
   tables: ["tables"],
   charts: ["charts"],
+  rules: ["rules", "tallies"],
+  checks: ["checks"],
 };
 
 export type Change = {
@@ -141,8 +153,10 @@ export class Book implements Places {
         changes.push({ sheet, part });
       } else if (part === "cells" || part === "looks") {
         const keys = [...e.keys.keys()];
-        if (part === "cells") this.saw(s, keys);
-        else if (keys.some(isBroad)) s.forget("broad");
+        if (part === "cells") {
+          this.saw(s, keys);
+          s.forget("tallies");
+        } else if (keys.some(isBroad)) s.forget("broad");
         changes.push({ sheet, part, keys });
       } else
         for (const p of part ? [part] : (e as Y.YMapEvent<unknown>).keysChanged) {

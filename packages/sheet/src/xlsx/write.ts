@@ -5,6 +5,7 @@ import { ROW, type Sheet } from "../sheet";
 import type { TableSpec } from "../specs";
 import { rowsOut, Strings } from "./cells-out";
 import { chartOut, drawingOut } from "./charts-out";
+import { checksOut, rulesOut } from "./rules-out";
 import { Looks } from "./styles-out";
 import { encoded, HEAD } from "./xml";
 
@@ -171,6 +172,8 @@ function* sheetOut(sheet: Sheet, looks: Looks, strings: Strings, charts: boolean
     yield `<autoFilter ref="${rectName(filter)}"/>`;
   if (merges.length)
     yield `<mergeCells count="${merges.length}">${merges.map((m) => `<mergeCell ref="${rectName(m)}"/>`).join("")}</mergeCells>`;
+  yield rulesOut(sheet, looks.mark);
+  yield checksOut(sheet);
   if (charts) yield '<drawing r:id="rId1"/>';
   if (tables.length)
     yield `<tableParts count="${tables.length}">${tables.map((_, i) => `<tablePart r:id="rId${i + (charts ? 2 : 1)}"/>`).join("")}</tableParts>`;

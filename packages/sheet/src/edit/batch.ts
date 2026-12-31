@@ -1,72 +1,21 @@
 import { z } from "zod";
-import { type Rect, readRef, refRect } from "../a1";
+import type { Rect } from "../a1";
 import type { Book } from "../book";
 import { isFormula, type Sheet } from "../sheet";
-import { CHART_TYPES } from "../specs";
-import { Style } from "../style";
-import { sort, unsortable } from "./area";
-import { freeze, insert, remove } from "./axis";
+import { filterBy, merge, setFilter, setTable, sort, unmerge, unsortable } from "./area";
+import { freeze, hide, insert, remove, resize } from "./axis";
+import { type Plan, planOf } from "./batch-plan";
+import { Batch } from "./batch-spec";
 import { clear, type Entry, type } from "./cells";
 import { restyle } from "./looks";
-import { addChart } from "./sheets";
+import { addRule, clearRules, setCheck } from "./rules";
+import { addChart, rename } from "./sheets";
+import { summarize } from "./summary";
 
-const At = z.string().max(80).describe("a cell or an area: B2, B2:D9, C:C, 3:3");
-const Lines = z.string().max(20).describe("whole rows or columns: 3:5 or B:C");
-const Written = z.union([z.string().max(8000), z.number(), z.boolean(), z.null()]);
-export const Batch = z.object({
-  label: z.string().max(80).describe("what the change does, 2 to 6 words"),
-  sheet: z.string().max(31).optional().describe("its name; the open one when left out"),
-  make: z.boolean().default(false).describe("true makes a new sheet of that name"),
-  // in the order they are done
-  insert: z
-    .array(Lines)
-    .max(50)
-    .default([])
-    .describe("empty ones put in, which then stand at this place"),
-  remove: z.array(Lines).max(50).default([]).describe("as numbered after insert, last ones first"),
-  clear: z.array(At).max(100).default([]),
-  writes: z
-    .array(
-      z.object({
-        at: At.describe("the top left cell the rows are written from"),
-        rows: z
-          .array(z.array(Written).max(200))
-          .min(1)
-          .max(2000)
-          .describe("rows of values as typed: 12, 5%, 2026-01-05, =SUM(A1:A9); null leaves a cell"),
-      }),
-    )
-    .max(100)
-    .default([]),
-  styles: z
-    .array(z.object({ at: At, style: Style }))
-    .max(200)
-    .default([]),
-  sort: z
-    .object({
-      at: At.describe("without the names on top"),
-      by: z.string().max(3),
-      down: z.boolean(),
-    })
-    .partial({ down: true })
-    .optional()
-    .describe("by a column, C"),
-  charts: z
-    .array(
-      z.object({
-        type: z.enum(CHART_TYPES),
-        at: At.describe("with the names on top and beside"),
-        title: z.string().max(120).default(""),
-      }),
-    )
-    .max(10)
-    .default([]),
-  freeze: z.number().int().min(0).max(20).optional().describe("rows that stay in view"),
-});
-export type BatchInput = z.input<typeof Batch>;
 export type BatchDone =
-  // the sheet it was done on, and where on it something was written
-  { ok: true; written: number; sheet: string; areas: Rect[] } | { ok: false; error: string };
+  // the sheet it was done on, where on it something was written, and what could not be done
+  | { ok: true; written: number; sheet: string; areas: Rect[]; problem?: string }
+  | { ok: false; error: string };
 
 const fail = (error: string) => ({ ok: false as const, error });
 
@@ -74,79 +23,90 @@ const fail = (error: string) => ({ ok: false as const, error });
 export function applyBatch(book: Book, input: unknown, as?: string): BatchDone {
   const q = Batch.safeParse(input);
   if (!q.success) return fail(z.prettifyError(q.error));
-  const { sheet: name, make, writes, styles, charts } = q.data;
+  const { sheet: name, make } = q.data;
   const found = name === undefined ? book.sheets[0]?.id : book.idOf(name);
   if (make ? !name || found : !found)
     return fail(make ? "a new sheet needs a name of its own" : `there is no sheet named ${name}`);
-
-  const bad: string[] = [];
-  const area = (at: string): Rect => {
-    const ref = readRef(at);
-    if (!ref || ref.sheet !== undefined) bad.push(at);
-    return ref ? refRect(ref) : { r0: 0, r1: 0, c0: 0, c1: 0 };
-  };
-  const lines = (at: string) => {
-    const ref = readRef(at);
-    const { a, b = a } = ref ?? {};
-    const side = a?.c === undefined ? "rows" : "cols";
-    const [from, to] = side === "rows" ? [a?.r, b?.r] : [a?.c, b?.c];
-    const whole = a && (a.r === undefined || a.c === undefined);
-    if (!whole || from === undefined || to === undefined) bad.push(at);
-    return { side, from: from ?? 0, n: (to ?? 0) - (from ?? 0) + 1 } as const;
-  };
-  const added = q.data.insert.map(lines);
-  const removed = q.data.remove.map(lines);
-  const gone = q.data.clear.map(area);
-  const looks = styles.map((s) => [area(s.at), s.style] as const);
-  const drawn = charts.map((c) => ({ ...c, range: area(c.at) }));
-  const order = q.data.sort && {
-    at: area(q.data.sort.at),
-    c: area(`${q.data.sort.by}1`).c0,
-    down: q.data.sort.down ?? false,
-  };
-  const areas: Rect[] = [];
-  const entries = writes.flatMap(({ at, rows }) => {
-    const { r0, c0 } = area(at);
-    const wide = Math.max(...rows.map((row) => row.length));
-    if (wide) areas.push({ r0, c0, r1: r0 + rows.length - 1, c1: c0 + wide - 1 });
-    return rows.flatMap((row, r) =>
-      row.flatMap((v, c) => {
-        if (v === null) return [];
-        const text = typeof v === "boolean" ? String(v).toUpperCase() : String(v);
-        return [{ r: r0 + r, c: c0 + c, text }];
-      }),
-    );
-  });
-  if (bad.length) return fail(`not a place on a sheet: ${bad.join(", ")}`);
+  const { plan, bad } = planOf(q.data);
+  if (bad.length) return fail(bad.join("; "));
+  const entries = plan.writes.flatMap((w) => w.entries);
   const there = found && book.sheet(found);
-  const wrong = order && notSorted(there || undefined, order, entries);
+  const wrong = plan.sort && notSorted(there || undefined, plan.sort, entries);
   if (wrong) return fail(wrong);
 
   return book.edit(() => {
     const sheet = there || book.sheet(book.addSheet(name))!;
     // what a sheet remembers is thrown away when an edit ends, and each part here reads anew
-    for (const { side, from, n } of added) {
+    for (const { side, from, n } of plan.insert) {
       insert(book, sheet, side, from, n);
       sheet.forget();
     }
-    for (const { side, from, n } of removed) {
+    for (const { side, from, n } of plan.remove) {
       remove(book, sheet, side, from, n);
       sheet.forget();
     }
-    if (gone.length) clear(book, sheet, gone);
+    if (plan.clear.length) clear(book, sheet, plan.clear);
     if (entries.length) type(book, sheet, entries);
-    for (const [b, style] of looks) restyle(book, sheet, [b], style);
+    for (const { at, style } of plan.styles) restyle(book, sheet, [at], style);
     sheet.forget();
-    if (order) sort(book, sheet, order.at, [order]);
-    for (const c of drawn) addChart(book, sheet, { ...c, ...beside(sheet, c.range) });
+    for (const at of plan.split) unmerge(book, sheet, at);
+    for (const at of plan.merge) {
+      merge(book, sheet, at);
+      sheet.forget();
+    }
+    if (plan.sort) sort(book, sheet, plan.sort.at, [plan.sort]);
+    mark(book, sheet, plan);
     if (q.data.freeze !== undefined) freeze(book, sheet, "rows", q.data.freeze);
-    return { ok: true, written: entries.length, sheet: sheet.id, areas };
+    sheet.forget();
+    const problem = q.data.rename === undefined ? null : rename(book, sheet, q.data.rename);
+    const done = { ok: true as const, written: entries.length, ...(problem && { problem }) };
+    const own = { sheet: sheet.id, areas: plan.writes.flatMap((w) => w.at ?? []) };
+    if (!plan.summary) return { ...done, ...own };
+    const sum = summarize(book, sheet, plan.summary.at, plan.summary.spec);
+    if (!sum.ok) return { ...done, ...own, problem: `no summary: ${sum.error}` };
+    return { ...done, sheet: sum.sheet, areas: [sum.area] };
   }, as);
 }
 
-type Order = { at: Rect; c: number };
+// everything that lies over the cells
+function mark(book: Book, sheet: Sheet, plan: Plan) {
+  for (const at of plan.unrule) {
+    clearRules(book, sheet, at);
+    sheet.forget();
+  }
+  // a new rule goes in front, so the first one is added last
+  for (const { at, rule } of [...plan.rules].reverse()) {
+    addRule(book, sheet, at, rule);
+    sheet.forget();
+  }
+  for (const { at, check } of plan.checks) {
+    setCheck(book, sheet, at, check);
+    sheet.forget();
+  }
+  if (plan.table) setTable(book, sheet, plan.table.at, plan.table.tone);
+  const { filter } = plan;
+  if (filter !== undefined) setFilter(book, sheet, filter?.at ?? null);
+  if (filter?.by !== undefined && filter.test)
+    filterBy(book, sheet, filter.by, { test: { how: filter.test, to: filter.to ?? "" } });
+  for (const { side, from, n, px } of plan.sizes)
+    resize(
+      book,
+      sheet,
+      side,
+      Array.from({ length: n }, (_, i) => [from + i, px] as const),
+    );
+  for (const { side, from, n } of plan.hide) hide(book, sheet, side, from, n, true);
+  for (const { side, from, n } of plan.show) hide(book, sheet, side, from, n, false);
+  sheet.forget();
+  for (const c of plan.charts) addChart(book, sheet, { ...c, ...beside(sheet, c.range) });
+}
+
 // rows can only be put in order by what is known already
-function notSorted(sheet: Sheet | undefined, { at, c }: Order, entries: readonly Entry[]) {
+function notSorted(
+  sheet: Sheet | undefined,
+  { at, c }: { at: Rect; c: number },
+  entries: readonly Entry[],
+) {
   const written = new Map(entries.flatMap((e) => (e.c === c ? [[e.r, e.text] as const] : [])));
   for (const [r, text] of written)
     if (r >= at.r0 && r <= at.r1 && text.startsWith("="))

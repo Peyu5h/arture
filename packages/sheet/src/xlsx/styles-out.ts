@@ -1,4 +1,6 @@
+import type { Marks } from "../specs";
 import type { Edge, SIDES, Style } from "../style";
+import { markOut } from "./rules-out";
 import { USUAL } from "./styles-in";
 import { encoded, HEAD } from "./xml";
 
@@ -11,6 +13,14 @@ export class Looks {
   private xfs: string[] = [];
   private known = new Map<string, number>();
   private seen = new WeakMap<Style, number>();
+
+  // what rules put on cells
+  private marks: string[] = [];
+  mark = (m: Marks) => {
+    const xml = markOut(m);
+    const i = this.marks.indexOf(xml);
+    return i < 0 ? this.marks.push(xml) - 1 : i;
+  };
 
   constructor() {
     this.of({});
@@ -93,7 +103,9 @@ export class Looks {
       list("borders", borders) +
       '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
       list("cellXfs", this.xfs) +
-      '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'
+      '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
+      (this.marks.length ? list("dxfs", this.marks) : "") +
+      "</styleSheet>"
     );
   }
 }

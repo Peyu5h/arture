@@ -2,6 +2,7 @@ import { readRef } from "../a1";
 import type { Book } from "../book";
 import { joined } from "./cells-in";
 import { themeOf } from "./colors";
+import { marksOf } from "./rules-in";
 import { type Opened, readSheet } from "./sheet-in";
 import { looksOf } from "./styles-in";
 import { unpack } from "./unpack";
@@ -24,7 +25,9 @@ export function readXlsx(bytes: Uint8Array, book: Book): Opened {
   const rels = files.near(path);
   const of = (kind: string) => [...rels.values()].find((r) => r.kind === kind)?.path;
   const theme = themeOf(files.tree(of("theme")));
-  const looks = looksOf(files.tree(of("styles")), theme);
+  const styles = files.tree(of("styles"));
+  const looks = looksOf(styles, theme);
+  const marks = marksOf(styles, theme);
   const strings = (files.read(of("sharedStrings") ?? "") ?? "")
     .split(/<(?:\w+:)?si\b[^>]*>/)
     .slice(1)
@@ -49,7 +52,8 @@ export function readXlsx(bytes: Uint8Array, book: Book): Opened {
       return [{ sheet, path: rel.path }];
     });
     if (made.length && made.every((m) => m.sheet.hidden)) made[0]!.sheet.y.delete("hidden");
-    for (const m of made) readSheet({ files, book, looks, strings, names, done, from1904, ...m });
+    const all = { files, book, looks, marks, theme, strings, names, done, from1904 };
+    for (const m of made) readSheet({ ...all, ...m });
   }, "file");
   return done;
 }

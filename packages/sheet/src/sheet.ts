@@ -6,7 +6,7 @@ import { fromKept, keptRect, type Places, rectKept } from "./formula";
 import { Grid, keyOf } from "./grid";
 import { inputOf, type Value } from "./input";
 import { written } from "./number";
-import type { ChartSpec, FilterSpec, TableSpec } from "./specs";
+import type { ChartSpec, Check, CheckSpec, FilterSpec, Rule, TableSpec } from "./specs";
 import type { Style, StylePatch } from "./style";
 import { Track } from "./track";
 
@@ -184,6 +184,22 @@ export class Sheet {
         .sort((a, b) => (a.id < b.id ? -1 : 1)),
     );
   }
+  // those that paint cells, the one that wins first
+  get rules(): (Rect & Rule & { id: string })[] {
+    return this.once("rules", () =>
+      this.placed<Rule>("rules", (v) => v.range).sort((a, b) => a.order - b.order),
+    );
+  }
+  // what rules know of all their cells, until one of them changes
+  get tallies(): Map<string, unknown> {
+    return this.once("tallies", () => new Map());
+  }
+  get checks(): (Rect & Check & { id: string })[] {
+    return this.once("checks", () => this.placed<Check>("checks", (v) => v.range));
+  }
+  checkAt(r: number, c: number): CheckSpec | undefined {
+    return this.checks.find((k) => inside(k, r, c))?.check;
+  }
   get filter(): (Rect & FilterSpec) | null {
     return this.once("filter", () => {
       const f = this.y.get("filter") as FilterSpec | undefined;
@@ -197,7 +213,8 @@ export class Sheet {
   }
 
   private placed<T>(name: string, range: (v: T) => string) {
-    return [...this.part<T>(name).entries()]
+    // a sheet from before there were such things has no map for them
+    return [...(this.part<T>(name)?.entries() ?? [])]
       .flatMap(([id, v]) => {
         const b = this.rect(range(v));
         return b
