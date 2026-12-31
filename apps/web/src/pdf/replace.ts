@@ -29,7 +29,7 @@ export async function replaceOn(
     const all = placesOf(line.text, wanted);
     const spots = only ? all.filter((p) => isAt(only, line, p.from)) : all;
     count += spots.length;
-    return spots.length ? [{ line, spots, words }] : [];
+    return spots.length ? [{ line, say: (runs) => respell(runs, spots, words) }] : [];
   });
   const layers = store.descendants(page.id).flatMap((id) => {
     const n = store.get(id);

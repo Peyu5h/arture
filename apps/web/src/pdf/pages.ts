@@ -76,14 +76,14 @@ export function turnPages(s: PdfSession, ids: Iterable<string>, by: 90 | -90) {
 }
 
 export function copyPages(s: PdfSession, ids: readonly string[]) {
-  const { history } = s.engine;
-  history.beginGroup();
   let after = ids.at(-1);
-  const made = ids.flatMap((id) => {
-    after = s.engine.duplicatePage(id, after) ?? after;
-    return after ?? [];
+  const made: string[] = [];
+  s.engine.transact(() => {
+    for (const id of ids) {
+      after = s.engine.duplicatePage(id, after) ?? after;
+      if (after) made.push(after);
+    }
   });
-  history.endGroup();
   s.choose(made);
   if (made[0]) s.vp?.setPage(made[0]);
 }

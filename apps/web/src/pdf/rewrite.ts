@@ -2,7 +2,6 @@ import { layoutText, topOf } from "@arture/engine";
 import type { Line } from "@arture/pdf";
 import type { NodeOf, TextRun } from "@arture/schema";
 import { faceOf } from "./fonts";
-import { respell, type Spot } from "./respell";
 import type { PageNode, PdfSession } from "./session";
 
 type Text = NodeOf<"text">;
@@ -75,8 +74,8 @@ function layerOf(line: Line, runs: TextRun[], say: (runs: TextRun[]) => TextRun[
   };
 }
 
-// what a line says from now on: other words in some places of it, or the same in all of them
-export type Rewrite = { line: Line; spots?: readonly Spot[]; words?: string };
+// a line, and what it says from now on
+export type Rewrite = { line: Line; say?: (runs: TextRun[]) => TextRun[] };
 
 // the ops that take lines out of a page and write each on a layer in its place. the strings leave
 // the page, so nothing is left under what is written there. null where that cannot be done
@@ -87,9 +86,8 @@ export async function rewritten(s: PdfSession, page: PageNode, lines: readonly R
   const gone = [...page.source.gone, ...strings.map((x) => [x.n, x.room] as [number, number])];
   const source = { ...page.source, gone, strings: said.length };
   const layers: object[] = [];
-  for (const { line, spots = [], words = "" } of lines) {
+  for (const { line, say = (runs: TextRun[]) => runs } of lines) {
     const runs = await runsOf(s, page, line);
-    const say = (all: TextRun[]) => respell(all, spots, words);
     // nothing is left to write where a whole line was taken out
     if (!say(runs).some((r) => r.text.trim())) continue;
     layers.push({

@@ -1,4 +1,5 @@
 import { Button, TooltipProvider } from "@arture/ui";
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { Actions } from "@/components/actions";
 import { EditorHeader } from "@/components/editor-header";
@@ -25,6 +26,8 @@ import { watchThumbnail } from "./thumbnail";
 import { ToolBar } from "./tool-bar";
 import { useSession } from "./use-session";
 
+// read when it is asked for
+const AskPanel = dynamic(() => import("./ask/panel"), { ssr: false });
 // there is room for the tools in the header
 const ROOMY = 1024;
 
@@ -155,7 +158,11 @@ function Work({ s }: { s: PdfSession }) {
         }}
       />
       <div className="flex min-h-0 flex-1 max-md:flex-col" inert={!!s.busy}>
-        <Side side={side} items={PANELS} ask={null}>
+        <Side
+          side={side}
+          items={PANELS}
+          ask={<AskPanel s={s} focus={side.asks} onClose={() => side.show(null)} />}
+        >
           {(panel) => <SidePanel s={s} panel={panel} />}
         </Side>
         <main className="flex min-h-0 min-w-0 flex-1 flex-col">

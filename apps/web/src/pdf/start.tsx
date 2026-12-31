@@ -18,7 +18,8 @@ export function Start({ s, onPick }: { s: PdfSession; onPick: () => void }) {
           <span className="text-fg-muted text-xs">Or several, or pictures. Drop them here too</span>
         </button>
         <p className="mt-4 text-fg-muted text-xs">
-          Files are read here in the browser and are not sent anywhere.
+          Files stay in this browser. Only when you ask Arture, it reads the pages your request
+          needs.
         </p>
         <Button size="sm" className="mt-4" onClick={() => blankPage(s)}>
           Start with a blank page

@@ -1,5 +1,5 @@
 import { layoutText, topOf } from "@arture/engine";
-import { corners, type Point } from "@arture/pdf";
+import { corners, type Line, type Point } from "@arture/pdf";
 import type { Words } from "@arture/pdf/write";
 import type { Node, NodeOf } from "@arture/schema";
 import type { PageNode, PdfSession } from "../session";
@@ -48,20 +48,21 @@ function inLayers(s: PdfSession, parent: string, dx = 0, dy = 0): Words[] {
   });
 }
 
-// what the page itself says, one word at a time
+// a line one word at a time
+export const wordsIn = (line: Line): Words[] =>
+  [...line.text.matchAll(/\S+/g)].map((m) => {
+    const reach = { line, from: m.index, to: m.index + m[0].length };
+    const [start, end] = corners(reach, 0, 0) as [Point, Point];
+    const w = Math.hypot(end.x - start.x, end.y - start.y);
+    return { text: m[0], ...start, w, angle: line.angle, size: line.size };
+  });
+
 async function onPage(s: PdfSession, page: PageNode): Promise<Words[]> {
   const read = page.source && (await s.words.page(page.source).catch(() => null));
-  return (read?.lines ?? []).flatMap((line) =>
-    [...line.text.matchAll(/\S+/g)].map((m) => {
-      const reach = { line, from: m.index, to: m.index + m[0].length };
-      const [start, end] = corners(reach, 0, 0) as [Point, Point];
-      const w = Math.hypot(end.x - start.x, end.y - start.y);
-      return { text: m[0], ...start, w, angle: line.angle, size: line.size };
-    }),
-  );
+  return (read?.lines ?? []).flatMap(wordsIn);
 }
 
-function meets({ x, y, w, size, angle }: Words, box: Box) {
+export function meets({ x, y, w, size, angle }: Words, box: Box) {
   const a = radians(angle);
   const spots = [
     [0, -size],
