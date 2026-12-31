@@ -66,18 +66,20 @@ export function Side<P extends string>({
   );
 }
 
-export function PanelHead({ title, onClose }: { title: string; onClose: () => void }) {
+export function PanelHead({ title, onClose }: { title: string; onClose?: () => void }) {
   return (
     <header className="flex h-10 shrink-0 items-center justify-between border-border border-b pr-1.5 pl-3">
       <h2 className="font-medium text-sm">{title}</h2>
-      <button
-        type="button"
-        aria-label="Close panel"
-        onClick={onClose}
-        className="grid size-7 place-items-center rounded-sm text-fg-muted transition-colors duration-(--duration-fast) hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring"
-      >
-        <X size={15} strokeWidth={1.5} absoluteStrokeWidth aria-hidden />
-      </button>
+      {onClose && (
+        <button
+          type="button"
+          aria-label="Close panel"
+          onClick={onClose}
+          className="grid size-7 place-items-center rounded-sm text-fg-muted transition-colors duration-(--duration-fast) hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <X size={15} strokeWidth={1.5} absoluteStrokeWidth aria-hidden />
+        </button>
+      )}
     </header>
   );
 }
