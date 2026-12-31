@@ -57,13 +57,10 @@ function kept(): Options {
 
 export function ExportMenu({
   s,
-  quiet = false,
   open,
   onOpenChange,
 }: {
   s: Session | null;
-  // beside another button that matters more
-  quiet?: boolean;
   open: boolean;
   onOpenChange: (o: boolean) => void;
 }) {
@@ -111,7 +108,6 @@ export function ExportMenu({
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>
         <Button
-          variant={quiet ? "ghost" : "primary"}
           data-anim="export"
           disabled={!s || s.photo.empty}
           className="anim ml-1 tabular-nums"

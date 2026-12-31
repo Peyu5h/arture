@@ -2,7 +2,6 @@
 
 import {
   Button,
-  cn,
   ResizableGroup,
   ResizableHandle,
   ResizablePanel,
@@ -10,8 +9,9 @@ import {
   useDefaultLayout,
 } from "@arture/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CommandSearch } from "@/components/command-search";
+import { Actions } from "@/components/actions";
 import { EditorHeader } from "@/components/editor-header";
+import { PanelHead, Side, useSide } from "@/components/frame/side";
 import { localDocs } from "@/lib/local-docs";
 import { takeOver } from "@/video/handoff";
 import { bring } from "./bring";
@@ -20,19 +20,18 @@ import { GROUPS } from "./commands/command";
 import { BackButton, useFromDesign } from "./export/back";
 import { ExportMenu } from "./export/menu";
 import { bindKeys } from "./keys";
-import { isNode } from "./node/make";
-import { FillPanel, NodePanel } from "./node/panel";
 import { openSession } from "./open";
 import { Options } from "./options/options";
-import { DevelopPanel } from "./panel/develop";
+import { AdjustPanel } from "./panel/adjust";
 import { Layers } from "./panel/layers";
-import { type Panel, Rail } from "./rail";
 import type { Session } from "./session";
-import { ShortcutsButton } from "./shortcuts-dialog";
+import { PANELS, type Panel } from "./side/list";
+import { SidePanel } from "./side/panel";
 import { SizeWindow } from "./size";
 import { Stage } from "./stage/stage";
 import { Start } from "./start";
 import { watchThumbnail } from "./thumbnail";
+import { ToolBar } from "./tool-bar";
 import { useSession } from "./use-session";
 import { ViewBar } from "./view-bar";
 
@@ -88,7 +87,13 @@ export function PhotoEditor({ id }: { id: string }) {
           if (s) void bring(s, files);
         }}
       >
-        <EditorHeader id={id} what="photo" steps={s} tools={<ShortcutsButton />}>
+        <EditorHeader
+          id={id}
+          what="photo"
+          steps={s}
+          middle={s && <ToolBar s={s} />}
+          onSearch={() => s?.set("window", "search")}
+        >
           {s ? (
             <Exporter s={s} open={exporting} onOpenChange={setExporting} />
           ) : (
@@ -119,7 +124,7 @@ function Exporter(props: { s: Session; open: boolean; onOpenChange: (o: boolean)
   const back = useFromDesign(props.s.id);
   return (
     <>
-      <ExportMenu {...props} quiet={back} />
+      <ExportMenu {...props} />
       {back && <BackButton s={props.s} />}
     </>
   );
@@ -128,53 +133,30 @@ function Exporter(props: { s: Session; open: boolean; onOpenChange: (o: boolean)
 const SIDE = "flex min-h-0 flex-col bg-surface";
 function Work({ s, onImport }: { s: Session; onImport: () => void }) {
   useSession(s);
-  const [panel, setPanel] = useState<Panel | null>(null);
+  const side = useSide<Panel>(s.id);
   const { defaultLayout, onLayoutChanged } = useDefaultLayout({
     id: "arture:photo-layout",
     storage: localStorage,
   });
-  const { layer } = s;
-  const searching = (open: boolean) => s.set("window", open ? "search" : null);
-  const adjust = layer ? (
-    <>
-      {isNode(layer) && <NodePanel key={layer.id} s={s} layer={layer} />}
-      {layer.type === "fill" && <FillPanel s={s} layer={layer} />}
-      <DevelopPanel key={`${layer.id} light`} s={s} layer={layer} />
-    </>
-  ) : (
-    <p className="p-3 text-fg-subtle text-xs">
-      {s.photo.empty
-        ? "Light, colours and looks appear here once there is a picture."
-        : "Choose a layer to change its light and colours."}
-    </p>
-  );
   return (
     <div className="flex min-h-0 flex-1 max-md:flex-col">
-      <Rail s={s} panel={panel} onPanel={setPanel} />
+      <Side side={side} items={PANELS} ask={null}>
+        {(panel) => <SidePanel s={s} panel={panel} onImport={onImport} />}
+      </Side>
       <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div className="flex h-10 shrink-0 items-center overflow-x-auto border-border border-b bg-surface px-2 [scrollbar-width:none] lg:hidden">
+          <ToolBar s={s} />
+        </div>
         <Options s={s} />
         <div className="relative isolate min-h-0 flex-1 overflow-hidden bg-canvas">
           <Stage s={s} />
           {s.photo.empty ? <Start s={s} onImport={onImport} /> : <ViewBar s={s} />}
         </div>
-        {panel && (
-          <aside
-            aria-label={panel === "adjust" ? "Adjust" : "Layers"}
-            inert={!!s.busy}
-            className={cn(SIDE, "h-[45dvh] shrink-0 border-border border-t md:hidden")}
-          >
-            {panel === "adjust" ? (
-              <div className="min-h-0 overflow-y-auto">{adjust}</div>
-            ) : (
-              <Layers s={s} onImport={onImport} />
-            )}
-          </aside>
-        )}
       </main>
       <aside
         aria-label="Settings and layers"
         inert={!!s.busy}
-        className="w-[280px] shrink-0 border-border border-l bg-surface max-md:hidden"
+        className="w-[280px] shrink-0 border-border border-l bg-surface max-lg:hidden"
       >
         <ResizableGroup
           orientation="vertical"
@@ -183,7 +165,10 @@ function Work({ s, onImport }: { s: Session; onImport: () => void }) {
           onLayoutChanged={onLayoutChanged}
         >
           <ResizablePanel id="adjust" minSize={160} className={SIDE}>
-            <div className="min-h-0 flex-1 overflow-y-auto">{adjust}</div>
+            <PanelHead title="Adjust" />
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <AdjustPanel s={s} />
+            </div>
           </ResizablePanel>
           <ResizableHandle aria-label="Resize the layers" />
           <ResizablePanel
@@ -197,12 +182,12 @@ function Work({ s, onImport }: { s: Session; onImport: () => void }) {
           </ResizablePanel>
         </ResizableGroup>
       </aside>
-      <CommandSearch
+      <Actions
         ctx={s}
         commands={COMMANDS}
         groups={GROUPS}
         open={s.window === "search"}
-        onOpenChange={searching}
+        onOpenChange={(open) => s.set("window", open ? "search" : null)}
       />
       <SizeWindow s={s} />
     </div>
@@ -223,10 +208,10 @@ const Failed = ({ error }: { error: string }) => (
 
 const Skeleton = () => (
   <div aria-busy className="flex min-h-0 flex-1">
-    <div className="w-11 border-border border-r bg-surface max-md:hidden" />
+    <div className="w-18 border-border border-r bg-surface max-md:hidden" />
     <div className="grid flex-1 place-items-center bg-canvas p-10">
       <div className="aspect-4/3 w-full max-w-2xl animate-pulse rounded-xs bg-surface-hover" />
     </div>
-    <div className="w-[280px] border-border border-l bg-surface max-md:hidden" />
+    <div className="w-[280px] border-border border-l bg-surface max-lg:hidden" />
   </div>
 );

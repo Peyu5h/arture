@@ -6,7 +6,7 @@ import { sample, whenReady } from "../reading";
 import type { Session } from "../session";
 import type { Edit } from "./edit";
 
-const [W, H] = [76, 57];
+const [W, H] = [100, 75];
 
 // every look on the picture itself, drawn small one after the other while nothing else is going on
 function useSamples(s: Session) {
@@ -42,7 +42,7 @@ export function LooksBox({ s, edit }: { s: Session; edit: Edit }) {
   const { look } = edit.d;
   return (
     <>
-      <ul aria-label="Looks" className="grid grid-cols-3 gap-1.5 pb-1">
+      <ul aria-label="Looks" className="grid grid-cols-3 gap-x-2 gap-y-2.5 pb-2">
         {LOOKS.map(({ id, name }) => (
           <li key={id}>
             <button

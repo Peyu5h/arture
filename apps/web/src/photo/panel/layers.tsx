@@ -34,8 +34,8 @@ export function Layers({ s, onImport }: { s: Session; onImport: () => void }) {
   return (
     <section aria-label="Layers" className="flex min-h-0 flex-1 flex-col">
       <div className="flex h-9 shrink-0 items-center justify-between pr-1 pl-3">
-        <h2 className="font-medium text-xs">Layers</h2>
-        <div className="flex">
+        <h2 className="font-medium text-xs max-lg:sr-only">Layers</h2>
+        <div className="ml-auto flex">
           <Do s={s} id="mask" Icon={BlendIcon} />
           <Do s={s} id="duplicate" Icon={Copy} />
           <Do s={s} id="remove" Icon={Trash2} />

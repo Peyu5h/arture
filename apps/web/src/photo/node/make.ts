@@ -2,9 +2,11 @@ import { SHAPES } from "@arture/assets";
 import { add, holds, type Spot } from "@arture/photo";
 import { EllipseNode, type NodeOf, PathNode, RectNode, TextNode } from "@arture/schema";
 import { FONTS } from "@arture/templates";
+import type { TextPreset } from "@/editor/insert/text-presets";
 import { fitText } from "@/editor/text/fit";
 import { ensureFont } from "@/lib/font-catalogue";
 import { drag } from "@/video/timeline/drag";
+import { whole } from "../reading";
 import type { Session } from "../session";
 import type { Locate } from "../stage/move";
 import type { NodeLayer } from "./edit";
@@ -61,19 +63,58 @@ export function shapeNode(name: string, color: string): NodeLayer["node"] {
   });
 }
 
+const boxed = (x: number, y: number, w: number, h: number) => {
+  const box = { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) };
+  return { ...box, size: [box.w, box.h] as [number, number] };
+};
+const drawn = (s: Session, name: string, box: ReturnType<typeof boxed>) => {
+  const { w, h } = box;
+  const node = { ...shapeNode(name, s.colors[0]), w, h };
+  const label = (name[0]!.toUpperCase() + name.slice(1)).replaceAll("-", " ");
+  s.pick(add(s.photo, { type: "node", name: label, node, ...box }));
+  s.use("move");
+};
+
+// in the middle of the picture, at a handy size
+export function putShape(s: Session, name: string) {
+  const { w, h } = s.photo.size;
+  const side = Math.min(w, h) / 3;
+  drawn(s, name, boxed((w - side) / 2, (h - side) / 2, side, side));
+}
+// dark words on a light picture, light ones on a dark one
+function inkFor(s: Session) {
+  const px = whole(s, 24)?.data ?? [];
+  let sum = 0;
+  for (let i = 0; i < px.length; i += 4)
+    sum += px[i]! * 0.2126 + px[i + 1]! * 0.7152 + px[i + 2]! * 0.0722;
+  return sum / (px.length / 4) < 140 ? "#ffffff" : "#1c1c1c";
+}
+export async function putWords(s: Session, p: TextPreset) {
+  await ensureFont(p.family);
+  const { w, h } = s.photo.size;
+  const k = Math.min(w, h) / 1080;
+  const { text, family: font, weight, italic, spacing } = p;
+  const size = Math.max(12, Math.round(p.size * k));
+  const run = { text, font, weight, size, italic, spacing, color: inkFor(s) };
+  const plain = TextNode.parse({
+    ...BASE,
+    type: "text",
+    w: 1,
+    h: size,
+    runs: [run],
+    align: "center",
+    autoSize: "width",
+  });
+  const node = { ...plain, ...fitText(plain) };
+  const box = boxed((w - node.w) / 2, (h - node.h) / 2, node.w, node.h);
+  s.pick(add(s.photo, { type: "node", name: p.label, node, ...box }));
+  s.use("move");
+}
+
 // a shape pulled from one corner to the other; a press alone makes one of a handy size
 export function shape(s: Session, e: PointerEvent, at: Locate) {
   const a = at(e);
-  const node = shapeNode(s.shape, s.colors[0]);
-  const name = (s.shape[0]!.toUpperCase() + s.shape.slice(1)).replaceAll("-", " ");
-  const put = (x: number, y: number, w: number, h: number) => {
-    const box = { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) };
-    const size: [number, number] = [box.w, box.h];
-    s.pick(
-      add(s.photo, { type: "node", name, node: { ...node, w: box.w, h: box.h }, size, ...box }),
-    );
-    s.use("move");
-  };
+  const put = (x: number, y: number, w: number, h: number) => drawn(s, s.shape, boxed(x, y, w, h));
   let b = a;
   return drag(e, {
     move(ev) {

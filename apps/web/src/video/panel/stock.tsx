@@ -1,5 +1,5 @@
 import { toast } from "@arture/ui";
-import { type ReactNode, useDeferredValue, useState } from "react";
+import { useDeferredValue, useState } from "react";
 import { keyOf, PhotoGrid } from "@/editor/insert/photo-grid";
 import { searchPhotos } from "@/lib/stock";
 import { searchClips } from "@/lib/stock-clips";
@@ -7,25 +7,12 @@ import type { Clip } from "@/server/clips-schema";
 import type { Photo } from "@/server/photos-schema";
 import { type Drop, place } from "../add-media";
 import type { Session } from "../session";
-import {
-  clipFile,
-  FROM,
-  fetchStock,
-  photoFile,
-  type StockFile,
-  shapeOf,
-  titleOf,
-} from "../stock-file";
+import { clipFile, fetchStock, photoFile, type StockFile, shapeOf, titleOf } from "../stock-file";
 import { useSession } from "../use-session";
-import { byArrows, Nothing, SearchField } from "./shelf";
+import { SearchField } from "./shelf";
+import { StockList } from "./stock-list";
 import { VideoTile } from "./stock-video";
 import { useResults } from "./use-results";
-
-const HOME = {
-  pexels: "https://www.pexels.com",
-  pixabay: "https://pixabay.com",
-  unsplash: "https://unsplash.com",
-} as const;
 
 // brings a file onto this device and puts it on the timeline in one step
 async function bring(session: Session, file: StockFile, to?: Partial<Drop>) {
@@ -50,64 +37,6 @@ export function StockPanel({ session, kind }: { session: Session; kind: "videos"
   );
 }
 
-function List({
-  what,
-  from,
-  state,
-  q,
-  empty,
-  sentinel,
-  children,
-}: Pick<ReturnType<typeof useResults>, "state" | "q" | "sentinel"> & {
-  what: string;
-  from: readonly (keyof typeof FROM)[];
-  empty: boolean;
-  children: ReactNode;
-}) {
-  return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: arrows between the buttons in it
-    <div
-      aria-busy={state === "loading"}
-      className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3"
-      onKeyDown={byArrows}
-    >
-      {state === "missing" ? (
-        <Nothing title={`Stock ${what} are not connected yet`}>
-          This server has no keys for {from.map((f) => FROM[f]).join(" or ")}.
-        </Nothing>
-      ) : state === "error" && empty ? (
-        <div role="alert">
-          <Nothing title={`The ${what} did not load`}>Try again in a minute.</Nothing>
-        </div>
-      ) : state === "end" && empty ? (
-        <Nothing title={`No ${what} for “${q}”`}>Name what is in it in one or two words.</Nothing>
-      ) : (
-        <>
-          <h3 className="pb-1.5 text-fg-subtle text-xs">{q ? "Best matches" : "For today"}</h3>
-          {children}
-          <p className="py-3 text-center text-[11px] text-fg-subtle">
-            {what === "videos" ? "Videos" : "Photos"} from{" "}
-            {from.map((f, i) => (
-              <span key={f}>
-                {i > 0 && (i === from.length - 1 ? " and " : ", ")}
-                <a
-                  href={HOME[f]}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="underline underline-offset-2 hover:text-fg"
-                >
-                  {FROM[f]}
-                </a>
-              </span>
-            ))}
-          </p>
-        </>
-      )}
-      <div ref={sentinel} className="h-px" />
-    </div>
-  );
-}
-
 const FACING = { wide: "16 / 9", tall: "9 / 16", square: "1" } as const;
 function Videos({ session, q }: { session: Session; q: string }) {
   const shape = shapeOf(session.tl.store.project);
@@ -123,7 +52,7 @@ function Videos({ session, q }: { session: Session; q: string }) {
   const add = (c: Clip, to?: Partial<Drop>) =>
     void bring(session, clipFile(c, session.tl.store.project), to);
   return (
-    <List what="videos" from={["pexels", "pixabay"]} empty={!r.items.length} {...r}>
+    <StockList what="videos" from={["pexels", "pixabay"]} empty={!r.items.length} {...r}>
       <ul className="grid grid-cols-2 gap-2">
         {r.items.map((c) => (
           <li key={`${c.provider}:${c.id}`}>
@@ -146,7 +75,7 @@ function Videos({ session, q }: { session: Session; q: string }) {
             </li>
           ))}
       </ul>
-    </List>
+    </StockList>
   );
 }
 
@@ -162,7 +91,12 @@ function Photos({ session, q }: { session: Session; q: string }) {
     setBusy(null);
   };
   return (
-    <List what="photos" from={["unsplash", "pexels", "pixabay"]} empty={!r.items.length} {...r}>
+    <StockList
+      what="photos"
+      from={["unsplash", "pexels", "pixabay"]}
+      empty={!r.items.length}
+      {...r}
+    >
       <PhotoGrid
         items={r.items}
         busy={busy}
@@ -170,6 +104,6 @@ function Photos({ session, q }: { session: Session; q: string }) {
         onPick={add}
         onBroken={r.drop}
       />
-    </List>
+    </StockList>
   );
 }

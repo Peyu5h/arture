@@ -22,27 +22,39 @@ import {
 } from "lucide-react";
 
 type Tool = { id: string; label: string; key: string; Icon: LucideIcon };
-export const TOOLS = [
-  { id: "move", label: "Move", key: "V", Icon: Move },
-  { id: "crop", label: "Crop", key: "C", Icon: Crop },
-  { id: "frame", label: "Select a box", key: "M", Icon: SquareDashed },
-  { id: "lasso", label: "Select freely", key: "L", Icon: Lasso },
-  { id: "sweep", label: "Select with a brush", key: "Q", Icon: SquareDashedMousePointer },
-  { id: "wand", label: "Select what is alike", key: "W", Icon: WandSparkles },
-  { id: "brush", label: "Brush", key: "B", Icon: Brush },
-  { id: "eraser", label: "Eraser", key: "E", Icon: Eraser },
-  { id: "heal", label: "Heal a spot", key: "J", Icon: Sparkle },
-  { id: "clone", label: "Clone", key: "S", Icon: Stamp },
-  { id: "retouch", label: "Retouch", key: "R", Icon: Contrast },
-  { id: "text", label: "Text", key: "T", Icon: Type },
-  { id: "shape", label: "Shape", key: "U", Icon: Shapes },
-  { id: "bucket", label: "Fill", key: "G", Icon: PaintBucket },
-  { id: "gradient", label: "Gradient", key: "Shift G", Icon: Blend },
-  { id: "pick", label: "Pick a colour", key: "I", Icon: Pipette },
-  { id: "hand", label: "Hand", key: "H", Icon: Hand },
-  { id: "zoom", label: "Zoom", key: "Z", Icon: ZoomIn },
-] as const satisfies readonly Tool[];
-export type ToolId = (typeof TOOLS)[number]["id"];
+// those that belong together share a place in the header
+export const PLACES = [
+  [{ id: "move", label: "Move", key: "V", Icon: Move }],
+  [{ id: "crop", label: "Crop", key: "C", Icon: Crop }],
+  [
+    { id: "frame", label: "Select a box", key: "M", Icon: SquareDashed },
+    { id: "lasso", label: "Select freely", key: "L", Icon: Lasso },
+    { id: "sweep", label: "Select with a brush", key: "Q", Icon: SquareDashedMousePointer },
+    { id: "wand", label: "Select what is alike", key: "W", Icon: WandSparkles },
+  ],
+  [
+    { id: "brush", label: "Brush", key: "B", Icon: Brush },
+    { id: "eraser", label: "Eraser", key: "E", Icon: Eraser },
+  ],
+  [
+    { id: "heal", label: "Heal a spot", key: "J", Icon: Sparkle },
+    { id: "clone", label: "Clone", key: "S", Icon: Stamp },
+    { id: "retouch", label: "Retouch", key: "R", Icon: Contrast },
+  ],
+  [{ id: "text", label: "Text", key: "T", Icon: Type }],
+  [{ id: "shape", label: "Shape", key: "U", Icon: Shapes }],
+  [
+    { id: "bucket", label: "Fill", key: "G", Icon: PaintBucket },
+    { id: "gradient", label: "Gradient", key: "Shift G", Icon: Blend },
+  ],
+  [{ id: "pick", label: "Pick a colour", key: "I", Icon: Pipette }],
+  [
+    { id: "hand", label: "Hand", key: "H", Icon: Hand },
+    { id: "zoom", label: "Zoom", key: "Z", Icon: ZoomIn },
+  ],
+] as const satisfies readonly (readonly Tool[])[];
+export const TOOLS = PLACES.flat();
+export type ToolId = (typeof PLACES)[number][number]["id"];
 // those that have a round tip
 export const PAINTS: ReadonlySet<ToolId> = new Set([
   "brush",

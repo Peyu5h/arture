@@ -1,11 +1,10 @@
-import { develop, type Layer, type Slider as SliderId } from "@arture/photo";
+import type { Layer, Slider as SliderId } from "@arture/photo";
 import { Slider } from "@/editor/slider";
 import type { Session } from "../session";
 import { CurveBox } from "./curves";
-import type { Edit } from "./edit";
+import { editOf } from "./edit";
 import { Fold } from "./fold";
 import { LevelsBox } from "./levels";
-import { LooksBox } from "./looks";
 import { Mix } from "./mix";
 import { Style } from "./style";
 
@@ -44,15 +43,7 @@ const KEYS = {
 };
 
 export function DevelopPanel({ s, layer }: { s: Session; layer: Layer }) {
-  const d = layer.develop ?? {};
-  const edit: Edit = {
-    d,
-    try: (patch) => s.try(layer.id, { develop: { ...d, ...patch } }),
-    set: (patch) => {
-      s.try(null);
-      develop(s.photo, layer.id, patch, `develop ${Object.keys(patch)}`);
-    },
-  };
+  const edit = editOf(s, layer);
   const rows = (all: Row[]) =>
     all.map(([id, label, min = -100, max = 100]) => (
       <Slider
@@ -60,16 +51,13 @@ export function DevelopPanel({ s, layer }: { s: Session; layer: Layer }) {
         label={label}
         min={min}
         max={max}
-        value={d[id] ?? 0}
+        value={edit.d[id] ?? 0}
         onMove={(v) => edit.try({ [id]: v })}
         onChange={(v) => edit.set({ [id]: v })}
       />
     ));
   return (
     <div>
-      <Fold title="Looks" keys={["look"]} edit={edit}>
-        <LooksBox s={s} edit={edit} />
-      </Fold>
       <Fold title="Light" keys={KEYS.light} edit={edit}>
         {rows(LIGHT)}
       </Fold>

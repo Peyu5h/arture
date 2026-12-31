@@ -51,7 +51,7 @@ export function ViewBar({ s }: { s: Session }) {
         type="button"
         title="Change the size"
         onClick={() => s.set("window", "picture")}
-        className="h-8 rounded-sm px-2 text-fg-muted text-xs tabular-nums hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring max-sm:hidden"
+        className="h-8 whitespace-nowrap rounded-sm px-2 text-fg-muted text-xs tabular-nums hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring max-sm:hidden"
       >
         {w} × {h}
       </button>
