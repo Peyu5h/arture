@@ -1,5 +1,6 @@
 import { checkTicket } from "@arture/ai-client/ticket";
 import { routeAgentRequest } from "agents";
+import { KINDS } from "./open-work";
 import { relatedTo } from "./related";
 import type { Env } from "./runtime";
 import { canHear, transcribe } from "./speech";
@@ -37,7 +38,12 @@ async function speech(req: Request, env: Env) {
 export default {
   async fetch(request, env) {
     const { pathname, searchParams } = new URL(request.url);
-    if (pathname === "/health") return Response.json({ ok: true });
+    // a page asks what it can work on: the web app may be newer than what runs here
+    if (pathname === "/health")
+      return Response.json(
+        { ok: true, kinds: KINDS },
+        { headers: { "Access-Control-Allow-Origin": "*" } },
+      );
     if (pathname === "/related")
       return (await guard(request, env)) ?? relatedTo(searchParams.get("q"), env);
     const origin = request.headers.get("origin");
