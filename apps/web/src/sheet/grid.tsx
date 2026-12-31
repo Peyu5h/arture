@@ -1,11 +1,12 @@
 "use client";
 
-import { cellName, rectOf } from "@arture/sheet";
+import { type Cell, cellName, rectOf } from "@arture/sheet";
 import { ContextMenu, ContextMenuTrigger, cn } from "@arture/ui";
 import { useTheme } from "next-themes";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { ChartBar, followChart } from "./chart/bar";
 import { Charts } from "./chart/charts";
+import { ChoiceMenu } from "./choice-menu";
 import { copy, put } from "./clipboard";
 import { Field } from "./field";
 import { FilterMenu } from "./filter-menu";
@@ -33,6 +34,7 @@ export function Grid({ s, onFind }: { s: Session; onFind: Asks["find"] }) {
   const bar = useRef<HTMLDivElement>(null);
   const plain = useRef(false);
   const [filter, setFilter] = useState<{ c: number; at: DOMRect } | null>(null);
+  const [choice, setChoice] = useState<{ cell: Cell; at: DOMRect } | null>(null);
   const dark = useTheme().resolvedTheme === "dark";
 
   useEffect(() => {
@@ -60,20 +62,25 @@ export function Grid({ s, onFind }: { s: Session; onFind: Asks["find"] }) {
     };
     v.onDraw = place;
     place();
-    const off = listen(v, { onFilter: (c) => ask(c) });
+    const off = listen(v, { onFilter: (c) => ask(c), onList: () => list() });
     const ask = (c: number) => {
       const f = s.sheet.filter;
       if (f && c >= f.c0 && c <= f.c1)
         setFilter({ c, at: v.place({ r0: f.r0, r1: f.r0, c0: c, c1: c }) });
     };
-    asks.current = { find: onFind, filter: ask };
+    const list = () => {
+      const { at: cell } = s.sel;
+      if (s.sheet.checkAt(cell.r, cell.c)?.kind === "list")
+        setChoice({ cell, at: v.place(s.sheet.mergeAt(cell.r, cell.c) ?? rectOf(cell)) });
+    };
+    asks.current = { find: onFind, filter: ask, list };
     if (matchMedia("(pointer: fine)").matches) s.focus();
     return () => {
       off();
       v.close();
     };
   }, [s, onFind]);
-  const asks = useRef<Asks>({ find: onFind, filter: () => {} });
+  const asks = useRef<Asks>({ find: onFind, filter: () => {}, list: () => {} });
 
   const { sheet, sel, editing } = s;
   const o = editing.open;
@@ -171,6 +178,16 @@ export function Grid({ s, onFind }: { s: Session; onFind: Asks["find"] }) {
           at={filter.at}
           onClose={() => {
             setFilter(null);
+            s.focus();
+          }}
+        />
+      )}
+      {choice && (
+        <ChoiceMenu
+          s={s}
+          {...choice}
+          onClose={() => {
+            setChoice(null);
             s.focus();
           }}
         />

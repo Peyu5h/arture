@@ -1,4 +1,4 @@
-import { type Sheet, said } from "@arture/sheet";
+import { isDate, type Sheet, said } from "@arture/sheet";
 import { Minus, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Selection } from "./areas";
@@ -73,7 +73,8 @@ export function Footer({ s }: { s: Session }) {
       >
         {!!now?.numbers && now.count > 1 && (
           <>
-            <Fact label="Sum" text={say(now.sum)} />
+            {/* days add up to nothing anybody means */}
+            {!isDate(code) && <Fact label="Sum" text={say(now.sum)} />}
             <Fact label="Average" text={say(now.sum / now.numbers, 8)} className="max-sm:hidden" />
           </>
         )}

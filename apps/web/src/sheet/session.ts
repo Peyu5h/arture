@@ -229,7 +229,8 @@ export class Session {
   private keep = 0;
   // the results stay with the document, so it opens with them next time
   private calculated() {
-    for (const s of this.book.sheets) if (s.filter) s.forget("filteredOut", "rowTrack");
+    for (const s of this.book.sheets)
+      s.forget("tallies", ...(s.filter ? ["filteredOut", "rowTrack"] : []));
     this.edits++;
     this.changed();
     clearTimeout(this.keep);

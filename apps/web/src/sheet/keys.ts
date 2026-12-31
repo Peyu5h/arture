@@ -1,11 +1,15 @@
 import { type Cell, FORMATS, type Rect, type Sheet } from "@arture/sheet";
-import { add, drop, erase, fillOver, format, sumUp, toggle } from "./actions";
+import { add, drop, erase, fillOver, flip, format, sumUp, toggle } from "./actions";
 import { turnFilter } from "./bar/data";
 import type { Session } from "./session";
 import type { GridView } from "./view/grid";
 import { HEAD } from "./view/layout";
 
-export type Asks = { find: (replace: boolean) => void; filter: (c: number) => void };
+export type Asks = {
+  find: (replace: boolean) => void;
+  filter: (c: number) => void;
+  list: () => void;
+};
 export const ARROWS: Record<string, readonly [number, number]> = {
   ArrowUp: [-1, 0],
   ArrowDown: [1, 0],
@@ -63,6 +67,12 @@ export function onGridKey(s: Session, view: GridView, e: KeyboardEvent, ask: Ask
     }
     return true;
   }
+  const own = sheet.checkAt(sel.at.r, sel.at.c);
+  if (own?.kind === "list" && e.altKey && e.key === "ArrowDown") {
+    ask.list();
+    return true;
+  }
+  if (e.key === " " && !mod && !e.shiftKey && own?.kind === "tick") return flip(s);
   if (e.altKey && e.key === "ArrowDown" && sheet.filter) {
     ask.filter(sel.at.c);
     return true;

@@ -1,20 +1,11 @@
-import { z } from "zod";
-import type { Words } from "@/editor/ask/run";
-
-const Label = z.object({ label: z.string().min(3) });
-const label = (input: unknown) => Label.safeParse(input).data?.label;
+import { labelled } from "@/components/ask/words";
 
 // the agent's work on a sheet, in the words a person would use
-export const SHEET: Words = {
-  writes: new Set(["edit_sheet"]),
-  quiet: new Set(["ask_user"]),
+export const SHEET = labelled({
   thing: "sheet",
-  doing: (name, input) =>
-    name === "edit_sheet"
-      ? (label(input) ?? "Writing in the sheet")
-      : name === "read_sheet"
-        ? "Reading the sheet"
-        : "Thinking",
-  did: (name, input) =>
-    name === "read_sheet" ? "Read the sheet" : (label(input) ?? "Changed the sheet"),
-};
+  writes: ["edit_sheet"],
+  tools: {
+    read_sheet: ["Reading the sheet", "Read the sheet"],
+    edit_sheet: ["Writing in the sheet", "Changed the sheet"],
+  },
+});

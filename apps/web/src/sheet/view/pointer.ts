@@ -1,14 +1,15 @@
 import { type Cell, type Rect, rectOf } from "@arture/sheet";
+import { flip } from "../actions";
 import { fitCols, fitRows } from "../fit";
 import { carry, fillDown, full, pull, stretch } from "./drags";
 import { follow, local as localTo } from "./follow";
 import type { GridView } from "./grid";
 import { type Hit, hit as hitIn } from "./hit";
 
-export type Asked = { onFilter: (c: number) => void };
+export type Asked = { onFilter: (c: number) => void; onList: (c: Cell) => void };
 
 // everything a mouse, a pen or a finger does on the grid
-export function listen(view: GridView, { onFilter }: Asked) {
+export function listen(view: GridView, { onFilter, onList }: Asked) {
   const { s, scroller } = view;
   const local = (e: MouseEvent) => localTo(view, e);
   const hit = (x: number, y: number) => hitIn(view, x, y);
@@ -26,12 +27,19 @@ export function listen(view: GridView, { onFilter }: Asked) {
   const choose = (e: PointerEvent | MouseEvent, at: Hit) => {
     const { sheet, editing } = s;
     const more = e.metaKey || e.ctrlKey;
+    const cell = "cell" in at ? at.cell : null;
     const drag = e.type === "pointerdown" ? (e as PointerEvent) : null;
-    if (at.on === "cell" && editing.pointing) return point(drag, at.cell);
+    if (cell && editing.pointing) return point(drag, cell);
     const were = editing.open;
-    if (!(at.on !== "cell" && editing.pointing)) editing.finish();
+    if (!editing.pointing) editing.finish();
     if (were) s.focus();
     if (at.on === "filter") return onFilter(at.c);
+    if (at.on === "tick" || at.on === "list") {
+      s.go(at.cell);
+      if (at.on === "list") onList(at.cell);
+      else flip(s);
+      return;
+    }
     if (at.on === "handle") return drag && pull(view, drag);
     if (at.on === "all") {
       const { rows, cols } = sheet;
@@ -140,7 +148,7 @@ export function listen(view: GridView, { onFilter }: Asked) {
         ? "cell"
         : at.on === "handle"
           ? "crosshair"
-          : at.on === "filter"
+          : at.on === "filter" || at.on === "tick" || at.on === "list"
             ? "pointer"
             : at.on !== "all" && at.edge !== null
               ? at.on === "cols"

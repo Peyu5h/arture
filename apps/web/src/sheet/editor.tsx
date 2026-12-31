@@ -3,10 +3,13 @@
 import { Button, TooltipProvider } from "@arture/ui";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
+import { Actions } from "@/components/actions";
 import { EditorHeader } from "@/components/editor-header";
 import { Side, useSide } from "@/components/frame/side";
+import { useKeep } from "@/components/history/use-versions";
 import { localDocs } from "@/lib/local-docs";
 import { Toolbar } from "./bar/toolbar";
+import { COMMANDS, GROUPS, KEYS } from "./commands";
 import { Export, ExportButton } from "./files/export";
 import { Find } from "./find";
 import { Footer } from "./footer";
@@ -15,17 +18,27 @@ import { Grid } from "./grid";
 import { openSession } from "./open";
 import { PANELS, type Panel } from "./panels/list";
 import type { Session } from "./session";
-import { ShortcutsButton } from "./shortcuts";
 import { watchThumbnail } from "./thumbnail";
 
 const PanelBody = dynamic(() => import("./panels/panel").then((m) => m.PanelBody), { ssr: false });
-const AskPanel = dynamic(() => import("./ask/panel").then((m) => m.AskPanel), { ssr: false });
+const AskPanel = dynamic(() => import("./ask/panel"), { ssr: false });
 
 export function SheetEditor({ id }: { id: string }) {
   const [session, setSession] = useState<Session | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [find, setFind] = useState<{ replacing: boolean; n: number } | null>(null);
+  const [searching, setSearching] = useState(false);
   const side = useSide<Panel>(id);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "k") return;
+      e.preventDefault();
+      setSearching(true);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  useKeep(id, session?.ydoc);
   const onFind = useCallback(
     (replacing: boolean) => setFind((f) => ({ replacing, n: (f?.n ?? 0) + 1 })),
     [],
@@ -59,7 +72,7 @@ export function SheetEditor({ id }: { id: string }) {
   return (
     <TooltipProvider>
       <div className="flex h-dvh flex-col bg-bg text-fg">
-        <EditorHeader id={id} what="sheet" steps={session} tools={<ShortcutsButton />}>
+        <EditorHeader id={id} what="sheet" steps={session} onSearch={() => setSearching(true)}>
           {session ? <Export s={session} /> : <ExportButton disabled />}
         </EditorHeader>
         <div className="relative flex min-h-0 flex-1 max-md:flex-col">
@@ -100,6 +113,14 @@ export function SheetEditor({ id }: { id: string }) {
             <Skeleton />
           )}
         </div>
+        <Actions
+          ctx={session && { s: session, find: onFind, show: side.show }}
+          commands={COMMANDS}
+          groups={GROUPS}
+          more={KEYS}
+          open={searching}
+          onOpenChange={setSearching}
+        />
       </div>
     </TooltipProvider>
   );

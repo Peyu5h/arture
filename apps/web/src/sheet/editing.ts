@@ -1,17 +1,21 @@
 import {
   type Cell,
+  type Entry,
   type Fn,
   functionOf,
   quoted,
   type Rect,
   rectName,
   refRect,
+  refused,
   type Sheet,
+  sayCheck,
   scan,
   suggest,
   type Token,
   type,
 } from "@arture/sheet";
+import { toast } from "@arture/ui";
 import type { Session } from "./session";
 
 export type Where = "cell" | "bar";
@@ -86,7 +90,7 @@ export class Editing {
     if (sheet && o.touched) {
       if (all) this.fill(sheet, o);
       else if (o.text !== sheet.input(o.at.r, o.at.c))
-        type(this.s.book, sheet, [{ ...o.at, text: o.text }]);
+        this.enter(sheet, [{ ...o.at, text: o.text }]);
     }
     this.s.changed();
   }
@@ -98,7 +102,15 @@ export class Editing {
         return { r: b.r0 + Math.floor(i / w), c: b.c0 + (i % w), text: o.text };
       }),
     );
-    type(this.s.book, sheet, entries);
+    this.enter(sheet, entries);
+  }
+  // what a cell does not take is said, and what stood there stays
+  private enter(sheet: Sheet, entries: Entry[]) {
+    const fine = entries.filter((e) => !refused(sheet, e.r, e.c, e.text));
+    const away = entries.find((e) => !fine.includes(e));
+    const why = away && refused(sheet, away.r, away.c, away.text);
+    if (why) toast(`“${away.text}” does not fit here`, { description: `${sayCheck(why)}.` });
+    if (fine.length) type(this.s.book, sheet, fine);
   }
   drop() {
     if (!this.open) return;

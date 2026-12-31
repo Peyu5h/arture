@@ -26,7 +26,7 @@ export async function perform(s: Session, tool: string, input: unknown, home: st
   const as = `ask ${crypto.randomUUID()}`;
   const done = applyBatch(s.book, named, as);
   if (!done.ok) return done;
-  const { written, areas } = done;
+  const { written, areas, problem } = done;
   await s.calc.idle();
   const sheet = s.book.sheet(done.sheet);
   if (sheet) {
@@ -34,7 +34,7 @@ export async function perform(s: Session, tool: string, input: unknown, home: st
     widen(s, sheet, [...new Set(areas.flatMap(across))], as);
     show(s, sheet, areas[0]);
   }
-  return { ok: true as const, written, ...resultsOf(s.book, done.sheet, areas) };
+  return { ok: true as const, written, problem, ...resultsOf(s.book, done.sheet, areas) };
 }
 
 // goes to where something was written, unless somebody is typing

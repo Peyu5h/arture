@@ -1,7 +1,8 @@
-import type { Cell } from "@arture/sheet";
+import { type Cell, rectOf } from "@arture/sheet";
 import { filterButton } from "./filter";
 import type { GridView } from "./grid";
-import { HEAD } from "./layout";
+import { type Box, HEAD } from "./layout";
+import { listButton, tickBox } from "./marked";
 import { HANDLE } from "./marks";
 
 export type Hit =
@@ -9,6 +10,9 @@ export type Hit =
   | { on: "cols" | "rows"; i: number; edge: number | null }
   | { on: "handle" }
   | { on: "filter"; c: number }
+  // a box to tick, and the arrow of a list
+  | { on: "tick"; cell: Cell }
+  | { on: "list"; cell: Cell }
   | { on: "cell"; cell: Cell };
 const NEAR = 4;
 
@@ -40,5 +44,10 @@ export function hit(view: GridView, x: number, y: number): Hit {
     if (b && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h)
       return { on: "filter", c: cell.c };
   }
+  const within = (b: Box | null) => b && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
+  const own = sheet.checkAt(cell.r, cell.c);
+  if (own?.kind === "tick" && within(tickBox(at.box(rectOf(cell)), at.k)))
+    return { on: "tick", cell };
+  if (own?.kind === "list" && within(listButton(at, cell.r, cell.c))) return { on: "list", cell };
   return { on: "cell", cell };
 }

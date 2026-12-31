@@ -1,4 +1,5 @@
 import {
+  type Cell,
   cellName,
   clear,
   decimals,
@@ -18,6 +19,8 @@ import { toast } from "@arture/ui";
 import { refit } from "./fit";
 import type { Session } from "./session";
 
+// a whole column of boxes is ticked as far as this
+const MOST = 5000;
 const across = (b: Rect) => Array.from({ length: b.c1 - b.c0 + 1 }, (_, i) => b.c0 + i);
 
 export function look(s: Session, patch: StylePatch) {
@@ -46,6 +49,32 @@ export function places(s: Session, by: 1 | -1) {
 
 export function erase(s: Session) {
   clear(s.book, s.sheet, s.sel.areas);
+}
+
+// ticks the boxes that are chosen, or takes them all back when every one is ticked
+export function flip(s: Session) {
+  const { sheet } = s;
+  const boxes = s.sel.areas.flatMap((b) => {
+    const cells: Cell[] = [];
+    for (const k of sheet.checks)
+      if (k.check.kind === "tick")
+        for (let r = Math.max(b.r0, k.r0); r <= Math.min(b.r1, k.r1, MOST); r++)
+          for (let c = Math.max(b.c0, k.c0); c <= Math.min(b.c1, k.c1); c++) cells.push({ r, c });
+    return cells;
+  });
+  if (!boxes.length) return false;
+  const on = boxes.some(({ r, c }) => sheet.value(r, c) !== true);
+  type(
+    s.book,
+    sheet,
+    boxes.map((at) => ({ ...at, text: on ? "TRUE" : "FALSE" })),
+  );
+  return true;
+}
+// one of the list of the active cell
+export function choose(s: Session, text: string) {
+  const { r, c } = s.sel.at;
+  type(s.book, s.sheet, [{ r, c, text }]);
 }
 // how things look goes too
 export function eraseLooks(s: Session) {

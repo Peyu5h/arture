@@ -1,6 +1,7 @@
-import { inside, meet, type Rect, type Style } from "@arture/sheet";
+import { inside, meet, painted, type Rect, type Style } from "@arture/sheet";
 import { borders, fill, snap } from "./borders";
 import type { Layout, Pane } from "./layout";
+import { bar, checked } from "./marked";
 import type { Paint } from "./theme";
 import { type Item, words } from "./words";
 
@@ -36,6 +37,8 @@ export function paintCells(
     if (w) cols.push({ c, x: colTrack.start(c) * k + pane.dx, w });
   }
   const merges = sheet.merges.filter((m) => meet(m, pane));
+  const rules = sheet.rules.filter((r) => meet(r, pane));
+  const checks = sheet.checks.filter((k) => meet(k, pane));
   const tables = sheet.tables.filter((t) => meet(t, pane));
   const items: Item[] = [];
   const edged: { style: Style; x: number; y: number; w: number; h: number }[] = [];
@@ -55,7 +58,10 @@ export function paintCells(
     h: number,
     b: Rect | null,
   ) => {
-    const style = sheet.style(r, c);
+    const mark = rules.length ? painted(sheet, r, c, rules) : null;
+    const own = sheet.style(r, c);
+    const style: Style = mark?.style ? { ...own, ...mark.style } : own;
+    const check = checks.find((x) => inside(x, r, c))?.check;
     const table = tables.find((t) => inside(t, r, c));
     let ground = style.fill;
     if (table && !ground) {
@@ -78,13 +84,17 @@ export function paintCells(
           y1 - y0 - (table && r === table.r0 ? line : 0),
         );
     }
+    const box = { x, y, w, h };
+    if (mark?.bar) bar(ctx, mark.bar, box, p);
     if (shown.hits?.has(`${r},${c}`)) fill(ctx, p.hit, x, y, w - line, h - line);
     if (style.top || style.right || style.bottom || style.left) edged.push({ style, x, y, w, h });
     if (shown.open && shown.open.r === r && shown.open.c === c) return;
+    let words: Style | null = style;
+    if (check) words = checked(ctx, check, { sheet, r, c }, box, style, { p, k, dpr: shown.dpr });
+    else if (table && r === table.r0 && !style.bold) words = { ...style, bold: true };
     const v = sheet.value(r, c);
-    if (v === undefined || v === null || v === "") return;
-    const own = table && r === table.r0 && !style.bold ? { ...style, bold: true as const } : style;
-    items.push({ r, c, b, v, style: own });
+    if (!words || v === undefined || v === null || v === "") return;
+    items.push({ r, c, b, v, style: words });
   };
   for (const { r, y, h } of rows)
     for (const { c, x, w } of cols)
