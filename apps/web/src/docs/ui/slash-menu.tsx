@@ -2,7 +2,7 @@ import { cn } from "@arture/ui";
 import type { Editor } from "@tiptap/core";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { localDocs } from "@/lib/local-docs";
-import { type Block, findBlocks } from "../edit/blocks";
+import { type Block, findBlocks } from "../edit/block-list";
 import { closeSlash, slashKeys, slashOf } from "../edit/slash";
 import { linkTo } from "../nodes/page-link";
 import { pageRows, type Row } from "./page-rows";
@@ -28,6 +28,7 @@ export function SlashMenu({
   const list = useRef<HTMLDivElement>(null);
   const docs = useSyncExternalStore(localDocs.subscribe, localDocs.list, localDocs.serverList);
   const inTable = editor.isActive("table");
+  const inColumns = editor.isActive("columns");
   const pages = !!slash && slash.sign !== "/";
   const put = (what: Parameters<typeof editor.commands.insertContent>[0]) =>
     editor.chain().insertContent(what).insertContent(" ").focus().run();
@@ -45,6 +46,7 @@ export function SlashMenu({
         )
       : findBlocks(slash.query)
           .filter((b) => !(inTable && b.id === "table"))
+          .filter((b) => !((inTable || inColumns) && b.id.startsWith("columns")))
           .map((b) => ({ ...b, run: () => onPick(b) }));
   const at = Math.min(on, Math.max(0, found.length - 1));
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new search starts at the top

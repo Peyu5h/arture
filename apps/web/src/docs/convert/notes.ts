@@ -58,4 +58,12 @@ export function partAt(node: JSONContent, ranges: readonly Range[]): JSONContent
   return walk(node, -1).out[0]!;
 }
 
-const LEAVES = new Set(["hardBreak", "horizontalRule", "design", "pageLink"]);
+const LEAVES = new Set([
+  "hardBreak",
+  "horizontalRule",
+  "design",
+  "pageLink",
+  "contents",
+  "equation",
+  "formula",
+]);

@@ -115,7 +115,12 @@ async function draw(title: string, doc: Node, open: OpenDocument) {
         ctx.fillText(mark, PAD, y);
         ctx.fillStyle = "#4a4740";
       }
-      text(node.textBetween(0, node.content.size, " ", " "), size, PAD + inset, 5);
+      text(
+        node.attrs.tex ?? node.textBetween(0, node.content.size, " ", " "),
+        size,
+        PAD + inset,
+        5,
+      );
       y += level ? 1 : 2;
     }
   }

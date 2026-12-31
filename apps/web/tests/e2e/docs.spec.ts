@@ -54,7 +54,7 @@ test("markdown becomes blocks while typing, and a reload keeps them", async ({ p
 test("the slash menu finds a block and the keys choose it", async ({ page }) => {
   await open(page, "/");
   const list = page.getByRole("listbox", { name: "Blocks" });
-  await expect(list.getByRole("option")).toHaveCount(18);
+  await expect(list.getByRole("option")).toHaveCount(22);
   await page.keyboard.type("head");
   await expect(list.getByRole("option")).toHaveCount(3);
   await page.keyboard.press("ArrowDown");
@@ -89,6 +89,7 @@ test("a toggle hides what is under it, and finding opens it again", async ({ pag
   await expect(toggle).toHaveCount(2);
   await page.waitForTimeout(400);
   await page.reload();
+  await expect(toggle).toHaveCount(2);
   await expect(inside).toBeHidden();
   await page.keyboard.press("ControlOrMeta+f");
   await page.keyboard.type("woollen");

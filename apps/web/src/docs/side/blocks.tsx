@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { SearchField } from "@/components/frame/search-field";
-import { type Block, findBlocks } from "../edit/blocks";
+import { type Block, findBlocks } from "../edit/block-list";
 
 // everything a page can be made of
 export function BlocksPanel({ onPick }: { onPick: (b: Block) => void }) {

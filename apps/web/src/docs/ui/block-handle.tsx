@@ -41,7 +41,7 @@ export function BlockHandle({
     };
     const move = (e: PointerEvent) => {
       if (still.current || drag.current || e.buttons || e.pointerType !== "mouse") return;
-      const next = place(spotAt(view, e.clientY));
+      const next = place(spotAt(view, { x: e.clientX, y: e.clientY }));
       setAt((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next));
     };
     const hide = () => !still.current && !drag.current && setAt(null);
@@ -74,7 +74,7 @@ export function BlockHandle({
       if (!from) return;
       e.preventDefault();
       e.stopPropagation();
-      const spot = spotAt(editor.view, e.clientY, isItem(from.node));
+      const spot = spotAt(editor.view, { x: e.clientX, y: e.clientY }, isItem(from.node));
       if (!spot) return;
       const box = spot.dom.getBoundingClientRect();
       const after = e.clientY > box.top + box.height / 2;

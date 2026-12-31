@@ -20,7 +20,8 @@ import {
 } from "lucide-react";
 import type { Command } from "@/lib/command";
 import { print } from "./convert/files";
-import { BLOCKS, type Block, type BlockId, TURN, turnInto } from "./edit/blocks";
+import { BLOCKS, type Block, type BlockId, TURN } from "./edit/block-list";
+import { turnInto } from "./edit/blocks";
 import type { Page } from "./session";
 import { stepsOf } from "./ui/steps";
 

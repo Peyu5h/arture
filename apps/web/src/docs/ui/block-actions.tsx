@@ -1,14 +1,24 @@
 import { cn, MenuContent, MenuItem, MenuLabel, MenuSeparator } from "@arture/ui";
 import type { Editor } from "@tiptap/core";
-import { ArrowDown, ArrowUp, Copy, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Columns2, Copy, SquareSplitHorizontal, Trash2 } from "lucide-react";
 import type { ComponentProps } from "react";
 import { keyLabel } from "@/editor/key-label";
+import { TURN } from "../edit/block-list";
 import { currentBlock, duplicateBlock, removeBlock, shiftBlock } from "../edit/block-ops";
-import { blockAt, TURN, turnInto } from "../edit/blocks";
+import { blockAt, turnInto } from "../edit/blocks";
 import { COLUMN, ROW } from "../edit/table";
+import { addColumn, columnsAt, dropColumn } from "../nodes/columns";
 
 const i = { strokeWidth: 1.5, absoluteStrokeWidth: true, "aria-hidden": true } as const;
-const FIXED = new Set(["table", "picture", "design", "horizontalRule"]);
+const FIXED = new Set([
+  "table",
+  "picture",
+  "design",
+  "horizontalRule",
+  "columns",
+  "contents",
+  "equation",
+]);
 
 // everything that can happen to the block that is selected
 export default function BlockActions({
@@ -19,6 +29,7 @@ export default function BlockActions({
   const node = pos === null ? null : editor.state.doc.nodeAt(pos);
   if (!node || pos === null) return null;
   const now = blockAt(editor);
+  const columns = columnsAt(editor);
   // no keys to press on a phone
   const keys = matchMedia("(pointer: fine)").matches ? keyLabel : () => undefined;
   return (
@@ -63,6 +74,19 @@ export default function BlockActions({
               <t.Icon {...i} /> {t.label}
             </MenuItem>
           ))}
+          <MenuSeparator />
+        </>
+      )}
+      {columns && (
+        <>
+          {!columns.full && (
+            <MenuItem onSelect={() => addColumn(editor)}>
+              <Columns2 {...i} /> Add a column
+            </MenuItem>
+          )}
+          <MenuItem onSelect={() => dropColumn(editor)}>
+            <SquareSplitHorizontal {...i} /> Remove this column
+          </MenuItem>
           <MenuSeparator />
         </>
       )}

@@ -12,7 +12,8 @@ import {
   Underline,
 } from "lucide-react";
 import { keyLabel } from "@/editor/key-label";
-import { BLOCKS, blockAt, TURN, turnInto } from "../edit/blocks";
+import { BLOCKS, TURN } from "../edit/block-list";
+import { blockAt, turnInto } from "../edit/blocks";
 import { chip, ic, useEditorValue } from "./use-editor";
 
 export const MARKS: readonly { id: string; label: string; keys: string; Icon: LucideIcon }[] = [

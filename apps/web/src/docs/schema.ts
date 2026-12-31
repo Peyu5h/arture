@@ -22,7 +22,10 @@ import { Text } from "@tiptap/extension-text";
 import { Underline } from "@tiptap/extension-underline";
 import { Callout, Quote } from "./nodes/callout";
 import { CodeBlock } from "./nodes/code";
+import { Column, Columns } from "./nodes/columns";
+import { Contents } from "./nodes/contents";
 import { Design } from "./nodes/design";
+import { Equation, Formula } from "./nodes/formula";
 import { Aligned, InkMark } from "./nodes/look";
 import { PageLink } from "./nodes/page-link";
 import { Picture } from "./nodes/picture";
@@ -64,4 +67,9 @@ export const content: Extensions = [
   Picture,
   Design,
   PageLink,
+  Columns,
+  Column,
+  Contents,
+  Equation,
+  Formula,
 ];

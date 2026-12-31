@@ -42,7 +42,7 @@
   font-variant-ligatures: none;
 }
 .doc-body > * + *,
-.doc-body :is(blockquote, td, th, .doc-toggle > div, [data-callout] > div) > * + * {
+.doc-body :is(blockquote, td, th, .doc-toggle > div, [data-callout] > div, [data-column]) > * + * {
   margin-top: 0.625rem;
 }
 .doc-body :is(h1, h2, h3) {

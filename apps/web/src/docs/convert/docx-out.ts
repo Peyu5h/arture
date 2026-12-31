@@ -11,6 +11,7 @@ import {
   type ParagraphChild,
   Table,
   TableCell,
+  TableOfContents,
   TableRow,
   TextRun,
   WidthType,
@@ -18,6 +19,7 @@ import {
 import type { Ink } from "../nodes/look";
 import { pageName } from "../nodes/page-link";
 import { box, bullets, fill, HANG, INK_HEX, inset, numbers, styles } from "./docx-look";
+import { wordFormula } from "./docx-math";
 import { type Note, wordNotes } from "./docx-notes";
 import type { Piece } from "./notes";
 
@@ -47,7 +49,12 @@ const side = (n: JSONContent) => {
   const alignment = SIDES[n.attrs?.align as keyof typeof SIDES];
   return alignment && { alignment };
 };
+const SIDES_OF_TABLE = ["top", "bottom", "left", "right", "insideHorizontal", "insideVertical"];
+type Block = Paragraph | Table | TableOfContents;
 const cap = (s: string) => s[0]!.toUpperCase() + s.slice(1);
+
+const has = (n: JSONContent, type: string): boolean =>
+  n.type === type || kids(n).some((c) => has(c, type));
 
 export function toDocx(
   title: string,
@@ -80,6 +87,7 @@ export function toDocx(
   };
   const words = (n: JSONContent, p: Place): ParagraphChild[] =>
     kids(n).flatMap((one) => {
+      if (one.type === "formula") return [wordFormula(String(one.attrs?.tex))];
       const c = one.type === "pageLink" ? pageName(one) : one;
       const link = c.marks?.find((m) => m.type === "link")?.attrs?.href as string | undefined;
       const piece = link ? new ExternalHyperlink({ link, children: [run(c, p)] }) : run(c, p);
@@ -176,10 +184,7 @@ export function toDocx(
       width: { size: columnWidths.reduce((a, b) => a + b, 0), type: WidthType.DXA },
       margins: { top: 70, bottom: 50, left: 110, right: 110 },
       borders: Object.fromEntries(
-        ["top", "bottom", "left", "right", "insideHorizontal", "insideVertical"].map((side) => [
-          side,
-          { style: "single", size: 4, color: "D5D0C4" },
-        ]),
+        SIDES_OF_TABLE.map((s) => [s, { style: "single", size: 4, color: "D5D0C4" }]),
       ),
       rows: rows.map((r) => {
         const cells = kids(r);
@@ -195,11 +200,7 @@ export function toDocx(
               rowSpan: c.attrs?.rowspan ?? 1,
               width: { size: columnWidths[i] ?? 1200, type: WidthType.DXA },
               ...(head && { shading: fill("F4F2EC") }),
-              children: [
-                ...blocks(kids(c), { ...p, level: -1, cell: head ? "head" : "body" }),
-                // word wants a paragraph at the end of every cell
-                ...(kids(c).at(-1)?.type === "table" ? [new Paragraph({})] : []),
-              ],
+              children: inside(c, { ...p, level: -1, cell: head ? "head" : "body" }),
             });
           }),
         });
@@ -207,7 +208,31 @@ export function toDocx(
     });
   };
 
-  const block = (n: JSONContent, p: Place): (Paragraph | Table)[] => {
+  // columns of a page, as a table nobody sees
+  const columns = (n: JSONContent, p: Place) => {
+    const all = kids(n);
+    const wide = Math.round(column / all.length);
+    const none = { style: "none", size: 0, color: "auto" } as const;
+    return new Table({
+      columnWidths: all.map(() => wide),
+      width: { size: wide * all.length, type: WidthType.DXA },
+      margins: { left: 0, right: 240 },
+      borders: Object.fromEntries(SIDES_OF_TABLE.map((s) => [s, none])),
+      rows: [
+        new TableRow({
+          children: all.map(
+            (c) =>
+              new TableCell({
+                width: { size: wide, type: WidthType.DXA },
+                children: inside(c, { ...p, level: -1 }),
+              }),
+          ),
+        }),
+      ],
+    });
+  };
+
+  const block = (n: JSONContent, p: Place): Block[] => {
     switch (n.type) {
       case "heading":
         return [
@@ -251,6 +276,18 @@ export function toDocx(
       case "table":
         // without a line between them word joins two tables into one
         return [table(n, p), new Paragraph({ spacing: { after: 60 } })];
+      case "columns":
+        return [columns(n, p), new Paragraph({ spacing: { after: 60 } })];
+      case "contents":
+        return [new TableOfContents("Contents", { hyperlink: true, headingStyleRange: "1-3" })];
+      case "equation":
+        return [
+          new Paragraph({
+            alignment: AlignmentType.CENTER,
+            spacing: { before: 120, after: 160 },
+            children: [wordFormula(String(n.attrs?.tex))],
+          }),
+        ];
       case "picture":
         return picture(n, p, words(n, p));
       case "design":
@@ -269,6 +306,13 @@ export function toDocx(
     }
   };
   const blocks = (nodes: JSONContent[], p: Place) => nodes.flatMap((n) => block(n, p));
+  // a cell holds no contents of the page, and word wants a paragraph at its end
+  const inside = (cell: JSONContent, p: Place) => {
+    const all = blocks(kids(cell), p).filter(
+      (b): b is Exclude<Block, TableOfContents> => !(b instanceof TableOfContents),
+    );
+    return all.at(-1) instanceof Paragraph ? all : [...all, new Paragraph({})];
+  };
 
   const cover = opts.cover;
   const wide = column / 15;
@@ -294,6 +338,8 @@ export function toDocx(
   return new Document({
     title,
     creator: "Arture",
+    // word asks once and then fills the contents in
+    ...(has(doc, "contents") && { features: { updateFields: true } }),
     ...(notes.all.length && { comments: { children: notes.all } }),
     styles,
     numbering: { config: [bullets, ...[...starts].map(numbers)] },

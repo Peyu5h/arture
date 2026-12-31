@@ -7,14 +7,17 @@ const LISTS = new Set(["bulletList", "orderedList", "taskList"]);
 export const isList = (n: Node) => LISTS.has(n.type.name);
 export const isItem = (n: Node) => n.type.name === "listItem" || n.type.name === "taskItem";
 
-// under the line of a toggle each block is one of its own; the line itself is the toggle
-const inToggle = ($pos: ResolvedPos, d: number) =>
-  d > 1 && $pos.node(d - 1).type.name === "toggle" && $pos.index(d - 1) > 0;
+// under the line of a toggle and in a column each block is one of its own; the line itself is the
+// toggle
+const inside = ($pos: ResolvedPos, d: number) => {
+  const around = d > 1 ? $pos.node(d - 1).type.name : "";
+  return around === "column" || (around === "toggle" && $pos.index(d - 1) > 0);
+};
 
 // the block a position belongs to: its list item, or else the piece of the page it is in
 export function blockPos($pos: ResolvedPos) {
   for (let d = $pos.depth; d > 0; d--) {
-    if (isItem($pos.node(d)) || inToggle($pos, d)) return $pos.before(d);
+    if (isItem($pos.node(d)) || inside($pos, d)) return $pos.before(d);
     if (d === 1) return $pos.before(1);
   }
   return $pos.nodeAfter ? $pos.pos : null;
@@ -26,7 +29,7 @@ export function currentBlock(state: EditorState) {
   return blockPos(selection.$from);
 }
 
-// taking the only item out of a list takes the list with it
+// taking the only item out of a list takes the list with it, and a column is never without a line
 function whole(doc: Node, pos: number) {
   let $at = doc.resolve(pos);
   let node = doc.nodeAt(pos)!;

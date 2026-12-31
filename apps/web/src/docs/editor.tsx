@@ -17,7 +17,8 @@ import "./text.css";
 import "./blocks.css";
 import "./print.css";
 import { COMMANDS, GROUPS, MORE_KEYS } from "./commands";
-import { type Block, emptyTable, insertBlock, newLine, turnInto } from "./edit/blocks";
+import { type Block, READY } from "./edit/block-list";
+import { insertBlock, newLine, turnInto } from "./edit/blocks";
 import { fill } from "./edit/fill";
 import { makeEditor } from "./edit/make";
 import { openPages } from "./edit/slash";
@@ -130,9 +131,9 @@ export function DocEditor({ id }: { id: string }) {
 
   const pick = (b: Block) => {
     if (!editor) return;
+    const ready = READY[b.id];
     if (b.text) turnInto(editor, b.id);
-    else if (b.id === "divider") insertBlock(editor, { type: "horizontalRule" });
-    else if (b.id === "table") insertBlock(editor, emptyTable());
+    else if (ready) insertBlock(editor, ready());
     else if (b.id === "picture") ask("picture");
     else if (b.id === "write") setWriting("new");
     else if (b.id === "pageLink") openPages(editor);

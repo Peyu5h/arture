@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { fromMarkdown } from "@/docs/convert/markdown";
+import { findBlocks } from "@/docs/edit/block-list";
 import { duplicateBlock, moveBlock, removeBlock, shiftBlock } from "@/docs/edit/block-ops";
-import { findBlocks } from "@/docs/edit/blocks";
 import { hitsIn } from "@/docs/edit/find";
 import { replaceRange } from "@/docs/edit/replace";
 import { page } from "./kit";

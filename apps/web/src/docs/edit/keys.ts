@@ -1,7 +1,8 @@
 import { type Editor, Extension } from "@tiptap/core";
 import { NodeSelection } from "@tiptap/pm/state";
+import type { BlockId } from "./block-list";
 import { currentBlock, duplicateBlock, shiftBlock } from "./block-ops";
-import { type BlockId, turnInto } from "./blocks";
+import { turnInto } from "./blocks";
 
 const NUMBERED: BlockId[] = [
   "text",

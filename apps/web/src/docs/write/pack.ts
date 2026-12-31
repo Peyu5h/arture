@@ -10,7 +10,7 @@ const VISUAL = new Set(["picture", "design"]);
 export type Pack = { text: string; kept: { node: JSONContent; at: number }[] };
 
 const words = (n: JSONContent): string => n.text ?? (n.content ?? []).map(words).join("");
-const KEPT_ATTRS = ["level", "language", "checked", "tone", "colspan", "rowspan", "start"];
+const KEPT_ATTRS = ["level", "language", "checked", "tone", "colspan", "rowspan", "start", "tex"];
 
 // what a trip through markdown must not change
 function shape(n: JSONContent): string {
@@ -66,7 +66,7 @@ export function pack(blocks: JSONContent[]): Pack {
   return { text, kept };
 }
 
-const INLINE = new Set(["text", "hardBreak", "pageLink"]);
+const INLINE = new Set(["text", "hardBreak", "pageLink", "formula"]);
 
 // puts what was kept back at its signs. a sign in the middle of a line splits the line
 function settle(nodes: JSONContent[], take: (n: number) => JSONContent | null): JSONContent[] {

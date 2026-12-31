@@ -27,9 +27,27 @@ function childAt(view: EditorView, parent: Node, start: number, y: number): Spot
   return dom && { pos: at[lo]!, node: parent.child(lo), dom };
 }
 
-// the block level with a height on screen. with `items`, a list is seen as its separate items
-export function spotAt(view: EditorView, y: number, items = true) {
+// the handle of a block stands this far to its left, over the space between two columns
+const REACH = 56;
+
+// the block a point is level with, in the column it is in
+function inColumn(view: EditorView, { node, pos }: Spot, x: number, y: number) {
+  let found: Spot | null = null;
+  node.forEach((column, offset) => {
+    const dom = domAt(view, pos + 1 + offset);
+    if (!dom) return;
+    const box = dom.getBoundingClientRect();
+    // on a narrow page they stand under each other
+    if (!found || (box.left - REACH <= x && box.top <= y))
+      found = childAt(view, column, pos + 2 + offset, y);
+  });
+  return found as Spot | null;
+}
+
+// the block at a point on screen. with `items`, a list is seen as its separate items
+export function spotAt(view: EditorView, { x, y }: { x: number; y: number }, items = true) {
   let spot = childAt(view, view.state.doc, 0, y);
+  if (spot?.node.type.name === "columns") spot = inColumn(view, spot, x, y);
   while (items && spot && isList(spot.node)) {
     const item = childAt(view, spot.node, spot.pos + 1, y);
     if (!item) break;
@@ -52,7 +70,7 @@ export function spotAt(view: EditorView, y: number, items = true) {
 export function firstLine(dom: HTMLElement) {
   const box = dom.getBoundingClientRect();
   if (dom.matches("hr")) return box.top + box.height / 2;
-  if (dom.matches("figure, .doc-code, .tableWrapper")) return box.top + 16;
+  if (dom.matches("figure, .doc-code, .doc-equation, .tableWrapper")) return box.top + 16;
   const line = dom.matches("p, h1, h2, h3") ? dom : dom.querySelector("p, h1, h2, h3");
   if (!line) return box.top + 14;
   const style = getComputedStyle(line);

@@ -1,5 +1,6 @@
 import type { JSONContent } from "@tiptap/core";
 import { MarkdownManager } from "@tiptap/markdown";
+import { INLINE } from "../nodes/formula";
 import { linkTo, pageAt } from "../nodes/page-link";
 import { content } from "../schema";
 
@@ -21,6 +22,7 @@ const PLAIN: [RegExp, string, string][] = [
 // words that would open a list, a heading or a quote if a line began with them
 const OPENS = /^(?=(?:#{1,6}|[-+]|>)\s)|(?<=^\d+)(?=[.)]\s)/;
 const ESCAPE = "\uE004";
+const DOLLARS = new RegExp(INLINE, "g");
 
 function plain(n: JSONContent): JSONContent {
   if (n.type === "codeBlock" || n.marks?.some((m) => m.type === "code")) return n;
@@ -29,7 +31,10 @@ function plain(n: JSONContent): JSONContent {
     const text = first.text.replace(OPENS, ESCAPE);
     return plain({ ...n, content: [{ ...first, text }, ...n.content!.slice(1)] });
   }
-  if (n.text) return { ...n, text: PLAIN.reduce((t, [re, sign]) => t.replace(re, sign), n.text) };
+  if (n.text) {
+    const text = n.text.replace(DOLLARS, (all) => all.replaceAll("$", `${ESCAPE}$`));
+    return { ...n, text: PLAIN.reduce((t, [re, sign]) => t.replace(re, sign), text) };
+  }
   return n.content ? { ...n, content: n.content.map(plain) } : n;
 }
 
@@ -39,7 +44,7 @@ export function toMarkdown(doc: JSONContent) {
   return `${PLAIN.reduce((t, [, sign, as]) => t.replaceAll(sign, as), said)}\n`;
 }
 
-const TEXT = new Set(["text", "hardBreak", "pageLink"]);
+const TEXT = new Set(["text", "hardBreak", "pageLink", "formula"]);
 
 const trim = (p: JSONContent): JSONContent => ({
   ...p,

@@ -2,7 +2,7 @@ import type { Editor } from "@tiptap/core";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import type { Doc } from "yjs";
-import type { Block } from "../edit/blocks";
+import type { Block } from "../edit/block-list";
 import type { Mode } from "../write/choices";
 import { BlockHandle } from "./block-handle";
 import { SlashMenu } from "./slash-menu";
