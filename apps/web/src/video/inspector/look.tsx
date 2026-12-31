@@ -9,6 +9,8 @@ import type { Edit } from "./edit";
 const TONES: { key: keyof Look; label: string; min: number }[] = [
   { key: "brightness", label: "Brightness", min: -100 },
   { key: "contrast", label: "Contrast", min: -100 },
+  { key: "highlights", label: "Highlights", min: -100 },
+  { key: "shadows", label: "Shadows", min: -100 },
   { key: "saturation", label: "Saturation", min: -100 },
   { key: "warmth", label: "Warmth", min: -100 },
   { key: "tint", label: "Tint", min: -100 },

@@ -9,7 +9,7 @@ in vec2 uv; out vec4 color;
 uniform sampler2D pic;
 uniform vec2 size;
 uniform vec4 red, green, blue;
-uniform float contrast, fade, sharpness, vignette, blur, reach, soft;
+uniform float contrast, high, low, fade, sharpness, vignette, blur, reach, soft;
 uniform vec3 shadows, lights, screen;
 uniform bool keyed;
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
@@ -54,6 +54,10 @@ void main() {
   // an s-curve, so neither end is cut off
   v += contrast * 2.4 * v * (1.0 - v) * (v - 0.5) * 2.0;
   float l = dot(v, LUMA);
+  // by the light around each part of the range, with its colour kept
+  float to = l + high * 0.5 * l * l * (1.0 - l) * 2.4 + low * 0.5 * (1.0 - l) * (1.0 - l) * l * 2.4;
+  v = clamp(v * (max(to, 0.0) / max(l, 1e-4)), 0.0, 1.0);
+  l = dot(v, LUMA);
   v += shadows * (1.0 - l) * (1.0 - l) * 1.6 + lights * l * l * 1.2;
   v = mix(v, 0.16 + v * 0.82, fade);
   if (vignette != 0.0) {
@@ -91,7 +95,7 @@ export function graded(
   gl.uniform2f(at.size!, w, h);
   for (const [i, row] of ["red", "green", "blue"].entries())
     gl.uniform4fv(at[row]!, g.matrix.slice(i * 4, i * 4 + 4));
-  for (const k of ["contrast", "fade", "sharpness", "vignette"] as const)
+  for (const k of ["contrast", "high", "low", "fade", "sharpness", "vignette"] as const)
     gl.uniform1f(at[k]!, g[k]);
   gl.uniform1f(at.blur!, reachOf(g, h));
   gl.uniform3fv(at.shadows!, g.shadows);

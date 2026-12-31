@@ -28,9 +28,11 @@ export const Look = z.object({
   amount: up.describe("0 to 100"),
   brightness: both.describe("-100 to 100, as the next"),
   contrast: both,
+  highlights: both,
+  shadows: both,
   saturation: both,
   warmth: both,
-  tint: both.describe("green below 0, magenta above"),
+  tint: both.describe("below 0 is green"),
   sharpness: up,
   vignette: up,
   blur: up,
@@ -38,7 +40,7 @@ export const Look = z.object({
 export type Look = z.infer<typeof Look>;
 
 export const Chroma = z.object({
-  color: Color.describe("of the screen to take away"),
+  color: Color.describe("of the screen"),
   reach: z.number().min(0).max(100).default(35),
   soft: z.number().min(0).max(100).default(15),
 });
@@ -148,6 +150,9 @@ export interface Grade {
   // three rows of red, green, blue and a constant
   matrix: number[];
   contrast: number;
+  // the light and the dark parts on their own, darker or lighter
+  high: number;
+  low: number;
   shadows: Rgb;
   lights: Rgb;
   fade: number;
@@ -175,6 +180,8 @@ export function gradeOf(look: Look): Grade {
   return {
     matrix,
     contrast: all("contrast"),
+    high: (look.highlights ?? 0) / 100,
+    low: (look.shadows ?? 0) / 100,
     shadows: tone(own.shadows),
     lights: tone(own.lights),
     fade: (own.fade * part) / 100,
