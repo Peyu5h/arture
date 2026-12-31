@@ -8,8 +8,8 @@ import { localDocs } from "@/lib/local-docs";
 import { FONT } from "../every/marks";
 import type { PageNode, PdfSession } from "../session";
 import { readFile } from "../store";
-import { HIDE } from "../tool/shapes";
 import { overlayOf } from "./copy";
+import { boxesOver, wordsLeft } from "./words";
 
 export type Format = "pdf" | "png" | "jpg";
 export type Wish = {
@@ -35,12 +35,6 @@ const toBlob = (canvas: HTMLCanvasElement, type: "png" | "jpg") =>
   );
 
 const pageOf = (s: PdfSession, id: string) => s.engine.store.get(id) as PageNode;
-const hides = (s: PdfSession, id: string) =>
-  s.engine.store.descendants(id).some((d) => {
-    const n = s.engine.store.get(d);
-    return n?.role === HIDE && n.visible;
-  });
-
 async function filesOf(s: PdfSession, sheets: readonly Sheet[]) {
   const files = new Map<string, Uint8Array>();
   for (const { from } of sheets) {
@@ -52,25 +46,25 @@ async function filesOf(s: PdfSession, sheets: readonly Sheet[]) {
   return files;
 }
 
-type Extra = Pick<Job, "password" | "fixed"> & { pictures?: ReadonlyMap<string, Sheet["picture"]> };
+type Flat = Pick<Sheet, "picture" | "words">;
+type Extra = Pick<Job, "password" | "fixed"> & { flat?: ReadonlyMap<string, Flat> };
 
 // these pages as one file
-async function write(s: PdfSession, ids: readonly string[], { pictures, ...extra }: Extra) {
+async function write(s: PdfSession, ids: readonly string[], { flat, ...extra }: Extra) {
   const name = localDocs.get(s.id)?.title ?? "File";
   // a blank page has a colour of its own, so it is drawn whether or not something is on it
   const plain = (page: PageNode) =>
     page.source && !s.engine.store.childIds(page.id).length && !s.every.marks(page).length;
-  const over = [...new Set(ids)].filter((id) => !pictures?.has(id) && !plain(pageOf(s, id)));
+  const over = [...new Set(ids)].filter((id) => !flat?.has(id) && !plain(pageOf(s, id)));
   const drawn = over.length ? await pdfPages(overlayOf(s, over), over, name) : null;
   const sheets = ids.map((id): Sheet => {
     const { w, h, source } = pageOf(s, id);
-    const picture = pictures?.get(id);
     const at = over.indexOf(id);
     return {
       w,
       h,
       ...(source && { from: source }),
-      ...(picture ? { picture } : at >= 0 && { over: at }),
+      ...(flat?.get(id) ?? (at >= 0 && { over: at })),
     };
   });
   return s.work.run("write", {
@@ -100,16 +94,17 @@ async function* paint(s: PdfSession, ids: readonly string[]) {
 }
 
 async function pdfOf(s: PdfSession, ids: readonly string[], wish: Wish) {
-  const hiding = [...new Set(ids)].filter((id) => hides(s, id));
-  const pictures = new Map<string, Sheet["picture"]>();
+  const hiding = [...new Set(ids)].filter((id) => boxesOver(s, id).length);
+  const flat = new Map<string, Flat>();
   if (hiding.length)
     for await (const { id, canvas } of paint(s, hiding)) {
       const blob = await toBlob(canvas, "jpg");
-      pictures.set(id, { bytes: new Uint8Array(await blob.arrayBuffer()), type: "jpg" });
+      const picture = { bytes: new Uint8Array(await blob.arrayBuffer()), type: "jpg" } as const;
+      flat.set(id, { picture, words: await wordsLeft(s, pageOf(s, id)) });
     }
   const { password, fixed } = wish;
   const extra = { ...(password && { password }), ...(fixed && { fixed }) };
-  const bytes = await write(s, ids, { pictures, ...extra });
+  const bytes = await write(s, ids, { flat, ...extra });
   return new Blob([bytes as BlobPart], { type: "application/pdf" });
 }
 

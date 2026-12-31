@@ -148,11 +148,11 @@ test("importing an image opens it as a design, other kinds say so", async ({ pag
   });
   const input = page.getByLabel("Choose files to import");
   await input.setInputFiles({
-    name: "brief.pdf",
-    mimeType: "application/pdf",
-    buffer: Buffer.from("%PDF"),
+    name: "brief.rtf",
+    mimeType: "application/rtf",
+    buffer: Buffer.from("{rtf"),
   });
-  await expect(page.getByText("PDF files cannot be opened yet")).toBeVisible();
+  await expect(page.getByText("Word files other than .docx cannot be opened yet")).toBeVisible();
   await input.setInputFiles({
     name: "green.png",
     mimeType: "image/png",

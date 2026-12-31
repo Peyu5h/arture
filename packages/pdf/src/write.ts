@@ -4,6 +4,7 @@ import { prune } from "./prune";
 import { flat, lay, type Picture, quarter, twin } from "./sheet";
 import { type Gone, strip } from "./strip";
 import { sweep } from "./sweep";
+import { type Words, writer } from "./unseen";
 
 // a page of the file to be made: from a file, or blank where it names none
 export type Sheet = {
@@ -12,6 +13,8 @@ export type Sheet = {
   from?: { file: string; page: number; turn: number; gone: readonly Gone[]; strings: number };
   // the page of the drawings that lies over it
   over?: number;
+  // what is written on it that would otherwise only be shapes
+  words?: readonly Words[];
   // the page as one picture, in place of everything that was on it
   picture?: Picture;
 };
@@ -118,11 +121,13 @@ async function cutDown(page: PDFPage, sheet: Sheet) {
 // lays the drawings over their pages
 async function layOver(doc: PDFDocument, pages: readonly PDFPage[], { drawings, sheets }: Job) {
   const lain = [...new Set(sheets.flatMap((s) => (s.over === undefined ? [] : [s.over])))];
-  if (!drawings || !lain.length) return;
-  const all = await doc.embedPdf(drawings, lain);
+  const all = drawings && lain.length ? await doc.embedPdf(drawings, lain) : [];
+  const say = writer(doc);
   pages.forEach((page, i) => {
-    const { over, w, h } = sheets[i]!;
-    if (over !== undefined) lay(page, all[lain.indexOf(over)]!, w, h);
+    const { over, words, w, h } = sheets[i]!;
+    const drawing = over === undefined ? undefined : all[lain.indexOf(over)];
+    if (drawing) lay(page, drawing, w, h);
+    if (words) say(page, words, h);
   });
 }
 
@@ -146,7 +151,10 @@ export async function write(job: Job) {
   for (const [i, page] of pages.entries()) await cutDown(page, job.sheets[i]!);
   const kept = new Set(job.sheets.flatMap((s) => (s.from?.file === main ? [s.from?.page] : [])));
   if (hidden.length || kept.size < before || job.sheets.some((s) => s.from?.gone.length))
-    forget(doc, pages);
+    forget(
+      doc,
+      pages.filter((_, i) => !job.sheets[i]!.picture),
+    );
   // after that, since what is laid over a page is not in its content yet
   await layOver(doc, pages, job);
 

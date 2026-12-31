@@ -3,7 +3,8 @@ import { AnnotationMode, OPS } from "pdfjs-dist";
 import type { Reader } from "./reader";
 import type { Source } from "./sheets";
 
-export type PageWords = Read & { lines: Line[] };
+// the seen ones are what can be changed: words over a scan are only there to be found
+export type PageWords = Read & { lines: Line[]; seen: Line[] };
 const KEPT = 60;
 
 // what the pages say, read when it is first asked for. counted on the page as the file has it, so
@@ -36,6 +37,7 @@ export class Words {
   async page(source: Source): Promise<PageWords> {
     const { said, letters } = await this.whole(source);
     const gone = new Set(source.gone.map(([n]) => n));
-    return { said, letters, lines: linesOf(said.filter((s) => !gone.has(s.n))) };
+    const lines = linesOf(said.filter((s) => !gone.has(s.n)));
+    return { said, letters, lines, seen: lines.filter((l) => !l.strings[0]!.hidden) };
   }
 }

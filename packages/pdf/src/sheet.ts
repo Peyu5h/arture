@@ -43,13 +43,16 @@ const unitOf = (page: PDFPage) => {
   return unit instanceof PDFNumber ? unit.asNumber() : 1;
 };
 
+// the same for a page of a file
+export const onPage = (page: PDFPage) =>
+  upright(seen(page), quarter(page.getRotation().angle), unitOf(page));
+
 // lays a finished drawing over the page the way it is seen, as large as the page
 export function lay(page: PDFPage, drawing: PDFEmbeddedPage, w: number, h: number) {
-  const matrix = upright(seen(page), quarter(page.getRotation().angle), unitOf(page));
   const key = page.node.newXObject("Arture", drawing.ref);
   page.pushOperators(
     pushGraphicsState(),
-    concatTransformationMatrix(...matrix),
+    concatTransformationMatrix(...onPage(page)),
     concatTransformationMatrix(w / drawing.width, 0, 0, h / drawing.height, 0, 0),
     drawObject(key),
     popGraphicsState(),

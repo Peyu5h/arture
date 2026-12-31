@@ -1,8 +1,11 @@
 import { degrees, PDFDocument, type PDFPage, PDFString, StandardFonts } from "@cantoo/pdf-lib";
+import { OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { describe, expect, it } from "vitest";
 import type { Gone } from "../src";
 import { Locked, type Sheet, unlock, write } from "../src/writer";
 import { openPdf, readPage } from "./read";
+
+const PICTURES = [OPS.paintImageXObject, OPS.paintInlineImageXObject, OPS.paintSolidColorImageMask];
 
 type Draw = (page: PDFPage, n: number) => void;
 
@@ -144,6 +147,8 @@ describe("making a file", () => {
       title: "",
     });
     expect(await words(out)).toEqual(["", "open"]);
+    const list = await (await (await openPdf(out)).getPage(1)).getOperatorList();
+    expect(list.fnArray.some((fn) => PICTURES.includes(fn))).toBe(true);
     const all = await insides(out);
     for (const word of ["secret", "hush"]) {
       expect(all).not.toContain(hexed(word));
@@ -151,6 +156,27 @@ describe("making a file", () => {
     }
     const form = (await PDFDocument.load(out)).getForm();
     expect(form.getFields().map((f) => f.getName())).toEqual(["f1"]);
+  });
+});
+
+describe("words that are only shapes", () => {
+  const said = [
+    { text: "Room 9, Zürich", x: 40, y: 60, angle: 0, w: 120, size: 12 },
+    { text: "नमस्ते", x: 100, y: 200, angle: 90, w: 50, size: 14 },
+  ];
+  it.each([0, 90, 270])("can be found where they stand, turned by %i", async (turn) => {
+    const files = new Map([["a", await made(["plain"])]]);
+    const [w, h] = turn ? [300, 400] : [400, 300];
+    const sheet = { ...from("a", 0, { turn }), w, h, words: said };
+    const out = await write({ files, sheets: [sheet], title: "" });
+    const { said: read } = await readPage(out);
+    const unseen = read.filter((r) => r.hidden);
+    expect(unseen.map((r) => r.text)).toEqual(said.map((s) => s.text));
+    unseen.forEach((r, i) => {
+      for (const key of ["x", "y", "w", "size"] as const)
+        expect(r[key]).toBeCloseTo(said[i]![key], 1);
+      expect(r.angle).toBeCloseTo(said[i]!.angle, 1);
+    });
   });
 });
 

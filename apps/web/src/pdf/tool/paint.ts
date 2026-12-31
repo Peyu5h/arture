@@ -66,9 +66,9 @@ export function paintOver(ctx: Ctx, s: PdfSession, live: Live | null, at: Point 
     ctx.restore();
   }
   if (s.own === "words" && s.near && !vp.state.editing) {
-    const under = at && lineAt(s.near.lines, at, 2);
+    const under = at && lineAt(s.near.seen, at, 2);
     ctx.strokeStyle = accent;
-    for (const line of s.near.lines) {
+    for (const line of s.near.seen) {
       polygon(ctx, corners(whole(line), 0.95, 0.3));
       ctx.lineWidth = (line === under ? 1.5 : 1) / zoom;
       ctx.globalAlpha = line === under ? 1 : 0.3;

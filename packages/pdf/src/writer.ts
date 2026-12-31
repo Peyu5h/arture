@@ -3,4 +3,5 @@ export * from "./cut";
 export type { Value, Values } from "./form";
 export type { Gone } from "./strip";
 export * from "./unlock";
+export type { Words } from "./unseen";
 export * from "./write";

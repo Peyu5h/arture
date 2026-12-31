@@ -121,7 +121,7 @@ function LayerProps({ s, n }: { s: PdfSession; n: Node }) {
         <Section>
           <Note>
             When you save, this page becomes a picture with the box in it, so what is under it is
-            not in the file any more. Its words can then no longer be searched or copied.
+            not in the file any more. The other words of the page can still be searched and copied.
           </Note>
         </Section>
         {place}
