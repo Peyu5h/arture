@@ -1,4 +1,5 @@
 import { degrees, PDFDict, PDFDocument, PDFName, PDFPage } from "@cantoo/pdf-lib";
+import { type Comment, comment } from "./comment";
 import { dropFields, fill, fix, hasForm, type Values } from "./form";
 import { prune } from "./prune";
 import { flat, lay, type Picture, quarter, twin } from "./sheet";
@@ -15,6 +16,7 @@ export type Sheet = {
   over?: number;
   // what is written on it that would otherwise only be shapes
   words?: readonly Words[];
+  comments?: readonly Comment[];
   // the page as one picture, in place of everything that was on it
   picture?: Picture;
 };
@@ -124,10 +126,11 @@ async function layOver(doc: PDFDocument, pages: readonly PDFPage[], { drawings, 
   const all = drawings && lain.length ? await doc.embedPdf(drawings, lain) : [];
   const say = writer(doc);
   pages.forEach((page, i) => {
-    const { over, words, w, h } = sheets[i]!;
+    const { over, words, comments, w, h } = sheets[i]!;
     const drawing = over === undefined ? undefined : all[lain.indexOf(over)];
     if (drawing) lay(page, drawing, w, h);
     if (words) say(page, words, h);
+    if (comments) comment(page, comments, h);
   });
 }
 

@@ -316,3 +316,26 @@ describe("protection", () => {
     expect(await unlock(a)).toBe(a);
   });
 });
+
+it("comments are ones other readers know, where they were put", async () => {
+  const file = await made(["one", "two"], (page, n) => n && page.setRotation(degrees(90)));
+  const comments = [{ text: "Check the sum “½”", x: 30, y: 50, color: [1, 0.9, 0.3] }];
+  const out = await write({
+    files: new Map([["a", file]]),
+    sheets: [
+      { ...from("a", 0), comments },
+      { ...from("a", 1), w: 300, h: 400, comments },
+    ],
+    title: "t",
+  });
+  const doc = await openPdf(out);
+  for (const n of [1, 2]) {
+    const page = await doc.getPage(n);
+    const [note] = await page.getAnnotations();
+    expect(note).toMatchObject({ subtype: "Text", contentsObj: { str: "Check the sum “½”" } });
+    const [x1, y1, x2, y2] = note!.rect as [number, number, number, number];
+    const view = page.getViewport({ scale: 1 });
+    const corners = [view.convertToViewportPoint(x1, y1), view.convertToViewportPoint(x2, y2)];
+    expect([0, 1].map((i) => Math.min(...corners.map((c) => c[i]!)))).toEqual([30, 50]);
+  }
+});
