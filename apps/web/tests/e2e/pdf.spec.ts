@@ -2,6 +2,7 @@ import { write } from "@arture/pdf/write";
 import { expect, test } from "@playwright/test";
 import { strFromU8, unzipSync } from "fflate";
 import { PDFDocument } from "pdf-lib";
+import { fullDisk } from "./full-disk";
 import {
   at,
   count,
@@ -197,4 +198,29 @@ test("a watermark and numbers go on every page, and a file is split", async ({ p
   const shots = unzipSync(pictures.bytes);
   expect(Object.keys(shots)).toEqual(["Book-2.png", "Book-3.png"]);
   expect(strFromU8(shots["Book-2.png"]!.slice(1, 4))).toBe("PNG");
+});
+
+test("a file open in two tabs is the same in both", async ({ page, context }) => {
+  await openPdf(page, [upload("two.pdf", await sample(["First page", "Second page"]))]);
+  await count(page, "2 pages");
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await count(other, "2 pages");
+  await page.bringToFront();
+  await thumb(page, 2).click();
+  await page.keyboard.press("Delete");
+  await count(page, "1 page");
+  await count(other, "1 page");
+});
+
+test("a page turned while the disk is full is kept in the end", async ({ page }) => {
+  const disk = await fullDisk(page);
+  await openPdf(page, [upload("two.pdf", await sample(["First page", "Second page"]))]);
+  await count(page, "2 pages");
+  await disk.fill();
+  await thumb(page, 2).click();
+  await page.keyboard.press("Delete");
+  await count(page, "1 page");
+  await disk.recovers();
+  await count(page, "1 page");
 });
