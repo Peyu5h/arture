@@ -58,15 +58,32 @@ export async function pictureOf(s: PdfSession, file: File) {
   return { asset, width, height, name: file.name.replace(/\.\w+$/, "") || "Picture" };
 }
 
-// a picture becomes a page as wide as the others
+// the picture as others will see it, whatever kind it came in and however the camera was held
+async function jpegOf(file: File) {
+  const image = await createImageBitmap(file).catch(() => null);
+  if (!image) throw new Error(`${file.name} could not be read as an image`);
+  const canvas = new OffscreenCanvas(image.width, image.height);
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(image, 0, 0);
+  image.close();
+  const blob = await canvas.convertToBlob({ type: "image/jpeg", quality: 0.92 });
+  return { bytes: new Uint8Array(await blob.arrayBuffer()), w: canvas.width, h: canvas.height };
+}
+
+// a picture becomes a page as wide as the others. it is made a file of its own first, so it can be
+// cropped, marked and read like any other page
 async function bringPicture(s: PdfSession, file: File, after?: string) {
-  const { asset, name, width, height } = await pictureOf(s, file);
+  const { bytes, ...size } = await jpegOf(file);
   const w = s.page?.w ?? A4.w;
-  return addPages(
-    s,
-    [{ w, h: Math.round((height / width) * w), picture: { asset, name } }],
-    after,
-  )[0];
+  const page = { w, h: Math.round((size.h / size.w) * w) };
+  const made = await s.work.run("write", {
+    files: new Map(),
+    sheets: [{ ...page, picture: { bytes, type: "jpg" } }],
+    title: file.name,
+  });
+  return bringPdf(s, new File([made as BlobPart], file.name), after);
 }
 
 // adds the pages of these files after a page, or at the end, in the order of the files

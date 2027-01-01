@@ -4,7 +4,7 @@ import type { PageNode, PdfSession } from "./session";
 import type { Source } from "./sheets";
 import { keepWidth } from "./view";
 
-type New = { w: number; h: number; source?: Source; picture?: { asset: string; name: string } };
+type New = { w: number; h: number; source?: Source };
 
 const fixed = { rotation: 0, opacity: 1, visible: true, locked: false } as const;
 const sized = { sizingW: "fixed", sizingH: "fixed" } as const;
@@ -15,11 +15,15 @@ export function addPages(s: PdfSession, pages: readonly New[], after = s.pages.a
   const made: string[] = [];
   engine.transact(() => {
     let before = after;
-    for (const { w, h, source, picture } of pages) {
+    for (const { w, h, source } of pages) {
       const id = engine.newId();
-      const place = { x: 0, y: 0, w, h, ...fixed, ...sized };
       engine.writeNode({
-        ...place,
+        ...fixed,
+        ...sized,
+        x: 0,
+        y: 0,
+        w,
+        h,
         id,
         type: "page",
         parentId: null,
@@ -27,18 +31,6 @@ export function addPages(s: PdfSession, pages: readonly New[], after = s.pages.a
         background: "#ffffff",
         ...(source && { source }),
       } as Node);
-      if (picture)
-        engine.writeNode({
-          ...place,
-          id: engine.newId(),
-          type: "image",
-          parentId: id,
-          index: engine.indexFor(id),
-          name: picture.name,
-          asset: picture.asset,
-          fit: "fill",
-          radius: 0,
-        } as Node);
       made.push(id);
       before = id;
     }
