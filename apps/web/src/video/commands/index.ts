@@ -28,6 +28,7 @@ const VIEW: Command[] = [
     group: "View",
     keys: "Mod K",
     icon: Key,
+    asks: true,
     run: (c) => c.search(),
   },
   {
@@ -69,6 +70,7 @@ const VIEW: Command[] = [
     keys: "Mod Shift E",
     icon: Download,
     when: (c) => c.session.tl.store.end > 0,
+    asks: true,
     run: (c) => c.openExport(),
   },
 ];

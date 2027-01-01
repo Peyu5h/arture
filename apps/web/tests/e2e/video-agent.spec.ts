@@ -258,3 +258,15 @@ test("the conversation and the edit are there after a reload", async ({ page }) 
   await expect(dock(page).getByText(/offline model/)).toBeVisible({ timeout: 20_000 });
   await expect(page.locator("[data-type=text]")).toHaveCount(1);
 });
+
+test("it presses the editor's own buttons, on what is chosen", async ({ page }) => {
+  await start(page);
+  await page.getByLabel("Choose media to import").setInputFiles(await talk(page));
+  await expect(total(page)).toHaveText(/00:08:00/);
+  await page.getByRole("button", { name: "Ask Arture" }).click();
+  await clips(page).first().click();
+  await ask(page, "do detach");
+  await expect(clips(page)).toHaveCount(2);
+  await ask(page, "do export");
+  await expect(dock(page).getByText(/only the person can do|offline model/).last()).toBeVisible();
+});

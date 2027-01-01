@@ -43,7 +43,7 @@ export function Chat({ ctx, ...rest }: { ctx: Ctx; focus: number; onClose: () =>
         words: VIDEO,
         working: "Editing the timeline",
         steps: tl.history,
-        live: (line) => <Live {...line} session={session} />,
+        live: (line) => <Live {...line} ctx={ctx} />,
         instant,
         empty: (send) => <AskEmpty tl={tl} onPick={send} />,
         ideas: () => nextIdeas(tl),

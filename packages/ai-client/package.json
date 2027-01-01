@@ -19,6 +19,7 @@
     "./ticket": "./src/ticket.ts",
     "./video": "./src/video/index.ts",
     "./video-tools": "./src/video/tools.ts",
+    "./action": "./src/action.ts",
     "./write": "./src/write.ts"
   },
   "scripts": {

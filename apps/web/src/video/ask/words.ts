@@ -6,7 +6,7 @@ const label = (input: unknown) => Label.safeParse(input).data?.label;
 
 // the agent's work on a video, in the words a person would use
 export const VIDEO: Words = {
-  writes: new Set(["edit_timeline"]),
+  writes: new Set(["edit_timeline", "do_action"]),
   quiet: new Set(["read_timeline", "ask_user"]),
   thing: "clip",
   doing(name, input) {
@@ -14,7 +14,9 @@ export const VIDEO: Words = {
     if (name === "find_stock") return "Looking for pictures";
     if (name === "look") return "Checking how it looks";
     if (name === "read_timeline") return "Reading the timeline";
-    return name === "edit_timeline" ? (label(input) ?? "Editing the timeline") : "Thinking";
+    return name === "edit_timeline" || name === "do_action"
+      ? (label(input) ?? "Editing the timeline")
+      : "Thinking";
   },
   did(name, input) {
     if (name === "find_silences") return "Listened for pauses";

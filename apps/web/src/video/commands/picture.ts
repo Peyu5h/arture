@@ -24,6 +24,7 @@ export const PICTURE: Command[] = [
     keys: "C",
     icon: Crop,
     when: (c) => chosen(c).length === 1 && isFootage(chosen(c)[0]),
+    asks: true,
     run: (c) => cropInto(c.session, chosen(c)[0]!.id),
   },
   {

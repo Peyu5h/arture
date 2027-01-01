@@ -32,6 +32,8 @@ export function videoStep(
       props: { text: words.slice(0, 60), size: 90, enter: { type: "rise", dur: 0.5 } },
     });
   if (!last) {
+    const [, id, on] = ask.match(/^do (\S+)(?: on (\S+))?$/) ?? [];
+    if (id) return call("do_action", { id, on });
     if (ask.endsWith("?"))
       return call("ask_user", {
         questions: [{ q: "What should it say?", options: ["Day one", "The harbour"] }],

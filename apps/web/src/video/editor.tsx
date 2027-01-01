@@ -152,7 +152,7 @@ export function VideoEditor({ id }: { id: string }) {
     <TooltipProvider>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: drop target; the import button is the accessible path */}
       <div
-        className="flex h-dvh flex-col bg-bg text-fg"
+        className="flex h-editor flex-col bg-bg text-fg"
         onPointerDownCapture={(e) => {
           // before a press selects anything else, what is being typed goes to what it was typed for
           const el = document.activeElement;

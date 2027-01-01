@@ -5,16 +5,26 @@ import { memo, useRef } from "react";
 import { useWorkTalk } from "@/components/ask/talk";
 import { useHandUp } from "@/editor/ask/hand-up";
 import type { LineProps } from "@/editor/ask/link";
-import type { Session } from "../session";
+import { runNamed } from "@/lib/command";
+import { COMMANDS, type Ctx } from "../commands";
 import { hostOf, listen } from "./host";
 import { perform } from "./perform";
 import { VIDEO } from "./words";
 
-export const Live = memo(function Live({ session, ...line }: LineProps & { session: Session }) {
+export const Live = memo(function Live({ ctx, ...line }: LineProps & { ctx: Ctx }) {
+  const { session } = ctx;
+  const now = useRef(ctx);
+  now.current = ctx;
   const known = useRef<ReadonlySet<string>>(new Set());
   const talk = useWorkTalk(line.host, session.id, {
     words: VIDEO,
-    perform: (tool, input) => perform(session, tool, input, known.current),
+    perform: (tool, input) =>
+      tool === "do_action"
+        ? runNamed(now.current, COMMANDS, input, (on) => {
+            if (!session.tl.store.clip(on)) return `there is no clip "${on}"`;
+            session.tl.select([on]);
+          })
+        : perform(session, tool, input, known.current),
     // the pauses are in it
     async body() {
       await listen(session, 4000);

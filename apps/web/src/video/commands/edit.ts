@@ -101,7 +101,7 @@ export const EDIT: Command[] = [
     keys: "B",
     icon: Rewind,
     when: (c) => reversible(c).length > 0,
-    run: (c) => void import("../reverse").then((m) => m.reverse(c)),
+    run: (c) => import("../reverse").then((m) => m.reverse(c)),
   },
   {
     id: "detach",
@@ -119,6 +119,7 @@ export const EDIT: Command[] = [
     keys: "Shift R",
     icon: Replace,
     when: (c) => chosen(c).length === 1 && "asset" in chosen(c)[0]!,
+    asks: true,
     run: (c) => void replaceFile(c),
   },
   {
@@ -166,6 +167,7 @@ export const EDIT: Command[] = [
     keys: "Mod V",
     icon: ClipboardPaste,
     when: canPaste,
+    asks: true,
     run: paste,
   },
   {

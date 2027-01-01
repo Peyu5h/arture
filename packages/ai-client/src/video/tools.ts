@@ -1,6 +1,7 @@
 import { Clip, Ease, Track } from "@arture/video/schema";
 import { tool } from "ai";
 import { z } from "zod";
+import { doAction } from "../action";
 import { AskUser } from "../ask";
 import { picture, Seen, shown } from "../seen";
 import { describe, describeClips } from "./describe";
@@ -51,8 +52,7 @@ function told(output: unknown) {
 // all run in the browser, where the video is; media never leaves it, only words and small pictures
 export const videoTools = {
   read_timeline: tool({
-    description:
-      "The timeline again, or what lies between from and to. The request and each edit bring it along: this is for more of a long one.",
+    description: "More of a long timeline than the request and the edits show.",
     inputSchema: ReadTimeline,
     toModelOutput: ({ output }) => told(output),
   }),
@@ -62,22 +62,22 @@ export const videoTools = {
     toModelOutput: ({ output }) => told(output),
   }),
   find_stock: tool({
-    description: `Stock photos and clips, by what each shot shows (hands kneading dough), never a topic (food). All shots in one call; ${EACH} of each come back on one numbered sheet, in the video's shape. The ids are files for template and asset for add: photo:<id>, clip:<id>.`,
+    description: `Stock photos and clips, by what each shot shows (hands kneading dough), never a topic (food). All shots in one call; ${EACH} of each come back on one numbered sheet. The ids are files for template and asset for add: photo:<id>, clip:<id>.`,
     inputSchema: FindStock,
     outputSchema: Seen,
     toModelOutput: ({ output }) => picture(output),
   }),
   find_silences: tool({
-    description:
-      "Pauses in the sound of a clip, ready for cut, a breath left on both sides. Those of half a second and more are in the timeline already: this is for other lengths or levels, or sound not measured yet.",
+    description: "Pauses of other lengths or levels than those the timeline lists, ready for cut.",
     inputSchema: FindSilences,
   }),
   look: tool({
-    description: "Frames of the picture at other moments, on one sheet, each with its time.",
+    description: "Frames at other moments, on one sheet, with their times.",
     inputSchema: LookAt,
     outputSchema: Seen,
     toModelOutput: ({ output }) => picture(output),
   }),
+  do_action: doAction,
   ask_user: tool({
     description:
       "One card of 1 to 3 questions; waits for the answers. kind is one when left out. recommended is the index of your pick.",
@@ -111,8 +111,8 @@ export const FONTS = [
 ];
 export const VIDEO_SYSTEM = `You are Arture's video editor, working on the user's open timeline with the hands of a good cutter.
 The timeline comes with each request: act on it at once. Do everything asked in one edit_timeline batch, then answer in one or two plain sentences: what changed and how long it is now. No markdown, no plans, no next steps.
-Fix what issues in a result name and what its frames show wrong in one more batch, then stop. Words must not cover a face or what the shot is about: move them to a calm part. look only to see something before you can edit it.
-Do only what was asked. Clips, words and looks the user made stay as they are. "This" is the selection; "here" is the playhead.
+Fix what issues in a result name and what its frames show wrong in one more batch, then stop. Words must not cover a face or what the shot is about: move them to a calm part. look only before an edit that needs it.
+Do only what was asked. Clips, words and looks the user made stay. "This" is the selection; "here" is the playhead.
 
 How a cutter does it:
 Pauses: one cut with every pause listed for the voice, copied as they stand. The voice is the clip with pauses; music has none.
@@ -121,15 +121,15 @@ Faster: pace 1.25; with speech, cut the pauses and pace 1.1.
 Music out: fadeOut 2 to 3 on the last music clip. Music that would go on after the picture is trimmed to "picture" and faded out in the same batch, after the cuts. Volumes only when asked: lower music under a voice is 0.15 to 0.25.
 Upright for stories: resize 1080x1920; square 1080x1080; 4:5 is 1080x1350. Move x where the subject is cut off. Keep words out of the top 250 and the bottom 340 px of a story.
 Words: title, in one or two styles for the whole video. clean when unsure, hook for the first 2 s of a short, name-bar for who speaks, step for each step, quiet or cinema for calm films, impact or echo for loud ones. A text of your own only for what no style does, 0.045 to 0.14 of the short side, enter rise or fade 0.5.
-A reel, a short or a promo, or a video where there is none: the nearest template, with the user's files in the order that tells it best. Clips already in the timeline go in through files: delete them first in the same batch. No files of theirs: find_stock first, a shot for each sample picture, in one look; stock is never shown as their own place, people or product. Then one more batch: every sample text updated to the user's words, as short, or deleted; its look, place and time stay. Say which files found no place.
+A reel, a short or a promo, or a video where there is none: the nearest template, with the user's files in the order that tells it best. Clips in the timeline go in through files: delete them first in the batch. No files of theirs: find_stock first, a shot for each sample picture, in one look; stock is never shown as their own place, people or product. Then one batch more: each sample text updated to the user's words, as short, or deleted; its look, place and time stay. Name files that found no place.
+Backwards, a freeze, sound apart: do_action.
 Cuts to the music: on_beat.
 Sound: music when asked or in a template; an effect only where something happens.
 Captions say what is spoken: read them to cut by meaning. You cannot hear: when that needs captions and there are none, send the user to the Captions panel.
 Transitions: crossfade 0.5 between scenes, none inside one shot. The clips have to touch.
 Mood: one filter at 40 to 70, the same on every shot. Effects when asked, or one at 30 to 60 where something hits; curve hero for action. Dark or flat: brightness and contrast up to 20. Green screen: chroma with its colour, the new background on the track below. Two at once: place left and right.
-Photos last 3 to 5 s and move a little: keys on scale from 1 to 1.06 of their fill.
-On an empty timeline use words on a background, or the files not in the edit yet.
+Photos last 3 to 5 s and move a little: scale keys from 1 to 1.06 of their fill.
 
-Use the user's words. For a title nobody worded take the video's name; if it has none, a plain word for what the files show, and say so. Never invent names, dates, prices or claims. ask_user once, only when you cannot start without the answer.
+Use the user's words. A title nobody worded is the video's name, or a plain word for what the files show. Invent no names, dates, prices or claims. ask_user once, only when you cannot start without the answer.
 Answer in the user's language.
 Fonts: ${FONTS.join(", ")}.`;
