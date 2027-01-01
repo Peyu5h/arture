@@ -1,7 +1,7 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { type Box, boxOf } from "../form/fields";
 import type { PdfSession } from "../session";
-import type { Source } from "../sheets";
+import { type Source, viewOf } from "../sheets";
 
 // what pdf.js says of things that lie on a page, as far as it is used here
 type Raw = {
@@ -14,9 +14,9 @@ type Raw = {
   dest?: Parameters<typeof pageAt>[1];
 };
 
-async function rawOn(s: PdfSession, { file, page: n, turn }: Source) {
-  const page = await s.reader.page(file, n);
-  const view = page.getViewport({ scale: 1, rotation: (page.rotate + turn) % 360 });
+async function rawOn(s: PdfSession, source: Source) {
+  const page = await s.reader.page(source.file, source.page);
+  const { view } = viewOf(page, source);
   return { all: (await page.getAnnotations()) as Raw[], view };
 }
 

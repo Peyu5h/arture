@@ -57,10 +57,10 @@ export function FormLayer({ s }: { s: PdfSession }) {
 
 function PageFields({ s, page }: { s: PdfSession; page: PageNode }) {
   const [fields, setFields] = useState<Field[]>([]);
-  const { file, page: n, turn } = page.source!;
+  const source = page.source!;
   useEffect(() => {
     let off = false;
-    s.forms.on({ file, page: n, turn, gone: [], strings: 0 }).then(
+    s.forms.on(source).then(
       (all) => {
         if (off) return;
         setFields(all);
@@ -72,7 +72,7 @@ function PageFields({ s, page }: { s: PdfSession; page: PageNode }) {
     return () => {
       off = true;
     };
-  }, [s, file, n, turn]);
+  }, [s, source]);
   return (
     <div data-page={page.id} className="absolute top-0 left-0 origin-top-left">
       <PageLinks s={s} page={page} />

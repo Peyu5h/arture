@@ -1,5 +1,5 @@
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger, cn, Tooltip } from "@arture/ui";
-import { FilePlus2, Files, RotateCw, Trash2 } from "lucide-react";
+import { Crop, FilePlus2, Files, RotateCw, Trash2 } from "lucide-react";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { CommandItems } from "@/components/command-items";
 import { iconBtn } from "@/editor/toolbar";
@@ -16,6 +16,7 @@ import { Tile } from "./page-tile";
 const MENU = [
   "turn-left",
   "turn-right",
+  "page-crop",
   "-",
   "page-copy",
   "page-blank",
@@ -29,6 +30,7 @@ const BAR = [
   ["page-files", Files],
   ["page-blank", FilePlus2],
   ["turn-right", RotateCw],
+  ["page-crop", Crop],
   ["page-delete", Trash2],
 ] as const;
 

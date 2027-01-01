@@ -8,6 +8,7 @@ import {
   count,
   drag,
   openPdf,
+  PAGE,
   sample,
   save,
   says,
@@ -223,4 +224,48 @@ test("a page turned while the disk is full is kept in the end", async ({ page })
   await count(page, "1 page");
   await disk.recovers();
   await count(page, "1 page");
+});
+
+test("margins are trimmed, edges pulled in, and the saved file is cut the same", async ({
+  page,
+}) => {
+  await openPdf(page, [upload("two.pdf", await sample(["First page", "Second page"]))]);
+  await count(page, "2 pages");
+  await page.keyboard.press("c");
+  const bar = page.getByRole("toolbar", { name: "Crop" });
+  await bar.getByRole("button", { name: "Trim margins" }).click();
+  const top = page.getByRole("button", { name: /^Top edge/ });
+  await expect(top).not.toHaveAccessibleName("Top edge, 0 points cut");
+  const cut = Number((await top.getAttribute("aria-label"))!.match(/\d+/)![0]);
+  await top.press("ArrowUp");
+  await expect(top).toHaveAccessibleName(`Top edge, ${cut - 2} points cut`);
+  await bar.getByRole("radio", { name: "All pages" }).click();
+  await bar.getByRole("button", { name: "Crop", exact: true }).click();
+  await expect(bar).toHaveCount(0);
+  const file = await PDFDocument.load((await save(page)).bytes);
+  for (const p of file.getPages()) {
+    const { width, height } = p.getCropBox();
+    expect(width).toBeLessThan(260);
+    expect(height).toBeLessThan(90);
+  }
+  // what is found is where it is seen, and the whole page comes back
+  await page.keyboard.press("c");
+  await bar.getByRole("button", { name: "Whole page" }).click();
+  const whole = await PDFDocument.load((await save(page)).bytes);
+  expect(whole.getPage(0).getCropBox().width).toBe(PAGE.w);
+  expect(whole.getPage(1).getCropBox().width).toBeLessThan(260);
+});
+
+test("a cropped page is turned with its cut", async ({ page }) => {
+  await openPdf(page, [upload("one.pdf", await sample(["Only page"]))]);
+  await count(page, "1 page");
+  await page.keyboard.press("c");
+  const left = page.getByRole("button", { name: /^Left edge/ });
+  for (let i = 0; i < 2; i++) await left.press("Shift+ArrowRight");
+  await page.getByRole("button", { name: "Crop", exact: true }).click();
+  await page.keyboard.press("Control+]");
+  const file = await PDFDocument.load((await save(page)).bytes);
+  expect(file.getPage(0).getCropBox()).toMatchObject({ x: 40, width: PAGE.w - 40 });
+  expect(file.getPage(0).getRotation().angle).toBe(90);
+  expect((await texts((await save(page)).bytes)).join(" ")).toContain("Only page");
 });

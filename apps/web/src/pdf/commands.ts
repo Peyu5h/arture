@@ -1,6 +1,7 @@
 import {
   Copy,
   CopyPlus,
+  Crop,
   FileOutput,
   FilePlus2,
   Files,
@@ -138,6 +139,16 @@ export const COMMANDS: readonly Cmd[] = [
     icon: RotateCcw,
     name: several("Turn page left", "Turn pages left"),
     run: (s) => turnPages(s, pagesOf(s), -90),
+  },
+  {
+    id: "page-crop",
+    label: "Crop page",
+    group: "Pages",
+    keys: "C",
+    icon: Crop,
+    name: several("Crop page", "Crop pages"),
+    when: (s) => !s.empty,
+    run: (s) => s.set("cropping", pagesOf(s)[0] ?? null),
   },
   {
     id: "page-copy",

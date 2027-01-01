@@ -26,7 +26,7 @@ export type Question = {
 
 type Setting =
   | ("asking" | "busy" | "picking" | "picturing" | "signing" | "saving")
-  | ("searching" | "finding");
+  | ("searching" | "finding" | "cropping");
 
 function watch<T>(map: Y.Map<T>, l: () => void) {
   map.observe(l);
@@ -58,6 +58,8 @@ export class PdfSession {
   signing: "here" | { page: string; box: Box } | null = null;
   // the window for saving, and which pages it begins with
   saving: "all" | "chosen" | null = null;
+  // the page whose edges are being pulled in
+  cropping: string | null = null;
   searching = false;
   // the panel for it is asked for
   finding = false;

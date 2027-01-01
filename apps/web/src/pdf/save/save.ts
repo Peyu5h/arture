@@ -93,7 +93,7 @@ async function* paint(s: PdfSession, ids: readonly string[]) {
   try {
     for (const [i, id] of ids.entries()) {
       const page = await s.reader.page(name, i, async () => bytes);
-      yield { id, canvas: (await s.sheets.paint(page, 0, FINE)).canvas };
+      yield { id, canvas: (await s.sheets.paint(page, { turn: 0 }, FINE)).canvas };
     }
   } finally {
     s.reader.drop(name);

@@ -2,7 +2,7 @@ import type { Value, Values } from "@arture/pdf/write";
 import type { PageViewport } from "pdfjs-dist";
 import type * as Y from "yjs";
 import type { Reader } from "../reader";
-import type { Source } from "../sheets";
+import { placeOf, type Source, viewOf } from "../sheets";
 
 export type Box = { x: number; y: number; w: number; h: number };
 type Place = { id: string; name: string; label: string; box: Box; size: number; must: boolean };
@@ -97,7 +97,7 @@ export class Forms {
   ) {}
 
   on(source: Source) {
-    const key = `${source.file}/${source.page}/${source.turn}`;
+    const key = placeOf(source);
     const known = this.read.get(key);
     if (known) return known;
     const read = this.look(source);
@@ -105,9 +105,9 @@ export class Forms {
     this.read.set(key, read);
     return read;
   }
-  private async look({ file, page: n, turn }: Source) {
-    const page = await this.reader.page(file, n);
-    const view = page.getViewport({ scale: 1, rotation: (page.rotate + turn) % 360 });
+  private async look(source: Source) {
+    const page = await this.reader.page(source.file, source.page);
+    const { view } = viewOf(page, source);
     const all = (await page.getAnnotations()) as Raw[];
     return all.flatMap((raw) => fieldOf(raw, view) ?? []);
   }

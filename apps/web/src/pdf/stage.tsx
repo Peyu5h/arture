@@ -4,6 +4,7 @@ import { CommandItems } from "@/components/command-items";
 import { command as canvasCommand } from "@/editor/commands";
 import { loadRich, TextEditor } from "@/editor/text/text-editor";
 import { Viewport } from "@/editor/viewport";
+import { Cropping } from "./crop/cropping";
 import { FormLayer } from "./form/layer";
 import { bindKeys } from "./keys";
 import { NoteCard } from "./note/card";
@@ -86,6 +87,7 @@ export function Stage({ s }: { s: PdfSession }) {
       )}
       {ready && vp && <WordsBar s={s} />}
       {ready && vp && <NoteCard s={s} />}
+      {ready && s.cropping && <Cropping key={s.cropping} s={s} id={s.cropping} />}
     </div>
   );
 }

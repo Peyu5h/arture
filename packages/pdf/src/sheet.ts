@@ -47,6 +47,24 @@ const unitOf = (page: PDFPage) => {
 export const onPage = (page: PDFPage) =>
   upright(seen(page), quarter(page.getRotation().angle), unitOf(page));
 
+// shows only what is left once these strips are cut away, as the page is seen
+export function crop(page: PDFPage, [top, right, bottom, left]: readonly number[]) {
+  const box = seen(page);
+  const turned = quarter(page.getRotation().angle) % 180 !== 0;
+  const unit = unitOf(page);
+  const [w, h] = (turned ? [box.h, box.w] : [box.w, box.h]).map((v) => v * unit) as [
+    number,
+    number,
+  ];
+  const [a, b, c, d, e, f] = onPage(page);
+  const at = (x: number, y: number) => [a * x + c * y + e, b * x + d * y + f] as const;
+  const [x1, y1] = at(left!, bottom!);
+  const [x2, y2] = at(w - right!, h - top!);
+  const [x, y] = [Math.min(x1, x2), Math.min(y1, y2)];
+  page.setMediaBox(x, y, Math.abs(x2 - x1), Math.abs(y2 - y1));
+  page.setCropBox(x, y, Math.abs(x2 - x1), Math.abs(y2 - y1));
+}
+
 // lays a finished drawing over the page the way it is seen, as large as the page
 export function lay(page: PDFPage, drawing: PDFEmbeddedPage, w: number, h: number) {
   const key = page.node.newXObject("Arture", drawing.ref);

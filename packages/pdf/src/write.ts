@@ -2,7 +2,7 @@ import { degrees, PDFDict, PDFDocument, PDFName, PDFPage } from "@cantoo/pdf-lib
 import { type Comment, comment } from "./comment";
 import { dropFields, fill, fix, hasForm, type Values } from "./form";
 import { prune } from "./prune";
-import { flat, lay, type Picture, quarter, twin } from "./sheet";
+import { crop, flat, lay, type Picture, quarter, twin } from "./sheet";
 import { type Gone, strip } from "./strip";
 import { sweep } from "./sweep";
 import { type Words, writer } from "./unseen";
@@ -11,7 +11,15 @@ import { type Words, writer } from "./unseen";
 export type Sheet = {
   w: number;
   h: number;
-  from?: { file: string; page: number; turn: number; gone: readonly Gone[]; strings: number };
+  from?: {
+    file: string;
+    page: number;
+    turn: number;
+    // px cut away at the top, right, bottom and left, as it is seen
+    off?: readonly [number, number, number, number] | undefined;
+    gone: readonly Gone[];
+    strings: number;
+  };
   // the page of the drawings that lies over it
   over?: number;
   // what is written on it that would otherwise only be shapes
@@ -116,8 +124,9 @@ function order(doc: PDFDocument, pages: readonly PDFPage[]) {
 async function cutDown(page: PDFPage, sheet: Sheet) {
   if (sheet.picture) await flat(page, sheet.picture, sheet.w, sheet.h);
   else if (sheet.from) strip(page, sheet.from.gone, sheet.from.strings);
-  if (sheet.from && !sheet.picture)
-    page.setRotation(degrees(quarter(page.getRotation().angle + sheet.from.turn)));
+  if (!sheet.from || sheet.picture) return;
+  page.setRotation(degrees(quarter(page.getRotation().angle + sheet.from.turn)));
+  if (sheet.from.off) crop(page, sheet.from.off);
 }
 
 // lays the drawings over their pages

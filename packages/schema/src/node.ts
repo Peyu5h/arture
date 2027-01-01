@@ -131,6 +131,8 @@ export const PageNode = z.object({
       file: z.string(),
       page: z.number().int().min(0),
       turn: z.union([z.literal(0), z.literal(90), z.literal(180), z.literal(270)]),
+      // px cut away at the top, right, bottom and left, the way it is turned
+      off: z.tuple([z.number(), z.number(), z.number(), z.number()]).optional(),
       gone: z.array(z.tuple([z.number().int().min(0), z.number()])).default([]),
       strings: z.number().int().min(0).default(0),
     })

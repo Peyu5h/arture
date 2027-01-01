@@ -18,8 +18,23 @@ const WAITING = 24;
 // the page as it is written, whichever way it is turned
 const nameOf = ({ file, page, gone }: Source) =>
   gone.length ? `${file}/${page}/${gone.map(([n]) => n).join(".")}` : file;
-const placeOf = ({ file, page, turn }: Source) => `${file}/${page}/${turn}`;
-const keyOf = (s: Source) => `${nameOf(s)}/${s.page}/${s.turn}`;
+// the part of a page that is seen, as a name
+export const placeOf = ({ file, page, turn, off }: Source) =>
+  `${file}/${page}/${turn}/${off?.join() ?? ""}`;
+const keyOf = (s: Source) => `${nameOf(s)}/${placeOf(s)}`;
+
+// from a page as it is written to what is seen of it, and how large that is
+export function viewOf(page: PDFPageProxy, { turn, off }: Pick<Source, "turn" | "off">, scale = 1) {
+  const [top, right, bottom, left] = off ?? [0, 0, 0, 0];
+  const view = page.getViewport({
+    scale,
+    rotation: (page.rotate + turn) % 360,
+    offsetX: -left * scale,
+    offsetY: -top * scale,
+  });
+  const [w, h] = [view.width - (left + right) * scale, view.height - (top + bottom) * scale];
+  return { view, w, h };
+}
 
 // pages drawn from their files, sharp enough for how they are looked at. the last one drawn is
 // shown until a better one is ready
@@ -81,7 +96,7 @@ export class Sheets {
   // draws a page before it is needed; throws when it cannot be drawn
   async ready(source: Source, scale: number) {
     const key = keyOf(source);
-    this.drawn.set(key, await this.paint(await this.page(source), source.turn, scale));
+    this.drawn.set(key, await this.paint(await this.page(source), source, scale));
     this.last.set(placeOf(source), key);
     this.tidy();
   }
@@ -108,14 +123,13 @@ export class Sheets {
   }
 
   // a page on a canvas of its own, no larger than a browser can hold
-  async paint(page: PDFPageProxy, turn: number, wanted: number) {
-    const rotation = (page.rotate + turn) % 360;
-    const whole = page.getViewport({ scale: 1, rotation });
-    const scale = Math.min(wanted, Math.sqrt(LARGEST / (whole.width * whole.height)));
-    const viewport = page.getViewport({ scale, rotation });
+  async paint(page: PDFPageProxy, as: Pick<Source, "turn" | "off">, wanted: number) {
+    const whole = viewOf(page, as);
+    const scale = Math.min(wanted, Math.sqrt(LARGEST / (whole.w * whole.h)));
+    const { view: viewport, w, h } = viewOf(page, as, scale);
     const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(viewport.width));
-    canvas.height = Math.max(1, Math.round(viewport.height));
+    canvas.width = Math.max(1, Math.round(w));
+    canvas.height = Math.max(1, Math.round(h));
     const task = page.render({ canvas, viewport, annotationMode: AnnotationMode.ENABLE_FORMS });
     if (this.running) this.running.task = task;
     await task.promise;

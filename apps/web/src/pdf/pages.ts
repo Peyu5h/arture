@@ -60,7 +60,9 @@ export function turnPages(s: PdfSession, ids: Iterable<string>, by: 90 | -90) {
     if (!page) return [];
     const { source, w, h } = page;
     const turn = source && (((source.turn + by + 360) % 360) as Source["turn"]);
-    const props = { w: h, h: w, ...(source && { source: { ...source, turn } }) };
+    const [t, r, b, l] = source?.off ?? [0, 0, 0, 0];
+    const off = source?.off && { off: by > 0 ? [l, t, r, b] : [r, b, l, t] };
+    const props = { w: h, h: w, ...(source && { source: { ...source, turn, ...off } }) };
     const things = engine.store.childIds(id).map((child) => {
       const n = engine.store.get(child)!;
       const [x, y] = middle(n) as [number, number];
