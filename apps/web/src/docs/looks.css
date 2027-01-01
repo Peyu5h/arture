@@ -1,0 +1,307 @@
+/* whole pages in other letters. plain is what text.css and blocks.css say */
+.doc-scroll[data-look] {
+  background: var(--paper, var(--bg));
+}
+.dark .doc-scroll[data-look] {
+  --paper: var(--bg);
+}
+.doc-scroll[data-look] :is(.doc-title, h1.sr-only, .doc-body :is(h1, h2, h3)) {
+  color: var(--head-ink, inherit);
+  font-family: var(--head), var(--font-sans), sans-serif;
+}
+.doc-scroll[data-look] .doc-body {
+  font-family: var(--text, var(--font-sans)), sans-serif;
+}
+/* tight lines would cut the tails of the last one */
+.doc-scroll[data-look] .doc-title {
+  padding-bottom: 0.14em;
+}
+/* lines under the rows and none between the columns */
+.doc-scroll:is([data-look="editorial"], [data-look="formal"], [data-look="report"])
+  .doc-body
+  :is(td, th) {
+  border-width: 0 0 1px;
+  padding-inline: 0 1rem;
+  background: none;
+}
+.doc-scroll:is([data-look="editorial"], [data-look="formal"]) .doc-body tr:first-child > * {
+  border-bottom-color: var(--fg);
+}
+
+/* a magazine: large letters, a first paragraph that leads in, quotes that stand alone */
+.doc-scroll[data-look="editorial"] {
+  --head: "Fraunces";
+  --text: "Newsreader";
+}
+[data-look="editorial"] .doc-title {
+  margin-bottom: 1.5rem;
+  font-size: 3.25rem;
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+[data-look="editorial"] .doc-body {
+  font-size: 1.1875rem;
+  line-height: 1.875rem;
+}
+[data-look="editorial"] .doc-body > p:first-child {
+  color: var(--fg-muted);
+  font-size: 1.4375rem;
+  line-height: 2.125rem;
+}
+[data-look="editorial"] .doc-body h2 {
+  margin-top: 2.75rem;
+  font-size: 1.75rem;
+  font-weight: 500;
+  line-height: 2.125rem;
+  letter-spacing: -0.02em;
+}
+[data-look="editorial"] .doc-body h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+[data-look="editorial"] .doc-body blockquote {
+  margin-block: 2.25rem;
+  padding: 1.5rem 0;
+  border: 0;
+  border-block: 1px solid var(--fg);
+  font-family: var(--head), serif;
+  font-size: 1.625rem;
+  line-height: 2.25rem;
+  letter-spacing: -0.015em;
+}
+[data-look="editorial"] .doc-body blockquote + blockquote {
+  margin-top: -2.25rem;
+  border-top: 0;
+}
+[data-look="editorial"] .doc-body hr {
+  width: 4rem;
+  margin: 2.5rem auto;
+  background: var(--fg);
+}
+
+/* letters, certificates, anything that is signed */
+.doc-scroll[data-look="formal"] {
+  --head: "EB Garamond";
+  --text: "EB Garamond";
+  --column: 36rem;
+}
+[data-look="formal"] .doc-title {
+  margin-block: 0.5rem 1.5rem;
+  font-size: 2.75rem;
+  font-weight: 500;
+  line-height: 1.1;
+  text-align: center;
+}
+[data-look="formal"] .doc-body {
+  font-size: 1.1875rem;
+  line-height: 1.75rem;
+}
+[data-look="formal"] .doc-body h2 {
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid var(--fg);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+[data-look="formal"] .doc-body h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+/* numbers and plans: a strong head, rules over every part */
+.doc-scroll[data-look="report"] {
+  --head: "Archivo";
+  --mark: light-dark(#1f4fa3, #8bb0f2);
+}
+[data-look="report"] .doc-title {
+  margin-bottom: 1.75rem;
+  padding-top: 1.75rem;
+  box-shadow: inset 0 8px var(--mark);
+  font-size: 3rem;
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+}
+[data-look="report"] .doc-body h2 {
+  margin-top: 2.5rem;
+  padding-top: 0.75rem;
+  border-top: 2px solid var(--fg);
+  font-size: 1.375rem;
+  font-weight: 750;
+  letter-spacing: -0.015em;
+}
+[data-look="report"] .doc-body h3 {
+  color: var(--mark);
+  font-weight: 700;
+}
+[data-look="report"] .doc-body th {
+  border-bottom: 2px solid var(--mark);
+  color: var(--mark);
+  font-weight: 600;
+}
+[data-look="report"] .doc-body [data-callout] {
+  border-width: 0 0 0 4px;
+  border-color: var(--mark);
+  border-radius: 0;
+}
+
+/* to be seen from across the room */
+.doc-scroll[data-look="loud"] {
+  --head: "Bricolage Grotesque";
+}
+[data-look="loud"] .doc-title {
+  margin-bottom: 1.5rem;
+  font-size: 4.25rem;
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.05em;
+}
+[data-look="loud"] .doc-body > p:first-child {
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.875rem;
+}
+[data-look="loud"] .doc-body h2 {
+  width: fit-content;
+  margin-top: 2.5rem;
+  padding: 0.0625rem 0.625rem;
+  background: #ffd43b;
+  color: #17160f;
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+[data-look="loud"] .doc-body h3 {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+[data-look="loud"] .doc-body :is(td, th) {
+  border-width: 2px 0 0;
+  border-color: var(--fg);
+  background: none;
+}
+[data-look="loud"] .doc-body [data-callout] {
+  border: 2px solid var(--fg);
+  border-radius: 0;
+  background: none;
+}
+
+/* for people: a warm sheet and a round hand */
+.doc-scroll[data-look="warm"] {
+  --head: "Instrument Serif";
+  --text: "DM Sans";
+  --paper: #faf3e7;
+  --head-ink: light-dark(#9a3b1f, #f0a487);
+}
+[data-look="warm"] .doc-title {
+  margin-bottom: 1.25rem;
+  font-size: 4rem;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+[data-look="warm"] .doc-body h2 {
+  margin-top: 2.25rem;
+  font-size: 2rem;
+  font-weight: 400;
+  line-height: 2.25rem;
+  letter-spacing: -0.01em;
+}
+[data-look="warm"] .doc-body h3 {
+  font-size: 1.5rem;
+  font-weight: 400;
+}
+[data-look="warm"] .doc-body :is(td, th) {
+  border-width: 0 0 1px;
+  border-color: color-mix(in oklch, var(--head-ink) 30%, transparent);
+  background: none;
+}
+[data-look="warm"] .doc-body [data-callout] {
+  border-color: transparent;
+  background: light-dark(#f2e5d0, #2f2721);
+}
+
+/* a list that is meant to be used */
+.doc-scroll[data-look="typed"] {
+  --head: "IBM Plex Mono";
+  --text: "IBM Plex Mono";
+}
+[data-look="typed"] .doc-title {
+  padding-bottom: 1rem;
+  border-bottom: 2px dashed var(--fg);
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+[data-look="typed"] .doc-body {
+  font-size: 0.9375rem;
+  line-height: 1.625rem;
+}
+[data-look="typed"] .doc-body table {
+  font-size: 0.875rem;
+}
+[data-look="typed"] .doc-body h2 {
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+[data-look="typed"] .doc-body h3 {
+  font-size: 1rem;
+}
+[data-look="typed"] .doc-body :is(td, th) {
+  border: 1px dashed var(--border-control);
+  background: none;
+}
+
+@media (max-width: 767px) {
+  [data-look]:not([data-look="typed"]) .doc-title {
+    font-size: 2.5rem;
+  }
+  [data-look="editorial"] .doc-body blockquote {
+    font-size: 1.375rem;
+    line-height: 1.875rem;
+  }
+}
+
+/* the title is a heading on paper */
+@media print {
+  .doc-scroll[data-look] {
+    --paper: #fff;
+  }
+  [data-look="formal"] h1.sr-only {
+    text-align: center;
+  }
+  .doc-app [data-look="report"] h1.sr-only {
+    padding-top: 5mm;
+    border-top: 2.5mm solid var(--mark);
+    font-weight: 800;
+  }
+  .doc-app
+    [data-look]:is([data-look="loud"], [data-look="warm"], [data-look="editorial"])
+    h1.sr-only {
+    font-size: 34pt;
+    line-height: 1.02;
+  }
+  .doc-app [data-look="loud"] h1.sr-only {
+    font-weight: 800;
+    letter-spacing: -0.04em;
+  }
+  .doc-app :is([data-look="warm"], [data-look="formal"], [data-look="editorial"]) h1.sr-only {
+    font-weight: 400;
+  }
+  .doc-app [data-look]:is([data-look="editorial"], [data-look="formal"]) .doc-body {
+    font-size: 11.5pt;
+    line-height: 1.5;
+  }
+  .doc-app [data-look="typed"] .doc-body {
+    font-size: 9.5pt;
+  }
+  .doc-app [data-look="editorial"] .doc-body > p:first-child {
+    font-size: 14pt;
+    line-height: 1.4;
+  }
+}

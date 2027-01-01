@@ -44,7 +44,12 @@ export function Title({ id, editor }: { id: string; editor: Editor | null }) {
     grow();
     const watch = new ResizeObserver(grow);
     watch.observe(el.parentElement!);
-    return () => watch.disconnect();
+    // other letters have other widths
+    document.fonts.addEventListener("loadingdone", grow);
+    return () => {
+      watch.disconnect();
+      document.fonts.removeEventListener("loadingdone", grow);
+    };
   }, [text]);
 
   return (

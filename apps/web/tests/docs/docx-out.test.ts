@@ -89,6 +89,15 @@ describe("word file", () => {
     expect(xml).toContain("w:commentRangeEnd");
   });
 
+  test("the style of the page goes along", async () => {
+    const zip = unzipSync(
+      await Packer.toBuffer(
+        toDocx("t", { content: fromMarkdown("## Part") }, new Map(), { look: "formal" }),
+      ),
+    );
+    expect(strFromU8(zip["word/styles.xml"]!)).toMatch(/Title"[\s\S]*?<w:jc w:val="center"/);
+    expect(strFromU8(zip["word/styles.xml"]!)).toContain('w:ascii="Garamond"');
+  });
   test("callouts and code keep styles of their own", async () => {
     const { xml } = await from("> [!TIP]\n> Try it\n\n```js\nlet a;\n\nlet b;\n```");
     expect(xml).toContain('<w:pStyle w:val="CalloutTip"/>');

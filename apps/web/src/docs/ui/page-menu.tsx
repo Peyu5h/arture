@@ -7,6 +7,8 @@ import {
   Menu,
   MenuContent,
   MenuItem,
+  MenuRadioGroup,
+  MenuRadioItem,
   MenuSeparator,
   MenuTrigger,
   toast,
@@ -33,6 +35,7 @@ import { useState, useSyncExternalStore } from "react";
 import { iconBtn } from "@/editor/toolbar";
 import { duplicateDoc } from "@/lib/duplicate";
 import { docHref, localDocs } from "@/lib/local-docs";
+import { isLook, LOOK_IDS, LOOKS, loadLook } from "../looks";
 import type { Page } from "../session";
 import { useCover } from "./cover";
 
@@ -62,6 +65,7 @@ export function PageMenu({
   const { resolvedTheme, setTheme } = useTheme();
   const [dialog, setDialog] = useState<"move" | "delete" | null>(null);
   const wide = useSyncExternalStore(page.subscribe, page.wide, page.wide);
+  const look = useSyncExternalStore(page.subscribe, page.look, page.look);
   const cover = useCover(page);
   const held = localDocs.list().some((d) => d.parent === id);
   const dark = resolvedTheme === "dark";
@@ -87,14 +91,39 @@ export function PageMenu({
   ];
   return (
     <>
-      <Menu>
+      <Menu onOpenChange={(open) => open && void Promise.all(LOOK_IDS.map(loadLook))}>
         <MenuTrigger
           aria-label="Page menu"
           className={`${iconBtn} data-[state=open]:bg-surface-active`}
         >
           <Ellipsis size={16} strokeWidth={1.25} absoluteStrokeWidth aria-hidden />
         </MenuTrigger>
-        <MenuContent align="end" className="w-56">
+        <MenuContent align="end" className="w-60">
+          <MenuRadioGroup
+            aria-label="Page style"
+            value={look}
+            onValueChange={(v) => isLook(v) && page.setLook(v)}
+            className="grid grid-cols-4"
+          >
+            {LOOK_IDS.map((id) => (
+              <MenuRadioItem
+                key={id}
+                value={id}
+                onSelect={(e) => e.preventDefault()}
+                className="h-13 flex-col justify-center gap-0.5 p-0 text-fg-muted text-xs aria-checked:bg-surface-active aria-checked:text-fg [&>span:last-child:not(:nth-child(2))]:hidden"
+              >
+                <span
+                  aria-hidden
+                  className="text-fg text-xl leading-6"
+                  style={{ fontFamily: LOOKS[id].head || undefined }}
+                >
+                  Ag
+                </span>
+                <span>{LOOKS[id].label}</span>
+              </MenuRadioItem>
+            ))}
+          </MenuRadioGroup>
+          <MenuSeparator />
           {rows.map((r, n) =>
             r ? (
               <MenuItem key={r[0]} onSelect={r[2]}>

@@ -2,6 +2,7 @@ import type { Editor } from "@tiptap/core";
 import type { Node } from "@tiptap/pm/model";
 import { images } from "@/lib/images";
 import { localDocs, UNTITLED_DOC } from "@/lib/local-docs";
+import { LOOKS, loadLook } from "./looks";
 import { pictureUrl } from "./pictures";
 import type { OpenDocument } from "./session";
 
@@ -38,8 +39,11 @@ async function draw(title: string, doc: Node, open: OpenDocument) {
   if (!ctx) return null;
   canvas.width = W;
   canvas.height = H;
+  const look = open.page.look();
+  await loadLook(look);
   const font = (weight: number, size: number) => {
-    ctx.font = `${weight} ${size}px ${getComputedStyle(document.body).fontFamily}`;
+    const own = LOOKS[look][weight > 500 ? "head" : "text"];
+    ctx.font = `${weight} ${size}px ${own && `"${own}", `}${getComputedStyle(document.body).fontFamily}`;
   };
   const picture = async (src: string, url?: string | null) => {
     const at = await pictureUrl(src, url);

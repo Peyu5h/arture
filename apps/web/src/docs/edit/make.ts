@@ -1,9 +1,10 @@
 import { Editor } from "@tiptap/core";
 import { Collaboration } from "@tiptap/extension-collaboration";
 import { Dropcursor, Gapcursor, Placeholder, Selection } from "@tiptap/extensions";
+import { yUndoPluginKey } from "@tiptap/y-tiptap";
 import type { Doc } from "yjs";
 import { content } from "../schema";
-import { FIELD } from "../session";
+import { FIELD, PAGE } from "../session";
 import { Files } from "./files";
 import { FindInPage } from "./find";
 import { Keys, type Outside } from "./keys";
@@ -17,8 +18,8 @@ const HINT: Record<string, (level: number) => string> = {
   paragraph: () => "Write, or type / for blocks",
 };
 
-export const makeEditor = (element: HTMLElement, ydoc: Doc, outside: Outside) =>
-  new Editor({
+export function makeEditor(element: HTMLElement, ydoc: Doc, outside: Outside) {
+  const editor = new Editor({
     element,
     extensions: [
       ...content,
@@ -49,3 +50,8 @@ export const makeEditor = (element: HTMLElement, ydoc: Doc, outside: Outside) =>
       scrollThreshold: { top: 60, bottom: 100, left: 0, right: 0 },
     },
   });
+  const steps = yUndoPluginKey.getState(editor.state)?.undoManager;
+  steps?.addToScope(ydoc.getMap(PAGE));
+  steps?.addTrackedOrigin(PAGE);
+  return editor;
+}

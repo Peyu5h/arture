@@ -1,6 +1,7 @@
 import { Button } from "@arture/ui";
 import type { Editor } from "@tiptap/core";
-import { type ReactNode, useCallback, useSyncExternalStore } from "react";
+import { type ReactNode, useCallback, useEffect, useSyncExternalStore } from "react";
+import { loadLook } from "../looks";
 import type { Page } from "../session";
 import { PageMenu } from "./page-menu";
 import { useWords } from "./words";
@@ -20,8 +21,19 @@ export function Scroller({
     page?.wide ?? (() => false),
     () => false,
   );
+  const look = useSyncExternalStore(
+    page?.subscribe ?? none,
+    page?.look ?? (() => "plain" as const),
+    () => "plain" as const,
+  );
+  useEffect(() => void loadLook(look), [look]);
   return (
-    <main ref={onRef} data-wide={wide || undefined} className="doc-scroll h-full overflow-y-auto">
+    <main
+      ref={onRef}
+      data-wide={wide || undefined}
+      data-look={look === "plain" ? undefined : look}
+      className="doc-scroll h-full overflow-y-auto"
+    >
       {children}
     </main>
   );

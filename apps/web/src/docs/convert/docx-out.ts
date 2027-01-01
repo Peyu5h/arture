@@ -16,9 +16,10 @@ import {
   TextRun,
   WidthType,
 } from "docx";
+import type { Look } from "../looks";
 import type { Ink } from "../nodes/look";
 import { pageName } from "../nodes/page-link";
-import { box, bullets, fill, HANG, INK_HEX, inset, numbers, styles } from "./docx-look";
+import { box, bullets, fill, HANG, INK_HEX, inset, numbers, stylesIn } from "./docx-look";
 import { wordFormula } from "./docx-math";
 import { type Note, wordNotes } from "./docx-notes";
 import type { Piece } from "./notes";
@@ -60,7 +61,7 @@ export function toDocx(
   title: string,
   doc: JSONContent,
   shots: Shots = new Map(),
-  opts: { letter?: boolean; cover?: Shot | null; notes?: Note[][] } = {},
+  opts: { letter?: boolean; cover?: Shot | null; look?: Look; notes?: Note[][] } = {},
 ) {
   const page = opts.letter ? LETTER : A4;
   const column = page.width - MARGIN * 2;
@@ -341,7 +342,7 @@ export function toDocx(
     // word asks once and then fills the contents in
     ...(has(doc, "contents") && { features: { updateFields: true } }),
     ...(notes.all.length && { comments: { children: notes.all } }),
-    styles,
+    styles: stylesIn(opts.look ?? "plain"),
     numbering: { config: [bullets, ...[...starts].map(numbers)] },
     sections: [
       {

@@ -1,4 +1,5 @@
 import { BorderStyle, type IPropertiesOptions, LevelFormat, LineRuleType, ShadingType } from "docx";
+import { LOOKS, type Look } from "../looks";
 import type { Ink } from "../nodes/look";
 
 const INK = "1F1D1A";
@@ -35,8 +36,9 @@ export const INK_HEX: Record<Ink, string> = {
 
 export const HANG = 340;
 export const inset = (level: number) => 380 + level * 380;
-const heading = (size: number, before: number) => ({
-  run: { size, bold: true, color: INK },
+type Face = { font: string; color: string; bold: boolean };
+const heading = (size: number, before: number, face: Face) => ({
+  run: { size, ...face },
   paragraph: {
     spacing: { before, after: 100, line: 264, lineRule: LineRuleType.AUTO },
     keepNext: true,
@@ -77,50 +79,58 @@ const callout = (tone: Tone, name: string) => ({
   },
 });
 
-export const styles: NonNullable<IPropertiesOptions["styles"]> = {
-  default: {
-    document: {
-      run: { font: "Calibri", size: 22, color: INK },
-      paragraph: { spacing: { after: 140, line: 288, lineRule: LineRuleType.AUTO } },
-    },
-    title: {
-      run: { size: 52, bold: true, color: INK },
-      paragraph: { spacing: { after: 280, line: 264, lineRule: LineRuleType.AUTO } },
-    },
-    heading1: heading(34, 400),
-    heading2: heading(27, 320),
-    heading3: heading(23, 260),
-    hyperlink: { run: { color: "9A3B1F", underline: { type: "single" } } },
-  },
-  paragraphStyles: [
-    {
-      id: "Quote",
-      name: "Quote",
-      basedOn: "Normal",
-      run: { color: SOFT },
-      paragraph: { ...box("quote"), indent: { left: 240 } },
-    },
-    callout("note", "Note"),
-    callout("tip", "Tip"),
-    callout("warning", "Warning"),
-    {
-      id: "Code",
-      name: "Code",
-      basedOn: "Normal",
-      run: { font: "Consolas", size: 19 },
-      paragraph: {
-        border: air("F4F2EC"),
-        shading: fill("F4F2EC"),
-        spacing: { line: 264, lineRule: LineRuleType.AUTO, before: 200, after: 240 },
-        indent: { left: 120 },
+// the styles of a file in the letters of a look
+export const stylesIn = (look: Look): NonNullable<IPropertiesOptions["styles"]> => {
+  const [head, text, color] = LOOKS[look].word;
+  const face = { font: head, color, bold: look !== "warm" && look !== "editorial" };
+  return {
+    default: {
+      document: {
+        run: { font: text, size: 22, color: INK },
+        paragraph: { spacing: { after: 140, line: 288, lineRule: LineRuleType.AUTO } },
       },
+      title: {
+        run: { size: look === "loud" ? 72 : 56, ...face },
+        paragraph: {
+          ...(look === "formal" && { alignment: "center" }),
+          spacing: { after: 280, line: 264, lineRule: LineRuleType.AUTO },
+        },
+      },
+      heading1: heading(34, 400, face),
+      heading2: heading(27, 320, face),
+      heading3: heading(23, 260, face),
+      hyperlink: { run: { color: "9A3B1F", underline: { type: "single" } } },
     },
-    {
-      id: "Caption",
-      name: "Caption",
-      basedOn: "Normal",
-      run: { size: 19, color: SOFT },
-      paragraph: { alignment: "center", spacing: { after: 240 } },
-    },
-  ],
+    paragraphStyles: [
+      {
+        id: "Quote",
+        name: "Quote",
+        basedOn: "Normal",
+        run: { color: SOFT },
+        paragraph: { ...box("quote"), indent: { left: 240 } },
+      },
+      callout("note", "Note"),
+      callout("tip", "Tip"),
+      callout("warning", "Warning"),
+      {
+        id: "Code",
+        name: "Code",
+        basedOn: "Normal",
+        run: { font: "Consolas", size: 19 },
+        paragraph: {
+          border: air("F4F2EC"),
+          shading: fill("F4F2EC"),
+          spacing: { line: 264, lineRule: LineRuleType.AUTO, before: 200, after: 240 },
+          indent: { left: 120 },
+        },
+      },
+      {
+        id: "Caption",
+        name: "Caption",
+        basedOn: "Normal",
+        run: { size: 19, color: SOFT },
+        paragraph: { alignment: "center", spacing: { after: 240 } },
+      },
+    ],
+  };
 };

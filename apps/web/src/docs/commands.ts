@@ -15,6 +15,7 @@ import {
   Search,
   Strikethrough,
   TextSearch,
+  Type,
   Underline,
   Undo2,
 } from "lucide-react";
@@ -22,6 +23,7 @@ import type { Command } from "@/lib/command";
 import { print } from "./convert/files";
 import { BLOCKS, type Block, type BlockId, TURN } from "./edit/block-list";
 import { turnInto } from "./edit/blocks";
+import { LOOK_IDS, LOOKS } from "./looks";
 import type { Page } from "./session";
 import { stepsOf } from "./ui/steps";
 
@@ -126,6 +128,15 @@ export const COMMANDS: readonly Cmd[] = [
     name: ({ page }) => (page.wide() ? "Narrow page" : "Full width"),
     run: ({ page }) => page.setWide(!page.wide()),
   },
+  ...LOOK_IDS.map(
+    (look): Cmd => ({
+      id: `look-${look}`,
+      label: `Page style: ${LOOKS[look].label}`,
+      group: "Page",
+      icon: Type,
+      run: ({ page }) => page.setLook(look),
+    }),
+  ),
   {
     id: "cover",
     label: "Set a cover",

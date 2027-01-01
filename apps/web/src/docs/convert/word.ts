@@ -17,7 +17,8 @@ export async function wordFile(title: string, editor: Editor, ydoc: Doc): Promis
   const notes = noted.map(({ thread }) =>
     thread.notes.map((n) => ({ by: n.by.name || "Guest", at: new Date(n.at), text: n.text })),
   );
-  const [shots, cover] = await Promise.all([shotsFor(doc), coverShot(new Page(ydoc).cover())]);
+  const page = new Page(ydoc);
+  const [shots, cover] = await Promise.all([shotsFor(doc), coverShot(page.cover())]);
   const letter = /-(US|CA|MX|PH)$/i.test(navigator.language);
-  return Packer.toBlob(toDocx(title, doc, shots, { letter, cover, notes }));
+  return Packer.toBlob(toDocx(title, doc, shots, { letter, cover, notes, look: page.look() }));
 }

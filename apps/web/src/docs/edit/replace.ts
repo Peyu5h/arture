@@ -9,6 +9,12 @@ type Range = { from: number; to: number };
 export const undoStep = (state: EditorState) =>
   yUndoPluginKey.getState(state)?.undoManager.stopCapturing();
 
+// what comes next is taken back together with the step before it
+export function joinStep(state: EditorState) {
+  const steps = yUndoPluginKey.getState(state)?.undoManager;
+  if (steps) steps.lastChange = Date.now();
+}
+
 // the one place where a stretch of the document is swapped for new content: a single undo
 // brings the old text back. returns where the new content is, to select, accept or revert it
 export function replaceRange(editor: Editor, range: Range, blocks: JSONContent[]): Range {

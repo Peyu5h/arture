@@ -17,6 +17,7 @@ import "./docs.css";
 import "./text.css";
 import "./blocks.css";
 import "./print.css";
+import "./looks.css";
 import { COMMANDS, GROUPS, MORE_KEYS } from "./commands";
 import { fill, restore } from "./edit/fill";
 import { makeEditor } from "./edit/make";
