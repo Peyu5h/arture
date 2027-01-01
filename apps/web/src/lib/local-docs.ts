@@ -20,7 +20,7 @@ const Entry = z.object({
   // nothing on it yet
   blank: z.optional(z.literal(true)),
   // absent for a design
-  kind: z.optional(z.enum(["video", "doc"])),
+  kind: z.optional(z.enum(["video", "doc", "resume"])),
   // the document this one is kept under
   parent: z.optional(z.string()),
   // the agent has worked on it, so there is a conversation to load
@@ -39,11 +39,13 @@ const Entry = z.object({
   deck: z.optional(z.literal(true)),
 });
 export type LocalDoc = z.infer<typeof Entry>;
+const PLACES = { video: "v", doc: "w", resume: "r" };
 export const docHref = (d: Pick<LocalDoc, "id" | "kind">) =>
-  `/app/${d.kind === "video" ? "v" : d.kind ? "w" : "d"}/${d.id}`;
+  `/app/${d.kind ? PLACES[d.kind] : "d"}/${d.id}`;
+const LABELS = { video: "Video", doc: "Document", resume: "Resume" };
 // what the lists say next to a name
 export const sizeLabel = (d: Pick<LocalDoc, "kind" | "w" | "h">) =>
-  d.kind === "video" ? "Video" : d.kind ? "Document" : `${d.w} × ${d.h}`;
+  d.kind ? LABELS[d.kind] : `${d.w} × ${d.h}`;
 
 export const KEY = "arture:docs";
 const THUMB = "arture:thumb:";
@@ -86,6 +88,7 @@ function write(docs: LocalDoc[]) {
 
 export const UNTITLED = "Untitled design";
 export const UNTITLED_DOC = "Untitled document";
+export const UNTITLED_RESUME = "Untitled resume";
 export const localDocs = {
   subscribe(l: () => void) {
     listeners.add(l);
@@ -143,6 +146,21 @@ export const localDocs = {
       updatedAt: Date.now(),
       starred: false,
       kind: "doc",
+    };
+    write([doc, ...read()]);
+    return doc;
+  },
+  createResume(from: Partial<LocalDoc> = {}) {
+    const doc: LocalDoc = {
+      id: crypto.randomUUID(),
+      title: UNTITLED_RESUME,
+      blank: true,
+      w: 595,
+      h: 842,
+      ...from,
+      updatedAt: Date.now(),
+      starred: false,
+      kind: "resume",
     };
     write([doc, ...read()]);
     return doc;

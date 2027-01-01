@@ -7,6 +7,24 @@ import { Begin, row, Sheet } from "./sheet";
 
 const BIG = 1.2;
 
+const ResumeArt = () => (
+  <svg viewBox="0 0 64 83" fill="currentColor" aria-hidden className="size-full">
+    <rect x={8} y={9} width={24} height={4} />
+    <rect x={8} y={16} width={34} height={1.5} opacity={0.4} />
+    {[26, 48].map((y) => (
+      <g key={y}>
+        <rect x={8} y={y} width={12} height={2} />
+        <rect x={8} y={y + 3.5} width={48} height={0.4} opacity={0.4} />
+        {[0, 1, 2].map((i) => (
+          <rect key={i} x={8} y={y + 7 + i * 3.5} width={44 - i * 6} height={1.4} opacity={0.4} />
+        ))}
+      </g>
+    ))}
+    <rect x={8} y={70} width={10} height={2} />
+    <rect x={8} y={75} width={38} height={1.4} opacity={0.4} />
+  </svg>
+);
+
 export function DocStarts() {
   const make = useMaker();
   const input = useRef<HTMLInputElement>(null);
@@ -27,6 +45,11 @@ export function DocStarts() {
           </Begin>
         ))}
         <AllTemplates kind="doc" w={210} h={273} onPick={(s) => make.doc({ start: s.id })} />
+        <Begin name="Resume" note="Ten designs, one set of facts" onClick={() => make.resume()}>
+          <Sheet w={210} h={273} zoom={BIG}>
+            <ResumeArt />
+          </Sheet>
+        </Begin>
         <Begin
           name="Open a file"
           note="Word, Markdown or text"

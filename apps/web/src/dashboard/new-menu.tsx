@@ -40,6 +40,7 @@ export function NewMenu({
           Video <span className="ml-auto text-fg-muted text-xs">Widescreen</span>
         </MenuItem>
         <MenuItem onSelect={() => make.doc()}>Document</MenuItem>
+        <MenuItem onSelect={() => make.resume()}>Resume</MenuItem>
         <MenuItem onSelect={make.pickPhoto}>Edit a photo</MenuItem>
         <MenuSeparator />
         <MenuItem onSelect={make.pickFiles}>Import files</MenuItem>

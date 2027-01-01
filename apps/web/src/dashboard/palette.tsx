@@ -11,6 +11,7 @@ import {
 import {
   FileImage,
   FileText,
+  FileUser,
   Film,
   ImageUp,
   Monitor,
@@ -108,6 +109,7 @@ export function Palette({
               "new",
             ),
           )}
+          {item("Resume", <FileUser />, () => make.resume(), "New", "new cv curriculum job")}
           {item(
             "Edit a photo",
             <ImageUp />,

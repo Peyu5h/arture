@@ -12,9 +12,11 @@ export async function duplicateDoc(id: string) {
   const copy =
     src.kind === "video"
       ? localDocs.createVideo({ w: src.w, h: src.h, title })
-      : src.kind
-        ? localDocs.createDoc({ title, parent: src.parent })
-        : localDocs.create(src.w, src.h, title);
+      : src.kind === "resume"
+        ? localDocs.createResume({ title })
+        : src.kind
+          ? localDocs.createDoc({ title, parent: src.parent })
+          : localDocs.create(src.w, src.h, title);
   if (!src.blank) localDocs.update(copy.id, { blank: undefined });
   const to = new Y.Doc();
   Y.applyUpdate(to, Y.encodeStateAsUpdate(from));

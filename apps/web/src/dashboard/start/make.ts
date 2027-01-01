@@ -45,6 +45,13 @@ export function maker(open: (doc: LocalDoc) => void) {
     if (file) handOver(made.id, [file]);
     open(made);
   };
+  // a template of the library, a file somebody has, or the question how to begin
+  const resume = (from: { start?: string; file?: File } = {}) => {
+    const made = localDocs.createResume();
+    if (from.start) leaveFirst(made.id, from.start);
+    if (from.file) handOver(made.id, [from.file]);
+    open(made);
+  };
   // the photo fills a page of its own size or another one, or lies whole on it inside a margin
   const photo = (
     f: LocalFile,
@@ -101,7 +108,7 @@ export function maker(open: (doc: LocalDoc) => void) {
     const title = plainName(first.name, UNTITLED);
     open(localDocs.create(first.width, first.height, title, undefined, images));
   };
-  return { design, template, video, doc, photo, files };
+  return { design, template, video, doc, resume, photo, files };
 }
 
 export type Maker = ReturnType<typeof maker> & {
