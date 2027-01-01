@@ -60,7 +60,7 @@ export function SoundsPanel({ session }: { session: Session }) {
   };
   return (
     <>
-      <div className="shrink-0 px-3 pb-3">
+      <div className="shrink-0 p-3">
         <SegmentedControl
           label="Kind"
           items={TABS}

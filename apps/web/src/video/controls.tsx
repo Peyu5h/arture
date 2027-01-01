@@ -2,10 +2,17 @@ import { cn } from "@arture/ui";
 import { ChevronDown } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 
-export function Section({ title, children }: { title: string; children: ReactNode }) {
+// what the column on the right is about, level with the heads of the panels
+export const Head = ({ title }: { title: string }) => (
+  <h2 className="flex h-10 items-center truncate border-border border-b px-3 font-medium text-sm">
+    {title}
+  </h2>
+);
+
+export function Section({ title, children }: { title?: string; children: ReactNode }) {
   return (
     <section className="border-border border-b p-3">
-      <h2 className="mb-2 truncate font-medium text-xs">{title}</h2>
+      {title && <h3 className="mb-2 truncate font-medium text-xs">{title}</h3>}
       <div className="space-y-2">{children}</div>
     </section>
   );

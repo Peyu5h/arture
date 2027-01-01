@@ -2,7 +2,7 @@ import { Button } from "@arture/ui";
 import { type Clip, isFootage, isVisual, keyed } from "@arture/video";
 import { lazy, Suspense } from "react";
 import { type Ctx, command } from "./commands";
-import { Section } from "./controls";
+import { Head, Section } from "./controls";
 import { CaptionProps } from "./inspector/caption";
 import { Edges, GreenScreen } from "./inspector/edges";
 import { EffectProps } from "./inspector/effects";
@@ -69,7 +69,8 @@ export function Inspector({
   };
   return (
     <>
-      <Section title={nameOf(clip, asset)}>
+      <Head title={nameOf(clip, asset)} />
+      <Section>
         <Timing ctx={ctx} clip={clip} fps={cut.project.fps} />
       </Section>
       {clip.type === "video" && !clip.still && (
@@ -121,19 +122,24 @@ export function Inspector({
 const MANY = ["group", "ungroup", "duplicate", "delete"];
 function Several({ ctx, count }: { ctx: Ctx; count: number }) {
   return (
-    <Section title={`${count} clips`}>
-      <p className="text-fg-muted text-xs">Drag one to move them all together.</p>
-      <div className="grid grid-cols-2 gap-1">
-        {MANY.map((id) => {
-          const cmd = command(id);
-          return (
-            <Button key={id} disabled={!cmd.when?.(ctx)} onClick={() => cmd.run(ctx)}>
-              {cmd.icon && <cmd.icon size={14} strokeWidth={1.5} absoluteStrokeWidth aria-hidden />}
-              {cmd.label}
-            </Button>
-          );
-        })}
-      </div>
-    </Section>
+    <>
+      <Head title={`${count} clips`} />
+      <Section>
+        <p className="text-fg-muted text-xs">Drag one to move them all together.</p>
+        <div className="grid grid-cols-2 gap-1">
+          {MANY.map((id) => {
+            const cmd = command(id);
+            return (
+              <Button key={id} disabled={!cmd.when?.(ctx)} onClick={() => cmd.run(ctx)}>
+                {cmd.icon && (
+                  <cmd.icon size={14} strokeWidth={1.5} absoluteStrokeWidth aria-hidden />
+                )}
+                {cmd.label}
+              </Button>
+            );
+          })}
+        </div>
+      </Section>
+    </>
   );
 }

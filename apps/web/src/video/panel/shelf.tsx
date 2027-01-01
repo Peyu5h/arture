@@ -103,7 +103,7 @@ export function Shelf<T extends { id: string; name: string; about: string; group
     );
   return (
     <>
-      <div className="shrink-0 space-y-2 border-border border-b px-3 pb-3">
+      <div className="shrink-0 space-y-2 border-border border-b p-3">
         <SearchField what={what} value={query} onChange={setQuery} />
         {top}
       </div>

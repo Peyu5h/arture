@@ -28,7 +28,7 @@ export function MediaPanel({ session, onImport }: { session: Session; onImport: 
   const [tab, setTab] = useState<(typeof TABS)[number]["value"]>("yours");
   return (
     <>
-      <div className="shrink-0 px-3 pb-3">
+      <div className="shrink-0 p-3">
         <SegmentedControl
           label="Where from"
           items={TABS}
