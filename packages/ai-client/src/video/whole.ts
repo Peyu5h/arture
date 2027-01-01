@@ -13,6 +13,7 @@ import {
   type VisualClip,
 } from "@arture/video";
 import type { Host } from "./host";
+import { writeOnBeat } from "./on-beat";
 import { writeDressed, writeHeard, writeTitled } from "./ready";
 import type { WholeOp } from "./schema";
 
@@ -27,6 +28,7 @@ export function writeOut(
   if (op.op === "dress") return writeDressed(tl, op);
   if (op.op === "resize") return resize(tl, op, host);
   if (op.op === "pace") return pace(tl, op.by);
+  if (op.op === "on_beat") return writeOnBeat(tl, op.every, host);
   const { fps } = tl.store.project;
   const ranges = op.ranges.map(([a, b]) => [Math.round(a * fps), Math.round(b * fps)] as const);
   return cut(tl, ranges, new Set(op.sound));

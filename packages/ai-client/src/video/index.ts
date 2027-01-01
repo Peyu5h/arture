@@ -1,6 +1,7 @@
 export { check, type Issue } from "./check";
 export { editTimeline } from "./edit";
 export type { Host } from "./host";
+export { measured } from "./on-beat";
 export { outline } from "./read";
 export { runVideoTool, soundIn } from "./run";
 export { EACH, FindStock, LookAt, SHEET, WHOLE } from "./schema";

@@ -2,6 +2,7 @@ import { Button, toast } from "@arture/ui";
 import { type Clip, type ClipOf, endOf } from "@arture/video";
 import { Trash2, Ungroup } from "lucide-react";
 import { useState } from "react";
+import { cutToBeat, showBeats } from "../beats";
 import { type Ctx, command } from "../commands";
 import { Section, Slider } from "../controls";
 import { endAt, lower, shownUntil } from "./music";
@@ -12,6 +13,7 @@ const ic = { size: 14, strokeWidth: 1.5, absoluteStrokeWidth: true, "aria-hidden
 export function MusicProps({ ctx, clips }: { ctx: Ctx; clips: Clip[] }) {
   const { session } = ctx;
   const [busy, setBusy] = useState(false);
+  const [finding, setFinding] = useState(false);
   const all = clips.filter((c): c is ClipOf<"audio"> => c.type === "audio");
   const parts = [...all].sort((a, b) => a.start - b.start);
   const first = parts[0]!;
@@ -19,6 +21,7 @@ export function MusicProps({ ctx, clips }: { ctx: Ctx; clips: Clip[] }) {
   const until = shownUntil(session);
   const lowered = parts.some((c) => c.keys?.volume);
   const many = parts.length > 1;
+  const beaten = parts.some((c) => c.beats);
 
   // what is turned down under speech keeps its share of the new volume
   const at = (volume: number) =>
@@ -45,6 +48,10 @@ export function MusicProps({ ctx, clips }: { ctx: Ctx; clips: Clip[] }) {
         description: "It gets quieter when there are captions, or a voice in another clip.",
       });
   };
+  const onBeats = async (on: boolean) => {
+    setFinding(true);
+    await showBeats(session, parts, on).finally(() => setFinding(false));
+  };
   return (
     <Section title={many ? (session.tl.store.asset(first.asset)?.name ?? "Music") : "Music"}>
       {many && (
@@ -67,6 +74,21 @@ export function MusicProps({ ctx, clips }: { ctx: Ctx; clips: Clip[] }) {
         />
         {busy ? "Listening for speech" : "Lower under speech"}
       </label>
+      <label className="flex h-7 items-center gap-2 px-2 text-xs">
+        <input
+          type="checkbox"
+          checked={beaten}
+          disabled={finding}
+          onChange={(e) => void onBeats(e.target.checked)}
+          className="size-3.5 accent-fg"
+        />
+        {finding ? "Finding the beat" : "Show the beat"}
+      </label>
+      {beaten && (
+        <Button className="w-full" onClick={() => cutToBeat(session)}>
+          Cut the shots to the beat
+        </Button>
+      )}
       <Button
         className="w-full"
         disabled={until <= first.start || until === end}

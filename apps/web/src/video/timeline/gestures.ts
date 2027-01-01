@@ -1,4 +1,5 @@
 import {
+  beatsIn,
   type Clip,
   captionsOf,
   endOf,
@@ -32,6 +33,7 @@ function* points(session: Session, skip: ReadonlySet<string>) {
     if (!skip.has(c.id)) {
       yield c.start;
       yield endOf(c);
+      if (c.type === "audio") yield* beatsIn(c);
     }
 }
 

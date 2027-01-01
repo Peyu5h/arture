@@ -1,4 +1,4 @@
-import { type Asset, type Clip, sourceAt, timelineAt } from "@arture/video";
+import { type Asset, beatsIn, type Clip, sourceAt, timelineAt } from "@arture/video";
 import { loudness, stepFor, type Thumb } from "@arture/video/media";
 import { useEffect, useRef } from "react";
 import type { Session } from "../session";
@@ -6,6 +6,8 @@ import type { Session } from "../session";
 const BAR = 3;
 const WAVE = 14;
 const LABEL = 16;
+// the least between two beats that are shown
+const DOTS = 7;
 
 export interface StripProps {
   session: Session;
@@ -84,6 +86,10 @@ function paint(canvas: HTMLCanvasElement, p: StripProps) {
     }
     ctx.fillStyle = seen ? "rgb(255 255 255 / 0.85)" : colour;
     wave(ctx, p, clip, left, width, band);
+    if (clip.type === "audio") {
+      ctx.fillStyle = getComputedStyle(canvas).getPropertyValue("--selection");
+      beats(ctx, p, clip, left, width);
+    }
   }
 }
 
@@ -128,6 +134,26 @@ function pictures(ctx: CanvasRenderingContext2D, p: StripProps, left: number, wi
     }
     if (pic) ctx.drawImage(pic, at.x(k * long), 0, tile + 0.5, p.height);
   }
+}
+
+function beats(
+  ctx: CanvasRenderingContext2D,
+  p: StripProps,
+  clip: Extract<Clip, { type: "audio" }>,
+  left: number,
+  width: number,
+) {
+  ctx.beginPath();
+  let last = -DOTS;
+  for (const b of beatsIn(clip)) {
+    const x = (b - clip.start) * p.scale - left;
+    // far out they would be one line
+    if (x < 0 || x > width || x - last < DOTS) continue;
+    last = x;
+    ctx.moveTo(x + 1.5, p.height - 4);
+    ctx.arc(x, p.height - 4, 1.5, 0, Math.PI * 2);
+  }
+  ctx.fill();
 }
 
 function wave(

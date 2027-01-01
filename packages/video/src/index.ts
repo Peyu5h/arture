@@ -5,6 +5,7 @@ export * from "./captions/ops";
 export * from "./captions/style";
 export * from "./captions/words";
 export * from "./model/apply-ops";
+export * from "./model/beat";
 export * from "./model/effect";
 export * from "./model/frame";
 export * from "./model/group";

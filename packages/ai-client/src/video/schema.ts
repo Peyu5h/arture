@@ -49,7 +49,11 @@ export const CutOp = z.object({
 });
 export const PaceOp = z.object({
   op: z.literal("pace"),
-  by: z.number().min(0.25).max(4).describe("1.5 is half as fast again"),
+  by: z.number().min(0.25).max(4),
+});
+export const OnBeatOp = z.object({
+  op: z.literal("on_beat"),
+  every: z.number().int().min(1).max(16).default(1).describe("4 cuts once a bar"),
 });
 export const ResizeOp = z.object({
   op: z.literal("resize"),
@@ -91,7 +95,7 @@ export const DressOp = z.strictObject({
     .array(oneOf(EFFECTS.map((e) => e.id)))
     .max(MOST_EFFECTS)
     .optional()
-    .describe("in place of those it has"),
+    .describe("replace its own"),
   amount: z.number().min(0).max(100).default(50),
   mask: z.enum([...MaskShape.options, OFF]).optional(),
   curve: z
@@ -102,6 +106,7 @@ export const DressOp = z.strictObject({
 export const WholeOp = z.discriminatedUnion("op", [
   CutOp,
   PaceOp,
+  OnBeatOp,
   ResizeOp,
   TitleOp,
   SoundOp,

@@ -26,6 +26,9 @@ import { typeIn } from "./type-in";
 if (process.env.NODE_ENV === "development" && typeof window !== "undefined")
   Object.assign(window, { openFrames });
 
+// what the document takes at once
+const MOST = 500;
+
 // a drag that is still going: shown everywhere, written nowhere
 export interface Gesture {
   clips?: ReadonlyMap<string, Partial<Clip>>;
@@ -158,6 +161,16 @@ export class Session {
     // nothing was written, so the store will not say the drag is over
     if (!r.applied) this.show(null);
     return r;
+  }
+
+  // more ops than the document takes at once, as one step back. says what went wrong
+  applyAll(label: string, ops: TimelineOpInput[]) {
+    let wrong: string | undefined;
+    this.tl.transact(() => {
+      for (let i = 0; i < ops.length; i += MOST)
+        wrong ??= this.apply(label, ops.slice(i, i + MOST)).errors[0]?.message;
+    }, LOCAL);
+    return wrong;
   }
 
   fonts() {
