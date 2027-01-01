@@ -3,6 +3,7 @@
 @import "@arture/ui/styles/tokens.css";
 @import "@arture/ui/styles/themes.css";
 @import "./indic.css";
+@import "./touch.css";
 
 @source "../../../../packages/ui/src";
 
