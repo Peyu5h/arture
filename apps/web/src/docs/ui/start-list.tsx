@@ -62,7 +62,7 @@ export default function StartList({
           open a Word or Markdown file
         </button>
       </p>
-      {all && <Library kind="doc" open onOpenChange={setAll} onPick={(s) => void start(s.id)} />}
+      {all && <Library kind="doc" open onOpenChange={setAll} onPick={(s) => start(s.id)} />}
     </section>
   );
 }
