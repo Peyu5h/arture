@@ -1,11 +1,17 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { SITE } from "@/lib/site";
 import { themeScript } from "@/lib/theme";
 import { Providers } from "./providers";
 import { dmMono, dmSans, Geist, GeistMono } from "./theme-fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE),
+  // every page names its own address, without what was added to it
+  alternates: { canonical: "./" },
+  openGraph: { siteName: "Arture", type: "website", images: "/share/arture.jpg" },
+  twitter: { card: "summary_large_image" },
   title: { default: "Arture", template: "%s · Arture" },
   description:
     "Design, slides, docs and sheets, with an agent that edits and asks before it changes.",
