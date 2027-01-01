@@ -1,4 +1,4 @@
-import { doAction } from "@arture/ai-client/action";
+import { doAction, template } from "@arture/ai-client/action";
 import { DOC_SYSTEM, docTools } from "@arture/ai-client/doc-tools";
 import type { ToolSet } from "ai";
 import { z } from "zod";
@@ -23,7 +23,7 @@ export function openFile(body: Record<string, unknown>) {
   if (!work) return;
   return {
     kind,
-    with: { ...work.tools, do_action: doAction },
+    with: { ...work.tools, do_action: doAction, template },
     system: `${work.system}\n\nThe open file:\n${doc}`,
   };
 }
