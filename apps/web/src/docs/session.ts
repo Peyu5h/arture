@@ -1,5 +1,5 @@
-import { IndexeddbPersistence } from "y-indexeddb";
 import * as Y from "yjs";
+import { LocalStore } from "@/lib/local-store";
 
 export const FIELD = "content";
 
@@ -32,12 +32,12 @@ export interface OpenDocument {
 
 export async function openDocument(id: string, signal: AbortSignal): Promise<OpenDocument> {
   const ydoc = new Y.Doc();
-  const persistence = new IndexeddbPersistence(`arture:doc:${id}`, ydoc);
+  const store = new LocalStore(id, ydoc);
   const close = () => {
-    void persistence.destroy();
+    void store.destroy();
     ydoc.destroy();
   };
-  await persistence.whenSynced;
+  await store.whenSynced;
   if (signal.aborted) {
     close();
     throw signal.reason;
