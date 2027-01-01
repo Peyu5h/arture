@@ -69,7 +69,7 @@ export async function pageText(s: PdfSession, page: PageNode) {
   return [
     `page ${numberOf(s, page.id)}, ${round(page.w)} x ${round(page.h)}:`,
     ...lines.map(({ n, line, text }) => `${n}| ${text}${line.strings[0]!.hidden ? " (scan)" : ""}`),
-    !lines.length && (page.source ? "no words: look at it" : "a blank page"),
+    !lines.length && (page.source ? "no words: look at it, or scan it" : "a blank page"),
     ...said.map(({ by, text }) => `comment${by && ` by ${by}`}: ${JSON.stringify(text)}`),
     ...(layers.length ? ["on it:", ...layers] : []),
     ...(await fields(s, page)),

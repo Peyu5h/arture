@@ -1,11 +1,14 @@
 import type { PdfStep } from "@arture/ai-client/pdf";
 import type { TextRun } from "@arture/schema";
 import { fitText } from "@/editor/text/fit";
+import { cropPages, uncropPages } from "../crop/crop";
+import { sharedMargins } from "../crop/margins";
 import { BEGIN, type Every } from "../every/settings";
 import { addPages, copyPages, movePages, removePages, turnPages } from "../pages";
 import { textOf } from "../replace";
 import { placesOf, respell } from "../respell";
 import { type Rewrite, rewritten } from "../rewrite";
+import { LANGUAGES } from "../scan/languages";
 import type { PageNode, PdfSession } from "../session";
 import { filled } from "./form";
 import { hide, layer, mark, note, shape, text } from "./put";
@@ -68,6 +71,21 @@ function inLayers(s: PdfSession, pages: readonly PageNode[], q: Step<"replace">)
   return ops.map((o) => o.page);
 }
 
+// reads the words of scans. they are kept with the file, and are no step of their own
+async function scan(s: PdfSession, q: Step<"scan">) {
+  const { readScans, scansIn } = await import("../scan/read");
+  const known = LANGUAGES.map((l) => l.value);
+  const language =
+    known.find((l) => l === q.language) ??
+    wrong(`no language "${q.language}"; there are: ${known.join(" ")}`);
+  const scans = await scansIn(s);
+  const asked = q.pages?.map((n) => pageOf(s.pages, n).id);
+  const ids = scans.filter((id) => !asked || asked.includes(id));
+  if (!ids.length) wrong("none of these pages is a scan: they have their words");
+  const watch = { signal: new AbortController().signal, onPage: () => {} };
+  if (!(await readScans(s, ids, language, watch))) wrong("no words were found on them");
+}
+
 // everything that takes time is done first, so the steps themselves are one change
 export async function prepared(s: PdfSession, edits: readonly PdfStep[]) {
   const all = s.pages;
@@ -128,7 +146,19 @@ export async function prepared(s: PdfSession, edits: readonly PdfStep[]) {
     } else if (q.do === "fill") {
       const { file, name, value } = await filled(s, all, q);
       steps.push(() => s.fill(file, name, value));
-    } else if (q.do === "every") steps.push(() => every(s, q));
+    } else if (q.do === "crop") {
+      const pages = q.pages.map((n) => pageOf(all, n));
+      touch(pages);
+      const off = q.cut === "margins" ? await sharedMargins(s, pages) : q.cut;
+      if (q.cut && !off) wrong("there is nothing on these pages to cut round");
+      steps.push(() => {
+        const list = pages.map((p) => p.id);
+        if (!off) uncropPages(s, list);
+        else if (!cropPages(s, new Map(list.map((id) => [id, off]))) && q.cut !== "margins")
+          wrong("nothing would be left of these pages");
+      });
+    } else if (q.do === "scan") await scan(s, q);
+    else if (q.do === "every") steps.push(() => every(s, q));
     else if (q.do === "blank") {
       const after = q.after ? pageOf(all, q.after) : undefined;
       const { w, h } = after ?? all[0]!;

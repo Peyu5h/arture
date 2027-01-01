@@ -83,6 +83,19 @@ export const PdfStep = z.discriminatedUnion("do", [
     pages,
     before: page.nullable().describe("null puts them at the end"),
   }),
+  z.object({
+    do: z.literal("crop"),
+    pages,
+    cut: z
+      .union([z.literal("margins"), z.tuple([pt, pt, pt, pt])])
+      .nullable()
+      .describe("what is empty, or points off the top, right, bottom and left; null undoes it"),
+  }),
+  z.object({
+    do: z.literal("scan"),
+    pages: pages.optional().describe("else every scan"),
+    language: z.string().default("eng").describe("eng, hin, fra"),
+  }),
   z.object({ do: z.literal("copy"), pages }),
   z.object({ do: z.literal("remove"), pages }),
   z.object({ do: z.literal("blank"), after: z.number().int().min(0) }),
