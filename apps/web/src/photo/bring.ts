@@ -1,5 +1,6 @@
-import { add } from "@arture/photo";
+import { add, swap } from "@arture/photo";
 import { toast } from "@arture/ui";
+import { ensureFont } from "@/lib/font-catalogue";
 import { localDocs } from "@/lib/local-docs";
 import { keepPicture } from "./files";
 import { isPsd } from "./psd/kind";
@@ -18,6 +19,47 @@ export function begin(s: Session, w: number, h: number, layer: Bottom) {
   photo.history.clear();
   s.camera.fit(photo.size);
   s.changed();
+}
+
+const fontsOf = (layers: readonly Bottom[]) =>
+  new Set(
+    layers.flatMap((l) =>
+      l.type === "node" && l.node.type === "text" ? l.node.runs.map((r) => r.font) : [],
+    ),
+  );
+
+// a ready picture of the library, for a photo with nothing in it yet; the letters come first,
+// since words have no size without them
+export async function beginReady(s: Session, id: string) {
+  const { FILES } = await import("./starters");
+  const made = Object.hasOwn(FILES, id) ? FILES[id] : undefined;
+  if (!made || !s.photo.empty) return false;
+  await Promise.all([...fontsOf(made.layers())].map(ensureFont));
+  const [ground, ...others] = made.layers();
+  begin(s, ...made.size, ground!);
+  s.photo.edit(() => {
+    for (const l of others) add(s.photo, l);
+  });
+  s.photo.history.clear();
+  s.pick(null);
+  return true;
+}
+
+// another picture in the place of this one, as large as it takes to fill it
+export async function swapPicture(s: Session, id: string, file: File) {
+  const p = await keepPicture(file);
+  const l = s.photo.layer(id);
+  if (typeof p === "string") toast("Could not open that file", { description: p });
+  if (typeof p === "string" || l?.type !== "picture") return;
+  const k = Math.max(l.w / p.w, l.h / p.h);
+  const [w, h] = [p.w * k, p.h * k];
+  swap(s.photo, id, p.asset, {
+    x: l.x + (l.w - w) / 2,
+    y: l.y + (l.h - h) / 2,
+    w,
+    h,
+    size: [p.w, p.h],
+  });
 }
 
 export const blankPicture = (s: Session, w: number, h: number) =>

@@ -65,11 +65,12 @@ export function maker(open: (doc: LocalDoc) => void) {
   };
 
   // in the photo editor; without a file it asks for one there, or for a size
-  const edit = (files?: File[]) => {
+  const edit = (files?: File[], ready?: { id: string; title: string }) => {
     const [first] = files ?? [];
-    const title = first && plainName(first.name, "Photo");
+    const title = ready?.title ?? (first && plainName(first.name, "Photo"));
     const made = localDocs.createPhoto({ w: 1080, h: 1080, ...(title && { title }) });
     if (files) handOver(made.id, files);
+    if (ready) leaveFirst(made.id, ready.id);
     open(made);
   };
 

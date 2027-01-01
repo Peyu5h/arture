@@ -1,8 +1,12 @@
 import { Button } from "@arture/ui";
 import { ImageUp } from "lucide-react";
-import { blankPicture } from "./bring";
+import dynamic from "next/dynamic";
+import { useState } from "react";
+import { localDocs } from "@/lib/local-docs";
+import { beginReady, blankPicture } from "./bring";
 import type { Session } from "./session";
 
+const Library = dynamic(() => import("@/components/library/library"), { ssr: false });
 const BLANK = [
   { name: "Square", w: 1080, h: 1080 },
   { name: "Portrait", w: 1080, h: 1350 },
@@ -11,6 +15,7 @@ const BLANK = [
 
 // what an empty photo shows: a picture to begin with, or a blank one
 export function Start({ s, onImport }: { s: Session; onImport: () => void }) {
+  const [library, setLibrary] = useState(false);
   return (
     <div className="absolute inset-0 grid place-items-center overflow-y-auto p-6">
       <div className="w-full max-w-sm text-center">
@@ -36,6 +41,23 @@ export function Start({ s, onImport }: { s: Session; onImport: () => void }) {
             </Button>
           ))}
         </div>
+        <button
+          type="button"
+          onClick={() => setLibrary(true)}
+          className="mt-4 rounded-sm px-2 py-1 text-fg-muted text-xs underline decoration-border-control underline-offset-4 hover:text-fg focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          All templates
+        </button>
+        {library && (
+          <Library
+            kind="photo"
+            open
+            onOpenChange={setLibrary}
+            onPick={(t) =>
+              void beginReady(s, t.id).then((ok) => ok && localDocs.name(s.id, t.title))
+            }
+          />
+        )}
       </div>
     </div>
   );

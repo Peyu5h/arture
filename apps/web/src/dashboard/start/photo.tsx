@@ -2,6 +2,7 @@ import { cn } from "@arture/ui";
 import { ImageUp } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { GROUPS, type Size, sizeText } from "@/lib/presets";
+import { AllTemplates } from "./all-templates";
 import { useMaker } from "./make";
 import { Begin, fit, row, Sheet } from "./sheet";
 import type { Photo } from "./use-photo";
@@ -144,6 +145,14 @@ export function PhotoStarts({ photo }: { photo: Photo }) {
             </Sheet>
           </Begin>
         ))}
+        {!file && (
+          <AllTemplates
+            kind="photo"
+            w={300}
+            h={390}
+            onPick={(ready) => make.edit(undefined, ready)}
+          />
+        )}
       </ul>
       {job && file && url && (
         <div className="fade-in animate-in duration-(--duration-base)">

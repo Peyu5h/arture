@@ -16,9 +16,10 @@ import { PanelHead, Side, useSide } from "@/components/frame/side";
 import { ToolRow } from "@/components/frame/tools";
 import { useWide } from "@/components/frame/wide";
 import { useKeep } from "@/components/history/use-versions";
+import { takeFirst } from "@/lib/first-ask";
 import { localDocs } from "@/lib/local-docs";
 import { takeOver } from "@/video/handoff";
-import { bring } from "./bring";
+import { beginReady, bring } from "./bring";
 import { COMMANDS } from "./commands";
 import { GROUPS } from "./commands/command";
 import { BackButton, useFromDesign } from "./export/back";
@@ -70,7 +71,9 @@ export function PhotoEditor({ id }: { id: string }) {
         setSession(session);
         if (process.env.NODE_ENV === "development") Object.assign(window, { photo: session });
         const files = takeOver(id);
+        const ready = takeFirst(id);
         if (files.length) void bring(session, files);
+        else if (ready) void beginReady(session, ready);
       })
       .catch((e: unknown) => {
         if (!abort.signal.aborted) setError(e instanceof Error ? e.message : String(e));
