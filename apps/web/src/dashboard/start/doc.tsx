@@ -1,6 +1,7 @@
 import { FileUp } from "lucide-react";
 import { useRef } from "react";
 import { PageArt, STARTS } from "@/docs/ui/start-art";
+import { AllTemplates } from "./all-templates";
 import { useMaker } from "./make";
 import { Begin, row, Sheet } from "./sheet";
 
@@ -25,6 +26,7 @@ export function DocStarts() {
             </Sheet>
           </Begin>
         ))}
+        <AllTemplates kind="doc" w={210} h={273} onPick={(s) => make.doc({ start: s.id })} />
         <Begin
           name="Open a file"
           note="Word, Markdown or text"

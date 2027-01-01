@@ -15,6 +15,7 @@ import { stepsOf } from "@/components/ask/history";
 import { runNamed } from "@/lib/command";
 import { localDocs, UNTITLED_DOC } from "@/lib/local-docs";
 import { COMMANDS, type Doc } from "../commands";
+import { fill } from "../edit/fill";
 import { useEditorValue } from "../ui/use-editor";
 import { perform } from "./perform";
 import { Places } from "./places";
@@ -115,6 +116,7 @@ export default function AskPanel({
             if (typeof spot === "string") return spot;
             editor.commands.setTextSelection(spot);
           }),
+        fill: (what) => fill(id, editor, doc.page, what),
         greeting: empty ? "What should this page say?" : "What should we change?",
         sub: empty
           ? "Say what it is for, and get a first version you can write on in."

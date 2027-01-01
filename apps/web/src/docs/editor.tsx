@@ -93,7 +93,7 @@ export function DocEditor({ id }: { id: string }) {
     const [file] = takeOver(id);
     const first = takeFirst(id);
     if (file) void openFile(id, e, open.page, file).then((r) => !r.ok && toast.error(r.error));
-    else if (first) void fill(id, e, first);
+    else if (first) void fill(id, e, open.page, first);
     else if (matchMedia("(pointer: fine)").matches && e.isEmpty)
       document.querySelector<HTMLElement>(".doc-title")?.focus();
     return () => {
@@ -245,7 +245,9 @@ export function DocEditor({ id }: { id: string }) {
                   {/* biome-ignore lint/a11y/useKeyWithClickEvents: enter on a chosen link clicks it */}
                   {/* biome-ignore lint/a11y/noStaticElementInteractions: only passes on a click on a link */}
                   <div ref={mount} onClick={(e) => followPage(e, router.push)} />
-                  {editor && <Starts id={id} editor={editor} onImport={() => ask("file")} />}
+                  {editor && open && (
+                    <Starts id={id} editor={editor} page={open.page} onImport={() => ask("file")} />
+                  )}
                 </div>
               </article>
               {editor && scroller && <Outline editor={editor} scroller={scroller} />}

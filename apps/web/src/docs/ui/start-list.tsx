@@ -1,18 +1,28 @@
 import type { Editor } from "@tiptap/core";
+import dynamic from "next/dynamic";
+import { useState } from "react";
 import { fill } from "../edit/fill";
+import type { Page } from "../session";
 import { PageArt, STARTS } from "./start-art";
+
+const Library = dynamic(() => import("@/components/library/library"), { ssr: false });
+const link =
+  "rounded-xs text-fg underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:py-1.5";
 
 export default function StartList({
   id,
   editor,
+  page,
   onImport,
 }: {
   id: string;
   editor: Editor;
+  page: Page;
   onImport: () => void;
 }) {
-  const start = async (what: (typeof STARTS)[number]["id"]) => {
-    if (what !== "blank") await fill(id, editor, what);
+  const [all, setAll] = useState(false);
+  const start = async (what: string) => {
+    if (what !== "blank") await fill(id, editor, page, what);
     editor.commands.focus("start");
   };
   return (
@@ -43,15 +53,16 @@ export default function StartList({
         ))}
       </ul>
       <p className="mt-4 text-fg-muted text-sm">
-        Or{" "}
-        <button
-          type="button"
-          onClick={onImport}
-          className="rounded-xs text-fg underline underline-offset-4 pointer-coarse:py-1.5 focus-visible:outline-2 focus-visible:outline-ring"
-        >
+        Or look through{" "}
+        <button type="button" onClick={() => setAll(true)} className={link}>
+          all templates
+        </button>{" "}
+        or{" "}
+        <button type="button" onClick={onImport} className={link}>
           open a Word or Markdown file
         </button>
       </p>
+      {all && <Library kind="doc" open onOpenChange={setAll} onPick={(s) => void start(s.id)} />}
     </section>
   );
 }
