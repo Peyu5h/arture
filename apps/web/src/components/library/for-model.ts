@@ -1,6 +1,6 @@
 import { Template } from "@arture/ai-client/action";
 import type { Kind } from "@arture/templates/starters";
-import { relatedTo } from "@/lib/related";
+import { meanings } from "@/lib/meanings";
 
 // the library for a model: what fits a wish, or one of them put into the empty file
 export async function templateFor(
@@ -15,9 +15,7 @@ export async function templateFor(
   const { find = "", use } = q.data;
   const { findStarters, startersOf } = await import("@arture/templates/starters");
   if (!use) {
-    const related = find ? await relatedTo(find) : undefined;
-    const ideas = related?.ideas.map(([name]) => name);
-    const found = find ? findStarters(find, { kind }, ideas).found : startersOf(kind);
+    const found = find ? findStarters(find, { kind }, await meanings()).found : startersOf(kind);
     const lines = found.slice(0, 8).map((s) => `${s.id}: ${s.title}, ${s.note}`);
     return { ok: true as const, text: lines.join("\n") || "nothing fits: make it yourself" };
   }
