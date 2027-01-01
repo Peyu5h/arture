@@ -69,6 +69,7 @@ export const COMMANDS: readonly Cmd[] = [
     group: "Page",
     keys: "Mod K",
     icon: Search,
+    asks: true,
     run: (d) => d.search(),
   },
   {
@@ -95,6 +96,7 @@ export const COMMANDS: readonly Cmd[] = [
     group: "Page",
     keys: "Mod F",
     icon: TextSearch,
+    asks: true,
     run: (d) => d.find("find"),
   },
   {
@@ -103,6 +105,7 @@ export const COMMANDS: readonly Cmd[] = [
     group: "Page",
     keys: "Mod Alt F",
     icon: Replace,
+    asks: true,
     run: (d) => d.find("replace"),
   },
   {
@@ -112,6 +115,7 @@ export const COMMANDS: readonly Cmd[] = [
     keys: "Mod Alt M",
     icon: MessageSquarePlus,
     when: picked,
+    asks: true,
     run: (d) => d.comment(),
   },
   {
@@ -122,13 +126,28 @@ export const COMMANDS: readonly Cmd[] = [
     name: ({ page }) => (page.wide() ? "Narrow page" : "Full width"),
     run: ({ page }) => page.setWide(!page.wide()),
   },
-  { id: "cover", label: "Set a cover", group: "Page", icon: ImagePlus, run: (d) => d.cover() },
-  { id: "file", label: "Open a file here", group: "Page", icon: FileUp, run: (d) => d.file() },
+  {
+    id: "cover",
+    label: "Set a cover",
+    group: "Page",
+    icon: ImagePlus,
+    asks: true,
+    run: (d) => d.cover(),
+  },
+  {
+    id: "file",
+    label: "Open a file here",
+    group: "Page",
+    icon: FileUp,
+    asks: true,
+    run: (d) => d.file(),
+  },
   {
     id: "print",
     label: "Print or save as PDF",
     group: "Page",
     icon: Printer,
+    asks: true,
     // the window has to be gone before the page is printed
     run: () => void setTimeout(() => void print(), 200),
   },
@@ -139,6 +158,8 @@ export const COMMANDS: readonly Cmd[] = [
       group: "Add",
       icon: b.Icon,
       ...(b.id === "write" && { keys: "Mod J" }),
+      // a model writes them with edit_doc
+      asks: true,
       run: (d) => d.pick(b),
     }),
   ),
@@ -165,6 +186,7 @@ export const COMMANDS: readonly Cmd[] = [
     keys: "Mod K",
     icon: Link2,
     when: picked,
+    asks: true,
     run: (d) => d.link(),
   },
 ];

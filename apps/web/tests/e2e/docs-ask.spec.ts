@@ -7,7 +7,7 @@ const panel = (page: Page, name: string) =>
     .getByRole("navigation", { name: "Panels" })
     .getByRole("button", { name: new RegExp(`^${name}`) })
     .click();
-const box = (page: Page) => page.getByPlaceholder("Describe a page or a change");
+const box = (page: Page) => page.getByLabel("Message Arture");
 
 async function open(page: Page) {
   await page.goto(`/app/w/e2e-${crypto.randomUUID()}`);
@@ -72,3 +72,14 @@ for (const scheme of ["light", "dark"] as const)
       expect(violations.map((v) => `${name} ${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
     }
   });
+
+test("the agent presses a button of the editor, on the block it names", async ({ page }) => {
+  await open(page);
+  await text(page).click();
+  await page.keyboard.type("The hall opens at nine");
+  await panel(page, "Ask Arture");
+  await ask(page, "do turn-h2 on 1");
+  await expect(text(page).getByRole("heading", { level: 2 })).toHaveText("The hall opens at nine");
+  await ask(page, "do bold on 1");
+  await expect(text(page).locator("h2 strong")).toHaveText("The hall opens at nine");
+});

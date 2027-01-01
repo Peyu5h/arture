@@ -1,4 +1,3 @@
-import type { Editor } from "@tiptap/core";
 import { yUndoPluginKey } from "@tiptap/y-tiptap";
 import {
   CalendarDays,
@@ -10,10 +9,12 @@ import {
   Scissors,
 } from "lucide-react";
 import { useEffect, useMemo } from "react";
-import type { Doc } from "yjs";
+import type { Doc as YDoc } from "yjs";
 import { AskFile, type Idea } from "@/components/ask/file";
 import { stepsOf } from "@/components/ask/history";
+import { runNamed } from "@/lib/command";
 import { localDocs, UNTITLED_DOC } from "@/lib/local-docs";
+import { COMMANDS, type Doc } from "../commands";
 import { useEditorValue } from "../ui/use-editor";
 import { perform } from "./perform";
 import { Places } from "./places";
@@ -68,26 +69,27 @@ const IDEAS = [
 
 export default function AskPanel({
   id,
-  editor,
+  doc,
   ydoc,
   focus,
   onClose,
 }: {
   id: string;
-  editor: Editor;
-  ydoc: Doc;
+  doc: Doc;
+  ydoc: YDoc;
   focus: number;
   onClose: () => void;
 }) {
+  const { editor } = doc;
   const places = useMemo(() => new Places(editor), [editor]);
   useEffect(() => () => places.close(), [places]);
   const steps = useMemo(
     () => stepsOf(yUndoPluginKey.getState(editor.state)!.undoManager),
     [editor],
   );
-  const { empty, words } = useEditorValue(editor, ({ state: { doc, selection: s } }) => ({
-    empty: !doc.textContent.trim(),
-    words: s.empty ? "" : doc.textBetween(s.from, s.to, " ").slice(0, 60),
+  const { empty, words } = useEditorValue(editor, ({ state: { doc: text, selection: s } }) => ({
+    empty: !text.textContent.trim(),
+    words: s.empty ? "" : text.textBetween(s.from, s.to, " ").slice(0, 60),
   }));
   return (
     <AskFile
@@ -106,6 +108,13 @@ export default function AskPanel({
           return told(editor, title === UNTITLED_DOC ? "" : title);
         },
         perform: (tool, input) => perform({ id, editor, ydoc, places }, tool, input),
+        act: (q) =>
+          runNamed(doc, COMMANDS, q, (on) => {
+            const [from, to = from] = on.split("-").map(Number);
+            const spot = places.run(from || 0, to);
+            if (typeof spot === "string") return spot;
+            editor.commands.setTextSelection(spot);
+          }),
         greeting: empty ? "What should this page say?" : "What should we change?",
         sub: empty
           ? "Say what it is for, and get a first version you can write on in."

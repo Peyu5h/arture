@@ -197,11 +197,11 @@ export function DocEditor({ id }: { id: string }) {
           side={side}
           items={panels(comments.count)}
           ask={
-            editor &&
+            doc &&
             open && (
               <AskPanel
                 id={id}
-                editor={editor}
+                doc={doc}
                 ydoc={open.ydoc}
                 focus={side.asks}
                 onClose={() => side.show(null)}
