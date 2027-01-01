@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { Words } from "@arture/search/meaning";
 import { expect, it } from "vitest";
 import { findStarters } from "../src/starters";
 
@@ -22,11 +25,24 @@ it.each([
   expect(first(query)).toContain(id);
 });
 
-it("follows the ideas a model has of a query no word of ours is in", () => {
-  expect(findStarters("bon appétit").found).toEqual([]);
-  const { found, sure } = findStarters("bon appétit", {}, ["cooking", "chef", "restaurant"]);
-  expect(found[0]?.id).toBe("recipe");
-  expect(sure).toBe(0);
+const MEANING = join(import.meta.dirname, "../../../apps/web/public/meaning");
+const words = new Words(
+  readFileSync(join(MEANING, "words.txt"), "utf8").split(" "),
+  new Int8Array(readFileSync(join(MEANING, "words.bin"))),
+);
+it.each([
+  ["say sorry to a customer", "sorry"],
+  ["talk to a journalist", "press"],
+  ["cook pasta", "recipe"],
+  ["end of year numbers for the bosses", "report"],
+  ["thank a teacher", "letter"],
+  ["plan a journey", "trip"],
+])("finds by meaning alone: %s", (query, id) => {
+  const { found } = findStarters(query, { kind: "doc" }, words);
+  expect(found.slice(0, 4).map((s) => s.id)).toContain(id);
+});
+it("offers nothing for what means nothing", () => {
+  expect(findStarters("qwertz asdf", {}, words).found).toEqual([]);
 });
 
 it("stays on one shelf when asked to", () => {
