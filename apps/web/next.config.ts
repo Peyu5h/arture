@@ -21,6 +21,7 @@ const config: NextConfig = {
   // files in public are asked for again on every visit unless told otherwise
   headers: async () => [
     { source: "/fonts/:file*", headers: keep("max-age=2592000") },
+    { source: "/meaning/:file*", headers: keep("max-age=2592000") },
     { source: "/thumbs/:file*", headers: keep("max-age=86400, stale-while-revalidate=604800") },
   ],
   turbopack: {
