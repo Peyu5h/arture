@@ -35,6 +35,8 @@ export async function beginReady(s: Session, id: string) {
   const made = Object.hasOwn(FILES, id) ? FILES[id] : undefined;
   if (!made || !s.photo.empty) return false;
   await Promise.all([...fontsOf(made.layers())].map(ensureFont));
+  // something else may have been begun meanwhile
+  if (!s.photo.empty) return false;
   const [ground, ...others] = made.layers();
   begin(s, ...made.size, ground!);
   s.photo.edit(() => {
