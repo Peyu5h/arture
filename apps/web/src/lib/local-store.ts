@@ -148,7 +148,7 @@ export class LocalStore {
       return all;
     };
     // nothing is lost when this fails: the rows are still there
-    void this.run("updates", "readwrite", fold).catch(() => {});
+    void this.run("updates", "readwrite", fold, false).catch(() => {});
   }
 
   // small things kept beside the document
@@ -160,10 +160,14 @@ export class LocalStore {
     name: "updates" | "custom",
     mode: IDBTransactionMode,
     fn: (s: IDBObjectStore) => IDBRequest<T>,
+    // nothing more is asked of it later on
+    whole = true,
   ) {
     return new Promise<T>((resolve, reject) => {
       const t = this.db!.transaction(name, mode);
       const r = fn(t.objectStore(name));
+      // a page that is left at once takes back what was not handed over yet
+      if (whole) t.commit();
       t.oncomplete = () => resolve(r.result);
       t.onabort = () => reject(t.error ?? r.error);
     });
@@ -177,7 +181,7 @@ export class LocalStore {
   }
 
   private warn = (e: BeforeUnloadEvent) => {
-    if (this.waiting.length && this.state !== "saved") e.preventDefault();
+    if (this.state === "saving" || this.state === "failed") e.preventDefault();
   };
 
   async destroy() {
