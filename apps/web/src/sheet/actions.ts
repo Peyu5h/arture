@@ -8,6 +8,8 @@ import {
   insert,
   isDate,
   type Rect,
+  readRef,
+  refRect,
   remove,
   restyle,
   type SortKey,
@@ -69,6 +71,17 @@ export function flip(s: Session) {
     sheet,
     boxes.map((at) => ({ ...at, text: on ? "TRUE" : "FALSE" })),
   );
+  return true;
+}
+// to cells by their names, such as B2, B2:C9 or Costs!A1
+export function goTo(s: Session, name: string) {
+  const ref = readRef(name);
+  const id = ref?.sheet === undefined ? s.sheet.id : s.book.idOf(ref.sheet);
+  if (!ref || !id) return false;
+  s.open(id);
+  const b = refRect(ref);
+  s.select([s.whole(b)], { r: b.r0, c: b.c0 });
+  s.reveal({ r: b.r0, c: b.c0 });
   return true;
 }
 // one of the list of the active cell

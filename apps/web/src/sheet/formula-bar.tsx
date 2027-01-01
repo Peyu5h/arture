@@ -1,8 +1,9 @@
-import { cellName, ERRORS, isError, readRef, rectName, refRect } from "@arture/sheet";
+import { cellName, ERRORS, isError, rectName } from "@arture/sheet";
 import { cn, Tooltip } from "@arture/ui";
 import { Check, X } from "lucide-react";
 import { useTheme } from "next-themes";
 import { type CSSProperties, useRef } from "react";
+import { goTo } from "./actions";
 import { Field } from "./field";
 import type { Session } from "./session";
 import { Suggestions } from "./suggestions";
@@ -86,18 +87,6 @@ export function FormulaBar({ s }: { s: Session }) {
 }
 
 function NameBox({ s, name }: { s: Session; name: string }) {
-  const go = (el: HTMLInputElement) => {
-    const ref = readRef(el.value);
-    const id = ref?.sheet === undefined ? s.sheet.id : s.book.idOf(ref.sheet);
-    if (!ref || !id) {
-      el.value = name;
-      return;
-    }
-    s.open(id);
-    const b = refRect(ref);
-    s.select([s.whole(b)], { r: b.r0, c: b.c0 });
-    s.reveal({ r: b.r0, c: b.c0 });
-  };
   return (
     <input
       aria-label="Cell or area"
@@ -113,7 +102,7 @@ function NameBox({ s, name }: { s: Session; name: string }) {
         if (e.key !== "Enter" && e.key !== "Escape") return;
         // or the same press would go on into the grid
         e.preventDefault();
-        if (e.key === "Enter") go(e.currentTarget);
+        if (e.key === "Enter" && !goTo(s, e.currentTarget.value)) e.currentTarget.value = name;
         s.focus();
       }}
       className="h-8 w-24 shrink-0 bg-transparent px-3 text-sm tabular-nums outline-none hover:bg-surface-hover focus:bg-surface-hover max-sm:w-18 max-sm:px-2 max-sm:text-lg"

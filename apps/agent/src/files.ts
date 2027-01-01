@@ -1,3 +1,4 @@
+import { doAction } from "@arture/ai-client/action";
 import { SHEET_SYSTEM, sheetTools } from "@arture/ai-client/sheet-tools";
 import type { ToolSet } from "ai";
 import { z } from "zod";
@@ -20,5 +21,9 @@ export function openFile(body: Record<string, unknown>) {
   const { kind = "", doc = "" } = FileBody.safeParse(body).data ?? {};
   const work = Object.hasOwn(FILES, kind) ? (FILES as Record<string, FileWork>)[kind] : undefined;
   if (!work) return;
-  return { kind, with: work.tools, system: `${work.system}\n\nThe open file:\n${doc}` };
+  return {
+    kind,
+    with: { ...work.tools, do_action: doAction },
+    system: `${work.system}\n\nThe open file:\n${doc}`,
+  };
 }

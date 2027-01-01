@@ -69,6 +69,7 @@ export function SheetEditor({ id }: { id: string }) {
     };
   }, [id]);
 
+  const desk = session && { s: session, find: onFind, show: side.show };
   return (
     <TooltipProvider>
       <div className="flex h-dvh flex-col bg-bg text-fg">
@@ -79,9 +80,7 @@ export function SheetEditor({ id }: { id: string }) {
           <Side
             side={side}
             items={PANELS}
-            ask={
-              session && <AskPanel s={session} focus={side.asks} onClose={() => side.show(null)} />
-            }
+            ask={desk && <AskPanel desk={desk} focus={side.asks} onClose={() => side.show(null)} />}
           >
             {(panel) => session && <PanelBody panel={panel} s={session} />}
           </Side>
@@ -114,7 +113,7 @@ export function SheetEditor({ id }: { id: string }) {
           )}
         </div>
         <Actions
-          ctx={session && { s: session, find: onFind, show: side.show }}
+          ctx={desk}
           commands={COMMANDS}
           groups={GROUPS}
           more={KEYS}

@@ -133,3 +133,17 @@ for (const scheme of ["light", "dark"] as const)
     const bad = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
     expect(bad.map((v) => v.id)).toEqual([]);
   });
+
+test("presses the sheet's own buttons, on the cells it names", async ({ page }) => {
+  await open(page);
+  await page.keyboard.type("2");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("3");
+  await page.keyboard.press("Enter");
+  await page
+    .getByRole("button", { name: /^Ask Arture/ })
+    .first()
+    .click();
+  await ask(page, "do sum on A1:A2", 1);
+  await shows(page, "A3", "5");
+});

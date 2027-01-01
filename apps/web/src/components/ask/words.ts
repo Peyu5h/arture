@@ -15,11 +15,15 @@ export function labelled({
   writes: readonly string[];
   tools: Record<string, readonly [doing: string, did: string]>;
 }): Words {
+  const named: typeof tools = {
+    ...tools,
+    do_action: [`Working on the ${thing}`, `Changed the ${thing}`],
+  };
   return {
     thing,
-    writes: new Set(writes),
+    writes: new Set([...writes, "do_action"]),
     quiet: new Set(["ask_user"]),
-    doing: (name, input) => label(input) ?? tools[name]?.[0] ?? "Thinking",
-    did: (name, input) => label(input) ?? tools[name]?.[1] ?? "Done",
+    doing: (name, input) => label(input) ?? named[name]?.[0] ?? "Thinking",
+    did: (name, input) => label(input) ?? named[name]?.[1] ?? "Done",
   };
 }

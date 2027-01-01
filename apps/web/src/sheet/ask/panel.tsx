@@ -3,21 +3,24 @@ import { Grid2x2 } from "lucide-react";
 import { useMemo, useRef } from "react";
 import { AskFile } from "@/components/ask/file";
 import { stepsOf } from "@/components/ask/history";
-import type { Session } from "../session";
+import { runNamed } from "@/lib/command";
+import { goTo } from "../actions";
+import { COMMANDS, type Desk } from "../commands";
 import { useSteps } from "../use-session";
 import { nextIdeas, opening } from "./ideas";
 import { perform, told } from "./perform";
 import { SHEET } from "./words";
 
 export default function AskPanel({
-  s,
+  desk,
   focus,
   onClose,
 }: {
-  s: Session;
+  desk: Desk;
   focus: number;
   onClose: () => void;
 }) {
+  const { s } = desk;
   useSteps(s);
   // a step of the session, which also drops what is being typed
   const steps = useMemo(
@@ -51,6 +54,10 @@ export default function AskPanel({
             return told(s);
           },
           perform: (tool, input) => perform(s, tool, input, home.current),
+          act: (q) =>
+            runNamed(desk, COMMANDS, q, (on) =>
+              goTo(s, on) ? undefined : `"${on}" names no cells of this file`,
+            ),
           ...opening(s),
           ideas: () => nextIdeas(s),
           placeholder: chosen ? "Ask about the chosen cells" : "Describe a table or a change",

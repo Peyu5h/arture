@@ -26,8 +26,16 @@ export const GROUPS = ["Edit", "Insert", "Format", "Data", "View"] as const;
 type Group = (typeof GROUPS)[number];
 type Row = [id: string, label: string, run: (s: Session, desk: Desk) => void, keys?: string];
 
+const ASKS = ["find", "replace", "values"];
 const commands = (group: Group, rows: Row[]): Any<Desk, Group>[] =>
-  rows.map(([id, label, run, keys]) => ({ id, label, group, keys, run: (d) => run(d.s, d) }));
+  rows.map(([id, label, run, keys]) => ({
+    id,
+    label,
+    group,
+    keys,
+    asks: ASKS.includes(id) || id.startsWith("panel-"),
+    run: (d) => run(d.s, d),
+  }));
 
 const keep = (s: Session, rows: number, cols: number) =>
   s.book.edit(() => {
