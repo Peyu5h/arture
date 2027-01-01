@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { AskFile, type Idea } from "@/components/ask/file";
 import { stepsOf } from "@/components/ask/history";
 import { runNamed } from "@/lib/command";
+import { beginReady } from "../bring";
 import { COMMANDS } from "../commands";
 import type { PdfSession } from "../session";
 import { useSession } from "../use-session";
@@ -68,6 +69,7 @@ export default function AskPanel({
         steps,
         told: () => told(s),
         perform: (tool, input) => perform(s, tool, input),
+        fill: (what) => beginReady(s, what),
         // on pages by their numbers, such as 2 or 2-5, or on a thing by its id
         act: (q) =>
           runNamed(s, COMMANDS, q, (on) => {

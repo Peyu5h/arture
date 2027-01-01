@@ -7,10 +7,11 @@ import { Side, useSide } from "@/components/frame/side";
 import { ToolRow } from "@/components/frame/tools";
 import { useWide } from "@/components/frame/wide";
 import { useKeep } from "@/components/history/use-versions";
+import { takeFirst } from "@/lib/first-ask";
 import { localDocs } from "@/lib/local-docs";
 import { isImageFile } from "@/lib/store-file";
 import { takeOver } from "@/video/handoff";
-import { addPictures, bringPages } from "./bring";
+import { addPictures, beginReady, bringPages } from "./bring";
 import { COMMANDS, GROUPS } from "./commands";
 import { openPdf } from "./open";
 import { PropsPanel } from "./panel";
@@ -54,7 +55,9 @@ export function PdfEditor({ id }: { id: string }) {
         setSession(session);
         if (process.env.NODE_ENV === "development") Object.assign(window, { pdf: session });
         const files = takeOver(id);
+        const ready = takeFirst(id);
         if (files.length) void bringPages(session, files);
+        else if (ready) void beginReady(session, ready);
       })
       .catch((e: unknown) => {
         if (!abort.signal.aborted) setError(e instanceof Error ? e.message : String(e));

@@ -1,10 +1,15 @@
 import { Button } from "@arture/ui";
 import { FileUp } from "lucide-react";
-import { blankPage } from "./bring";
+import dynamic from "next/dynamic";
+import { useState } from "react";
+import { beginReady, blankPage } from "./bring";
 import type { PdfSession } from "./session";
+
+const Library = dynamic(() => import("@/components/library/library"), { ssr: false });
 
 // what a file without pages shows
 export function Start({ s, onPick }: { s: PdfSession; onPick: () => void }) {
+  const [library, setLibrary] = useState(false);
   return (
     <div className="absolute inset-0 z-10 grid place-items-center overflow-y-auto bg-canvas p-6">
       <div className="w-full max-w-sm text-center">
@@ -24,6 +29,17 @@ export function Start({ s, onPick }: { s: PdfSession; onPick: () => void }) {
         <Button size="sm" className="mt-4" onClick={() => blankPage(s)}>
           Start with a blank page
         </Button>
+        <Button size="sm" className="mt-4 ml-1.5" onClick={() => setLibrary(true)}>
+          Forms and contracts
+        </Button>
+        {library && (
+          <Library
+            kind="pdf"
+            open
+            onOpenChange={setLibrary}
+            onPick={(t) => void beginReady(s, t.id)}
+          />
+        )}
       </div>
     </div>
   );

@@ -46,8 +46,9 @@ export function maker(open: (doc: LocalDoc) => void) {
     open(made);
   };
   // the page picks files by itself when it is given none, and is named after the first
-  const pdf = (files: File[] = []) => {
+  const pdf = (files: File[] = [], ready?: string) => {
     const made = localDocs.createPdf();
+    if (ready) leaveFirst(made.id, ready);
     if (files.length) handOver(made.id, files);
     open(made);
   };

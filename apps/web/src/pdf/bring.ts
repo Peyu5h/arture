@@ -117,6 +117,18 @@ export function bringPages(s: PdfSession, files: readonly File[], after?: string
   });
 }
 
+// a form or an agreement of the library, for a file without pages
+export async function beginReady(s: PdfSession, id: string) {
+  const { FILES } = await import("./starters");
+  const spec = Object.hasOwn(FILES, id) ? FILES[id] : undefined;
+  if (!spec || !s.empty) return false;
+  const bytes = await s.work.run("make", spec);
+  await bringPages(s, [
+    new File([bytes as BlobPart], `${spec.title}.pdf`, { type: "application/pdf" }),
+  ]);
+  return true;
+}
+
 export const blankPage = (s: PdfSession, after?: string) =>
   addPages(s, [{ w: s.page?.w ?? A4.w, h: s.page?.h ?? A4.h }], after);
 

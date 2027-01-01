@@ -1,4 +1,4 @@
-import { Cutter, Locked, unlock, write } from "@arture/pdf/write";
+import { Cutter, Locked, made, unlock, write } from "@arture/pdf/write";
 import type { FromWorker, Tasks, ToWorker } from "./protocol";
 import { repack } from "./repack";
 
@@ -24,6 +24,7 @@ async function cut({ file, bytes, ...page }: Tasks["cut"]["give"]) {
 function run(m: ToWorker) {
   if (m.name === "unlock") return free(m.give);
   if (m.name === "cut") return cut(m.give);
+  if (m.name === "make") return made(m.give);
   const { light, ...job } = m.give;
   return write(job, light ? repack : undefined);
 }
