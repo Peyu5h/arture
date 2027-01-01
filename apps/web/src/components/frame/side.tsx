@@ -2,13 +2,14 @@
 
 import { cn } from "@arture/ui";
 import { X } from "lucide-react";
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { asked } from "@/lib/first-ask";
 import { localDocs } from "@/lib/local-docs";
+import { Pull } from "./pull";
 import { EditorRail, type RailItem } from "./rail";
 
 const SIDE =
-  "z-20 flex min-h-0 shrink-0 flex-col border-border bg-surface max-md:order-1 max-md:h-1/2 max-md:border-t md:w-[340px] md:border-r [&[hidden]]:hidden";
+  "z-20 flex min-h-0 shrink-0 flex-col border-border bg-surface max-md:order-1 max-md:h-(--panel,50%) max-md:border-t md:w-[340px] md:border-r [&[hidden]]:hidden";
 
 export type SideState<P extends string> = {
   panel: P | "ask" | null;
@@ -47,18 +48,28 @@ export function Side<P extends string>({
   ask: ReactNode;
   children: (panel: P) => ReactNode;
 }) {
+  const talk = useRef<HTMLDivElement>(null);
+  const beside = useRef<HTMLElement>(null);
+  const close = () => show(null);
   const open = panel === "ask" ? undefined : items.find((i) => i.id === panel);
   return (
     <>
       <EditorRail items={items} panel={panel} met={asks > 0} onPanel={show} />
       {asks > 0 && (
-        <div data-chrome className={SIDE} hidden={panel !== "ask"}>
+        <div ref={talk} data-chrome className={SIDE} hidden={panel !== "ask"}>
+          <Pull panel={talk} onClose={close} />
           {ask}
         </div>
       )}
       {open && (
-        <aside aria-label={open.label} data-chrome className={cn(SIDE, open.className)}>
-          <PanelHead title={open.label} onClose={() => show(null)} />
+        <aside
+          ref={beside}
+          aria-label={open.label}
+          data-chrome
+          className={cn(SIDE, open.className)}
+        >
+          <Pull panel={beside} onClose={close} />
+          <PanelHead title={open.label} onClose={close} />
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{children(open.id)}</div>
         </aside>
       )}
