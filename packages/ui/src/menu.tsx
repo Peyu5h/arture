@@ -14,7 +14,9 @@ type ItemProps = { variant?: "default" | "danger"; shortcut?: string };
 
 function Shortcut({ keys }: { keys?: string }) {
   return keys ? (
-    <span className="ml-auto pl-4 font-mono text-2xs text-fg-subtle">{keys}</span>
+    <span className="ml-auto pl-4 font-mono text-2xs text-fg-subtle pointer-coarse:hidden">
+      {keys}
+    </span>
   ) : null;
 }
 
