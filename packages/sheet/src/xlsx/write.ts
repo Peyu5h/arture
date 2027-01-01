@@ -1,10 +1,11 @@
 import { zipSync } from "fflate";
-import { rectName } from "../a1";
+import { cellName, rectName } from "../a1";
 import type { Book } from "../book";
 import { ROW, type Sheet } from "../sheet";
 import type { TableSpec } from "../specs";
 import { rowsOut, Strings } from "./cells-out";
 import { chartOut, drawingOut } from "./charts-out";
+import { notesOut } from "./notes";
 import { checksOut, rulesOut } from "./rules-out";
 import { Looks } from "./styles-out";
 import { encoded, HEAD } from "./xml";
@@ -20,10 +21,13 @@ const STYLES = {
   red: "Medium3",
 };
 
-type Link = { kind: string; to: string };
+type Link = { kind: string; to: string; out?: boolean };
 const links = (all: Link[]) =>
   `${HEAD}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${all
-    .map((l, i) => `<Relationship Id="rId${i + 1}" Type="${REL}/${l.kind}" Target="${l.to}"/>`)
+    .map(
+      (l, i) =>
+        `<Relationship Id="rId${i + 1}" Type="${REL}/${l.kind}" Target="${encoded(l.to)}"${l.out ? ' TargetMode="External"' : ""}/>`,
+    )
     .join("")}</Relationships>`;
 
 // pieces of text as bytes, so a large sheet is never one enormous string
@@ -89,8 +93,17 @@ export function writeXlsx(book: Book): Uint8Array {
       add(`xl/tables/table${++tables}.xml`, [tableOut(sheet, t, tables)], "spreadsheetml.table");
       near.push({ kind: "table", to: `../tables/table${tables}.xml` });
     }
+    const notes = notesOut(sheet);
+    if (notes) {
+      add(`xl/comments${i + 1}.xml`, [notes.words], "spreadsheetml.comments");
+      files[`xl/drawings/boxes${i + 1}.vml`] = bytes([notes.boxes]);
+      near.push({ kind: "vmlDrawing", to: `../drawings/boxes${i + 1}.vml` });
+      near.push({ kind: "comments", to: `../comments${i + 1}.xml` });
+    }
+    const linked = sheet.notes.filter((n) => n.link);
+    for (const n of linked) near.push({ kind: "hyperlink", to: n.link!, out: true });
     const path = `xl/worksheets/sheet${i + 1}.xml`;
-    add(path, sheetOut(sheet, looks, strings, drawn.length > 0, kept), "spreadsheetml.worksheet");
+    add(path, sheetOut(sheet, looks, strings, near, kept), "spreadsheetml.worksheet");
     if (near.length) files[`xl/worksheets/_rels/sheet${i + 1}.xml.rels`] = bytes([links(near)]);
   });
   const first = Math.max(
@@ -120,7 +133,7 @@ export function writeXlsx(book: Book): Uint8Array {
   ]);
   files["_rels/.rels"] = bytes([links([{ kind: "officeDocument", to: "xl/workbook.xml" }])]);
   files["[Content_Types].xml"] = bytes([
-    `${HEAD}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${types.join("")}</Types>`,
+    `${HEAD}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="vml" ContentType="application/vnd.openxmlformats-officedocument.vmlDrawing"/>${types.join("")}</Types>`,
   ]);
   return zipSync(files, { level: 6 });
 }
@@ -156,7 +169,7 @@ function tableOut(sheet: Sheet, t: Table, n: number): string {
   return `${HEAD}<table ${MAIN} id="${n}" name="Table${n}" displayName="Table${n}" ref="${ref}" totalsRowShown="0">${filter && covers(t, filter) ? `<autoFilter ref="${ref}"/>` : ""}<tableColumns count="${cols.length}">${cols.join("")}</tableColumns><tableStyleInfo name="TableStyle${style}" showFirstColumn="0" showLastColumn="0" showRowStripes="1" showColumnStripes="0"/></table>`;
 }
 
-function* sheetOut(sheet: Sheet, looks: Looks, strings: Strings, charts: boolean, tables: Table[]) {
+function* sheetOut(sheet: Sheet, looks: Looks, strings: Strings, near: Link[], tables: Table[]) {
   const { frozen, filter, merges } = sheet;
   yield `${HEAD}<worksheet ${MAIN} xmlns:r="${REL}"><sheetViews><sheetView workbookViewId="0">`;
   if (frozen.r || frozen.c) {
@@ -174,9 +187,17 @@ function* sheetOut(sheet: Sheet, looks: Looks, strings: Strings, charts: boolean
     yield `<mergeCells count="${merges.length}">${merges.map((m) => `<mergeCell ref="${rectName(m)}"/>`).join("")}</mergeCells>`;
   yield rulesOut(sheet, looks.mark);
   yield checksOut(sheet);
-  if (charts) yield '<drawing r:id="rId1"/>';
+  const ids = (kind: string) => near.flatMap((l, i) => (l.kind === kind ? [`rId${i + 1}`] : []));
+  const linked = sheet.notes.filter((n) => n.link);
+  const to = ids("hyperlink");
+  if (to.length)
+    yield `<hyperlinks>${linked.map((n, i) => `<hyperlink ref="${cellName(n)}" r:id="${to[i]}"/>`).join("")}</hyperlinks>`;
+  for (const id of ids("drawing")) yield `<drawing r:id="${id}"/>`;
+  for (const id of ids("vmlDrawing")) yield `<legacyDrawing r:id="${id}"/>`;
   if (tables.length)
-    yield `<tableParts count="${tables.length}">${tables.map((_, i) => `<tablePart r:id="rId${i + (charts ? 2 : 1)}"/>`).join("")}</tableParts>`;
+    yield `<tableParts count="${tables.length}">${ids("table")
+      .map((id) => `<tablePart r:id="${id}"/>`)
+      .join("")}</tableParts>`;
   yield "</worksheet>";
 }
 

@@ -1,10 +1,11 @@
-import { meet, type Rect } from "../a1";
+import { inside, meet, type Rect } from "../a1";
 import type { Book } from "../book";
 import { shifted } from "../formula";
 import { type Content, isError, isFormula, type Result, type Sheet } from "../sheet";
 import type { FilterRule, FilterSpec, TableSpec } from "../specs";
 import type { StylePatch } from "../style";
 import { colsOf, put } from "./cells";
+import { hang } from "./notes";
 
 export type Done = { ok: true } | { ok: false; error: string };
 
@@ -89,7 +90,11 @@ export function sort(book: Book, sheet: Sheet, area: Rect, keys: SortKey[]): Don
       sheet.looks.get(sheet.rows.id(r), sheet.cols.id(b.c0 + c)),
     ]),
   );
+  const notes = sheet.notes.filter((n) => inside(b, n.r, n.c));
   book.edit(() => {
+    for (const n of notes) hang(sheet, n, null);
+    for (const { r, c, ...note } of notes)
+      hang(sheet, { r: b.r0 + order.indexOf(r - b.r0), c }, note);
     put(sheet, b, (r, c) => {
       const v = old[order[r]!]![c]![0] as Content | undefined;
       return isFormula(v) ? { f: shifted(v.f, sheet.id, [r - order[r]!, 0], book) } : (v ?? null);

@@ -8,6 +8,7 @@ import { type Plan, planOf } from "./batch-plan";
 import { Batch } from "./batch-spec";
 import { clear, type Entry, type } from "./cells";
 import { restyle } from "./looks";
+import { annotate } from "./notes";
 import { addRule, clearRules, setCheck } from "./rules";
 import { addChart, rename } from "./sheets";
 import { summarize } from "./summary";
@@ -83,6 +84,7 @@ function mark(book: Book, sheet: Sheet, plan: Plan) {
     setCheck(book, sheet, at, check);
     sheet.forget();
   }
+  for (const { note, ...cell } of plan.notes) annotate(book, sheet, cell, note);
   if (plan.table) setTable(book, sheet, plan.table.at, plan.table.tone);
   const { filter } = plan;
   if (filter !== undefined) setFilter(book, sheet, filter?.at ?? null);

@@ -5,6 +5,7 @@ export * from "./batch-spec";
 export * from "./cells";
 export * from "./fill";
 export * from "./looks";
+export * from "./notes";
 export * from "./paste";
 export * from "./rules";
 export * from "./sheets";

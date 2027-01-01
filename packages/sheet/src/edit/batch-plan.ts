@@ -1,5 +1,6 @@
 import { type Rect, readRef, refRect } from "../a1";
 import { readInput } from "../input";
+import { addressOf } from "../note";
 import { type CheckSpec, colored, PALE, type RuleSpec } from "../specs";
 import type { Batch } from "./batch-spec";
 import type { Entry } from "./cells";
@@ -38,6 +39,16 @@ export function planOf(q: Batch) {
     unrule: q.unrule.map(area),
     rules: q.rules.map((r) => ({ at: area(r.at), rule: ruleOf(r) })),
     checks: q.checks.map((k) => ({ at: area(k.at), check: checkOf(k, bad) })),
+    notes: q.notes.map(({ at, text, link }) => {
+      const { r0: r, c0: c } = area(at);
+      const to = link && addressOf(link, true);
+      if (link && !to) bad.push(`not an address: ${link}`);
+      return {
+        r,
+        c,
+        note: { ...(text !== undefined && { text }), ...(link !== undefined && { link: to }) },
+      };
+    }),
     table: table && { at: area(table.at), tone: table.tone },
     filter: filter && {
       ...filter,

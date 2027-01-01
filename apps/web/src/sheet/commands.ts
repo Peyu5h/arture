@@ -27,7 +27,7 @@ export const GROUPS = ["Edit", "Insert", "Format", "Data", "View"] as const;
 type Group = (typeof GROUPS)[number];
 type Row = [id: string, label: string, run: (s: Session, desk: Desk) => void, keys?: string];
 
-const ASKS = ["find", "replace", "values", "templates"];
+const ASKS = ["find", "replace", "values", "templates", "note"];
 const commands = (group: Group, rows: Row[]): Any<Desk, Group>[] =>
   rows.map(([id, label, run, keys]) => ({
     id,
@@ -64,6 +64,7 @@ export const COMMANDS: Any<Desk, Group>[] = [
     ["col-right", "Column to the right", (s) => add(s, "cols", true)],
     ["drop-rows", "Delete the rows", (s) => drop(s, "rows")],
     ["drop-cols", "Delete the columns", (s) => drop(s, "cols")],
+    ["note", "Note or link", (s) => s.note(), "Shift F2"],
     ...CHART_TYPES.map((t): Row => [`chart-${t}`, `Chart: ${CHARTS[t]}`, (s) => s.addChart(t)]),
     ["sheet", "New sheet", (s) => s.open(s.book.addSheet())],
     ["templates", "Sheet from a template", (_, d) => d.library()],

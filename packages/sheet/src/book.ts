@@ -15,6 +15,7 @@ const MAPS = [
   "tables",
   "rules",
   "checks",
+  "notes",
 ] as const;
 // what has to be worked out again when a part of a sheet changes
 const STALE: Record<string, string[]> = {
@@ -26,6 +27,7 @@ const STALE: Record<string, string[]> = {
   charts: ["charts"],
   rules: ["rules", "tallies"],
   checks: ["checks"],
+  notes: ["notes"],
 };
 
 export type Change = {

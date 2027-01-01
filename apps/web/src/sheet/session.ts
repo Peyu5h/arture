@@ -30,6 +30,8 @@ export class Session {
   clip: Clip | null = null;
   // a chosen chart, instead of cells
   chart: string | null = null;
+  // the note of the chosen cell is being written
+  noting = false;
   find: { hits: Cell[]; at: number } | null = null;
   // the grid moves to it when it is asked to
   reveal: (c: Cell) => void = () => {};
@@ -120,6 +122,7 @@ export class Session {
     if (!this.editing.pointing) this.editing.finish();
     this.active = id;
     this.chart = null;
+    this.noting = false;
     this.find = null;
     this.changed();
   }
@@ -129,6 +132,7 @@ export class Session {
   select(areas: Rect[], at: Cell, head: Cell = at) {
     this.view.sel = { at, head, areas };
     this.chart = null;
+    this.noting = false;
     this.changed();
   }
   // one cell, or everything from the active one to there
@@ -207,6 +211,12 @@ export class Session {
     this.book.history.redo();
   }
 
+  note = () => {
+    this.chart = null;
+    this.noting = true;
+    this.changed();
+    this.reveal(this.sel.at);
+  };
   addChart(type: Parameters<typeof addChart>[2]["type"]) {
     const { sheet } = this;
     const b = sheet.trimmed(this.block(this.area)) ?? this.area;

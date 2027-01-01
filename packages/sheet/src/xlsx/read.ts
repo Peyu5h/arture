@@ -9,7 +9,6 @@ import { unpack } from "./unpack";
 import { kid, kids } from "./xml";
 
 const LOST: [RegExp, string][] = [
-  [/^xl\/comments|^xl\/threadedComments/, "comments"],
   [/^xl\/media\//, "pictures"],
   [/^xl\/pivotTables\//, "pivot tables"],
   [/vbaProject/, "macros"],

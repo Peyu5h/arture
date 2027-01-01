@@ -12,6 +12,7 @@ export * from "./formula";
 export * from "./functions";
 export * from "./grid";
 export * from "./input";
+export * from "./note";
 export * from "./number";
 export * from "./rules";
 export * from "./say";

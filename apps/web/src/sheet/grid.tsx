@@ -12,6 +12,7 @@ import { Field } from "./field";
 import { FilterMenu } from "./filter-menu";
 import { type Asks, onGridKey } from "./keys";
 import { GridMenu } from "./menu";
+import { NoteCard, placeCard } from "./note-card";
 import type { Session } from "./session";
 import { Suggestions } from "./suggestions";
 import { useSteps } from "./use-session";
@@ -34,6 +35,7 @@ export function Grid({ s, onFind }: { s: Session; onFind: Asks["find"] }) {
   const view = useRef<GridView | null>(null);
   const bar = useRef<HTMLDivElement>(null);
   const grips = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLDivElement>(null);
   const plain = useRef(false);
   const [filter, setFilter] = useState<{ c: number; at: DOMRect } | null>(null);
   const [choice, setChoice] = useState<{ cell: Cell; at: DOMRect } | null>(null);
@@ -44,6 +46,8 @@ export function Grid({ s, onFind }: { s: Session; onFind: Asks["find"] }) {
     view.current = v;
     const fine = matchMedia("(pointer: fine)").matches;
     s.focus = () => {
+      const words = s.noting && card.current?.querySelector("textarea");
+      if (words) return words.focus();
       const el = field.current!;
       // a phone brings up its keyboard only once something is typed
       const mode = fine || s.editing.open ? "" : "none";
@@ -72,6 +76,7 @@ export function Grid({ s, onFind }: { s: Session; onFind: Asks["find"] }) {
       if (inner) inner.style.transform = `translate(${at.side - at.sx}px, ${HEAD - at.sy}px)`;
       followChart(bar.current, s, at);
       placeGrips(grips.current, s, at);
+      placeCard(card.current, s, at);
     };
     v.onDraw = place;
     place();
@@ -145,6 +150,7 @@ export function Grid({ s, onFind }: { s: Session; onFind: Asks["find"] }) {
           </div>
           <Grips view={view} grips={grips} />
           <ChartBar s={s} bar={bar} />
+          <NoteCard s={s} card={card} />
           {/* the field that has the focus stays the same one, so moving is told here */}
           <output className="sr-only">{!o && `${cellName(at)} ${sheet.text(at.r, at.c)}`}</output>
           <div

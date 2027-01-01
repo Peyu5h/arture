@@ -1,4 +1,4 @@
-import { inside, meet, painted, type Rect, type Style } from "@arture/sheet";
+import { addressOf, inside, LINKED, meet, painted, type Rect, type Style } from "@arture/sheet";
 import { borders, fill, snap } from "./borders";
 import type { Layout, Pane } from "./layout";
 import { bar, checked } from "./marked";
@@ -15,6 +15,16 @@ export type Shown = {
   open: { r: number; c: number } | null;
   dpr: number;
 };
+
+// the mark of a cell with a note
+function corner(ctx: CanvasRenderingContext2D, color: string, x: number, y: number, size: number) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x - size, y);
+  ctx.lineTo(x, y);
+  ctx.lineTo(x, y + size);
+  ctx.fill();
+}
 
 // the cells of one part of the view: grounds, hairlines, borders and words, in that order
 export function paintCells(
@@ -39,6 +49,8 @@ export function paintCells(
   const merges = sheet.merges.filter((m) => meet(m, pane));
   const rules = sheet.rules.filter((r) => meet(r, pane));
   const checks = sheet.checks.filter((k) => meet(k, pane));
+  const noted = new Set<string>();
+  for (const n of sheet.notes) if (n.text && inside(pane, n.r, n.c)) noted.add(`${n.r},${n.c}`);
   const tables = sheet.tables.filter((t) => meet(t, pane));
   const items: Item[] = [];
   const edged: { style: Style; x: number; y: number; w: number; h: number }[] = [];
@@ -88,12 +100,14 @@ export function paintCells(
     if (mark?.bar) bar(ctx, mark.bar, box, p);
     if (shown.hits?.has(`${r},${c}`)) fill(ctx, p.hit, x, y, w - line, h - line);
     if (style.top || style.right || style.bottom || style.left) edged.push({ style, x, y, w, h });
+    if (noted.size && noted.has(`${r},${c}`)) corner(ctx, p.select, x + w - line, y, 7 * k);
     if (shown.open && shown.open.r === r && shown.open.c === c) return;
     let words: Style | null = style;
     if (check) words = checked(ctx, check, { sheet, r, c }, box, style, { p, k, dpr: shown.dpr });
     else if (table && r === table.r0 && !style.bold) words = { ...style, bold: true };
     const v = sheet.value(r, c);
     if (!words || v === undefined || v === null || v === "") return;
+    if (typeof v === "string" && !words.color && addressOf(v)) words = { ...words, ...LINKED };
     items.push({ r, c, b, v, style: words });
   };
   for (const { r, y, h } of rows)

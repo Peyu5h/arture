@@ -3,8 +3,9 @@ import { type Cell, inside, type Rect } from "./a1";
 import { Axis, type AxisChange } from "./axis";
 import { leftOut } from "./filter";
 import { fromKept, keptRect, type Places, rectKept } from "./formula";
-import { Grid, keyOf } from "./grid";
+import { Grid, keyOf, unkey } from "./grid";
 import { inputOf, type Value } from "./input";
+import type { Note } from "./note";
 import { written } from "./number";
 import type { ChartSpec, Check, CheckSpec, FilterSpec, Rule, TableSpec } from "./specs";
 import type { Style, StylePatch } from "./style";
@@ -199,6 +200,18 @@ export class Sheet {
   }
   checkAt(r: number, c: number): CheckSpec | undefined {
     return this.checks.find((k) => inside(k, r, c))?.check;
+  }
+  get notes(): (Cell & Note)[] {
+    return this.once("notes", () =>
+      [...(this.part<Note>("notes")?.entries() ?? [])].flatMap(([key, note]) => {
+        const [row, col] = unkey(key);
+        const [r, c] = [this.rows.index(row), this.cols.index(col)];
+        return r < 0 || c < 0 ? [] : [{ ...note, r, c }];
+      }),
+    );
+  }
+  noteAt(r: number, c: number): Note | undefined {
+    return this.part<Note>("notes")?.get(this.key(r, c));
   }
   get filter(): (Rect & FilterSpec) | null {
     return this.once("filter", () => {

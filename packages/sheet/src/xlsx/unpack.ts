@@ -44,7 +44,7 @@ export function unpack(bytes: Uint8Array) {
         const full = to.startsWith("/") ? to.slice(1) : path.slice(0, cut) + to;
         const parts: string[] = [];
         for (const p of full.split("/")) p === ".." ? parts.pop() : p !== "." && parts.push(p);
-        return [r.at.Id!, { path: parts.join("/"), kind: r.at.Type?.split("/").at(-1) ?? "" }];
+        return [r.at.Id!, { path: parts.join("/"), to, kind: r.at.Type?.split("/").at(-1) ?? "" }];
       }),
     );
   };

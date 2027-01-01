@@ -75,6 +75,9 @@ function extras(s: Sheet) {
     ...s.merges.map((m) => said("merged", m)),
     ...s.rules.map((r) => said("rule", r, sayRule(r.rule))),
     ...s.checks.map((k) => said("only this may stand", k, sayCheck(k.check))),
+    ...s.notes.map(({ r, c, text, link }) =>
+      said("note", { r0: r, r1: r, c0: c, c1: c }, short([text, link].filter(Boolean).join(" "))),
+    ),
     ...(s.filter ? [said("filter", s.filter)] : []),
   ];
   return [...placed, ...over.slice(0, EXTRAS)];

@@ -71,7 +71,8 @@ function lines(s: Session): Line[] {
       { label: `Freeze up to row ${b.r1 + 1}`, run: () => freeze(s.book, sheet, "rows", b.r1 + 1) },
       ...clean,
     ];
-  return [...edit, ...rows, null, ...cols, ...clean];
+  const note: Line = { label: "Note or link", keys: "Shift F2", run: s.note };
+  return [...edit, note, null, ...rows, null, ...cols, ...clean];
 }
 function hiddenIn(s: Session, b: Rect, rows: boolean): boolean {
   const { rowTrack, colTrack } = s.sheet;

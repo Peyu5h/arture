@@ -1,6 +1,7 @@
 import { readRef, refRect, scan } from "../a1";
 import type { Book } from "../book";
 import { tidy } from "../edit/cells";
+import { hang } from "../edit/notes";
 import { shifted, toKept } from "../formula";
 import { keyOf } from "../grid";
 import type { Content, Result, Sheet } from "../sheet";
@@ -8,6 +9,7 @@ import type { ChartSpec, FilterSpec, Marks } from "../specs";
 import type { StylePatch } from "../style";
 import { type Read, readCells } from "./cells-in";
 import { anchors, chartOf } from "./charts-in";
+import { linksIn, notesIn } from "./notes";
 import { checksIn, rulesIn } from "./rules-in";
 import type { Files } from "./unpack";
 import { all, down, kid, kids, type Node, parse } from "./xml";
@@ -86,6 +88,14 @@ export function readSheet(o: Job) {
   if (filtered) sheet.y.set("filter", { range: sheet.keep(filtered), by: {} } satisfies FilterSpec);
   if (!rulesIn(sheet, page, o.marks, o.theme)) note(done, "some colours that follow a rule");
   if (!checksIn(sheet, page)) note(done, "some rules for what may be typed");
+  const told = [...near.values()].find((r) => r.kind === "comments");
+  const talk = told && files.tree(told.path);
+  const texts = talk ? notesIn(talk) : new Map<string, string>();
+  const links = linksIn(page, (id) => near.get(id)?.to);
+  for (const ref of new Set([...texts.keys(), ...links.keys()])) {
+    const b = area(ref);
+    if (b) hang(sheet, { r: b.r0, c: b.c0 }, { text: texts.get(ref), link: links.get(ref) });
+  }
   sheet.forget();
   const drawing = [...near.values()].find((r) => r.kind === "drawing");
   if (drawing) charts(o, drawing.path);

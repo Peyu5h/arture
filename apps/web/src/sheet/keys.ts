@@ -109,7 +109,8 @@ export function onGridKey(s: Session, view: GridView, e: KeyboardEvent, ask: Ask
     return true;
   }
   if (e.key === "F2") {
-    s.editing.begin("cell");
+    if (e.shiftKey) s.note();
+    else s.editing.begin("cell");
     return true;
   }
   if (e.key === "Delete" || e.key === "Backspace") {

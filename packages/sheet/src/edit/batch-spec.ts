@@ -80,6 +80,17 @@ export const Batch = z.object({
   rules: z.array(Rule).max(50).default([]).describe("colours that follow what is in the cells"),
   unrule: z.array(At).max(50).default([]).describe("where such rules go"),
   checks: z.array(Check).max(50).default([]).describe("what may stand in the cells"),
+  notes: z
+    .array(
+      z.object({
+        at: z.string().max(10).describe("one cell"),
+        text: z.string().max(4000).optional(),
+        link: z.string().max(2000).optional(),
+      }),
+    )
+    .max(200)
+    .default([])
+    .describe("words about a cell, or the page it opens; empty ones go"),
   table: z
     .object({ at: At, tone: z.enum(TONES).nullable() })
     .optional()

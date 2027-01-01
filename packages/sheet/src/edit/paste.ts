@@ -1,10 +1,12 @@
-import { inside, type Rect, refName, refRect } from "../a1";
+import { type Cell, inside, type Rect, refName, refRect } from "../a1";
 import type { Book } from "../book";
 import { partsOf, shifted, toKept } from "../formula";
+import type { Note } from "../note";
 import { type Content, isFormula, type Sheet } from "../sheet";
 import type { StylePatch } from "../style";
 import { merge, unmerge } from "./area";
 import { colsOf, lay, put, type } from "./cells";
+import { hang } from "./notes";
 
 // what was taken from a sheet, as it was then
 export type Clip = {
@@ -13,6 +15,7 @@ export type Clip = {
   cells: (Content | null)[][];
   looks: (StylePatch | null)[][];
   merges: Rect[];
+  notes: (Cell & Note)[];
   cut: boolean;
 };
 
@@ -28,6 +31,7 @@ export function take(sheet: Sheet, from: Rect, cut = false): Clip {
     cells: each((r, c) => sheet.content(r, c) ?? null),
     looks: each((r, c) => sheet.looks.get(sheet.rows.id(r), sheet.cols.id(c)) ?? null),
     merges: sheet.merges.filter((m) => inside(b, m.r0, m.c0)),
+    notes: sheet.notes.filter((n) => inside(b, n.r, n.c)),
     cut,
   };
 }
@@ -65,6 +69,7 @@ export function paste(
       const rows = source.rows.spans(clip.from.r0, h);
       source.looks.fill(rows, colsOf(source, clip.from), () => null);
       if (clip.merges.length) unmerge(book, source, clip.from);
+      for (const n of clip.notes) hang(source, n, null);
     }
     if (what !== "looks")
       put(sheet, to, (r, c) => {
@@ -90,12 +95,15 @@ export function paste(
         (r, c) => clip.looks[r % h]![c % w]!,
       );
       if (sheet.merges.length) unmerge(book, sheet, to);
-      for (const m of clip.merges)
-        for (let r = to.r0; r <= to.r1; r += h)
-          for (let c = to.c0; c <= to.c1; c += w) {
-            const [dr, dc] = [r - clip.from.r0, c - clip.from.c0];
+      for (const n of sheet.notes) if (inside(to, n.r, n.c)) hang(sheet, n, null);
+      for (let r = to.r0; r <= to.r1; r += h)
+        for (let c = to.c0; c <= to.c1; c += w) {
+          const [dr, dc] = [r - clip.from.r0, c - clip.from.c0];
+          for (const m of clip.merges)
             merge(book, sheet, { r0: m.r0 + dr, r1: m.r1 + dr, c0: m.c0 + dc, c1: m.c1 + dc });
-          }
+          for (const { r: y, c: x, ...note } of clip.notes)
+            hang(sheet, { r: y + dr, c: x + dc }, note);
+        }
     }
     if (clip.cut && source) follow(book, source, clip.from, sheet, to);
   });

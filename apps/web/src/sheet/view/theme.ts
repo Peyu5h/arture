@@ -16,7 +16,6 @@ export type Paint = {
   wash: string;
   hit: string;
   danger: string;
-  link: string;
   family: string;
   tones: string[];
   table: Record<TableSpec["tone"], { head: string; band: string; line: string }>;
@@ -57,7 +56,6 @@ export function paintOf(el: HTMLElement): Paint {
     wash: mix("var(--selection)", dark ? 14 : 8),
     hit: mix("var(--warning)", 34),
     danger: of("var(--danger-text)"),
-    link: of("var(--link)"),
     family: getComputedStyle(el).fontFamily,
     tones: tones(dark),
     table: {
@@ -95,7 +93,6 @@ export const paper = (): Paint => ({
   wash: "transparent",
   hit: "transparent",
   danger: "#b3261e",
-  link: "#1c62c9",
   family: getComputedStyle(document.body).fontFamily,
   tones: LIGHT,
   table: {
