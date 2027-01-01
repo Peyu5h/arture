@@ -6,7 +6,7 @@ import { openMarkdown } from "../convert/markdown";
 import type { Page } from "../session";
 import { FIELD } from "../session";
 import type { StartId } from "../starts";
-import { replaceAll } from "./replace";
+import { joinStep, replaceAll } from "./replace";
 
 // an empty page becomes a filled one, and takes its name if it has none yet
 export async function fill(id: string, editor: Editor, page: Page, what: string) {
@@ -16,9 +16,11 @@ export async function fill(id: string, editor: Editor, page: Page, what: string)
   replaceAll(editor, start.blocks);
   if ((localDocs.get(id)?.title ?? UNTITLED_DOC) === UNTITLED_DOC)
     localDocs.update(id, { title: start.title ?? UNTITLED_DOC });
-  const { COVERS } = await import("../starters");
+  const { COVERS, LOOK_OF } = await import("../starters");
   const cover = Object.hasOwn(COVERS, what) ? COVERS[what] : undefined;
+  joinStep(editor.state);
   if (cover) page.setCover({ src: `/assets/videos/${cover[0]}.webp`, y: cover[1] });
+  if (LOOK_OF[what]) page.setLook(LOOK_OF[what]);
   return true;
 }
 

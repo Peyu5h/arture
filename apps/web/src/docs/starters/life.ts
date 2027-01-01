@@ -179,3 +179,36 @@ export const journal = `# [Weekday], [date]
 **One line to remember the day by**
 
 `;
+
+export const invitation = `# Nora & Jon
+
+<p style="text-align: center">are getting married, and would like you to be there</p>
+
+---
+
+<p style="text-align: center"><strong>Saturday, 20 June</strong></p>
+
+<p style="text-align: center">at three in the afternoon</p>
+
+<p style="text-align: center">The old orchard, Mill Lane 4, Port Alder</p>
+
+---
+
+<p style="text-align: center">Dinner and dancing after that, until the lamps go out.</p>
+
+## Good to know
+**Getting there** Bus 12 stops at the gate. The last one goes back at 1:10.
+
+**What to wear** Shoes that can stand on grass.
+
+**Children** Yes, please. There is a tent with games.
+
+**Gifts** You are coming. That is enough.
+
+## Please answer by 1 May
+- [ ] Tell us how many of you there will be
+- [ ] Tell us what you cannot eat
+- [ ] Name one song
+
+nora.and.jon@example.com · 555 0127
+`;

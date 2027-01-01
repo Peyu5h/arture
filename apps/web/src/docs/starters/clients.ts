@@ -82,3 +82,54 @@ export const release = `# What is new in version 4.2
 
 Something missing or broken? Write to help@example.com. A person reads it.
 `;
+
+export const newsletter = `# Field notes from the garden shop
+
+Number 18 · April · Read it in three minutes
+
+The frost is late this year, so the tomatoes wait one more week. Everything else can go outside now, and the bees are back on the roof.
+
+## What to plant this month
+<!-- columns -->
+### In the sun
+Peas, chard, sweet peas along the fence. Water in the morning, not at night.
+<!-- column -->
+### In the shade
+Ferns and foxglove. They look like nothing for three weeks and then all at once.
+<!-- end columns -->
+
+## The plant we cannot keep in stock
+A small olive tree that survived two winters on our own doorstep. Forty arrive on Thursday, and we put one aside for anyone who answers this letter.
+
+> "Mine has moved house with me twice. It sulks for a month, then it forgives."
+> Nora, who bought the first one
+
+## Come by
+| When | What |
+| --- | --- |
+| Saturday 11 April | Repotting, bring your own pot |
+| Saturday 25 April | Swap seeds and cuttings |
+| Every day but Monday | Coffee until it runs out |
+
+You get this because you asked for it in the shop. Answer with the word stop and we take you off the list.
+`;
+
+export const sorry = `# About your order from 3 May
+
+Dear [name],
+
+We sent your table four days late, and nobody told you. You waited at home on Tuesday for a van that had not left yet. That was our mistake, and I am sorry.
+
+**What happened.** The table was ready on time. We printed the label for the wrong week, and our check at the door did not catch it.
+
+**What we have done.** You have the 45 for delivery back since this morning. It takes two days to show on your account.
+
+**What we have changed.** Every label is now read twice, and you get a message on the day a parcel leaves, not only when it is ordered.
+
+If something about the table is not right, call me and I will sort it out myself: 555 0142.
+
+Kind regards,
+
+Ines Kaya
+Oak and Line
+`;

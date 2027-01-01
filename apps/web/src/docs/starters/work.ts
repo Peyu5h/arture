@@ -158,3 +158,42 @@ Owner: Maya
 ## How we check
 Fifteen minutes on the first Monday of the month. Numbers first, then what gets in the way.
 `;
+
+export const report = `# The year at Harbour Library
+
+Annual report · January to December · For members and the city
+
+> [!NOTE]
+> More people came, fewer books were lost, and the roof is paid for. What we did not manage is the children's corner. It moves to spring.
+
+## In numbers
+| | Last year | This year | Change |
+| --- | --- | --- | --- |
+| Visits | 48,200 | 61,900 | +28% |
+| Books lent | 91,400 | 97,100 | +6% |
+| New cards | 2,310 | 3,480 | +51% |
+| Open hours a week | 42 | 51 | +9 |
+
+## What worked
+### Open until nine
+Two evenings a week, run by volunteers. A third of all new cards were made after six.
+
+### Lending more than books
+Drills, tents and a sewing machine. 640 loans, and two things that never came back.
+
+## What did not
+The children's corner was planned for June. The floor has to be raised first, which we learned in May. The money is kept aside.
+
+## Money
+| Where it came from | Amount |
+| --- | --- |
+| City | 410,000 |
+| Members | 62,000 |
+| Gifts | 38,500 |
+| **Total** | **510,500** |
+
+## Next year
+1. Finish the children's corner by April
+2. Keep both late evenings, and ask whether Sunday is wanted
+3. Replace the lending system before its contract ends in October
+`;
