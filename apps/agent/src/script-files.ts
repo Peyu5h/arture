@@ -8,12 +8,15 @@ export type Script = (ask: string, last: Result | undefined) => LanguageModelV4S
 // what the scripted model does with each kind of file
 const SCRIPTS: Record<keyof typeof FILES, Script> = { photo: photoStep };
 
-// "do bold on 2" presses a button of the editor
+// "do bold on 2" presses a button of the editor, "template use offer" begins from a ready file
 const pressed =
   (script: Script): Script =>
   (ask, last) => {
     const [, id, on] = ask.match(/^do (\S+)(?: on (\S+))?$/) ?? [];
-    return id && !last ? call("do_action", { id, on }) : script(ask, last);
+    const [, way, what] = ask.match(/^template (find|use) (.+)$/) ?? [];
+    if (last) return script(ask, last);
+    if (way) return call("template", { [way]: what });
+    return id ? call("do_action", { id, on }) : script(ask, last);
   };
 
 export const scriptFor = (system: string) =>

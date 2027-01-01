@@ -4,6 +4,7 @@ import { memo, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { useHandUp } from "@/editor/ask/hand-up";
 import type { LineProps } from "@/editor/ask/link";
+import { templateFor } from "../library/for-model";
 import type { FileWork } from "./file";
 import { useWorkTalk } from "./talk";
 
@@ -40,8 +41,11 @@ function Line({ work, ...line }: LineProps & { work: FileWork }) {
   now.current = work;
   const talk = useWorkTalk(line.host, work.id, {
     words: work.words,
-    perform: (tool, input) =>
-      tool === "do_action" ? now.current.act(input) : now.current.perform(tool, input),
+    perform(tool, input) {
+      const { kind, act, fill, perform } = now.current;
+      if (tool === "do_action") return act(input);
+      return tool === "template" ? templateFor(kind, input, fill) : perform(tool, input);
+    },
     body: async () => ({ kind: now.current.kind, doc: await now.current.told() }),
   });
   useHandUp(talk, line);

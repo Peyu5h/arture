@@ -1,9 +1,6 @@
-import type { StartId } from "@/docs/starts";
-
 // what was asked for or chosen on the dashboard, until the editor it opens in takes it
 const ASK = "arture:ask:";
 const FIRST = "arture:first:";
-export type DocStart = StartId;
 export type PhotoJob = "cutout" | `expand ${string}`;
 // a picture back from the photo editor: its layer and the new file
 export type PhotoBack = `photo ${string} ${string}`;
@@ -20,10 +17,7 @@ function take(key: string) {
 }
 export const takeAsk = (id: string) => take(ASK + id);
 
-export function leaveFirst(
-  id: string,
-  what: DocStart | PhotoJob | PhotoBack | `template ${string}`,
-) {
+export function leaveFirst(id: string, what: string) {
   sessionStorage.setItem(FIRST + id, what);
 }
 export const takeFirst = (id: string) => take(FIRST + id);

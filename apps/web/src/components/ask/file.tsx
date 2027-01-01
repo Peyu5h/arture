@@ -1,5 +1,6 @@
 "use client";
 
+import type { Kind } from "@arture/templates/starters";
 import { Starters } from "@arture/ui/agent";
 import type { LucideIcon } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -24,7 +25,7 @@ export type Idea = { title: string; note: string; Icon: LucideIcon; prompt: stri
 export interface FileWork {
   id: string;
   // as the agent knows it, and as people call it
-  kind: string;
+  kind: Kind;
   what: string;
   words: Words;
   // while it is being changed
@@ -36,6 +37,8 @@ export interface FileWork {
   perform: (tool: string, input: unknown) => unknown;
   // does what one of its buttons does
   act: (input: unknown) => unknown;
+  // puts a file of the library into this one while it is empty, by its id
+  fill: (id: string) => Promise<boolean>;
   // before the first request
   greeting: string;
   sub: string;
