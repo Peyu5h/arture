@@ -1,7 +1,7 @@
 import { Photo } from "@arture/photo";
-import { IndexeddbPersistence } from "y-indexeddb";
 import * as Y from "yjs";
 import { read } from "@/components/history/restore";
+import { LocalStore } from "@/lib/local-store";
 import { versions } from "@/lib/versions";
 import { Session } from "./session";
 
@@ -17,7 +17,7 @@ async function inUse(id: string, { photo }: Session) {
 
 export async function openSession(id: string, off: AbortSignal) {
   const ydoc = new Y.Doc();
-  const store = new IndexeddbPersistence(`arture:doc:${id}`, ydoc);
+  const store = new LocalStore(id, ydoc);
   await store.whenSynced;
   const close = async (s?: Session) => {
     s?.close();

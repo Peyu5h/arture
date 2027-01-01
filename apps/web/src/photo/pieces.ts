@@ -25,6 +25,11 @@ const through = async (bytes: Bytes, by: CompressionStream | DecompressionStream
 const pack = (b: Bytes) => through(b, new CompressionStream("deflate-raw"));
 const unpack = (b: Bytes) => through(b, new DecompressionStream("deflate-raw"));
 
+async function readPiece(name: string) {
+  const b = await run<Bytes | undefined>("readonly", (s) => s.get(name));
+  return b ? unpack(b) : null;
+}
+
 // bytes of them, so that stepping back and forth need not wait
 const KEPT = 120e6;
 const LANES = 4;
@@ -55,8 +60,13 @@ export class PieceStore {
     }
     if (!this.asked.has(name)) {
       this.asked.add(name);
-      void run<Bytes | undefined>("readonly", (s) => s.get(name))
-        .then((b) => (b ? unpack(b) : null))
+      void readPiece(name)
+        // another tab names a piece a moment before it has written it
+        .then(async (b) => {
+          if (b) return b;
+          await new Promise((done) => setTimeout(done, 1500));
+          return readPiece(name);
+        })
         .catch(() => null)
         .then((b) => {
           this.asked.delete(name);
