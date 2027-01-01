@@ -90,6 +90,7 @@ test("music plays, fits the video and is one thing", async ({ page }) => {
 test("a video starts from a template and takes your own pictures", async ({ page }) => {
   await open(page);
   await page.getByRole("button", { name: "Start from a template" }).click();
+  await page.getByLabel("Search templates").fill("we went to the sea with friends");
   await page.getByRole("button", { name: "Add Weekend reel" }).click();
   await expect(clips(page, "image")).toHaveCount(5);
   await expect(page.locator("[data-length]")).toHaveText(/15/);
@@ -107,7 +108,10 @@ test("a video starts from a template and takes your own pictures", async ({ page
 test("a template picked on the start screen opens as a video", async ({ page }) => {
   await page.goto("/app");
   await page.getByRole("tab", { name: "Video" }).click();
-  await page.getByRole("button", { name: /^Three tips/ }).click();
+  await page.getByRole("button", { name: /^All templates/ }).click();
+  const library = page.getByRole("dialog", { name: "Templates" });
+  await library.getByLabel("Search templates").fill("explain how to do something");
+  await library.getByRole("button", { name: /^Three tips/ }).click();
   await expect(page).toHaveURL(/\/app\/v\//);
   await expect(clips(page, "image")).toHaveCount(4);
   await expect(page.getByRole("button", { name: "Use your own" })).toBeVisible();

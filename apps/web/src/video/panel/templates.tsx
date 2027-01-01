@@ -1,6 +1,7 @@
 import { Button } from "@arture/ui";
 import { slotsOf, TEMPLATES, type VideoTemplate } from "@arture/video/library";
 import { useMemo, useRef } from "react";
+import { useLibrary } from "@/components/library/use-library";
 import { addFiles } from "../add-media";
 import type { Session } from "../session";
 import { useSession } from "../use-session";
@@ -18,12 +19,19 @@ const ITEMS = TEMPLATES.map((t) => ({
   template: t,
 }));
 
+// found by what somebody wants to make, not only by the words on them
+function useMeant(items: readonly (typeof ITEMS)[number][], query: string) {
+  const found = useLibrary(query, "video", undefined)?.found ?? [];
+  return found.flatMap((s) => items.find((i) => i.id === s.id) ?? []);
+}
+
 export function TemplatesPanel({ session }: { session: Session }) {
   return (
     <Shelf
       what="templates"
       items={ITEMS}
       groups={GROUPS}
+      useHits={useMeant}
       empty="Try what it is for: a trip, a launch, a party."
       className="items-start"
       top={<Samples session={session} />}

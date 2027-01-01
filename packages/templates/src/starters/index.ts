@@ -1,9 +1,10 @@
 import { build, type Options, search } from "@arture/search";
 import { SYNONYMS } from "./synonyms";
 import type { Kind, Starter } from "./types";
+import { VIDEOS } from "./videos";
 
 export { KINDS, type Kind, type Starter } from "./types";
-export const STARTERS: readonly Starter[] = [];
+export const STARTERS: readonly Starter[] = [...VIDEOS];
 export const startersOf = (kind: Kind) => STARTERS.filter((s) => s.kind === kind);
 
 const WEIGHTS = { title: 8, for: 6, occasion: 5, by: 5, note: 4, has: 4, group: 3, mood: 2 };

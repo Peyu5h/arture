@@ -67,7 +67,8 @@ export function byArrows(e: KeyboardEvent<HTMLElement>) {
   best.scrollIntoView({ block: "nearest" });
 }
 
-// a panel of things to add in groups, with a field to search them
+// a panel of things to add in groups, with a field to search them by their words, or in a way of
+// their own
 export function Shelf<T extends { id: string; name: string; about: string; group: string }>({
   what,
   items,
@@ -75,6 +76,7 @@ export function Shelf<T extends { id: string; name: string; about: string; group
   top,
   empty,
   className,
+  useHits = find,
   children,
 }: {
   what: string;
@@ -83,11 +85,12 @@ export function Shelf<T extends { id: string; name: string; about: string; group
   top?: ReactNode;
   empty: string;
   className?: string;
+  useHits?: (items: readonly T[], query: string) => readonly T[];
   children: (item: T) => ReactNode;
 }) {
   const [query, setQuery] = useState("");
   const q = query.trim();
-  const hits = find(items, q);
+  const hits = useHits(items, q);
   const list = (title: string, of: readonly T[]) =>
     of.length > 0 && (
       <section key={title} aria-label={title} className="pb-4">

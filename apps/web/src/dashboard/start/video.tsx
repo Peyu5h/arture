@@ -2,8 +2,22 @@ import { TEMPLATES } from "@arture/video/templates";
 import { Film } from "lucide-react";
 import { useRef } from "react";
 import { VIDEO_SIZES } from "@/lib/presets";
+import { AllTemplates } from "./all-templates";
 import { useMaker } from "./make";
 import { Begin, BlankSheet, fit, row, Sheet } from "./sheet";
+
+// one of each kind; the rest are in the library
+const SHOWN = [
+  "product-teaser",
+  "weekend-reel",
+  "event-promo",
+  "home-tour",
+  "photo-story",
+  "flash-sale",
+  "lesson-opener",
+  "kind-words",
+  "film-opening",
+].flatMap((slug) => TEMPLATES.find((t) => t.slug === slug) ?? []);
 
 export function VideoStarts() {
   const make = useMaker();
@@ -39,7 +53,7 @@ export function VideoStarts() {
       </ul>
       <h2 className="mt-9 font-semibold text-sm">Finished videos to fill in</h2>
       <ul className={`${row} mt-5`}>
-        {TEMPLATES.map((t) => (
+        {SHOWN.map((t) => (
           <Begin
             key={t.slug}
             name={t.title}
@@ -55,6 +69,15 @@ export function VideoStarts() {
             />
           </Begin>
         ))}
+        <AllTemplates
+          kind="video"
+          w={16}
+          h={9}
+          onPick={(s) => {
+            const t = TEMPLATES.find((x) => x.slug === s.id);
+            if (t) make.video(t, { template: t.slug, title: t.title });
+          }}
+        />
       </ul>
     </>
   );
