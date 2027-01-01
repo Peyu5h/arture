@@ -19,6 +19,7 @@ import {
   CornerLeftDown,
   EyeOff,
   Grid2x2,
+  ImageUp,
   Layers,
   Merge,
   PaintBucket,
@@ -29,6 +30,7 @@ import {
   SquareDashed,
   Trash2,
 } from "lucide-react";
+import { swapPicture } from "../bring";
 import { flatten, maskChosen, mergeAll, mergeDown } from "../paint/stamp";
 import { canRetouch, retouch } from "../retouch";
 import type { Session } from "../session";
@@ -59,6 +61,16 @@ const retouchable = (s: Session) => canRetouch(s.layer) && !s.busy;
 const retouchNow = async (s: Session, edit: "cutout" | "enhance") => {
   const r = await retouch(s, s.active!, { edit });
   if (!r.ok) toast.error("That did not work", { description: r.error });
+};
+
+const swapNow = (s: Session) => {
+  const id = s.active!;
+  const input = Object.assign(document.createElement("input"), { type: "file", accept: "image/*" });
+  input.onchange = () => {
+    const file = input.files?.[0];
+    if (file) void swapPicture(s, id, file);
+  };
+  input.click();
 };
 
 const ARROWS = [
@@ -92,6 +104,12 @@ export const LAYERS = commands("Layers", [
     "Rename the layer",
     (s) => s.set("naming", s.active),
     { asks: true, keys: "F2", icon: PencilLine, when: one },
+  ],
+  [
+    "swap",
+    "Swap the picture",
+    swapNow,
+    { asks: true, icon: ImageUp, when: (s) => s.layer?.type === "picture" },
   ],
   [
     "duplicate",
