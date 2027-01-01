@@ -295,12 +295,16 @@ for (const scheme of ["light", "dark"] as const)
     await title(page).click();
     // shown by the pointer above it; half faded in is no state to judge
     await expect(page.locator(".doc-add-cover")).toHaveCSS("opacity", "1");
-    const look = async () =>
-      (
-        await new AxeBuilder({ page })
-          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-          .analyze()
-      ).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`);
+    const look = async () => {
+      // the name in the header fades in when the page scrolls
+      await page.evaluate(() =>
+        Promise.all(
+          document.getAnimations().flatMap((a) => (a instanceof CSSTransition ? a.finished : [])),
+        ),
+      );
+      const axe = new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]);
+      return (await axe.analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`);
+    };
     expect(await look()).toEqual([]);
     await page.getByRole("button", { name: /^Project brief/ }).click();
     await text(page).locator("td").first().click();
