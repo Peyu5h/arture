@@ -67,10 +67,8 @@ test("a page takes another style, keeps it, and gives it back with one undo", as
   await page.getByRole("button", { name: "Page menu" }).click();
   await page.getByRole("menuitemradio", { name: "Warm" }).click();
   await expect(sheet).toHaveAttribute("data-look", "warm");
-  await expect(page.getByRole("textbox", { name: "Document title" })).toHaveCSS(
-    "font-family",
-    /Instrument Serif/,
-  );
+  // the page is out of reach by name while its menu is open
+  await expect(page.locator(".doc-title")).toHaveCSS("font-family", /Instrument Serif/);
   await page.getByRole("menuitemradio", { name: "Report" }).click();
   await page.keyboard.press("Escape");
   await page.reload();
