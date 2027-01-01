@@ -4,6 +4,7 @@ import {
   Captions,
   CaseSensitive,
   Clapperboard,
+  History,
   LayoutTemplate,
   Orbit,
   Shapes,
@@ -23,6 +24,7 @@ export type Shelf =
   | "sounds"
   | "captions"
   | "templates"
+  | "history"
   | "adjust";
 export type Panel = "ask" | Shelf;
 export const NAMES: readonly RailItem<Shelf>[] = [
@@ -35,6 +37,7 @@ export const NAMES: readonly RailItem<Shelf>[] = [
   { id: "animations", label: "Animate", Icon: Orbit },
   { id: "sounds", label: "Sounds", Icon: AudioLines },
   { id: "captions", label: "Captions", Icon: Captions },
+  { id: "history", label: "History", Icon: History },
   // the inspector has its own column on wide screens
   { id: "adjust", label: "Adjust", Icon: SlidersHorizontal, className: "lg:hidden" },
 ];

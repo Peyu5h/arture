@@ -14,6 +14,7 @@ import { type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useS
 import { Actions } from "@/components/actions";
 import { EditorRail } from "@/components/frame/rail";
 import { PanelHead } from "@/components/frame/side";
+import { useKeep } from "@/components/history/use-versions";
 import { typing } from "@/editor/on";
 import { asked, takeFirst } from "@/lib/first-ask";
 import { localDocs } from "@/lib/local-docs";
@@ -46,6 +47,7 @@ const TITLES: Record<Shelf, string> = {
   sounds: "Sounds",
   captions: "Captions",
   templates: "Templates",
+  history: "History",
   adjust: "Adjust",
 };
 const SIDE =
@@ -79,6 +81,7 @@ export function VideoEditor({ id }: { id: string }) {
     setPanel(p);
     if (p === "ask") setAsks((n) => n + 1);
   };
+  useKeep(id, session?.ydoc);
   const [exporting, setExporting] = useState(false);
   const [searching, setSearching] = useState(false);
   const view = useMemo(() => new TimelineView(), []);
