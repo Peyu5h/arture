@@ -5,6 +5,7 @@ import { join } from "node:path";
 const allowed = {
   schema: [],
   search: [],
+  resume: [],
   ui: [],
   engine: ["schema"],
   templates: ["schema", "engine", "assets", "search"],

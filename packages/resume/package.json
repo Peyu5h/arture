@@ -1,0 +1,29 @@
+{
+  "name": "@arture/resume",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./pdf": "./src/out/pdf.ts",
+    "./word": "./src/out/word.ts",
+    "./samples": "./src/samples/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run --test-timeout 20000"
+  },
+  "dependencies": {
+    "docx": "9.21.0",
+    "fontkit": "3.0.0",
+    "pdf-lib": "1.17.1",
+    "yjs": "13.6.33",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "pdfjs-dist": "6.5.438",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}
