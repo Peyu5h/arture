@@ -1,6 +1,7 @@
 import { Button } from "@arture/ui";
 import { type Clip, HEARD_UP_TO, isVisual, valueAt } from "@arture/video";
 import { useState } from "react";
+import { cleanUp, isClean } from "../clean-up";
 import { type Ctx, command } from "../commands";
 import { Section, Slider } from "../controls";
 import { useHeadIn } from "../playhead";
@@ -32,6 +33,17 @@ export function Sound({ ctx, clip, live, set }: Edit & { ctx: Ctx; clip: Clip })
         <p className="px-2 text-fg-muted text-xs">Silent while the speed changes.</p>
       )}
       {!isVisual(clip) && <KeyRow session={session} clip={clip} at={at} set={set} />}
+      {"in" in clip && (
+        <label className="flex h-7 items-center gap-2 px-2 text-xs">
+          <input
+            type="checkbox"
+            checked={isClean(session, clip.asset)}
+            onChange={(e) => void cleanUp(session, clip, e.target.checked)}
+            className="size-3.5 accent-fg"
+          />
+          Take out the noise
+        </label>
+      )}
       {"in" in clip && !("still" in clip && clip.still) && (
         <Button
           className="w-full"
