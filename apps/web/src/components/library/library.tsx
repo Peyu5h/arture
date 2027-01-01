@@ -7,14 +7,14 @@ import { useState } from "react";
 import { SearchField } from "@/components/frame/search-field";
 import { useLibrary } from "./use-library";
 
+// videos have theirs from before, beside their own pictures
 export const pictureOf = ({ kind, id }: Pick<Starter, "kind" | "id">) =>
-  `/starters/${kind}/${id}.webp`;
-const PAGE = "aspect-3/4 bg-white object-cover object-top";
-// pictures and videos have any shape, so those are shown whole
+  kind === "video" ? `/assets/videos/${id}.webp` : `/starters/${kind}/${id}.webp`;
+// these have any shape, so they are shown whole
 const WHOLE = "aspect-square bg-surface-hover object-contain";
 const SHAPE: Record<Kind, string> = {
-  doc: PAGE,
-  pdf: PAGE,
+  doc: "aspect-3/4 bg-white object-cover object-top",
+  pdf: "aspect-3/4 bg-surface-hover object-contain",
   sheet: "aspect-16/10 bg-white object-cover object-top",
   photo: WHOLE,
   video: WHOLE,
