@@ -33,12 +33,7 @@ export function Start({ s, onPick }: { s: PdfSession; onPick: () => void }) {
           Forms and contracts
         </Button>
         {library && (
-          <Library
-            kind="pdf"
-            open
-            onOpenChange={setLibrary}
-            onPick={(t) => void beginReady(s, t.id)}
-          />
+          <Library kind="pdf" open onOpenChange={setLibrary} onPick={(t) => beginReady(s, t.id)} />
         )}
       </div>
     </div>
