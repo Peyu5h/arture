@@ -9,8 +9,8 @@ import {
   rectOf,
   type Sheet,
 } from "@arture/sheet";
-import type { IndexeddbPersistence } from "y-indexeddb";
 import type * as Y from "yjs";
+import type { LocalStore } from "@/lib/local-store";
 import { blockOf, HOME, type Selection, wholeOf } from "./areas";
 import { Calc } from "./calc/calc";
 import { Editing } from "./editing";
@@ -46,7 +46,7 @@ export class Session {
   constructor(
     readonly id: string,
     readonly ydoc: Y.Doc,
-    private store: IndexeddbPersistence | null,
+    private store: LocalStore | null,
   ) {
     this.book = new Book(ydoc);
     if (!this.book.sheets.length) {
@@ -235,9 +235,9 @@ export class Session {
     this.changed();
     clearTimeout(this.keep);
     this.keep = window.setTimeout(() => {
-      // the store says it takes words only, but keeps anything
-      const all: unknown = this.book.sheets.map((s) => [s.id, [...s.results]]);
-      void this.store?.set(RESULTS, all as string);
+      const all = this.book.sheets.map((s) => [s.id, [...s.results]]);
+      // without them it is worked out again
+      this.store?.set(RESULTS, all).catch(() => {});
     }, 800);
   }
 
