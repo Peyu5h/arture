@@ -5,6 +5,7 @@ import { type ReactNode, useSyncExternalStore } from "react";
 import { ModeSwitch } from "@/components/theme-switch";
 import { iconBtn } from "@/editor/toolbar";
 import { localDocs } from "@/lib/local-docs";
+import { Saved } from "./saved";
 
 const icon = { size: 16, strokeWidth: 1.25, absoluteStrokeWidth: true, "aria-hidden": true };
 
@@ -43,7 +44,6 @@ export function EditorHeader({
   // the export button, which needs an open file
   children: ReactNode;
 }) {
-  const saved = steps ? "Saved on this device" : "Opening";
   return (
     <header
       data-chrome
@@ -61,13 +61,7 @@ export function EditorHeader({
           </Button>
         </Tooltip>
         {title ?? <Title id={id} what={what} />}
-        <span title={saved} className="flex shrink-0 items-center gap-1.5 text-fg-subtle text-xs">
-          <span
-            aria-hidden
-            className={cn("size-1.5 rounded-full", steps ? "bg-success" : "bg-fg-subtle")}
-          />
-          <span className="max-xl:sr-only">{saved}</span>
-        </span>
+        <Saved id={id} />
       </div>
       {middle}
       <div className="flex items-center justify-end gap-1">
