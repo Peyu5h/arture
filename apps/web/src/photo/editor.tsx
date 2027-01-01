@@ -86,7 +86,7 @@ export function PhotoEditor({ id }: { id: string }) {
     <TooltipProvider>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: drop target; the button is the way in for keys */}
       <div
-        className="flex h-dvh flex-col bg-bg text-fg"
+        className="flex h-editor flex-col bg-bg text-fg"
         onDragOver={(e) => {
           if (e.dataTransfer.types.includes("Files")) e.preventDefault();
         }}

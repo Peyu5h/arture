@@ -23,7 +23,7 @@ function Colors({ s }: { s: Session }) {
   const well = (label: string, value: string, set: (c: string) => void, className: string) => (
     <span
       className={cn(
-        "absolute size-4.5 rounded-xs ring-1 ring-border-control has-focus-visible:outline-2 has-focus-visible:outline-ring",
+        "absolute size-4.5 rounded-xs pointer-coarse:size-6 ring-1 ring-border-control has-focus-visible:outline-2 has-focus-visible:outline-ring",
         className,
       )}
       style={{ background: value }}
@@ -41,7 +41,7 @@ function Colors({ s }: { s: Session }) {
   );
   return (
     <>
-      <div className="relative size-7 shrink-0">
+      <div className="relative size-7 shrink-0 pointer-coarse:size-9">
         {well("Other colour", back, (c) => s.setColors([front, c]), "right-0 bottom-0")}
         {well("Colour", front, (c) => s.setColors([c, back]), "top-0 left-0")}
       </div>
