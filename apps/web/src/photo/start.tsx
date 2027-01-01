@@ -53,9 +53,9 @@ export function Start({ s, onImport }: { s: Session; onImport: () => void }) {
             kind="photo"
             open
             onOpenChange={setLibrary}
-            onPick={(t) =>
-              void beginReady(s, t.id).then((ok) => ok && localDocs.name(s.id, t.title))
-            }
+            onPick={async (t) => {
+              if (await beginReady(s, t.id)) localDocs.name(s.id, t.title);
+            }}
           />
         )}
       </div>
