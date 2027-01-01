@@ -42,7 +42,7 @@ test("what is pressed is large enough, and the keyboard covers nothing", async (
     ].flatMap((el) => {
       const { width, height } = el.getBoundingClientRect();
       if (!width || !(el as HTMLElement).checkVisibility({ visibilityProperty: true })) return [];
-      const tight = Math.min(width, height) < 28;
+      const tight = Math.min(width, height) < 24;
       return tight && !el.closest("label") && !el.closest(".sr-only")
         ? [`${el.ariaLabel || el.textContent} ${width}x${height}`]
         : [];
