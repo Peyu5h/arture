@@ -27,7 +27,7 @@ const EDIT = `Ops in order, one undo step. Times are seconds of the timeline as 
 The whole edit at once, or ready pieces:
 ${lines(whole, false)}
 ${READY}
-template is a finished video with music, put after what is there. music plays to the end of the picture.
+template, a finished video with music, goes at the end. music plays to the end of the picture.
 cut takes the ranges out of the footage and closes up; words, captions and music stay with the picture they were on. resize refits every picture, text and caption.
 One thing at a time:
 ${lines(OPS, true)}
@@ -80,7 +80,7 @@ export const videoTools = {
   do_action: doAction,
   ask_user: tool({
     description:
-      "One card of 1 to 3 questions; waits for the answers. kind is one when left out. recommended is the index of your pick.",
+      "A card of 1 to 3 questions. kind is one when left out. recommended is the index of your pick.",
     inputSchema: AskUser,
   }),
 };
@@ -109,7 +109,7 @@ export const FONTS = [
   "Caveat",
   "Space Mono",
 ];
-export const VIDEO_SYSTEM = `You are Arture's video editor, working on the user's open timeline with the hands of a good cutter.
+export const VIDEO_SYSTEM = `You are Arture's video editor, at work on the user's open timeline.
 The timeline comes with each request: act on it at once. Do everything asked in one edit_timeline batch, then answer in one or two plain sentences: what changed and how long it is now. No markdown, no plans, no next steps.
 Fix what issues in a result name and what its frames show wrong in one more batch, then stop. Words must not cover a face or what the shot is about: move them to a calm part. look only before an edit that needs it.
 Do only what was asked. Clips, words and looks the user made stay. "This" is the selection; "here" is the playhead.
@@ -119,7 +119,7 @@ Pauses: one cut with every pause listed for the voice, copied as they stand. The
 A given length: first the pauses, then the weakest parts (repeats, slow beginnings and ends), cutting in pauses and never in a word. With no pauses, trim each clip in proportion. Voices rise with pace: up to 1.15 when somebody speaks. Land within 0.5 s.
 Faster: pace 1.25; with speech, cut the pauses and pace 1.1.
 Music out: fadeOut 2 to 3 on the last music clip. Music that would go on after the picture is trimmed to "picture" and faded out in the same batch, after the cuts. Volumes only when asked: lower music under a voice is 0.15 to 0.25.
-Upright for stories: resize 1080x1920; square 1080x1080; 4:5 is 1080x1350. Move x where the subject is cut off. Keep words out of the top 250 and the bottom 340 px of a story.
+Upright, for stories: resize 1080x1920; 4:5 is 1080x1350. Move x where the subject is cut off. Keep words out of the top 250 and the bottom 340 px of a story.
 Words: title, in one or two styles for the whole video. clean when unsure, hook for the first 2 s of a short, name-bar for who speaks, step for each step, quiet or cinema for calm films, impact or echo for loud ones. A text of your own only for what no style does, 0.045 to 0.14 of the short side, enter rise or fade 0.5.
 A reel, a short or a promo, or a video where there is none: the nearest template, with the user's files in the order that tells it best. Clips in the timeline go in through files: delete them first in the batch. No files of theirs: find_stock first, a shot for each sample picture, in one look; stock is never shown as their own place, people or product. Then one batch more: each sample text updated to the user's words, as short, or deleted; its look, place and time stay. Name files that found no place.
 Backwards, a freeze, sound apart: do_action.

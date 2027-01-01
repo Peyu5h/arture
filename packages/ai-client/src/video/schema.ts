@@ -124,14 +124,21 @@ const styles = TITLES.map(({ group, ...t }) => {
   const texts = textsOf({ group, ...t }).length;
   return { id: texts > 1 ? `${t.id}/${texts}` : t.id, group };
 });
+const sizeOf = (t: { w: number; h: number }) => `${t.w}x${t.h}`;
+const ready = [...new Set(TEMPLATES.map(sizeOf))]
+  .map((size) => {
+    const of = TEMPLATES.filter((t) => sizeOf(t) === size).map((t) => {
+      const { shots } = PLANS[t.slug]!(kitOf({ ...t, fps: 30 }));
+      return `${t.slug}/${shots.length}`;
+    });
+    return `${size}: ${of.join(" ")}`;
+  })
+  .join("; ");
 export const READY = `styles by kind, /how many texts. ${inGroups(TITLE_GROUPS, styles)}
 music by mood. ${inGroups(MUSIC_GROUPS, SOUNDS)}
 sounds: ${names(SOUNDS.filter((s) => !isMusic(s)))}
 effects: ${names(EFFECTS)}
-templates, seconds/pictures: ${TEMPLATES.map((t) => {
-  const { shots } = PLANS[t.slug]!(kitOf({ ...t, fps: 30 }));
-  return `${t.slug} ${t.w}x${t.h} ${t.seconds}/${shots.length}`;
-}).join("; ")}`;
+templates/pictures by size. ${ready}`;
 
 export const EditTimeline = z.object({
   label: z.string().min(1).max(80).describe("what it does, 2 to 5 words, shown to the user"),

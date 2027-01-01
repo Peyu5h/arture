@@ -1,6 +1,9 @@
 import { form, words } from "../kit";
 import { calm } from "./calm";
+import { moments } from "./moments";
 import type { PlanOf } from "./plan";
+import { sell } from "./sell";
+import { work } from "./work";
 
 const INK = "#111113";
 const HOT = "#ff5a36";
@@ -378,4 +381,10 @@ const loud: Record<string, PlanOf> = {
   }),
 };
 
-export const PLANS: Readonly<Record<string, PlanOf>> = { ...loud, ...calm };
+export const PLANS: Readonly<Record<string, PlanOf>> = {
+  ...loud,
+  ...calm,
+  ...moments,
+  ...sell,
+  ...work,
+};
