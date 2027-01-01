@@ -13,7 +13,7 @@
 @media (max-width: 767px) {
   .doc-write {
     position: fixed;
-    inset: auto 0.5rem calc(0.5rem + var(--lift));
+    inset: auto 0.5rem calc(0.5rem + var(--keyboard, 0px));
     width: auto;
   }
   .doc-gap {

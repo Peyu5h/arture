@@ -47,7 +47,7 @@ export default function StartList({
         <button
           type="button"
           onClick={onImport}
-          className="rounded-xs text-fg underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
+          className="rounded-xs text-fg underline underline-offset-4 pointer-coarse:py-1.5 focus-visible:outline-2 focus-visible:outline-ring"
         >
           open a Word or Markdown file
         </button>

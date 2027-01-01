@@ -149,7 +149,7 @@ export function DocEditor({ id }: { id: string }) {
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: drop target; the menu is the accessible path
     <div
-      className="doc-app flex h-dvh flex-col bg-bg text-fg"
+      className="doc-app flex h-editor flex-col bg-bg text-fg"
       onDragOver={(e) => e.dataTransfer.types.includes("Files") && e.preventDefault()}
       onDrop={(e) => {
         const file = [...e.dataTransfer.files].find(isWriting);

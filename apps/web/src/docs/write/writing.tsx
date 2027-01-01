@@ -3,7 +3,7 @@
 import { cn } from "@arture/ui";
 import type { Editor } from "@tiptap/core";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useEditorValue, useLift, within } from "../ui/use-editor";
+import { useEditorValue, within } from "../ui/use-editor";
 import { countWords } from "../ui/words";
 import type { Wish } from "./ask";
 import { Bar } from "./bar";
@@ -56,7 +56,6 @@ export default function Writing({
     return { source, target, page, facts };
   });
   const box = useRef<HTMLDivElement>(null);
-  const lift = useLift();
   const writer = useWriter(editor, id);
   const { stage } = writer;
   const stale = useEditorValue(editor, (e) => proposalOf(e)?.state === "stale");
@@ -139,7 +138,6 @@ export default function Writing({
       ref={box}
       role={shown ? "group" : "dialog"}
       aria-label={shown ? "Suggestion by Arture" : "Write with Arture"}
-      style={{ "--lift": `${lift}px` } as React.CSSProperties}
       className={cn(
         "doc-write absolute z-(--z-panel) rounded-lg bg-surface-raised shadow-md",
         shown && "doc-write-bar",

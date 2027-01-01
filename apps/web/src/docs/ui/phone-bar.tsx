@@ -14,7 +14,7 @@ import { addBelow } from "../edit/slash";
 import BlockActions from "./block-actions";
 import { AlignMenu, InkMenu } from "./look-menus";
 import { MarkButtons, TurnMenu } from "./marks";
-import { chip, ic, useLift, useNear } from "./use-editor";
+import { chip, ic, useNear } from "./use-editor";
 
 const tap = `${chip} size-10`;
 
@@ -32,7 +32,6 @@ export function PhoneBar({
 }) {
   const [menu, setMenu] = useState(false);
   const near = useNear();
-  const lift = useLift();
   if (!near && !menu) return null;
   return (
     <div
@@ -40,7 +39,6 @@ export function PhoneBar({
       aria-label="Writing tools"
       data-chrome
       onMouseDown={(e) => e.preventDefault()}
-      style={lift ? { bottom: lift } : undefined}
       className="doc-tools fixed inset-x-0 z-(--z-panel) flex h-11 items-center gap-0.5 overflow-x-auto border-border border-t bg-surface px-1.5 md:hidden"
     >
       <button

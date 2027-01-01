@@ -48,6 +48,9 @@
 .doc-tools {
   bottom: calc(3.5rem + 1px + env(safe-area-inset-bottom));
 }
+html[data-typing] .doc-tools {
+  bottom: var(--keyboard);
+}
 .doc-tools button {
   min-width: 2.5rem;
   height: 2.5rem;
