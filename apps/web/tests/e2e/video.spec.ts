@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { fullDisk } from "./full-disk";
 import {
+  at,
   BUNDLE,
   clips,
   colourAt,
@@ -12,6 +14,7 @@ import {
   open,
   picture,
   seconds,
+  shown,
   start,
 } from "./video-kit";
 
@@ -437,3 +440,27 @@ for (const scheme of ["light", "dark"] as const)
       .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
     expect(bad).toEqual([]);
   });
+
+test("a video open in two tabs is the same in both, footage too", async ({ page, context }) => {
+  await open(page);
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await expect(other.getByText("Start with a clip")).toBeVisible();
+  await page.getByLabel("Choose media to import").setInputFiles(await footage(page));
+  await expect(clips(page)).toHaveCount(1);
+  await expect(clips(other)).toHaveCount(1);
+  await other.bringToFront();
+  await at(other, 30);
+  await expect.poll(() => shown(other)).toBe(30);
+});
+
+test("a cut made while the disk is full is kept in the end", async ({ page }) => {
+  const disk = await fullDisk(page);
+  await start(page);
+  await at(page, 30);
+  await disk.fill();
+  await page.keyboard.press("s");
+  await expect(clips(page)).toHaveCount(2);
+  await disk.recovers();
+  await expect(clips(page)).toHaveCount(2);
+});
