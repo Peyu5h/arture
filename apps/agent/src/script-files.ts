@@ -1,6 +1,6 @@
 import type { LanguageModelV4StreamPart } from "@ai-sdk/provider";
 import { FILES, type FileWork } from "./files";
-import type { results } from "./script-parts";
+import { call, type results } from "./script-parts";
 import { photoStep } from "./script-photo";
 
 type Result = ReturnType<typeof results>[number];
@@ -8,7 +8,15 @@ export type Script = (ask: string, last: Result | undefined) => LanguageModelV4S
 // what the scripted model does with each kind of file
 const SCRIPTS: Record<keyof typeof FILES, Script> = { photo: photoStep };
 
+// "do bold on 2" presses a button of the editor
+const pressed =
+  (script: Script): Script =>
+  (ask, last) => {
+    const [, id, on] = ask.match(/^do (\S+)(?: on (\S+))?$/) ?? [];
+    return id && !last ? call("do_action", { id, on }) : script(ask, last);
+  };
+
 export const scriptFor = (system: string) =>
   Object.entries<FileWork>(FILES).flatMap(([kind, work]) =>
-    system.startsWith(work.system) ? [(SCRIPTS as Record<string, Script>)[kind]!] : [],
+    system.startsWith(work.system) ? [pressed((SCRIPTS as Record<string, Script>)[kind]!)] : [],
   )[0];

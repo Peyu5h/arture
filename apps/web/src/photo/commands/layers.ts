@@ -91,7 +91,7 @@ export const LAYERS = commands("Layers", [
     "rename",
     "Rename the layer",
     (s) => s.set("naming", s.active),
-    { keys: "F2", icon: PencilLine, when: one },
+    { asks: true, keys: "F2", icon: PencilLine, when: one },
   ],
   [
     "duplicate",
@@ -115,31 +115,31 @@ export const LAYERS = commands("Layers", [
   [
     "merge",
     "Merge with the layer below",
-    (s) => void s.work("Merging", () => mergeDown(s, s.active!)),
+    (s) => s.work("Merging", () => mergeDown(s, s.active!)),
     { keys: "Mod E", icon: Merge, when: low },
   ],
   [
     "merge-all",
     "Merge all layers",
-    (s) => void s.work("Merging", () => mergeAll(s)),
+    (s) => s.work("Merging", () => mergeAll(s)),
     { icon: Layers, when: (s) => s.photo.layers.length > 1 },
   ],
   [
     "flatten",
     "Turn into pixels",
-    (s) => void s.work("Turning it into pixels", () => flatten(s, s.active!)),
+    (s) => s.work("Turning it into pixels", () => flatten(s, s.active!)),
     { icon: Grid2x2, when: one },
   ],
   [
     "cutout",
     "Remove the background",
-    (s) => void retouchNow(s, "cutout"),
+    (s) => retouchNow(s, "cutout"),
     { icon: Scissors, when: retouchable },
   ],
   [
     "enhance",
     "Enhance the light and noise",
-    (s) => void retouchNow(s, "enhance"),
+    (s) => retouchNow(s, "enhance"),
     { icon: Sparkles, when: retouchable },
   ],
   [

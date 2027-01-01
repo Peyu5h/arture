@@ -12,7 +12,7 @@ const tools = commands(
     `tool-${id}`,
     label,
     (s) => s.use(id),
-    { keys: key, icon: Icon },
+    { asks: true, keys: key, icon: Icon },
   ]),
 );
 // some share their keys: the first that can be done now has them, so a selection comes before a

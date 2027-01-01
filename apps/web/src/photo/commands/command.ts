@@ -4,7 +4,7 @@ import type { Session } from "../session";
 export const GROUPS = ["Tools", "Edit", "Selection", "Layers", "Picture", "View"] as const;
 export type Group = (typeof GROUPS)[number];
 export type Command = Any<Session, Group>;
-type More = Pick<Command, "keys" | "icon" | "danger" | "name" | "when">;
+type More = Pick<Command, "keys" | "icon" | "danger" | "asks" | "name" | "when">;
 type Row = readonly [id: string, label: string, run: Command["run"], more?: More];
 
 export const commands = (group: Group, rows: readonly Row[]): Command[] =>

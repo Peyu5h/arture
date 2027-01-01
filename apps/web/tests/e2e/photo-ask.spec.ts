@@ -149,3 +149,12 @@ for (const scheme of ["light", "dark"] as const)
       .analyze();
     expect(violations).toEqual([]);
   });
+
+test("it presses the editor's own buttons, and says which ones it cannot", async ({ page }) => {
+  await openPhoto(page);
+  await panel(page, "Ask Arture");
+  await ask(page, "do mirror-y");
+  await shows(page, [0.5, 0.05], GRASS);
+  await ask(page, "do picture-size");
+  await expect(page.getByRole("log").getByText(/only the person can do/)).toBeVisible();
+});

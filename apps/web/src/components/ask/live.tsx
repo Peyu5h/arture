@@ -40,7 +40,8 @@ function Line({ work, ...line }: LineProps & { work: FileWork }) {
   now.current = work;
   const talk = useWorkTalk(line.host, work.id, {
     words: work.words,
-    perform: (tool, input) => now.current.perform(tool, input),
+    perform: (tool, input) =>
+      tool === "do_action" ? now.current.act(input) : now.current.perform(tool, input),
     body: async () => ({ kind: now.current.kind, doc: await now.current.told() }),
   });
   useHandUp(talk, line);

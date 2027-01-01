@@ -11,6 +11,8 @@ import {
 import { useMemo } from "react";
 import { AskFile, type Idea } from "@/components/ask/file";
 import { stepsOf } from "@/components/ask/history";
+import { runNamed } from "@/lib/command";
+import { COMMANDS } from "../commands";
 import type { Session } from "../session";
 import { useSession } from "../use-session";
 import { perform } from "./perform";
@@ -91,6 +93,11 @@ export default function AskPanel({
         steps,
         told: () => told(s),
         perform: (tool, input) => perform(s, tool, input),
+        act: (q) =>
+          runNamed(s, COMMANDS, q, (on) => {
+            if (!s.photo.layer(on)) return `there is no layer "${on}"`;
+            s.pick(on);
+          }),
         greeting: empty ? "What picture do you need?" : "What should we change?",
         sub: empty
           ? "Say what it is for, and Arture finds a photo to begin with."

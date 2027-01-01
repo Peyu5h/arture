@@ -13,11 +13,11 @@ export const EDIT = commands("Edit", [
   ["crop-leave", "Leave the crop", (s) => s.endCrop(false), { keys: "Escape", when: cropping }],
   ["undo", "Undo", (s) => s.undo(), { icon: Undo2, keys: "Mod Z", when: (s) => s.canUndo() }],
   ["redo", "Redo", (s) => s.redo(), { icon: Redo2, keys: "Mod Shift Z", when: (s) => s.canRedo() }],
-  ["search", "Find an action", (s) => s.set("window", "search"), { keys: "Mod K" }],
+  ["search", "Find an action", (s) => s.set("window", "search"), { asks: true, keys: "Mod K" }],
   [
     "copy",
     "Copy what is seen",
-    (s) => void s.work("Copying", () => copy(s)),
+    (s) => s.work("Copying", () => copy(s)),
     { icon: Copy, keys: "Mod C", when: some },
   ],
   [
