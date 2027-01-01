@@ -9,7 +9,7 @@ const INK = 14;
 const ROOM = 18;
 
 // the empty strips round what is on a page; null for one with nothing on it
-export async function marginsOf(s: PdfSession, page: PageNode): Promise<Off | null> {
+async function marginsOf(s: PdfSession, page: PageNode): Promise<Off | null> {
   const zoom = LONG / Math.max(page.w, page.h);
   if (page.source) await s.sheets.ready(page.source, zoom);
   const canvas = document.createElement("canvas");
@@ -35,4 +35,14 @@ export async function marginsOf(s: PdfSession, page: PageNode): Promise<Off | nu
   if (x1 < 0) return null;
   const strip = (px: number) => Math.max(0, Math.round(px / zoom - ROOM));
   return [strip(y0), strip(w - 1 - x1), strip(h - 1 - y1), strip(x0)];
+}
+
+// the strips that are empty on every one of these pages
+export async function sharedMargins(s: PdfSession, pages: readonly PageNode[]) {
+  let all: Off | null = null;
+  for (const page of pages) {
+    const off = await marginsOf(s, page);
+    if (off) all = (all ?? off).map((v, i) => Math.min(v, off[i]!)) as Off;
+  }
+  return all;
 }

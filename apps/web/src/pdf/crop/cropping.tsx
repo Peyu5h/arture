@@ -6,6 +6,7 @@ import { useSession } from "../use-session";
 import { fitWidth, showPage } from "../view";
 import { cropPages, LEAST, type Off, uncropPages } from "./crop";
 
+const ROW = "flex gap-1.5 max-sm:w-full max-sm:[&>*]:flex-1";
 const NONE: Off = [0, 0, 0, 0];
 // the sides a handle pulls: top, right, bottom, left
 const SIDES = ["Top", "Right", "Bottom", "Left"] as const;
@@ -29,6 +30,8 @@ export function Cropping({ s, id }: { s: PdfSession; id: string }) {
   const [off, setOff] = useState<Off>(NONE);
   const some = pagesOf(s).length;
   const [which, setWhich] = useState<"some" | "all">("some");
+  // what fits one page may cut into another
+  const [trimmed, setTrimmed] = useState(false);
   const host = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
 
@@ -58,21 +61,25 @@ export function Cropping({ s, id }: { s: PdfSession; id: string }) {
     s.set("cropping", null);
     vp.canvas.focus();
   };
-  const ids = which === "all" ? s.pages.map((p) => p.id) : pagesOf(s);
+  const idsOf = (pages: typeof which) => (pages === "all" ? s.pages.map((p) => p.id) : pagesOf(s));
+  const ids = idsOf(which);
   const done = () => {
     cropPages(s, new Map(ids.map((p) => [p, off])));
     close();
   };
-  const trim = () =>
+  const trim = (pages: readonly string[]) =>
     s.during("Looking for margins", async () => {
-      const { marginsOf } = await import("./margins");
-      setOff((await marginsOf(s, page)) ?? NONE);
+      const { sharedMargins } = await import("./margins");
+      const all = s.pages.filter((p) => pages.includes(p.id));
+      setOff((await sharedMargins(s, all)) ?? NONE);
+      setTrimmed(true);
     });
   const pull = (e: PointerEvent, sides: readonly number[]) => {
     if (e.button) return;
     e.preventDefault();
     const el = e.currentTarget as HTMLElement;
     el.setPointerCapture(e.pointerId);
+    setTrimmed(false);
     const from = { x: e.clientX, y: e.clientY };
     const move = (m: globalThis.PointerEvent) => {
       const [dx, dy] = [(m.clientX - from.x) / vp.view.zoom, (m.clientY - from.y) / vp.view.zoom];
@@ -90,6 +97,7 @@ export function Cropping({ s, id }: { s: PdfSession; id: string }) {
     const way = e.key === inward ? 1 : e.key === outward ? -1 : 0;
     if (!way) return;
     e.preventDefault();
+    setTrimmed(false);
     setOff(pulled(page, off, side, way * (e.shiftKey ? 20 : 2)));
   };
 
@@ -146,36 +154,43 @@ export function Cropping({ s, id }: { s: PdfSession; id: string }) {
         <div
           role="toolbar"
           aria-label="Crop"
-          className="flex flex-wrap items-center justify-center gap-1.5 rounded-md border border-border bg-surface p-1.5"
+          className="flex flex-wrap items-center gap-1.5 rounded-md border border-border bg-surface p-1.5 max-sm:w-full"
         >
-          {s.pages.length > some && (
-            <SegmentedControl
-              label="Which pages"
-              items={[
-                { value: "some", label: some > 1 ? `${some} pages` : "This page" },
-                { value: "all", label: "All pages" },
-              ]}
-              value={which}
-              onChange={setWhich}
-            />
-          )}
-          <Button onClick={() => void trim()}>Trim margins</Button>
-          {page.source?.off && (
-            <Button
-              onClick={() => {
-                uncropPages(s, ids);
-                close();
-              }}
-            >
-              Whole page
+          <div className={ROW}>
+            {s.pages.length > some && (
+              <SegmentedControl
+                label="Which pages"
+                items={[
+                  { value: "some", label: some > 1 ? `${some} pages` : "This page" },
+                  { value: "all", label: "All pages" },
+                ]}
+                value={which}
+                onChange={(next) => {
+                  setWhich(next);
+                  if (trimmed) void trim(idsOf(next));
+                }}
+              />
+            )}
+            <Button onClick={() => void trim(ids)}>Trim margins</Button>
+            {page.source?.off && (
+              <Button
+                onClick={() => {
+                  uncropPages(s, ids);
+                  close();
+                }}
+              >
+                Whole page
+              </Button>
+            )}
+          </div>
+          <div className={ROW}>
+            <Button variant="ghost" onClick={close}>
+              Cancel
             </Button>
-          )}
-          <Button variant="ghost" onClick={close}>
-            Cancel
-          </Button>
-          <Button variant="primary" disabled={off.every((v) => !v)} onClick={done}>
-            Crop
-          </Button>
+            <Button variant="primary" disabled={off.every((v) => !v)} onClick={done}>
+              Crop
+            </Button>
+          </div>
         </div>
       </div>
     </div>
