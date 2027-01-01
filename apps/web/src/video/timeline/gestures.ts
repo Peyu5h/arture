@@ -68,7 +68,12 @@ export function landing(
 ): Landing {
   const rows = view
     .rows()
-    .filter((r) => r.dataset.kind === o.kind && r.dataset.track !== NEW_TRACK);
+    .filter(
+      (r) =>
+        r.dataset.kind === o.kind &&
+        r.dataset.track !== NEW_TRACK &&
+        !session.tl.store.track(r.dataset.track ?? "")?.locked,
+    );
   const inRow = rows.find((r) => {
     const b = r.getBoundingClientRect();
     return o.at.clientY >= b.top && o.at.clientY < b.bottom;
@@ -223,7 +228,7 @@ export function dragEdge(
 ) {
   const { store } = session.tl;
   const clip = store.clip(id);
-  if (!clip) return;
+  if (!clip || store.isLocked(id)) return;
   session.tl.select([id]);
   const asset = "in" in clip ? store.asset(clip.asset) : undefined;
   const source = asset ? sourceFrames(asset, store.project.fps) : Number.POSITIVE_INFINITY;

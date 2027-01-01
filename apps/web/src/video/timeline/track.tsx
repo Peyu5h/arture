@@ -1,6 +1,17 @@
 import { cn } from "@arture/ui";
 import { type Cut, NEW_TRACK } from "@arture/video";
-import { Captions, CaseSensitive, Eye, EyeOff, Film, Music, Volume2, VolumeX } from "lucide-react";
+import {
+  Captions,
+  CaseSensitive,
+  Eye,
+  EyeOff,
+  Film,
+  Lock,
+  LockOpen,
+  Music,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
 import type { Session } from "../session";
 import { ClipBox, nameOf } from "./clip";
 import { CutHandle } from "./cut";
@@ -42,8 +53,12 @@ export function TrackRow({
   const fresh = track.id === NEW_TRACK;
   const sound = track.clips.some((c) => "asset" in c && cut.assets[c.asset]?.sound);
   const { gesture, tl } = session;
-  const set = (label: string, props: { muted?: boolean; hidden?: boolean }) =>
+  const set = (label: string, props: { muted?: boolean; hidden?: boolean; locked?: boolean }) =>
     session.apply(label, [{ op: "track", id: track.id, props }]);
+  const lock = (locked: boolean) => {
+    set(locked ? "Lock" : "Unlock", { locked });
+    tl.select(tl.selected);
+  };
   const ghost = gesture?.ghost?.trackId === track.id ? gesture.ghost : null;
   const insert = gesture?.insert?.trackId === track.id ? gesture.insert.at : null;
 
@@ -54,7 +69,25 @@ export function TrackRow({
         // covers the gap to the next row, so clips do not show through it
         style={{ width: HEAD, height: height + 6, marginBlock: -3 }}
       >
-        <Kind {...ic} className="mr-auto text-fg-subtle" />
+        {/* what kind of track it is, and the way to lock it */}
+        <button
+          type="button"
+          aria-label={`Lock ${name}`}
+          aria-pressed={!!track.locked}
+          title={track.locked ? "Unlock" : "Lock"}
+          disabled={fresh}
+          onClick={() => lock(!track.locked)}
+          className={cn(btn, "group/kind -ml-1 mr-auto")}
+        >
+          {track.locked ? (
+            <Lock {...ic} />
+          ) : (
+            <>
+              <Kind {...ic} className="text-fg-subtle group-hover/kind:hidden" />
+              <LockOpen {...ic} className="hidden group-hover/kind:block" />
+            </>
+          )}
+        </button>
         {!fresh && track.kind !== "audio" && (
           <button
             type="button"
@@ -85,6 +118,7 @@ export function TrackRow({
           "group/lane relative min-w-0 flex-1 rounded-r-[5px] bg-a-3",
           fresh && "outline-1 outline-border-control outline-dashed -outline-offset-1",
           (track.hidden || (track.kind === "audio" && track.muted)) && "opacity-45",
+          track.locked && "pointer-events-none opacity-60",
         )}
         style={{ height }}
       >

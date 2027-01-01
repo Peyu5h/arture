@@ -51,7 +51,9 @@ export class Timeline {
     return this.selection;
   }
 
-  select(ids: readonly string[]) {
+  select(asked: readonly string[]) {
+    // what is on a locked track is only looked at
+    const ids = asked.filter((id) => !this.store.isLocked(id));
     if (ids.length === this.selection.length && ids.every((id, i) => id === this.selection[i]))
       return;
     this.selection = ids;

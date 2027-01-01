@@ -38,6 +38,7 @@ export const Track = z.object({
   index: z.string(),
   muted: z.boolean().default(false),
   hidden: z.boolean().default(false),
+  locked: z.boolean().optional(),
   style: CaptionStyle.optional().describe("how every caption on a caption track looks"),
 });
 

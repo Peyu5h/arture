@@ -80,7 +80,7 @@ export const AddTrackOp = z.object({
 export const TrackOp = z.object({
   op: z.literal("track"),
   id: Id,
-  props: z.object({ muted: z.boolean(), hidden: z.boolean() }).partial(),
+  props: z.object({ muted: z.boolean(), hidden: z.boolean(), locked: z.boolean() }).partial(),
 });
 export const MoveTrackOp = z.object({ op: z.literal("move_track"), id: Id, to: Position });
 export const DeleteTrackOp = z.object({ op: z.literal("delete_track"), id: Id });

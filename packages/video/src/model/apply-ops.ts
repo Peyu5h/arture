@@ -102,6 +102,7 @@ function applyOne(
         ? store.track(real(op.trackId))
         : usualTrack(tl, op.type, op.start, dur);
       if (op.trackId && !track) return fail(`track ${op.trackId} does not exist`);
+      if (track?.locked) return fail(`track ${op.trackId ?? track.id} is locked`);
       const taken = track ? store.clips(track.id) : [];
       const clip = Clip.safeParse({
         ...op.props,
@@ -169,6 +170,7 @@ function applyOne(
       return OK;
     }
     case "close_gap": {
+      if (store.track(real(op.trackId))?.locked) return fail(`track ${op.trackId} is locked`);
       const clips = store.clips(real(op.trackId));
       if (clips.some((c) => c.start <= op.at && op.at < endOf(c)))
         return fail(`there is a clip at frame ${op.at}, not a gap`);
@@ -183,6 +185,7 @@ function applyOne(
 
   const clip = store.clip(real(op.id));
   if (!clip) return fail(`clip ${op.id} does not exist`);
+  if (store.track(clip.trackId)?.locked) return fail(`${op.id} is on a locked track`);
   const siblings = store.clips(clip.trackId);
 
   switch (op.op) {
@@ -210,6 +213,7 @@ function applyOne(
     case "move": {
       const track = store.track(op.trackId ? real(op.trackId) : clip.trackId);
       if (!track) return fail(`track ${op.trackId} does not exist`);
+      if (track.locked) return fail(`track ${op.trackId} is locked`);
       // reordering on one track closes the place the clip leaves, so nothing else moves apart
       const from = op.insert && track.id === clip.trackId ? clip : null;
       const closed = (t: number) => (from && t >= endOf(from) ? t - from.dur : t);

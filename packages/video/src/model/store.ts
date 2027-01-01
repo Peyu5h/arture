@@ -61,6 +61,10 @@ export class TimelineStore {
     return isClip(i) ? i : undefined;
   }
 
+  isLocked(id: string) {
+    return !!this.track(this.clip(id)?.trackId ?? "")?.locked;
+  }
+
   track(id: string) {
     const i = this.items.get(id);
     return i?.type === "track" ? i : undefined;
