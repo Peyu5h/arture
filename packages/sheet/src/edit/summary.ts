@@ -36,7 +36,10 @@ const fail = (error: string) => ({ ok: false as const, error });
 
 // an area whose first row holds names, added up by what is in one or two of its columns. it is
 // written as formulas on a sheet of its own, so it follows when the numbers change
-export function summarize(book: Book, from: Sheet, b: Rect, spec: SummarySpec, as?: string) {
+export function summarize(book: Book, from: Sheet, at: Rect, spec: SummarySpec, as?: string) {
+  // whole columns are only as long as what is in them
+  const b = from.trimmed(at);
+  if (!b) return fail("there is nothing in it");
   const { rows, cols, value, how, per } = spec;
   if (value === undefined && how !== "count") return fail("say which numbers to work with");
   const down = keysOf(from, b, rows, per);
@@ -94,10 +97,8 @@ export function summarize(book: Book, from: Sheet, b: Rect, spec: SummarySpec, a
 
 const named = (s: Sheet, b: Rect, c: number) => s.text(b.r0, c).trim() || colName(c);
 function freeName(book: Book, want: string) {
-  const clean = want
-    .replace(/[[\]*?/\\:']/g, " ")
-    .trim()
-    .slice(0, 28);
+  const said = want.replace(/[[\]*?/\\:']/g, " ").trim();
+  const clean = said.slice(0, 28) || "Summary";
   let name = clean;
   for (let i = 2; book.idOf(name); i++) name = `${clean} ${i}`;
   return name;

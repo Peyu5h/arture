@@ -59,3 +59,17 @@ it("says why when it cannot", () => {
   expect(summarize(book, sheet, at("A1:D1"), { rows: 1, how: "count" }).ok).toBe(false);
   expect(book.sheets).toHaveLength(1);
 });
+
+it("takes whole columns, and a name no sheet can have", () => {
+  const { book, sheet } = made([
+    ["***", "Sold"],
+    ["a", "1"],
+    ["b", "2"],
+  ]);
+  sheet.forget();
+  const done = summarize(book, sheet, at("A:B"), { rows: 0, value: 1, how: "sum" });
+  if (!done.ok) throw new Error(done.error);
+  const to = book.sheet(done.sheet)!;
+  expect(to.name).toBe("summary");
+  expect(shown(to, "B2:B4")[0]).toEqual(["=SUMIFS(Plan!$B$2:$B$3,Plan!$A$2:$A$3,$A2)"]);
+});
