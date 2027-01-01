@@ -6,6 +6,7 @@ import { useFrame, usePlaying, useSession } from "../use-session";
 import { useDrop } from "./drop";
 import { enclose, scrub } from "./lane";
 import { TimelineMenu } from "./menu";
+import { pinch } from "./pinch";
 import { Marks, Ruler } from "./ruler";
 import { TrackRow } from "./track";
 import { HEAD, RULER } from "./view";
@@ -42,6 +43,8 @@ export function Timeline({ ctx }: { ctx: Ctx }) {
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
   }, [view]);
+
+  useEffect(() => pinch(scroller.current!, view), [view]);
 
   const move = (el: HTMLElement, f: number) => {
     el.style.transform = `translateX(${Math.round(f * view.getState().scale)}px)`;

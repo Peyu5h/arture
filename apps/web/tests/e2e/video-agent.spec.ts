@@ -268,5 +268,9 @@ test("it presses the editor's own buttons, on what is chosen", async ({ page }) 
   await ask(page, "do detach");
   await expect(clips(page)).toHaveCount(2);
   await ask(page, "do export");
-  await expect(dock(page).getByText(/only the person can do|offline model/).last()).toBeVisible();
+  await expect(
+    dock(page)
+      .getByText(/only the person can do|offline model/)
+      .last(),
+  ).toBeVisible();
 });
