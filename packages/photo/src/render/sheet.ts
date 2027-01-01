@@ -1,4 +1,4 @@
-import type { Box } from "../model/place";
+import { type Box, boundsOf } from "../model/place";
 import { type Pieces, TILE } from "../model/schema";
 import { drop, type Format, type Gl, levelsOf, onto, Pass, type Target, target } from "./gl";
 import { COPY } from "./shaders";
@@ -31,7 +31,8 @@ export class Sheet {
   box: Box = { x: 0, y: 0, w: 1, h: 1 };
   private shown = new Map<string, string>();
   private origin: Origin | null = null;
-  private stale = false;
+  // smaller copies that are out of date: of everything, or of a part
+  private stale: boolean | Box = false;
   // while something is being painted on it the document does not know of yet
   held = false;
   private copy: Pass;
@@ -157,15 +158,43 @@ export class Sheet {
       if (id) this.shown.set(k, id);
       else this.shown.delete(k);
   }
+  // the same while a stroke is still going: only the copies of this part, in px of the texture
+  touched(b: Box) {
+    const was = this.stale;
+    if (was === true) return;
+    const corners = [b, { x: b.x + b.w, y: b.y + b.h }];
+    this.stale = was ? boundsOf([was, { x: was.x + was.w, y: was.y + was.h }, ...corners]) : b;
+  }
+  // a large photo is too much to shrink again on every move of a brush
+  private shrink(t: Target, part: Box) {
+    const { gl } = this;
+    const [from, to] = [gl.createFramebuffer(), gl.createFramebuffer()];
+    const level = (at: number, fbo: WebGLFramebuffer, n: number) => {
+      gl.bindFramebuffer(at, fbo);
+      gl.framebufferTexture2D(at, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t.tex, n);
+      return [Math.max(1, t.w >> n), Math.max(1, t.h >> n)] as const;
+    };
+    let [x0, y0, x1, y1] = [part.x, part.y, part.x + part.w, part.y + part.h];
+    for (let n = 1; n < levelsOf(t.w, t.h); n++) {
+      const [pw, ph] = level(gl.READ_FRAMEBUFFER, from, n - 1);
+      const [w, h] = level(gl.DRAW_FRAMEBUFFER, to, n);
+      [x0, y0] = [Math.min(x0 >> 1, w - 1), Math.min(y0 >> 1, h - 1)];
+      [x1, y1] = [Math.min(w, (x1 + 1) >> 1), Math.min(h, (y1 + 1) >> 1)];
+      const [r, b] = [Math.min(pw, x1 * 2), Math.min(ph, y1 * 2)];
+      gl.blitFramebuffer(x0 * 2, y0 * 2, r, b, x0, y0, x1, y1, gl.COLOR_BUFFER_BIT, gl.LINEAR);
+    }
+    gl.deleteFramebuffer(from);
+    gl.deleteFramebuffer(to);
+  }
   // with smaller copies that are up to date
   get tex(): WebGLTexture | null {
     const { gl, target: t } = this;
     if (!t) return null;
-    if (this.stale) {
+    if (this.stale === true) {
       gl.bindTexture(gl.TEXTURE_2D, t.tex);
       gl.generateMipmap(gl.TEXTURE_2D);
-      this.stale = false;
-    }
+    } else if (this.stale) this.shrink(t, this.stale);
+    this.stale = false;
     return t.tex;
   }
 

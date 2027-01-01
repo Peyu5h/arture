@@ -201,7 +201,7 @@ export class Painter {
     const { gl } = this;
     gl.bindTexture(gl.TEXTURE_2D, this.sheet.target!.tex);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
-    this.sheet.painted();
+    this.sheet.touched({ x, y, w, h });
   }
 
   private within(t: Target, { x, y, w, h }: Box, draw: () => void) {
@@ -238,7 +238,7 @@ export class Painter {
         step_: Math.max(1, Math.max(size.w, size.h) / 1600 / this.grain),
       }),
     );
-    this.sheet.painted();
+    this.sheet.touched(part);
   }
 
   // the pieces that were touched, with their px; null where nothing is left to keep
