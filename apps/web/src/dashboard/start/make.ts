@@ -2,7 +2,7 @@ import { toast } from "@arture/ui";
 import { createContext, useContext } from "react";
 import type { Card } from "@/components/cards";
 import type { LocalFile } from "@/lib/blobs";
-import { type DocStart, leaveAsk, leaveFirst, type PhotoJob } from "@/lib/first-ask";
+import { leaveAsk, leaveFirst, type PhotoJob } from "@/lib/first-ask";
 import { type LocalDoc, localDocs, UNTITLED } from "@/lib/local-docs";
 import { handOver, isFootage, isPdf, isWriting } from "@/video/handoff";
 
@@ -38,7 +38,7 @@ export function maker(open: (doc: LocalDoc) => void) {
     if (from.files) handOver(doc.id, from.files);
     open(doc);
   };
-  const doc = (from: { start?: DocStart; file?: File; text?: string } = {}) => {
+  const doc = (from: { start?: string; file?: File; text?: string } = {}) => {
     const file = from.file ?? (from.text && textFile(from.text));
     const made = localDocs.createDoc(file ? { title: plainName(file.name, "Document") } : {});
     if (from.start) leaveFirst(made.id, from.start);

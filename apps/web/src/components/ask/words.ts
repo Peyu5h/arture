@@ -18,10 +18,11 @@ export function labelled({
   const named: typeof tools = {
     ...tools,
     do_action: [`Working on the ${thing}`, `Changed the ${thing}`],
+    template: ["Looking through templates", "Looked through templates"],
   };
   return {
     thing,
-    writes: new Set([...writes, "do_action"]),
+    writes: new Set([...writes, "do_action", "template"]),
     quiet: new Set(["ask_user"]),
     doing: (name, input) => label(input) ?? named[name]?.[0] ?? "Thinking",
     did: (name, input) => label(input) ?? named[name]?.[1] ?? "Done",
