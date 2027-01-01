@@ -171,6 +171,10 @@ export async function accessible(page: Page, parts: string[], first?: () => Prom
     await page.getByRole("radio", { name: theme }).click();
     await expect(page.locator("html")).toHaveClass(new RegExp(`\\b${theme}\\b`));
     await first?.();
+    // colours halfway through a fade are not the ones to judge
+    await page.waitForFunction(() =>
+      document.getAnimations().every((a) => a.effect?.getTiming().iterations === Infinity),
+    );
     let axe = new AxeBuilder({ page });
     for (const part of parts) axe = axe.include(part);
     const { violations } = await axe.analyze();
