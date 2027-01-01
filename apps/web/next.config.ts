@@ -29,6 +29,7 @@ const config: NextConfig = {
     { source: "/fonts/:file*", headers: keep("max-age=2592000") },
     { source: "/pdfjs/:file*", headers: keep("max-age=31536000, immutable") },
     { source: "/ocr/:file*", headers: keep("max-age=31536000, immutable") },
+    { source: "/meaning/:file*", headers: keep("max-age=2592000") },
     { source: "/thumbs/:file*", headers: keep("max-age=86400, stale-while-revalidate=604800") },
   ],
   turbopack: {
