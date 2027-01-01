@@ -1,7 +1,7 @@
 "use client";
 
 import type { Kind, Starter } from "@arture/templates/starters";
-import { cn, Dialog, DialogClose, DialogContent } from "@arture/ui";
+import { cn, Dialog, DialogClose, DialogContent, toast } from "@arture/ui";
 import { X } from "lucide-react";
 import { useState } from "react";
 import { SearchField } from "@/components/frame/search-field";
@@ -37,13 +37,23 @@ export default function Library({
   kind: Kind;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onPick: (s: Starter) => void;
+  onPick: (s: Starter) => unknown;
 }) {
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState<string>();
   const list = useLibrary(query, kind, group);
   const close = list?.found.slice(list.sure) ?? [];
   const sure = list?.found.slice(0, list.sure) ?? [];
+  const pick = async (s: Starter) => {
+    onOpenChange(false);
+    try {
+      await onPick(s);
+    } catch {
+      toast.error("That template did not open", {
+        description: "Look at the connection and try again.",
+      });
+    }
+  };
   const grid = (all: readonly Starter[]) => (
     <ul
       className={cn(
@@ -57,10 +67,7 @@ export default function Library({
         <li key={s.id}>
           <button
             type="button"
-            onClick={() => {
-              onPick(s);
-              onOpenChange(false);
-            }}
+            onClick={() => pick(s)}
             className="group block w-full rounded-sm text-left focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-4"
           >
             {/* biome-ignore lint/performance/noImgElement: small picture made by scripts/starters */}
