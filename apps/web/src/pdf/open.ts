@@ -1,9 +1,9 @@
 import { Engine } from "@arture/engine";
-import { IndexeddbPersistence } from "y-indexeddb";
 import * as Y from "yjs";
 import { usedFonts } from "@/editor/used-fonts";
 import { ensureFont, ensureScripts } from "@/lib/font-catalogue";
 import { images } from "@/lib/images";
+import { LocalStore } from "@/lib/local-store";
 import { PICTURE } from "./bring";
 import { FONT } from "./every/marks";
 import { bringFonts } from "./fonts";
@@ -20,7 +20,7 @@ function readyFonts(engine: Engine) {
 
 export async function openPdf(id: string, off: AbortSignal) {
   const ydoc = new Y.Doc();
-  const store = new IndexeddbPersistence(`arture:doc:${id}`, ydoc);
+  const store = new LocalStore(id, ydoc);
   await store.whenSynced;
   await bringFonts(id, ydoc);
   if (off.aborted) {
