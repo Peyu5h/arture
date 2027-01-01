@@ -8,7 +8,7 @@ import type { Session } from "./session";
 export const LAYER_ACTIONS = [
   "rename",
   "duplicate",
-  "?swap",
+  "?swap-picture",
   "choose-layer",
   "-",
   "forward",

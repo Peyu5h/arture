@@ -46,11 +46,9 @@ test("the agent begins from a ready picture", async ({ page }) => {
 test("a picture is swapped for another that fills its frame", async ({ page }) => {
   await open(page, "rent");
   await expect(page.getByText("1080 × 1350")).toBeVisible();
-  await layers(page).filter({ hasText: "Photo" }).click();
-  await page.keyboard.press("ControlOrMeta+k");
-  await page.getByPlaceholder("Search actions").fill("swap the picture");
+  await layers(page).filter({ hasText: "Photo" }).click({ button: "right" });
   const picker = page.waitForEvent("filechooser");
-  await page.getByRole("option", { name: "Swap the picture" }).click();
+  await page.getByRole("menuitem", { name: "Swap the picture" }).click();
   await (await picker).setFiles(await photo(page));
   const size: [number, number] = [1080, 1350];
   await shows(page, [0.1, 0.1], size, SKY);

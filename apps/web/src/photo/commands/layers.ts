@@ -106,7 +106,7 @@ export const LAYERS = commands("Layers", [
     { asks: true, keys: "F2", icon: PencilLine, when: one },
   ],
   [
-    "swap",
+    "swap-picture",
     "Swap the picture",
     swapNow,
     { asks: true, icon: ImageUp, when: (s) => s.layer?.type === "picture" },
