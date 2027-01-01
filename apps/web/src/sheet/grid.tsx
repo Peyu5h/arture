@@ -16,6 +16,7 @@ import type { Session } from "./session";
 import { Suggestions } from "./suggestions";
 import { useSteps } from "./use-session";
 import { GridView } from "./view/grid";
+import { Grips, placeGrips } from "./view/grips";
 import { HEAD } from "./view/layout";
 import { listen } from "./view/pointer";
 import { SIZE } from "./view/text";
@@ -32,6 +33,7 @@ export function Grid({ s, onFind }: { s: Session; onFind: Asks["find"] }) {
   const floor = useRef<HTMLDivElement>(null);
   const view = useRef<GridView | null>(null);
   const bar = useRef<HTMLDivElement>(null);
+  const grips = useRef<HTMLDivElement>(null);
   const plain = useRef(false);
   const [filter, setFilter] = useState<{ c: number; at: DOMRect } | null>(null);
   const [choice, setChoice] = useState<{ cell: Cell; at: DOMRect } | null>(null);
@@ -40,7 +42,17 @@ export function Grid({ s, onFind }: { s: Session; onFind: Asks["find"] }) {
   useEffect(() => {
     const v = new GridView(s, root.current!, scroller.current!, spacer.current!, canvas.current!);
     view.current = v;
-    s.focus = () => field.current?.focus({ preventScroll: true });
+    const fine = matchMedia("(pointer: fine)").matches;
+    s.focus = () => {
+      const el = field.current!;
+      // a phone brings up its keyboard only once something is typed
+      const mode = fine || s.editing.open ? "" : "none";
+      if (el.inputMode !== mode) {
+        el.inputMode = mode;
+        el.blur();
+      }
+      el.focus({ preventScroll: true });
+    };
     const place = () => {
       const { layout: at } = v;
       const o = s.editing.open;
@@ -59,6 +71,7 @@ export function Grid({ s, onFind }: { s: Session; onFind: Asks["find"] }) {
       const inner = f.firstElementChild as HTMLElement | null;
       if (inner) inner.style.transform = `translate(${at.side - at.sx}px, ${HEAD - at.sy}px)`;
       followChart(bar.current, s, at);
+      placeGrips(grips.current, s, at);
     };
     v.onDraw = place;
     place();
@@ -74,7 +87,7 @@ export function Grid({ s, onFind }: { s: Session; onFind: Asks["find"] }) {
         setChoice({ cell, at: v.place(s.sheet.mergeAt(cell.r, cell.c) ?? rectOf(cell)) });
     };
     asks.current = { find: onFind, filter: ask, list };
-    if (matchMedia("(pointer: fine)").matches) s.focus();
+    if (fine) s.focus();
     return () => {
       off();
       v.close();
@@ -130,6 +143,7 @@ export function Grid({ s, onFind }: { s: Session; onFind: Asks["find"] }) {
               <Charts s={s} />
             </div>
           </div>
+          <Grips view={view} grips={grips} />
           <ChartBar s={s} bar={bar} />
           {/* the field that has the focus stays the same one, so moving is told here */}
           <output className="sr-only">{!o && `${cellName(at)} ${sheet.text(at.r, at.c)}`}</output>

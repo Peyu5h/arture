@@ -72,7 +72,7 @@ export function SheetEditor({ id }: { id: string }) {
   const desk = session && { s: session, find: onFind, show: side.show };
   return (
     <TooltipProvider>
-      <div className="flex h-dvh flex-col bg-bg text-fg">
+      <div className="flex h-editor flex-col bg-bg text-fg">
         <EditorHeader id={id} what="sheet" steps={session} onSearch={() => setSearching(true)}>
           {session ? <Export s={session} /> : <ExportButton disabled />}
         </EditorHeader>

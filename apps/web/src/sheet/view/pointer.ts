@@ -124,7 +124,7 @@ export function listen(view: GridView, { onFilter, onList }: Asked) {
   const twice = (e: MouseEvent) => {
     const at = hit(...local(e));
     if (at.on === "handle") return fillDown(s);
-    if (at.on === "cell") return s.editing.open ? undefined : s.editing.begin("cell");
+    if (at.on === "cell") return s.editing.open || touch ? undefined : s.editing.begin("cell");
     if ((at.on === "cols" || at.on === "rows") && at.edge !== null) {
       if (at.on === "cols") fitCols(s, at.edge);
       else fitRows(s, at.edge);
@@ -132,11 +132,24 @@ export function listen(view: GridView, { onFilter, onList }: Asked) {
   };
 
   let touch = false;
+  let tapped = false;
   const pressed = (e: PointerEvent) => {
     touch = e.pointerType === "touch";
     down(e);
   };
-  const clicked = (e: MouseEvent) => touch && choose(e, hit(...local(e)));
+  // a second tap on a cell types into it
+  const clicked = (e: MouseEvent) => {
+    if (!touch) return;
+    const at = hit(...local(e));
+    const { r, c } = s.sel.at;
+    const again = at.on === "cell" && at.cell.r === r && at.cell.c === c && !s.editing.open;
+    if (!again || s.sel.areas.length > 1 || !tapped) {
+      tapped = true;
+      return choose(e, at);
+    }
+    s.editing.begin("cell");
+    s.focus();
+  };
 
   const hover = (e: PointerEvent) => {
     if (e.buttons) return;
