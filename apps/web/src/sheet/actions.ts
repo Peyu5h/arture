@@ -184,3 +184,12 @@ export function headed(s: Session, b: Rect): boolean {
     cols.some((c) => sheet.style(b.r0, c).bold) && !cols.some((c) => sheet.style(b.r0 + 1, c).bold);
   return words && (below || strong);
 }
+
+// a ready file of the library, as sheets of this one
+export async function addReady(s: Session, id: string) {
+  const { beginHere } = await import("./starts");
+  const first = beginHere(s.book, id);
+  if (first) s.open(first);
+  s.focus();
+  return !!first;
+}

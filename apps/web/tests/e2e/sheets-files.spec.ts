@@ -79,7 +79,7 @@ test("a sheet begins with something on it, or with the rows that were pasted", a
   const starts = page.getByRole("region", { name: "Start with a sheet" });
   await starts.getByRole("button", { name: /Monthly budget/ }).click();
   await expect(page).toHaveURL(/\/app\/x\//);
-  await shows(page, "D10", "145.90");
+  await shows(page, "D11", "145.90");
   await expect(page.getByLabel("Sheet title")).toHaveValue("Monthly budget");
   await expect(page.getByLabel(/^Chart/).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();

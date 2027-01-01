@@ -9,6 +9,7 @@ import {
   Menu,
   MenuContent,
   MenuItem,
+  MenuSeparator,
   MenuTrigger,
   Tooltip,
   toast,
@@ -19,7 +20,7 @@ import { icon, tool } from "./bar/icons";
 import type { Session } from "./session";
 import { useSteps } from "./use-session";
 
-export function Tabs({ s }: { s: Session }) {
+export function Tabs({ s, onLibrary }: { s: Session; onLibrary: () => void }) {
   useSteps(s);
   const [naming, setNaming] = useState<string | null>(null);
   const all = s.book.sheets;
@@ -55,6 +56,8 @@ export function Tabs({ s }: { s: Session }) {
               {x.hidden && <span className="ml-auto text-fg-subtle text-xs">hidden</span>}
             </MenuItem>
           ))}
+          <MenuSeparator />
+          <MenuItem onSelect={onLibrary}>From a template</MenuItem>
         </MenuContent>
       </Menu>
       <div

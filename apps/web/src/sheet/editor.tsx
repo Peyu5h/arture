@@ -8,6 +8,7 @@ import { EditorHeader } from "@/components/editor-header";
 import { Side, useSide } from "@/components/frame/side";
 import { useKeep } from "@/components/history/use-versions";
 import { localDocs } from "@/lib/local-docs";
+import { addReady } from "./actions";
 import { Toolbar } from "./bar/toolbar";
 import { COMMANDS, GROUPS, KEYS } from "./commands";
 import { Export, ExportButton } from "./files/export";
@@ -21,6 +22,7 @@ import type { Session } from "./session";
 import { watchThumbnail } from "./thumbnail";
 
 const PanelBody = dynamic(() => import("./panels/panel").then((m) => m.PanelBody), { ssr: false });
+const Library = dynamic(() => import("@/components/library/library"), { ssr: false });
 const AskPanel = dynamic(() => import("./ask/panel"), { ssr: false });
 
 export function SheetEditor({ id }: { id: string }) {
@@ -28,6 +30,7 @@ export function SheetEditor({ id }: { id: string }) {
   const [error, setError] = useState<string | null>(null);
   const [find, setFind] = useState<{ replacing: boolean; n: number } | null>(null);
   const [searching, setSearching] = useState(false);
+  const [library, setLibrary] = useState(false);
   const side = useSide<Panel>(id);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -69,7 +72,12 @@ export function SheetEditor({ id }: { id: string }) {
     };
   }, [id]);
 
-  const desk = session && { s: session, find: onFind, show: side.show };
+  const desk = session && {
+    s: session,
+    find: onFind,
+    show: side.show,
+    library: () => setLibrary(true),
+  };
   return (
     <TooltipProvider>
       <div className="flex h-editor flex-col bg-bg text-fg">
@@ -106,12 +114,20 @@ export function SheetEditor({ id }: { id: string }) {
                   />
                 )}
               </div>
-              <Footer s={session} />
+              <Footer s={session} onLibrary={() => setLibrary(true)} />
             </main>
           ) : (
             <Skeleton />
           )}
         </div>
+        {library && session && (
+          <Library
+            kind="sheet"
+            open
+            onOpenChange={setLibrary}
+            onPick={(t) => addReady(session, t.id)}
+          />
+        )}
         <Actions
           ctx={desk}
           commands={COMMANDS}

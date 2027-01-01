@@ -45,11 +45,8 @@ async function fill(id: string, doc: Y.Doc): Promise<Results> {
     }
   }
   if (start) {
-    const [{ begin, isSheetStart }, { Book }] = await Promise.all([
-      import("./starts"),
-      import("@arture/sheet"),
-    ]);
-    if (isSheetStart(start)) begin(new Book(doc), start);
+    const [{ begin }, { Book }] = await Promise.all([import("./starts"), import("@arture/sheet")]);
+    begin(new Book(doc), start);
   }
   return [];
 }

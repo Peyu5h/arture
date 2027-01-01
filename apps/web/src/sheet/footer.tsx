@@ -39,7 +39,7 @@ async function sums(sheet: Sheet, sel: Selection, off: AbortSignal): Promise<Sum
   return all;
 }
 
-export function Footer({ s }: { s: Session }) {
+export function Footer({ s, onLibrary }: { s: Session; onLibrary: () => void }) {
   const version = useSteps(s);
   const [now, setNow] = useState<Sums | null>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: any change may change them
@@ -66,7 +66,7 @@ export function Footer({ s }: { s: Session }) {
   };
   return (
     <footer className="flex h-9 shrink-0 items-center gap-2 border-border border-t bg-surface px-1.5">
-      <Tabs s={s} />
+      <Tabs s={s} onLibrary={onLibrary} />
       <output
         aria-label="Of what is chosen"
         className="ml-auto flex shrink-0 items-center gap-3 whitespace-nowrap pl-2 text-fg-muted text-xs tabular-nums"

@@ -4,7 +4,7 @@ import { useMemo, useRef } from "react";
 import { AskFile } from "@/components/ask/file";
 import { stepsOf } from "@/components/ask/history";
 import { runNamed } from "@/lib/command";
-import { goTo } from "../actions";
+import { addReady, goTo } from "../actions";
 import { COMMANDS, type Desk } from "../commands";
 import { useSteps } from "../use-session";
 import { nextIdeas, opening } from "./ideas";
@@ -54,6 +54,7 @@ export default function AskPanel({
             return told(s);
           },
           perform: (tool, input) => perform(s, tool, input, home.current),
+          fill: (what) => addReady(s, what),
           act: (q) =>
             runNamed(desk, COMMANDS, q, (on) =>
               goTo(s, on) ? undefined : `"${on}" names no cells of this file`,

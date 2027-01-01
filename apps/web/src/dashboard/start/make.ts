@@ -4,7 +4,6 @@ import type { Card } from "@/components/cards";
 import type { LocalFile } from "@/lib/blobs";
 import { leaveAsk, leaveFirst, type PhotoJob } from "@/lib/first-ask";
 import { type LocalDoc, localDocs, UNTITLED } from "@/lib/local-docs";
-import { SHEET_STARTS, type SheetStart } from "@/sheet/start-list";
 import { handOver, isFootage, isTable, isWriting } from "@/video/handoff";
 
 const plainName = (file: string, otherwise: string) => file.replace(/\.\w+$/, "") || otherwise;
@@ -14,7 +13,6 @@ function textFile(text: string) {
   const named = first.length <= 80 && !/^\s*([-*+#>|]|\d+[.)])\s/.test(first);
   return new File([named ? `# ${first}\n\n${more.join("\n")}` : text], "Notes.md");
 }
-const named = (s: SheetStart) => SHEET_STARTS.find((x) => x.id === s)!.label;
 type Shape = { w: number; h: number };
 
 // every way to begin something: each makes the document and opens its editor
@@ -47,13 +45,15 @@ export function maker(open: (doc: LocalDoc) => void) {
     if (file) handOver(made.id, [file]);
     open(made);
   };
-  const sheet = (from: { start?: SheetStart; file?: File; text?: string } = {}) => {
+  const sheet = (
+    from: { start?: { id: string; title: string }; file?: File; text?: string } = {},
+  ) => {
     const file = from.file ?? (from.text && new File([from.text], "Pasted rows.csv"));
     const made = localDocs.createSheet({
       ...(file && { title: plainName(file.name, "Sheet") }),
-      ...(from.start && from.start !== "blank" && { title: named(from.start) }),
+      ...(from.start && { title: from.start.title }),
     });
-    if (from.start && from.start !== "blank") leaveFirst(made.id, from.start);
+    if (from.start) leaveFirst(made.id, from.start.id);
     if (file) handOver(made.id, [file]);
     open(made);
   };

@@ -114,7 +114,7 @@ export function Palette({
             item(
               label,
               <Table2 />,
-              () => make.sheet({ start: id }),
+              () => make.sheet(id === "blank" ? {} : { start: { id, title: label } }),
               "Sheet",
               "new spreadsheet excel",
             ),

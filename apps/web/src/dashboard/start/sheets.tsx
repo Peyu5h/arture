@@ -1,6 +1,7 @@
 import { FileUp } from "lucide-react";
 import { type ReactNode, useRef } from "react";
 import { SHEET_STARTS, type SheetStart } from "@/sheet/start-list";
+import { AllTemplates } from "./all-templates";
 import { useMaker } from "./make";
 import { Begin, row, Sheet } from "./sheet";
 
@@ -91,13 +92,16 @@ export function SheetStarts() {
             key={s.id}
             name={s.label}
             note={s.note}
-            onClick={() => make.sheet({ start: s.id })}
+            onClick={() =>
+              make.sheet(s.id === "blank" ? {} : { start: { id: s.id, title: s.label } })
+            }
           >
             <Sheet {...box}>
               <Art id={s.id} />
             </Sheet>
           </Begin>
         ))}
+        <AllTemplates kind="sheet" w={box.w} h={box.h} onPick={(start) => make.sheet({ start })} />
         <Begin name="Open a file" note="Excel or CSV" onClick={() => input.current?.click()}>
           <Sheet {...box} className="border-dashed">
             <FileUp size={20} strokeWidth={1.25} absoluteStrokeWidth />

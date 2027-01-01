@@ -21,12 +21,13 @@ export type Desk = {
   s: Session;
   find: (replacing: boolean) => void;
   show: (panel: Panel) => void;
+  library: () => void;
 };
 export const GROUPS = ["Edit", "Insert", "Format", "Data", "View"] as const;
 type Group = (typeof GROUPS)[number];
 type Row = [id: string, label: string, run: (s: Session, desk: Desk) => void, keys?: string];
 
-const ASKS = ["find", "replace", "values"];
+const ASKS = ["find", "replace", "values", "templates"];
 const commands = (group: Group, rows: Row[]): Any<Desk, Group>[] =>
   rows.map(([id, label, run, keys]) => ({
     id,
@@ -65,6 +66,7 @@ export const COMMANDS: Any<Desk, Group>[] = [
     ["drop-cols", "Delete the columns", (s) => drop(s, "cols")],
     ...CHART_TYPES.map((t): Row => [`chart-${t}`, `Chart: ${CHARTS[t]}`, (s) => s.addChart(t)]),
     ["sheet", "New sheet", (s) => s.open(s.book.addSheet())],
+    ["templates", "Sheet from a template", (_, d) => d.library()],
     ["copy-sheet", "Copy of this sheet", (s) => s.open(copySheet(s.book, s.sheet))],
   ]),
   ...commands("Format", [
