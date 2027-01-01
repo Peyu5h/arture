@@ -34,6 +34,8 @@ export interface FileWork {
   told: () => string | Promise<string>;
   // runs a tool of the agent on it
   perform: (tool: string, input: unknown) => unknown;
+  // does what one of its buttons does
+  act: (input: unknown) => unknown;
   // before the first request
   greeting: string;
   sub: string;

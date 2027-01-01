@@ -32,6 +32,8 @@ export const pdfStep: Script = (ask, last) => {
       { do: "move", pages: [2], before: 1 },
       { do: "turn", pages: [1], by: 180 },
     ]);
+  if (/\bmargins\b/i.test(ask))
+    return edit("Trim the margins", [{ do: "crop", pages: [1, 2], cut: "margins" }]);
   if (/\bwrong\b/i.test(ask))
     return edit("Change two things", [
       { do: "text", page: 1, text: "New", x: 60, y: 200 },

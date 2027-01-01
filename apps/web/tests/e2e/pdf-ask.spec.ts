@@ -98,3 +98,27 @@ test("a batch with a mistake changes nothing", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Undo", exact: true }).first()).toBeDisabled();
   expect(await texts((await save(page)).bytes)).toEqual(["one"]);
 });
+
+test("it trims margins, by what both pages need", async ({ page }) => {
+  await openPdf(page, [upload("Lease.pdf", await sample(["Short", "A much longer line"]))]);
+  await count(page, "2 pages");
+  await panel(page, "Ask Arture");
+  await ask(page, "Take the margins off");
+  await done(page, "Trim the margins");
+  const doc = await getDocument({ data: (await save(page)).bytes.slice() }).promise;
+  const [a, b] = await Promise.all([1, 2].map(async (n) => (await doc.getPage(n)).view));
+  expect(a).toEqual(b);
+  expect(a![2]! - a![0]!).toBeLessThan(300);
+});
+
+test("it presses the editor's own buttons, on the pages it names", async ({ page }) => {
+  await openPdf(page, [upload("Lease.pdf", await sample(["One", "Two", "Three"]))]);
+  await count(page, "3 pages");
+  await panel(page, "Ask Arture");
+  await ask(page, "do sign");
+  await expect(log(page).getByText(/only the person can do "Sign"/)).toBeVisible();
+  await ask(page, "do page-delete on 2-3");
+  await done(page, "Changed the file");
+  await panel(page, "Pages");
+  await count(page, "1 page");
+});

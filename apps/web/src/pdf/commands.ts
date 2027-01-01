@@ -87,6 +87,7 @@ export const COMMANDS: readonly Cmd[] = [
     keys: "Mod F",
     icon: TextSearch,
     when: (s) => !s.empty,
+    asks: true,
     run: (s) => s.set("finding", true),
   },
   {
@@ -95,6 +96,7 @@ export const COMMANDS: readonly Cmd[] = [
     group: "Edit",
     keys: "Mod K",
     icon: Search,
+    asks: true,
     run: (s) => s.set("searching", true),
   },
   {
@@ -104,6 +106,7 @@ export const COMMANDS: readonly Cmd[] = [
     keys: "Mod P",
     icon: Printer,
     when: (s) => !s.empty,
+    asks: true,
     run: (s) => void s.during("Preparing", async () => (await import("./save/print")).print(s)),
   },
   {
@@ -113,6 +116,7 @@ export const COMMANDS: readonly Cmd[] = [
     keys: "S",
     icon: Signature,
     when: (s) => !s.empty,
+    asks: true,
     run: (s) => s.set("signing", "here"),
   },
   {
@@ -121,6 +125,7 @@ export const COMMANDS: readonly Cmd[] = [
     group: "Tools",
     icon: ImagePlus,
     when: (s) => !s.empty,
+    asks: true,
     run: (s) => s.set("picturing", true),
   },
   {
@@ -129,6 +134,7 @@ export const COMMANDS: readonly Cmd[] = [
     group: "Tools",
     icon: ScanText,
     when: (s) => !s.empty,
+    asks: true,
     run: (s) => s.set("scanning", true),
   },
   {
@@ -157,6 +163,7 @@ export const COMMANDS: readonly Cmd[] = [
     icon: Crop,
     name: several("Crop page", "Crop pages"),
     when: (s) => !s.empty,
+    asks: true,
     run: (s) => s.set("cropping", pagesOf(s)[0] ?? null),
   },
   {
@@ -179,6 +186,7 @@ export const COMMANDS: readonly Cmd[] = [
     label: "Add pages from files",
     group: "Pages",
     icon: Files,
+    asks: true,
     run: (s) => s.set("picking", pagesOf(s).at(-1) ?? null),
   },
   {
@@ -187,6 +195,7 @@ export const COMMANDS: readonly Cmd[] = [
     group: "Pages",
     icon: FileOutput,
     name: several("Save page as its own file", "Save pages as their own file"),
+    asks: true,
     run: (s) => s.set("saving", "chosen"),
   },
   {
@@ -206,6 +215,7 @@ export const COMMANDS: readonly Cmd[] = [
       group: "Tools",
       keys: key,
       icon: Icon,
+      asks: true,
       run: (s) => s.use(id),
     }),
   ),

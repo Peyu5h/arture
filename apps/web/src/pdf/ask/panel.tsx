@@ -2,6 +2,8 @@ import { EyeOff, FileText, Highlighter, ListChecks, PenLine, TextQuote } from "l
 import { useMemo } from "react";
 import { AskFile, type Idea } from "@/components/ask/file";
 import { stepsOf } from "@/components/ask/history";
+import { runNamed } from "@/lib/command";
+import { COMMANDS } from "../commands";
 import type { PdfSession } from "../session";
 import { useSession } from "../use-session";
 import { perform } from "./perform";
@@ -66,6 +68,18 @@ export default function AskPanel({
         steps,
         told: () => told(s),
         perform: (tool, input) => perform(s, tool, input),
+        // on pages by their numbers, such as 2 or 2-5, or on a thing by its id
+        act: (q) =>
+          runNamed(s, COMMANDS, q, (on) => {
+            if (s.engine.store.get(on)) {
+              s.engine.select([on]);
+              return;
+            }
+            const [from = 0, to = from] = on.split("-").map(Number);
+            const pages = s.pages.slice(from - 1, to);
+            if (!from || !pages.length) return `there is no page or thing "${on}"`;
+            s.choose(pages.map((p) => p.id));
+          }),
         greeting: s.empty ? "Add a file first" : "What should I do with this file?",
         sub: s.empty
           ? "Then ask about it, or have it changed."
