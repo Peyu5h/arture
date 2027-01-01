@@ -1,4 +1,4 @@
-export const KINDS = ["doc", "sheet", "photo", "pdf", "video"] as const;
+export const KINDS = ["doc", "sheet", "photo", "pdf", "video", "resume"] as const;
 export type Kind = (typeof KINDS)[number];
 
 // a filled file somebody begins from. what is in it is kept with its editor

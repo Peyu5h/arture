@@ -15,6 +15,7 @@ const WHOLE = "aspect-square bg-surface-hover object-contain";
 const SHAPE: Record<Kind, string> = {
   doc: "aspect-3/4 bg-white object-cover object-top",
   pdf: "aspect-3/4 bg-surface-hover object-contain",
+  resume: "aspect-[210/297] bg-white object-cover object-top",
   sheet: "aspect-16/10 bg-white object-cover object-top",
   photo: WHOLE,
   video: WHOLE,
@@ -25,6 +26,7 @@ const HINT: Record<Kind, string> = {
   photo: "Say what you need, such as: a picture for a shop sale",
   pdf: "Say what you need, such as: let a tenant sign something",
   video: "Say what you need, such as: show off a new product",
+  resume: "Say what you do, such as: I look after patients",
 };
 
 // every file to begin from, found by what somebody wants to do
