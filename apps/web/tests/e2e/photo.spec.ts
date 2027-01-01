@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { fullDisk } from "./full-disk";
 import {
   GRASS,
   layers,
@@ -210,4 +211,29 @@ test("right click menus, sizes and the search for actions", async ({ page }) => 
   const row = async (y: number) => seen(page, 0.5, y, [300, 400]);
   await expect.poll(async () => near(await row(0.6), SKY)).toBe(true);
   expect(near(await row(0.2), SKY)).toBe(false);
+});
+
+test("a photo open in two tabs is the same in both, paint too", async ({ page, context }) => {
+  await openPhoto(page);
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await expect(layers(other)).toHaveCount(1);
+  await ready(other);
+  await page.bringToFront();
+  await page.keyboard.press("b");
+  await stroke(page, [0.3, 0.25], [0.7, 0.25]);
+  const now = await seen(page, 0.5, 0.25);
+  expect(near(now, SKY)).toBe(false);
+  await other.bringToFront();
+  await shows(other, [0.5, 0.25], now);
+});
+
+test("a layer made while the disk is full is kept in the end", async ({ page }) => {
+  const disk = await fullDisk(page);
+  await openPhoto(page);
+  await disk.fill();
+  await page.keyboard.press("Control+j");
+  await expect(layers(page)).toHaveCount(2);
+  await disk.recovers();
+  await expect(layers(page)).toHaveCount(2);
 });
