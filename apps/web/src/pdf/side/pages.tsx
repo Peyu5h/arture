@@ -7,7 +7,7 @@ import { ready } from "@/lib/command";
 import { command } from "../commands";
 import { PAGES_LIST } from "../keys";
 
-import { movePages, removePages } from "../pages";
+import { movePages, removePages, shiftPages } from "../pages";
 import type { PageNode, PdfSession } from "../session";
 import { useSession } from "../use-session";
 import { showPage } from "../view";
@@ -17,6 +17,9 @@ const MENU = [
   "turn-left",
   "turn-right",
   "page-crop",
+  "-",
+  "page-back",
+  "page-on",
   "-",
   "page-copy",
   "page-blank",
@@ -68,10 +71,7 @@ export function PagesPanel({ s }: { s: PdfSession }) {
     const step = way && e.altKey ? Math.sign(way) : way;
     if (step && e.altKey) {
       e.preventDefault();
-      const ids = chosen.has(pages[i]!.id) ? moved() : [pages[i]!.id];
-      const at = pages.map((p) => p.id);
-      const edge = step > 0 ? at.indexOf(ids.at(-1)!) + 2 : at.indexOf(ids[0]!) - 1;
-      if (edge >= 0 && edge <= pages.length) movePages(s, ids, at[edge] ?? null);
+      shiftPages(s, chosen.has(pages[i]!.id) ? moved() : [pages[i]!.id], step > 0 ? 1 : -1);
     } else if (step && pages[i + step]) {
       e.preventDefault();
       choose({ shiftKey: e.shiftKey, metaKey: false, ctrlKey: false }, i + step);

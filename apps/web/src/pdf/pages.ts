@@ -97,6 +97,19 @@ export function removePages(s: PdfSession, ids: readonly string[]) {
   s.choose([]);
 }
 
+// one place on or back. false at the ends
+export function canShift({ pages }: PdfSession, ids: readonly string[], by: 1 | -1) {
+  const edge =
+    by > 0 ? pages.findLast((p) => ids.includes(p.id)) : pages.find((p) => ids.includes(p.id));
+  return !!edge && edge !== pages.at(by > 0 ? -1 : 0);
+}
+export function shiftPages(s: PdfSession, ids: readonly string[], by: 1 | -1) {
+  if (!canShift(s, ids, by)) return;
+  const all = s.pages.map((p) => p.id);
+  const at = all.map((id) => ids.includes(id));
+  movePages(s, ids, all[by > 0 ? at.lastIndexOf(true) + 2 : at.indexOf(true) - 1] ?? null);
+}
+
 // puts pages before another one, or at the end, in the order they have
 export function movePages(s: PdfSession, ids: readonly string[], before: string | null) {
   const all = s.pages.map((p) => p.id);

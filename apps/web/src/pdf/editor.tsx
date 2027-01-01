@@ -68,7 +68,7 @@ export function PdfEditor({ id }: { id: string }) {
 
   return (
     <TooltipProvider>
-      <div className="flex h-dvh flex-col bg-bg text-fg">
+      <div className="flex h-editor flex-col bg-bg text-fg">
         <EditorHeader
           id={id}
           what="PDF"

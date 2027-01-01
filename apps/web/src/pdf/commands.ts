@@ -1,4 +1,6 @@
 import {
+  ArrowDown,
+  ArrowUp,
   Copy,
   CopyPlus,
   Crop,
@@ -24,7 +26,7 @@ import {
 import { duplicate, remove } from "@/editor/actions";
 import type { Command } from "@/lib/command";
 import { blankPage } from "./bring";
-import { copyPages, removePages, turnPages } from "./pages";
+import { canShift, copyPages, removePages, shiftPages, turnPages } from "./pages";
 import type { PdfSession } from "./session";
 import { ALL_TOOLS } from "./tools";
 import { fitWidth } from "./view";
@@ -165,6 +167,24 @@ export const COMMANDS: readonly Cmd[] = [
     when: (s) => !s.empty,
     asks: true,
     run: (s) => s.set("cropping", pagesOf(s)[0] ?? null),
+  },
+  {
+    id: "page-back",
+    label: "Move page earlier",
+    group: "Pages",
+    icon: ArrowUp,
+    name: several("Move page earlier", "Move pages earlier"),
+    when: (s) => canShift(s, pagesOf(s), -1),
+    run: (s) => shiftPages(s, pagesOf(s), -1),
+  },
+  {
+    id: "page-on",
+    label: "Move page later",
+    group: "Pages",
+    icon: ArrowDown,
+    name: several("Move page later", "Move pages later"),
+    when: (s) => canShift(s, pagesOf(s), 1),
+    run: (s) => shiftPages(s, pagesOf(s), 1),
   },
   {
     id: "page-copy",
