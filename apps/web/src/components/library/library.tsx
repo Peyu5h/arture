@@ -9,7 +9,16 @@ import { useLibrary } from "./use-library";
 
 export const pictureOf = ({ kind, id }: Pick<Starter, "kind" | "id">) =>
   `/starters/${kind}/${id}.webp`;
-const WIDE: readonly Kind[] = ["sheet", "video"];
+const PAGE = "aspect-3/4 bg-white object-cover object-top";
+// pictures and videos have any shape, so those are shown whole
+const WHOLE = "aspect-square bg-surface-hover object-contain";
+const SHAPE: Record<Kind, string> = {
+  doc: PAGE,
+  pdf: PAGE,
+  sheet: "aspect-16/10 bg-white object-cover object-top",
+  photo: WHOLE,
+  video: WHOLE,
+};
 const HINT: Record<Kind, string> = {
   doc: "Say what you need, such as: tell my team what happened this week",
   sheet: "Say what you need, such as: see where my money goes",
@@ -39,7 +48,7 @@ export default function Library({
     <ul
       className={cn(
         "grid gap-x-4 gap-y-5",
-        WIDE.includes(kind)
+        kind === "sheet"
           ? "grid-cols-[repeat(auto-fill,minmax(200px,1fr))]"
           : "grid-cols-[repeat(auto-fill,minmax(140px,1fr))]",
       )}
@@ -54,14 +63,14 @@ export default function Library({
             }}
             className="group block w-full rounded-sm text-left focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-4"
           >
-            {/* biome-ignore lint/performance/noImgElement: small picture made by scripts/starters.mjs */}
+            {/* biome-ignore lint/performance/noImgElement: small picture made by scripts/starters */}
             <img
               src={pictureOf(s)}
               alt=""
               loading="lazy"
               className={cn(
-                "w-full rounded-xs bg-white object-cover object-top ring-1 ring-border transition-shadow duration-(--duration-fast) group-hover:ring-2 group-hover:ring-fg",
-                WIDE.includes(kind) ? "aspect-16/10" : "aspect-3/4",
+                "w-full rounded-xs ring-1 ring-border transition-shadow duration-(--duration-fast) group-hover:ring-2 group-hover:ring-fg",
+                SHAPE[kind],
               )}
             />
             <span className="mt-2 block truncate font-medium text-sm">{s.title}</span>
