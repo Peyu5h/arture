@@ -20,6 +20,8 @@ export type Wish = {
   password?: string;
   // form fields become a part of the page
   fixed?: boolean;
+  // pictures are packed anew, for a file that is easy to send
+  light?: boolean;
 };
 
 const DPI = 72;
@@ -49,6 +51,7 @@ async function filesOf(s: PdfSession, sheets: readonly Sheet[]) {
 
 type Flat = Pick<Sheet, "picture" | "words">;
 type Extra = Pick<Job, "password" | "fixed"> & {
+  light?: boolean;
   // notes go along as comments; a picture has none
   notes?: boolean;
   flat?: ReadonlyMap<string, Flat>;
@@ -110,11 +113,12 @@ async function pdfOf(s: PdfSession, ids: readonly string[], wish: Wish) {
       const { page, layers } = await wordsLeft(s, pageOf(s, id));
       flat.set(id, { picture, words: [...page, ...layers] });
     }
-  const { password, fixed } = wish;
+  const { password, fixed, light } = wish;
   const extra = {
     notes: true,
     ...(password && { password }),
     ...(fixed && { fixed }),
+    ...(light && { light }),
   };
   const bytes = await write(s, ids, { flat, ...extra });
   return new Blob([bytes as BlobPart], { type: "application/pdf" });

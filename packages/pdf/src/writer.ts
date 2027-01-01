@@ -2,6 +2,7 @@
 export type { Comment } from "./comment";
 export * from "./cut";
 export type { Value, Values } from "./form";
+export type { Repack, Shot } from "./shrink";
 export type { Gone } from "./strip";
 export * from "./unlock";
 export type { Words } from "./unseen";

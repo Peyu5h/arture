@@ -7,7 +7,7 @@ export type Tasks = {
   // the file without protection; null when it needs another password
   unlock: { give: { bytes: Uint8Array; password?: string }; get: Uint8Array | null };
   cut: { give: Cut & { file: string; bytes?: Uint8Array }; get: Uint8Array | "bytes" };
-  write: { give: Job; get: Uint8Array };
+  write: { give: Job & { light?: boolean }; get: Uint8Array };
 };
 export type TaskName = keyof Tasks;
 

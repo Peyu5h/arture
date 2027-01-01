@@ -339,3 +339,37 @@ it("comments are ones other readers know, where they were put", async () => {
     expect([0, 1].map((i) => Math.min(...corners.map((c) => c[i]!)))).toEqual([30, 50]);
   }
 });
+
+describe("light files", () => {
+  it("reads px packed the way a png has them, and leaves small pictures alone", async () => {
+    const side = 160;
+    const row = (y: number) => [y ? 2 : 0, ...Array.from({ length: side }, () => (y ? 1 : 10))];
+    const px = new Uint8Array(Array.from({ length: side }, (_, y) => row(y)).flat());
+    const shots: { w: number; rgb?: Uint8Array }[] = [];
+    const file = await made(["A"], undefined, (doc) => {
+      const { context } = doc;
+      const look = { Type: "XObject", Subtype: "Image", BitsPerComponent: 8 };
+      const add = (name: string, w: number, data: Uint8Array, more: object) => {
+        const s = context.flateStream(data, {
+          ...look,
+          Width: w,
+          Height: w,
+          ColorSpace: "DeviceGray",
+          ...more,
+        });
+        doc.getPage(0).node.setXObject(PDFName.of(name), context.register(s));
+      };
+      add("Large", side, px, { DecodeParms: { Predictor: 15, Columns: side } });
+      add("Small", 20, new Uint8Array(400), {});
+    });
+    const job = { files: new Map([["f", file]]), sheets: [from("f", 0)], title: "T" };
+    const out = await write(job, async (shot) => {
+      shots.push(shot);
+      return { bytes: new Uint8Array([1]), w: 80, h: 80 };
+    });
+    expect(shots).toHaveLength(1);
+    expect([...shots[0]!.rgb!.subarray(0, 3)]).toEqual([10, 10, 10]);
+    expect(shots[0]!.rgb!.at(-1)).toBe(10 + side - 1);
+    expect(await insides(out)).toMatch(/Width 80[\s\S]*DCTDecode|DCTDecode[\s\S]*Width 80/);
+  });
+});

@@ -3,6 +3,7 @@ import { type Comment, comment } from "./comment";
 import { dropFields, fill, fix, hasForm, type Values } from "./form";
 import { prune } from "./prune";
 import { crop, flat, lay, type Picture, quarter, twin } from "./sheet";
+import { type Repack, shrink } from "./shrink";
 import { type Gone, strip } from "./strip";
 import { sweep } from "./sweep";
 import { type Words, writer } from "./unseen";
@@ -161,7 +162,8 @@ function silence(doc: PDFDocument) {
   for (const key of ABOUT) about?.delete(PDFName.of(key));
 }
 
-export async function write(job: Job) {
+// with a way to pack pictures anew, the file is made as light as it can be
+export async function write(job: Job, repack?: Repack) {
   const main = mainOf(job.sheets);
   const doc = main ? await open(job, main, !!job.fixed) : await PDFDocument.create();
   const before = main ? doc.getPageCount() : 0;
@@ -188,6 +190,7 @@ export async function write(job: Job) {
   doc.setModificationDate(new Date());
   await doc.flush();
   sweep(doc);
+  if (repack) await shrink(doc, repack);
   if (job.password) doc.encrypt({ userPassword: job.password, ownerPassword: job.password });
   return doc.save({ useObjectStreams: true, updateFieldAppearances: false });
 }

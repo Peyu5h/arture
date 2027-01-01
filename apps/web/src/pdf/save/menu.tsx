@@ -23,6 +23,11 @@ const FORMATS = [
   { value: "txt", label: "Text" },
 ] as const;
 
+const SIZES = [
+  { value: "full", label: "Full quality" },
+  { value: "light", label: "Easy to send" },
+] as const;
+
 const NOTES: Partial<Record<Format, string>> = {
   docx: "Headings, paragraphs and lists, without pictures, columns and tables.",
   txt: "Only the words.",
@@ -55,22 +60,29 @@ function SaveForm({ s }: { s: PdfSession }) {
   const [password, setPassword] = useState("");
   const [form, setForm] = useState(false);
   const [fixed, setFixed] = useState(false);
+  const [size, setSize] = useState<"full" | "light">("full");
   useEffect(() => {
     // a line that is being written is a part of the file once it is closed
     s.use("select");
     s.hasForm().then(setForm, () => undefined);
   }, [s]);
   const pages = readRange(range, count);
-  const size = each ? Number(each) : 0;
-  const parts = pages ? split(pages, size) : [];
-  const fine = pages && (!each || (Number.isInteger(size) && size > 0));
+  const every = each ? Number(each) : 0;
+  const parts = pages ? split(pages, every) : [];
+  const fine = pages && (!each || (Number.isInteger(every) && every > 0));
 
   const go = () => {
     const ids = parts.map((part) => part.map((n) => s.pages[n]!.id));
     s.set("saving", null);
     void s.during("Saving", async () => {
       const { save } = await import("./save");
-      const out = await save(s, { format, parts: ids, fixed, ...(password && { password }) });
+      const out = await save(s, {
+        format,
+        parts: ids,
+        fixed,
+        light: size === "light",
+        ...(password && { password }),
+      });
       toast(`Saved ${out.name}`, {
         description: `${(out.blob.size / 1024 / 1024).toFixed(2)} MB, in your downloads`,
       });
@@ -124,6 +136,20 @@ function SaveForm({ s }: { s: PdfSession }) {
             />
             pages
           </span>
+        </Field>
+      )}
+      {format === "pdf" && (
+        <Field
+          label="Size"
+          note={size === "light" ? "Pictures are made smaller. Words stay sharp." : undefined}
+        >
+          <SegmentedControl
+            label="Size"
+            items={SIZES}
+            value={size}
+            onChange={setSize}
+            className="w-full [&>*]:flex-1"
+          />
         </Field>
       )}
       {format === "pdf" && (

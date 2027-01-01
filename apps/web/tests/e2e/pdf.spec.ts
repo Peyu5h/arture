@@ -269,3 +269,28 @@ test("a cropped page is turned with its cut", async ({ page }) => {
   expect(file.getPage(0).getRotation().angle).toBe(90);
   expect((await texts((await save(page)).bytes)).join(" ")).toContain("Only page");
 });
+
+test("a file that is easy to send keeps its words and is much lighter", async ({ page }) => {
+  await page.goto("/app");
+  const noisy = await page.evaluate(async () => {
+    const canvas = new OffscreenCanvas(2400, 1800);
+    const ctx = canvas.getContext("2d")!;
+    for (let i = 0; i < 6000; i++) {
+      ctx.fillStyle = `hsl(${(i * 7) % 360} 60% 50%)`;
+      ctx.fillRect((i * 733) % 2400, (i * 397) % 1800, 60, 40);
+    }
+    const blob = await canvas.convertToBlob({ type: "image/jpeg", quality: 1 });
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    return btoa(bytes.reduce((s, b) => s + String.fromCharCode(b), ""));
+  });
+  const doc = await PDFDocument.load(await sample(["With a picture"]));
+  const photo = await doc.embedJpg(noisy);
+  doc.getPage(0).drawImage(photo, { x: 50, y: 50, width: 300, height: 225 });
+  const heavy = await doc.save();
+  await openPdf(page, [upload("heavy.pdf", heavy)]);
+  await count(page, "1 page");
+  const light = () => page.getByRole("radio", { name: "Easy to send" }).click();
+  const { bytes } = await save(page, light);
+  expect(bytes.length).toBeLessThan(heavy.length / 3);
+  expect((await texts(bytes)).join(" ")).toContain("With a picture");
+});
