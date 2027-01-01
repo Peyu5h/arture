@@ -12,6 +12,7 @@ import {
   Redo2,
   RotateCcw,
   RotateCw,
+  ScanText,
   Search,
   Signature,
   TextSearch,
@@ -121,6 +122,14 @@ export const COMMANDS: readonly Cmd[] = [
     icon: ImagePlus,
     when: (s) => !s.empty,
     run: (s) => s.set("picturing", true),
+  },
+  {
+    id: "scan",
+    label: "Read scanned pages",
+    group: "Tools",
+    icon: ScanText,
+    when: (s) => !s.empty,
+    run: (s) => s.set("scanning", true),
   },
   {
     id: "turn-right",

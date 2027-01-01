@@ -16,6 +16,7 @@ import { openPdf } from "./open";
 import { PropsPanel } from "./panel";
 import { PasswordWindow } from "./password";
 import { SaveMenu } from "./save/menu";
+import { ScanOffer } from "./scan/offer";
 import type { PdfSession } from "./session";
 import { PANELS, type Panel } from "./side/list";
 import { SidePanel } from "./side/panel";
@@ -27,6 +28,7 @@ import { ToolBar } from "./tool-bar";
 import { useSession } from "./use-session";
 
 // read when it is asked for
+const ScanWindow = dynamic(() => import("./scan/window"), { ssr: false });
 const AskPanel = dynamic(() => import("./ask/panel"), { ssr: false });
 // there is room for the tools in the header
 const ROOMY = 1024;
@@ -173,6 +175,7 @@ function Work({ s }: { s: PdfSession }) {
           )}
           <div className="relative isolate min-h-0 flex-1 overflow-hidden bg-canvas">
             <Stage s={s} />
+            <ScanOffer s={s} />
             {empty && <Start s={s} onPick={() => pages.current?.click()} />}
             {s.busy && (
               <p
@@ -194,6 +197,7 @@ function Work({ s }: { s: PdfSession }) {
         )}
       </div>
       {s.asking && <PasswordWindow key={String(s.asking.again)} asking={s.asking} />}
+      {s.scanning && <ScanWindow s={s} />}
       {s.signing && <SignWindow s={s} where={s.signing} />}
       <Actions
         ctx={s}

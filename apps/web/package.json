@@ -31,6 +31,7 @@
     "@arture/video": "workspace:*",
     "@better-auth/passkey": "1.7.29",
     "@cloudflare/ai-chat": "0.12.5",
+    "@tesseract.js-data/eng": "1.0.0",
     "@tiptap/core": "3.35.2",
     "@tiptap/extension-blockquote": "3.35.2",
     "@tiptap/extension-bold": "3.35.2",
@@ -76,6 +77,8 @@
     "pdfjs-dist": "6.5.438",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "tesseract.js": "7.0.0",
+    "tesseract.js-core": "7.0.0",
     "y-indexeddb": "9.0.12",
     "yjs": "13.6.33",
     "zod": "4.6.7"

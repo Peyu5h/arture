@@ -1,4 +1,4 @@
-import type { Job, Sheet } from "@arture/pdf/write";
+import type { Job, Sheet, Words } from "@arture/pdf/write";
 import { download, type Out, safeName } from "@/editor/export/files";
 import { pdfPages } from "@/editor/export/pdf";
 import { usedFonts } from "@/editor/used-fonts";
@@ -10,7 +10,7 @@ import { commentsOn, isNote } from "../note/note";
 import type { PageNode, PdfSession } from "../session";
 import { readFile } from "../store";
 import { overlayOf } from "./copy";
-import { boxesOver, wordsLeft } from "./words";
+import { boxesOver, wordsLeft, wordsRead } from "./words";
 
 export type Format = "pdf" | "png" | "jpg" | "docx" | "txt";
 export type Wish = {
@@ -55,10 +55,16 @@ type Extra = Pick<Job, "password" | "fixed"> & {
   // notes go along as comments; a picture has none
   notes?: boolean;
   flat?: ReadonlyMap<string, Flat>;
+  // words of scans, by page
+  read?: ReadonlyMap<string, Words[]>;
 };
 
 // these pages as one file
-async function write(s: PdfSession, ids: readonly string[], { flat, notes, ...extra }: Extra) {
+async function write(
+  s: PdfSession,
+  ids: readonly string[],
+  { flat, read, notes, ...extra }: Extra,
+) {
   const name = localDocs.get(s.id)?.title ?? "File";
   const { store } = s.engine;
   const drawnOn = (id: string) => store.childIds(id).some((c) => !isNote(store.get(c)));
@@ -74,6 +80,7 @@ async function write(s: PdfSession, ids: readonly string[], { flat, notes, ...ex
       h,
       ...(source && { from: source }),
       ...(notes && { comments: commentsOn(s, id) }),
+      ...(read?.get(id)?.length && { words: read.get(id)! }),
       ...(flat?.get(id) ?? (at >= 0 && { over: at })),
     };
   });
@@ -113,6 +120,8 @@ async function pdfOf(s: PdfSession, ids: readonly string[], wish: Wish) {
       const { page, layers } = await wordsLeft(s, pageOf(s, id));
       flat.set(id, { picture, words: [...page, ...layers] });
     }
+  const read = new Map<string, Words[]>();
+  for (const id of new Set(ids)) if (!flat.has(id)) read.set(id, await wordsRead(s, pageOf(s, id)));
   const { password, fixed, light } = wish;
   const extra = {
     notes: true,
@@ -120,7 +129,7 @@ async function pdfOf(s: PdfSession, ids: readonly string[], wish: Wish) {
     ...(fixed && { fixed }),
     ...(light && { light }),
   };
-  const bytes = await write(s, ids, { flat, ...extra });
+  const bytes = await write(s, ids, { flat, read, ...extra });
   return new Blob([bytes as BlobPart], { type: "application/pdf" });
 }
 

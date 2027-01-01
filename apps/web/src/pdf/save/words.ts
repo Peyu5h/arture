@@ -62,6 +62,12 @@ async function onPage(s: PdfSession, page: PageNode): Promise<Words[]> {
   return (read?.lines ?? []).flatMap(wordsIn);
 }
 
+// what was read from a scan, which the file itself does not say
+export async function wordsRead(s: PdfSession, { source }: PageNode) {
+  const read = source && (await s.words.page(source).catch(() => null));
+  return (read?.lines ?? []).filter((l) => l.strings[0]!.n < 0).flatMap(wordsIn);
+}
+
 export function meets({ x, y, w, size, angle }: Words, box: Box) {
   const a = radians(angle);
   const spots = [

@@ -16,6 +16,7 @@ coverage
 .data
 test-results
 apps/web/public/pdfjs
+apps/web/public/ocr
 playwright-report
 *.tsbuildinfo
 next-env.d.ts

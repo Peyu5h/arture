@@ -10,6 +10,7 @@ import { EveryPage } from "./every/layer";
 import type { Every } from "./every/settings";
 import { Forms } from "./form/fields";
 import { Reader } from "./reader";
+import type { Scans } from "./scan/placed";
 import { Sheets } from "./sheets";
 import { readFile } from "./store";
 import { INKS, type Ink, type InkTool, isOwn, type OwnTool, type ToolId } from "./tools";
@@ -25,7 +26,7 @@ export type Question = {
 };
 
 type Setting =
-  | ("asking" | "busy" | "picking" | "picturing" | "signing" | "saving")
+  | ("asking" | "busy" | "picking" | "picturing" | "signing" | "saving" | "scanning")
   | ("searching" | "finding" | "cropping");
 
 function watch<T>(map: Y.Map<T>, l: () => void) {
@@ -60,6 +61,8 @@ export class PdfSession {
   saving: "all" | "chosen" | null = null;
   // the page whose edges are being pulled in
   cropping: string | null = null;
+  // the window for reading scanned pages
+  scanning = false;
   searching = false;
   // the panel for it is asked for
   finding = false;
@@ -86,7 +89,8 @@ export class PdfSession {
     this.reader = new Reader(bytes);
     this.sheets = new Sheets(this.reader, this.work, bytes, () => this.redraw());
 
-    this.words = new Words(this.reader);
+    const scans: Scans = engine.ydoc.getMap("scans");
+    this.words = new Words(this.reader, scans);
     const values = engine.ydoc.getMap<Value>("values");
     const every = engine.ydoc.getMap<unknown>("every");
     engine.history.manager.addToScope([values, every]);
@@ -96,6 +100,10 @@ export class PdfSession {
     this.offs = [
       engine.store.subscribe(this.changed),
       watch(values, this.changed),
+      watch(scans, () => {
+        this.reading = "";
+        this.changed();
+      }),
       watch(every, () => {
         this.every.changed();
         this.changed();
@@ -139,6 +147,7 @@ export class PdfSession {
       (words) => {
         if (this.reading !== key) return;
         this.near = words;
+        this.changed();
         this.redraw();
       },
       // a page that cannot be read can still be looked at and drawn on
