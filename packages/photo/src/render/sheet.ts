@@ -108,7 +108,10 @@ export class Sheet {
     } else if (this.origin) {
       gl.bindTexture(gl.TEXTURE_2D, next.tex);
       const { image } = this.origin;
+      // a canvas comes in as it is kept everywhere here, with its colours already thinned out
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
       gl.texSubImage2D(gl.TEXTURE_2D, 0, -more.x, -more.y, gl.RGBA, gl.UNSIGNED_BYTE, image);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     }
     this.target = next;
     this.stale = true;
