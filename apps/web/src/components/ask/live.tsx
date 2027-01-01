@@ -41,10 +41,10 @@ function Line({ work, ...line }: LineProps & { work: FileWork }) {
   now.current = work;
   const talk = useWorkTalk(line.host, work.id, {
     words: work.words,
-    perform(tool, input) {
+    perform(tool, input, said) {
       const { kind, act, fill, perform } = now.current;
       if (tool === "do_action") return act(input);
-      return tool === "template" ? templateFor(kind, input, fill) : perform(tool, input);
+      return tool === "template" ? templateFor(kind, input, fill) : perform(tool, input, said);
     },
     body: async () => ({ kind: now.current.kind, doc: await now.current.told() }),
   });

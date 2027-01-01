@@ -2,11 +2,12 @@ import type { LanguageModelV4StreamPart } from "@ai-sdk/provider";
 import { FILES, type FileWork } from "./files";
 import { docStep } from "./script-doc";
 import { call, type results } from "./script-parts";
+import { resumeStep } from "./script-resume";
 
 type Result = ReturnType<typeof results>[number];
 export type Script = (ask: string, last: Result | undefined) => LanguageModelV4StreamPart[];
 // what the scripted model does with each kind of file
-const SCRIPTS: Record<keyof typeof FILES, Script> = { doc: docStep };
+const SCRIPTS: Record<keyof typeof FILES, Script> = { doc: docStep, resume: resumeStep };
 
 // "do bold on 2" presses a button of the editor, "template use offer" begins from a ready file
 const pressed =

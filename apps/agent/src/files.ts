@@ -1,5 +1,6 @@
 import { doAction, template } from "@arture/ai-client/action";
 import { DOC_SYSTEM, docTools } from "@arture/ai-client/doc-tools";
+import { RESUME_SYSTEM, resumeTools } from "@arture/ai-client/resume-tools";
 import type { ToolSet } from "ai";
 import { z } from "zod";
 
@@ -8,6 +9,7 @@ import { z } from "zod";
 export type FileWork = { system: string; tools: ToolSet };
 export const FILES = {
   doc: { system: DOC_SYSTEM, tools: docTools },
+  resume: { system: RESUME_SYSTEM, tools: resumeTools },
 } satisfies Record<string, FileWork>;
 
 const LONGEST = 60_000;

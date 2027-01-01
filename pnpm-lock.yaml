@@ -357,6 +357,9 @@ importers:
       '@arture/engine':
         specifier: workspace:*
         version: link:../engine
+      '@arture/resume':
+        specifier: workspace:*
+        version: link:../resume
       '@arture/schema':
         specifier: workspace:*
         version: link:../schema

@@ -33,8 +33,8 @@ export interface FileWork {
   steps: FileSteps;
   // what is in it now, in plain text
   told: () => string | Promise<string>;
-  // runs a tool of the agent on it
-  perform: (tool: string, input: unknown) => unknown;
+  // runs a tool of the agent on it. said is what the person wrote so far
+  perform: (tool: string, input: unknown, said: string) => unknown;
   // does what one of its buttons does
   act: (input: unknown) => unknown;
   // puts a file of the library into this one while it is empty, by its id
