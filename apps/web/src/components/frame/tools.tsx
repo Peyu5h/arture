@@ -56,7 +56,7 @@ export function Tools<T extends string>({
               <Menu modal={false}>
                 <MenuTrigger
                   aria-label={`More like ${shown.label.toLowerCase()}`}
-                  className="-ml-0.5 grid h-8 w-3.5 shrink-0 place-items-center rounded-sm text-fg-muted transition-colors duration-(--duration-fast) hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring data-[state=open]:bg-surface-active"
+                  className="-ml-0.5 grid h-8 w-3.5 shrink-0 place-items-center pointer-coarse:w-7 rounded-sm text-fg-muted transition-colors duration-(--duration-fast) hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring data-[state=open]:bg-surface-active"
                 >
                   <ChevronDown size={10} strokeWidth={1.5} aria-hidden />
                 </MenuTrigger>
