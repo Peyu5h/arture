@@ -83,6 +83,8 @@ export const LOOK: Look = {
   onePage: false,
 };
 
+// stands for the head of the page where parts are named by their ids
+export const PERSON_PART = "person";
 export const PERSON = ["name", "headline", "email", "phone", "place", "site", "profile"] as const;
 export type PersonField = (typeof PERSON)[number];
 export const Person = z.object({

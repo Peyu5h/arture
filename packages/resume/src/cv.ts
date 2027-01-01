@@ -58,6 +58,14 @@ export class Cv {
     };
     return this.memo;
   }
+  // what a job asks for, kept beside it to be read next to it. never on the page
+  get job() {
+    const job = this.root.get("job");
+    return typeof job === "string" ? job : "";
+  }
+  setJob(text: string) {
+    this.edit(() => this.root.set("job", text.slice(0, 20_000)), "job");
+  }
   get empty() {
     const { person, sections } = this.value;
     return !person.name && !sections.length;

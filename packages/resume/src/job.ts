@@ -43,11 +43,8 @@ export function matchJob(r: Resume, job: string): Match[] {
     else {
       f.times++;
       f.score += score;
-      // the shortest way it is written, and not shouted at the start of a sentence
-      if (
-        word.length < f.word.length ||
-        (word === plain(word) && f.word !== plain(f.word) && !named(f.word))
-      )
+      // the shortest way it is written, with the capital of a name
+      if (word.length < f.word.length || (word.length === f.word.length && word !== plain(word)))
         f.word = word;
     }
   };
@@ -59,12 +56,17 @@ export function matchJob(r: Resume, job: string): Match[] {
       const name = named(w) || (i > 0 && /^\p{Lu}/u.test(w));
       add(name ? w : plain(w), name ? 2 : 1);
       const next = words[i + 1];
+      // two capitals side by side are one name, such as MS Project
+      if (name && next && /^\p{Lu}/u.test(next) && line.includes(`${w} ${next}`)) {
+        add(`${w} ${next}`, 2.5);
+        return;
+      }
       if (next && !COMMON.has(plain(next)) && !/^\d+$/.test(next) && line.includes(`${w} ${next}`))
         add(`${plain(w)} ${plain(next)}`, 0.9);
     });
   }
   const all = [...found.entries()].filter(([key, f]) =>
-    key.includes(" ") ? f.times > 1 : f.score > 1,
+    key.includes(" ") ? f.times > 1 || f.score > 2 : f.score > 1,
   );
   // a pair says more than each of its halves
   const pairs = all.filter(([k]) => k.includes(" ")).flatMap(([k]) => k.split(" "));

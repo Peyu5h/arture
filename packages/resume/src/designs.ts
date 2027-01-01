@@ -231,3 +231,7 @@ export const SWATCHES = [
 ] as const;
 export const PAPER = { a4: [595.28, 841.89], letter: [612, 792] } as const;
 export const colorOf = ({ look }: Pick<Resume, "look">) => look.color ?? DESIGN[look.design].color;
+export const fontsOf = (design: DesignId): FontId[] => {
+  const { top, head, strong, body, quiet } = DESIGN[design];
+  return [...new Set([top, head, strong, body, quiet])];
+};

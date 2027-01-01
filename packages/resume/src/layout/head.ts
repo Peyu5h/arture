@@ -1,6 +1,8 @@
-import { reach } from "../model";
+import { PERSON_PART, reach } from "../model";
 import { INK, type Kit, SOFT } from "./kit";
 import { beside, type Para, type Piece, para, type Row, type Run, widthOf } from "./text";
+
+const ref = { section: PERSON_PART };
 
 // as many on a line as fit, with a dot between them but never at an end
 function reached(k: Kit, color: string, soft: string, box: Omit<Para, "runs" | "lead">): Row[] {
@@ -19,7 +21,7 @@ function reached(k: Kit, color: string, soft: string, box: Omit<Para, "runs" | "
     }
   }
   return lines.flatMap((runs, i) =>
-    para(k.m, { runs, lead: 1.5, keep: true, ...box, gap: i ? 0 : (box.gap ?? 0) }),
+    para(k.m, { runs, lead: 1.5, keep: true, ref, ...box, gap: i ? 0 : (box.gap ?? 0) }),
   );
 }
 
@@ -46,18 +48,25 @@ export function header(k: Kit, box: { x: number; w: number }): Row[] {
     // the name on the left, the rest beside it
     const half = box.w * 0.46;
     const left = [
-      ...(name ? para(k.m, { runs: [named], x: box.x, w: half, lead: 1.2, keep }) : []),
-      ...(headline ? para(k.m, { runs: [sub], x: box.x, w: half, lead: 1.4, keep }) : []),
+      ...(name ? para(k.m, { runs: [named], x: box.x, w: half, lead: 1.2, keep, ref }) : []),
+      ...(headline ? para(k.m, { runs: [sub], x: box.x, w: half, lead: 1.4, keep, ref }) : []),
     ];
     const right = reached(k, ink, soft, { x: box.x + half, w: box.w - half, align: "right" });
     return side(left, right);
   }
   const rows = [
     ...(name
-      ? para(k.m, { runs: [named], ...box, lead: d.named.size > 40 ? 1.12 : 1.22, ...align, keep })
+      ? para(k.m, {
+          runs: [named],
+          ...box,
+          lead: d.named.size > 40 ? 1.12 : 1.22,
+          ...align,
+          keep,
+          ref,
+        })
       : []),
     ...(headline
-      ? para(k.m, { runs: [sub], ...box, lead: 1.45, ...align, gap: k.air(2), keep })
+      ? para(k.m, { runs: [sub], ...box, lead: 1.45, ...align, gap: k.air(2), keep, ref })
       : []),
     ...reached(k, ink, soft, { ...box, ...align, gap: k.air(5) }),
   ];
@@ -79,13 +88,8 @@ export function header(k: Kit, box: { x: number; w: number }): Row[] {
   const raised = rows.map((row) => ({ ...row, draw: (y: number) => row.draw(y + lift) }));
   const [first, ...rest] = raised;
   if (!first) return [];
-  const end: Row = {
-    h: Math.max(0, high - 2 * pad - (high - k.y) + pad),
-    gap: 0,
-    keep,
-    draw: () => [],
-  };
-  return [beside(first, ground), ...rest, { ...end, h: Math.max(0, pad + lift) }];
+  const under: Row = { h: Math.max(0, pad + lift), gap: 0, keep, draw: () => [] };
+  return [beside(first, ground), ...rest, under];
 }
 
 // two stacks of lines on the same rows

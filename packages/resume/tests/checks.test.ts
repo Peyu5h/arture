@@ -82,6 +82,8 @@ Good stakeholder management matters to us.`;
     expect(has("tableau")).toBe(true);
     expect(has("dbt")).toBe(false);
     expect(has("stakeholder management")).toBe(false);
+    const two = matchJob(sampleOf("project-manager")!.resume, "You plan in MS Project here.");
+    expect(two.find((m) => m.word === "MS Project")?.has).toBe(true);
     expect(all.some((m) => ["strong", "experience", "you"].includes(m.word.toLowerCase()))).toBe(
       false,
     );
