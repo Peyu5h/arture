@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { fullDisk } from "./full-disk";
 
 test.use({ viewport: { width: 1280, height: 760 } });
 
@@ -195,3 +196,26 @@ for (const mode of ["light", "dark"] as const)
     await page.keyboard.press("ControlOrMeta+h");
     await check();
   });
+
+test("a sheet open in two tabs is the same in both, formulas too", async ({ page, context }) => {
+  await open(page);
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await expect(field(other)).toBeFocused();
+  await rows(page, [["2"], ["3"], ["=A1+A2"]]);
+  await shows(other, "A3", "5");
+  await go(other, "A1");
+  await other.keyboard.type("10");
+  await other.keyboard.press("Enter");
+  await shows(page, "A3", "13");
+});
+
+test("a cell typed while the disk is full is kept in the end", async ({ page }) => {
+  const disk = await fullDisk(page);
+  await open(page);
+  await disk.fill();
+  await page.keyboard.type("Kept");
+  await page.keyboard.press("Enter");
+  await disk.recovers();
+  await shows(page, "A1", "Kept");
+});
