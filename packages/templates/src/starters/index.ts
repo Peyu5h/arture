@@ -1,4 +1,5 @@
 import { build, type Options, search } from "@arture/search";
+import { meaning, type Words } from "@arture/search/meaning";
 import { DOCS } from "./docs";
 import { SYNONYMS } from "./synonyms";
 import type { Kind, Starter } from "./types";
@@ -26,17 +27,38 @@ function made() {
 }
 const byKey = new Map(STARTERS.map((s) => [`${s.kind}/${s.id}`, s]));
 
-// starters by what somebody wants to do, in any words. ideas are the names a model finds close to
-// the query: they bring in what no word of it names
-export function findStarters(query: string, filters?: Options["filters"], ideas: string[] = []) {
-  const near = ideas.length
-    ? search(made(), ideas.slice(0, 12).join(" "), { filters, limit: 12 }).hits
-    : [];
-  const top = near[0]?.score ?? 1;
-  const r = search(made(), query, {
-    filters,
-    limit: 60,
-    near: near.map(({ id, score }) => [id, score / top] as const),
-  });
-  return { found: r.hits.map((h) => byKey.get(h.id)!), sure: r.sure };
+let near: { words: Words; to: ReturnType<typeof meaning> } | undefined;
+function nearTo(words: Words, query: string) {
+  if (near?.words !== words) {
+    const entries = STARTERS.map(({ kind, id, title, note, about }) => {
+      const [what = "", occasion = "", by = ""] = about.split(" | ");
+      return { id: `${kind}/${id}`, parts: [title, note, what, occasion, by] };
+    });
+    near = { words, to: meaning(words, entries) };
+  }
+  return near.to(query);
 }
+
+// how near a file has to be to be offered at all, and how much its meaning counts beside its words
+const LEAST = 0.42;
+const SHARE = 0.35;
+
+// starters by what somebody wants to do, in any words. with a table of meanings also those that
+// no word of it names. sure counts the first ones, which have every word
+export function findStarters(query: string, filters?: Options["filters"], words?: Words) {
+  const { hits, sure } = search(made(), query, { filters, limit: 60 });
+  const top = hits[0]?.score ?? 1;
+  const said = new Map(hits.slice(sure).map((h) => [h.id, h.score / top]));
+  const first = hits.slice(0, sure).map((h) => h.id);
+  const close = words
+    ? nearTo(words, query)
+        .filter(([id]) => !first.includes(id) && fits(byKey.get(id)!, filters))
+        .map(([id, n]) => ({ id, n, score: n * SHARE + (said.get(id) ?? 0) * (1 - SHARE) }))
+        .sort((a, b) => b.score - a.score)
+        .filter(({ id, n }, _, [best]) => said.has(id) || n > Math.max(LEAST, best!.n * 0.85))
+        .map((x) => x.id)
+    : [...said.keys()];
+  return { found: [...first, ...close].map((id) => byKey.get(id)!), sure };
+}
+const fits = (s: Starter, filters: Options["filters"] = {}) =>
+  (["kind", "group"] as const).every((f) => !filters[f] || filters[f] === s[f]);
