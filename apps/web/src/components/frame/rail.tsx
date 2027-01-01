@@ -4,6 +4,7 @@ import type { LucideIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { type ReactNode, useSyncExternalStore } from "react";
 import { agentFocus } from "@/editor/ask/focus-store";
+import { useKeyboard } from "./keyboard";
 
 export type RailItem<P extends string> = {
   id: P;
@@ -34,6 +35,7 @@ export function EditorRail<P extends string>({
   met: boolean;
   onPanel: (p: P | "ask" | null) => void;
 }) {
+  useKeyboard();
   const feels = useSyncExternalStore(agentFocus.subscribe, mood, () => "idle" as const);
   const item = (id: P | "ask", label: string, icon: ReactNode, more: Partial<RailItem<P>> = {}) => (
     <button
@@ -62,6 +64,7 @@ export function EditorRail<P extends string>({
     <nav
       aria-label="Panels"
       data-chrome
+      data-rail
       className="flex shrink-0 gap-0.5 overflow-auto border-border bg-surface [scrollbar-width:none] max-md:order-last max-md:border-t max-md:px-1 max-md:pb-[env(safe-area-inset-bottom)] md:flex-col md:border-r md:px-1.5 md:py-2"
     >
       {item("ask", "Arture", met ? <Mascot mood={feels} size={24} /> : <Face />)}

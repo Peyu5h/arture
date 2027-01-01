@@ -1,0 +1,48 @@
+/* fingers need more room than a pointer, whatever the control */
+@media (pointer: coarse) {
+  :is(
+    button,
+    a,
+    label,
+    input,
+    select,
+    summary,
+    [role^="menuitem"],
+    [role="option"],
+    [role="treeitem"]
+  ) {
+    &.size-5 {
+      min-width: 1.75rem;
+      min-height: 1.75rem;
+    }
+    &.size-6 {
+      min-width: 2rem;
+      min-height: 2rem;
+    }
+    &:is(.size-7, .size-8) {
+      min-width: 2.25rem;
+      min-height: 2.25rem;
+    }
+    &.h-6 {
+      min-height: 2rem;
+    }
+    &:is(.h-7, .h-8, .min-h-7) {
+      min-height: 2.25rem;
+    }
+  }
+  input[type="range"] {
+    min-height: 1.75rem;
+  }
+  /* a phone zooms into a field with letters under 16px */
+  :is(input, textarea, select):is(.text-2xs, .text-xs, .text-sm) {
+    font-size: 1rem;
+  }
+}
+
+/* an editor ends where the keyboard of a phone begins, and its panels make room for it */
+@utility h-editor {
+  height: calc(100dvh - var(--keyboard, 0px));
+}
+html[data-typing] [data-rail] {
+  display: none;
+}
