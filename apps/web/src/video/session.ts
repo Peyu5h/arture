@@ -16,9 +16,9 @@ import {
   wholeAt,
 } from "@arture/video";
 import { MediaPool, openFrames, Peaks, Player, Thumbs } from "@arture/video/media";
-import { IndexeddbPersistence } from "y-indexeddb";
 import * as Y from "yjs";
 import { ensureFont, ensureScripts, onFontLoad } from "@/lib/font-catalogue";
+import { LocalStore } from "@/lib/local-store";
 import { media, sweep } from "./media-store";
 import { typeIn } from "./type-in";
 
@@ -193,12 +193,12 @@ export class Session {
 
 export async function openSession(id: string, size: { w: number; h: number }, signal: AbortSignal) {
   const ydoc = new Y.Doc();
-  const persistence = new IndexeddbPersistence(`arture:doc:${id}`, ydoc);
+  const store = new LocalStore(id, ydoc);
   const close = () => {
-    void persistence.destroy();
+    void store.destroy();
     ydoc.destroy();
   };
-  await persistence.whenSynced;
+  await store.whenSynced;
   if (signal.aborted) {
     close();
     throw signal.reason;
