@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { fullDisk } from "./full-disk";
 
 const text = (page: Page) => page.getByRole("textbox", { name: "Document text" });
 const saved = (page: Page) => expect(page.getByTitle("Saved on this device")).toBeVisible();
@@ -20,26 +21,13 @@ const rows = (page: Page) =>
   );
 
 test("says when a change was not kept, and keeps it once there is room", async ({ page }) => {
-  await page.addInitScript(() => {
-    const add = IDBObjectStore.prototype.add;
-    IDBObjectStore.prototype.add = function (...a) {
-      if ("full" in window) throw new DOMException("no room", "QuotaExceededError");
-      return add.apply(this, a);
-    };
-  });
+  const disk = await fullDisk(page);
   await page.goto(address());
   await saved(page);
   await text(page).locator("p").first().click();
-  await page.evaluate(() => Object.assign(window, { full: true }));
+  await disk.fill();
   await page.keyboard.type("Kept in the end");
-  const retry = page.getByRole("button", { name: "Not saved" });
-  await expect(retry).toBeVisible();
-  await expect(page.getByText("The browser is out of room.")).toBeVisible();
-  await page.evaluate(() => Reflect.deleteProperty(window, "full"));
-  await retry.click();
-  await saved(page);
-  await expect(page.getByText("The browser is out of room.")).toHaveCount(0);
-  await page.reload();
+  await disk.recovers();
   await expect(text(page)).toContainText("Kept in the end");
 });
 
