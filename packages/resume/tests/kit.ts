@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { type Bit, DESIGN, type FontId, layOut, linesOf, type Measure, type Resume } from "../src";
-import { Faces } from "../src/out/faces";
-import { writePdf } from "../src/out/pdf";
+import { Faces } from "../src/write/faces";
+import { writePdf } from "../src/write/pdf";
 
 const FONTS = join(import.meta.dirname, "../../../apps/web/public/fonts/resume");
 export const load = async (id: FontId) => new Uint8Array(readFileSync(join(FONTS, `${id}.ttf`)));

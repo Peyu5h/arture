@@ -1,5 +1,5 @@
 import { type Resume, shown } from "./model";
-import { textOf } from "./out/text";
+import { textOf } from "./write/text";
 
 const COMMON = new Set(
   `a about above across after all also an and any are as at be been being both but by can could day days do does each

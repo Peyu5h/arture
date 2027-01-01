@@ -6,8 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./model": "./src/model.ts",
-    "./pdf": "./src/out/pdf.ts",
-    "./word": "./src/out/word.ts",
+    "./pdf": "./src/write/pdf.ts",
+    "./word": "./src/write/word.ts",
     "./samples": "./src/samples/index.ts"
   },
   "scripts": {

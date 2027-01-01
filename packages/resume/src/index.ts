@@ -6,6 +6,6 @@ export * from "./job";
 export * from "./json";
 export * from "./layout";
 export * from "./model";
-export { textOf } from "./out/text";
 export * from "./read";
 export { type Bit, linesOf } from "./read/lines";
+export { textOf } from "./write/text";

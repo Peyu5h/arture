@@ -2,9 +2,9 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DESIGN, type FontId, layOut } from "../src";
-import { Faces } from "../src/out/faces";
-import { writePdf } from "../src/out/pdf";
 import { SAMPLES } from "../src/samples";
+import { Faces } from "../src/write/faces";
+import { writePdf } from "../src/write/pdf";
 
 const [out = "out", ...only] = process.argv.slice(2);
 const load = async (id: FontId) =>
