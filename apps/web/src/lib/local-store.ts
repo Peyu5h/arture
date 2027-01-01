@@ -68,6 +68,8 @@ export class LocalStore {
   private async load() {
     try {
       this.db = await connect(storeName(this.id));
+      // asks the browser not to clear files under pressure; it may say no
+      void navigator.storage?.persist?.();
       const all = await this.run<Uint8Array[]>("updates", "readonly", (s) => s.getAll());
       this.rows = all.length;
       this.take(all);
