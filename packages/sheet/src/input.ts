@@ -58,7 +58,16 @@ export function orderOf(texts: Iterable<string>): boolean | undefined {
   return undefined;
 }
 
+// more hours than a day has are a length of time, such as the 38:30 of a week
+function readHours(s: string): Typed | null {
+  const m = /^(\d{2,4}):([0-5]\d)$/.exec(s);
+  if (!m || Number(m[1]) < 24) return null;
+  return { value: (Number(m[1]) * 60 + Number(m[2])) / 1440, format: "[h]:mm" };
+}
+
 function readDate(s: string, dayFirst?: boolean): Typed | null {
+  const long = readHours(s);
+  if (long) return long;
   const [, day = "", time = ""] =
     /^(.*?)(?:(?:^|\s+|T)(\d{1,2}:\d{2}(?::\d{2})?(?:\s*[ap]m)?))?$/i.exec(s) ?? [];
   const t = time ? readTime(time) : null;
