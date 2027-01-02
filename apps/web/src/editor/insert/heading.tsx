@@ -27,7 +27,7 @@ export function Filter({
       value={value ?? ""}
       onChange={(e) => onChange(e.target.value || undefined)}
       className={cn(
-        "h-6 max-w-28 cursor-pointer rounded-xs bg-transparent px-1 text-xs transition-colors duration-(--duration-fast) hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring",
+        "h-6 max-w-32 pointer-coarse:h-9 cursor-pointer rounded-xs bg-transparent px-1 text-xs transition-colors duration-(--duration-fast) hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring",
         value ? "text-fg" : "text-fg-subtle",
       )}
     >

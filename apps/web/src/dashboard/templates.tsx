@@ -1,10 +1,14 @@
 "use client";
 
 import type { Template } from "@arture/templates";
-import { cn } from "@arture/ui";
+import { Button, cn } from "@arture/ui";
 import { useState } from "react";
 import type { Card } from "@/components/cards";
 import { TemplateThumb } from "@/components/template-thumb";
+import { fits, type Picked, WishFilters } from "./wishes";
+
+// two or three screens of them; the rest wait for a press
+const MOST = 40;
 
 const LABEL: Record<Template["format"], string> = {
   square: "Post",
@@ -34,9 +38,17 @@ export function TemplatesRow({
 }) {
   const [filter, setFilter] = useState("All");
   const tags = filters[filter];
-  const shown = tags
+  const [picked, setPicked] = useState<Picked>({});
+  const [all, setAll] = useState(false);
+  const kept = tags
     ? cards.filter((t) => tags.some((k) => t.format === k || t.tags.includes(k)))
     : cards;
+  // where there are posters for days, those come first and can be narrowed down
+  const wishes = tags ? kept.filter((t) => t.wish) : [];
+  const fitting = wishes.length
+    ? [...wishes, ...kept.filter((t) => !t.wish)].filter((t) => fits(t, picked))
+    : kept;
+  const shown = all ? fitting : fitting.slice(0, MOST);
   // a row of only slides or banners needs no tall cards
   const wide = shown.every((t) => t.w > t.h);
   return (
@@ -53,7 +65,11 @@ export function TemplatesRow({
             key={f}
             type="button"
             aria-pressed={filter === f}
-            onClick={() => setFilter(f)}
+            onClick={() => {
+              setFilter(f);
+              setPicked({});
+              setAll(false);
+            }}
             className={cn(
               "h-7 rounded-sm px-2.5 text-xs transition-colors duration-(--duration-fast) focus-visible:outline-2 focus-visible:outline-ring",
               filter === f
@@ -65,14 +81,22 @@ export function TemplatesRow({
           </button>
         ))}
       </fieldset>
+      {wishes.length > 0 && <WishFilters cards={wishes} picked={picked} onPick={setPicked} />}
       <ul
         className={cn(
-          "-mx-6 mt-4 flex snap-x scroll-px-6 gap-3 overflow-x-auto px-6 pb-2 sm:mx-0 sm:grid sm:overflow-visible sm:px-0 sm:pb-0",
+          "mt-4 gap-3",
+          // on a phone a strip to swipe, until all are asked for
+          all
+            ? "grid grid-cols-2"
+            : "-mx-6 flex snap-x scroll-px-6 overflow-x-auto px-6 pb-2 sm:mx-0 sm:grid sm:overflow-visible sm:px-0 sm:pb-0",
           wide ? "sm:grid-cols-2 lg:grid-cols-3" : "sm:grid-cols-3 lg:grid-cols-5",
         )}
       >
         {shown.map((t) => (
-          <li key={t.slug} className={cn("shrink-0 snap-start sm:w-auto", wide ? "w-64" : "w-40")}>
+          <li
+            key={t.slug}
+            className={cn("shrink-0 snap-start sm:w-auto", !all && (wide ? "w-64" : "w-40"))}
+          >
             <button
               type="button"
               onClick={() => onUse(t)}
@@ -97,6 +121,11 @@ export function TemplatesRow({
           </li>
         ))}
       </ul>
+      {fitting.length > shown.length && (
+        <Button variant="secondary" className="mt-4" onClick={() => setAll(true)}>
+          Show all {fitting.length}
+        </Button>
+      )}
     </section>
   );
 }
