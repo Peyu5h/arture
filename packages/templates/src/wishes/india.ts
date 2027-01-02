@@ -3,12 +3,34 @@ import { set } from "./set";
 export const INDIA = [
   ...set(
     "India",
+    () => import("./night"),
+    `
+sparkler | New Year with a sparkler | New Year | portrait | editorial | English | 2028 photo night light written
+roof | Garba from the roof | Navratri | portrait | bold | Gujarati | dandiya dance circle aerial lamp skirts
+visarjan | Until next year, Bappa | Ganesh Chaturthi | portrait | bold | Marathi | visarjan ganpati photo water farewell mandal
+hill | Jai Hind on the hill | Independence Day | portrait | minimal | Hindi | 15 august flag photo sky
+temple | Radha Krishna in the temple | Janmashtami | portrait | traditional | Hindi | photo krishna idol gold
+`,
+  ),
+  ...set(
+    "India",
+    () => import("./written"),
+    `
+lampWord | Diwali written in lamps | Diwali | portrait | bold | Hindi | deepavali diya floor night lettering
+thrown | Holi in thrown colour | Holi | portrait | bold | Hindi | gulal powder photo lettering bura na mano
+thread | Rakhi and its thread | Raksha Bandhan | square | editorial | Hindi | rakhi photo bhai brother sister night
+firstMoon | First moon of Eid | Eid | story | editorial | Urdu | chaand photo sky moon
+parade | Parade from above | Republic Day | portrait | bold | Hindi | 26 january people crowd tricolour aerial
+arch | Eid through the arch | Eid | portrait | luxury | Hindi | mosque photo dusk dome
+`,
+  ),
+  ...set(
+    "India",
     () => import("./lamps"),
     `
-hands | Light in your hands | Diwali | portrait | editorial | English, Hindi | deepavali photo lamp night calm
+hands | Light in your hands | Diwali | portrait | editorial | Hindi | deepavali photo lamp night calm
 tray | Lamps in every window | Diwali | portrait | editorial | Hindi, English | deepavali photo thali magazine
 mithai | Diwali mithai boxes | Diwali | square | retro | English | deepavali photo sweets shop offer price
-petals | Diwali marigolds | Diwali | square | traditional | Hindi, English | deepavali photo flowers card family
 `,
   ),
   ...set(
@@ -16,11 +38,9 @@ petals | Diwali marigolds | Diwali | square | traditional | Hindi, English | dee
     () => import("./stage"),
     `
 royal | Morya! | Ganesh Chaturthi | portrait | bold | Marathi | ganpati ganesha idol photo cut out mandal
-doorway | Krishna in the doorway | Janmashtami | portrait | luxury | Hindi | krishna bronze flute photo paper arch
 ash | Shiv | Maha Shivaratri | portrait | editorial | Hindi | shiva statue photo big type
 hamper | Rakhi hampers | Raksha Bandhan | square | playful | English | rakhi photo shop offer price sweets gift
 leafMeal | Onam sadya lunch | Onam | portrait | editorial | Malayalam, English | photo kerala feast leaf lunch passes
-laddu | Laddu for all | Ganesh Chaturthi | portrait | retro | English, Hindi | ganpati photo sweets prasad society
 `,
   ),
   ...set(
@@ -45,7 +65,7 @@ block | Block print rakhi | Raksha Bandhan | square | traditional | Hindi, Engli
     "India",
     () => import("./print"),
     `
-news | Eighty years free | Independence Day | a4 | retro | English, Hindi | 15 august newspaper front page flag photo society
+news | Free since 1947 | Independence Day | a4 | retro | English, Hindi | 15 august newspaper front page flag photo society
 stamps | Stamps for 26 January | Republic Day | portrait | retro | English, Hindi | postage stamp collage lotus mountain gate
 label | Sparkler box | Diwali | square | retro | Hindi, English | deepavali fireworks matchbox label print
 ticket | Garba pass | Navratri | portrait | retro | Gujarati, English | dandiya ticket event night
@@ -57,17 +77,9 @@ ticket | Garba pass | Navratri | portrait | retro | Gujarati, English | dandiya 
     `
 dhanteras | Dhanteras gold | Dhanteras | portrait | luxury | Hindi, English | diwali jewellery photo earrings shop offer
 karwa | Moon through the sieve | Karwa Chauth | portrait | luxury | Hindi | moon photo fast wife husband
-plume | One peacock feather | Janmashtami | square | minimal | English, Hindi | krishna photo calm modern
 studio | Vakratunda Mahakaya | Ganesh Chaturthi | square | editorial | Hindi, English | ganpati ganesha idol photo studio
 katli | Dear bhai | Bhai Dooj | square | playful | English | bhau beej brother sister sweets photo funny
 toran | Marigold toran | Gudi Padwa | portrait | traditional | Marathi | new year maharashtra flowers mango leaves photo
-`,
-  ),
-  ...set(
-    "India, Pakistan, Bangladesh",
-    () => import("./shine"),
-    `
-lamp | Eid by lamplight | Eid | story | luxury | English, Urdu | ramadan lantern photo dusk moon
 `,
   ),
   ...set(
@@ -77,13 +89,6 @@ lamp | Eid by lamplight | Eid | story | luxury | English, Urdu | ramadan lantern
 paperRangoli | Rangoli in layers | Diwali | portrait | bold | English, Hindi | deepavali paper cut depth shadow
 fifteen | Fifteen, in card | Independence Day | portrait | bold | English, Hindi | 15 august tricolour torn paper cut
 lino | Ravan in lino | Dussehra | portrait | retro | Hindi, English | vijayadashami ten heads woodcut print ramlila
-`,
-  ),
-  ...set(
-    "India, Nepal",
-    () => import("./layers"),
-    `
-haze | Holi haze | Holi | portrait | minimal | English, Hindi | colours gradient grain soft modern
 `,
   ),
   ...set(
@@ -102,7 +107,6 @@ rave | Rang Barse live | Holi | story | bold | English | photo music dhol party 
 face | Bappa up close | Ganesh Chaturthi | story | luxury | Marathi | ganpati ganesha idol photo
 gold | Shubho Mahashtami | Durga Puja | portrait | traditional | Bengali | goddess idol photo navratri
 lingam | Har Har Mahadev | Maha Shivaratri | portrait | editorial | Hindi | shiva photo night vigil
-feathers | Jai Shri Krishna | Janmashtami | square | luxury | Hindi, English | krishna peacock feather photo
 devi | Jai Mata Di, out front | Navratri | portrait | bold | Hindi | durga goddess idol photo cut out garland
 profile | Shubho Bijoya | Durga Puja | story | luxury | Bengali | goddess face photo dussehra dashami
 bird | Radhe Radhe | Janmashtami | portrait | editorial | English | krishna peacock photo shop
@@ -110,55 +114,17 @@ bird | Radhe Radhe | Janmashtami | portrait | editorial | English | krishna peac
   ),
   ...set(
     "India",
-    () => import("./diwali"),
-    `
-night | Diwali night | Diwali | portrait | luxury | Hindi | deepavali lamps city fireworks houses
-word | Happy Diwali | Diwali | square | bold | Hindi, English | deepavali lamp big type
-paper | Diwali paper cut | Diwali | story | minimal | English, Hindi | deepavali lantern calm modern
-family | Diwali from our family | Diwali | portrait | traditional | Hindi, English | deepavali photo frame garland
-`,
-  ),
-  ...set(
-    "India, Nepal",
-    () => import("./holi"),
-    `
-splashes | Happy Holi splash | Holi | square | bold | English, Hindi | colours powder paint big type
-bowls | Holi hai | Holi | portrait | playful | Hindi | colours gulal bowls
-hands | Holi hands | Holi | portrait | minimal | English | colours handprints calm modern
-spray | Rang barse | Holi | story | bold | Hindi, English | colours water pichkari
-`,
-  ),
-  ...set(
-    "India",
     () => import("./ganesh"),
     `
 pandal | Ganpati pandal | Ganesh Chaturthi | portrait | traditional | Marathi | ganesha idol lights
-line | Ganesha in one line | Ganesh Chaturthi | square | minimal | English, Hindi | ganpati drawing calm modern
 sweets | Modak for Bappa | Ganesh Chaturthi | square | playful | Marathi | ganpati sweets
-home | Ganpati at home | Ganesh Chaturthi | portrait | luxury | Marathi, English | ganesha idol family gold
 `,
   ),
   ...set(
     "India",
     () => import("./navratri"),
     `
-garba | Garba night | Navratri | portrait | bold | Gujarati, English | dandiya sticks dance mirror work
-nine | Nine nights | Navratri | square | minimal | Hindi, English | nine colours stripes modern
-shakti | Jai Mata Di | Navratri | story | luxury | Hindi | durga trident lotus sun
 pujo | Durga Pujo | Durga Puja | portrait | editorial | Bengali | goddess durga face alpona navratri
-dance | My Navratri | Navratri | story | playful | Gujarati, English | garba photo frame
-`,
-  ),
-  ...set(
-    "India",
-    () => import("./autumn"),
-    `
-dussehraArrow | Vijayadashami | Dussehra | portrait | bold | Hindi | ravan ten heads bow arrow fire
-dussehraMark | Dussehra, one arrow | Dussehra | square | minimal | English | vijayadashami bow modern calm
-rakhiThread | Raksha Bandhan thread | Raksha Bandhan | square | traditional | Hindi, English | rakhi brother sister
-rakhiPair | Brother and sister | Raksha Bandhan | portrait | playful | English, Hindi | rakhi photo frame two
-handi | Dahi handi | Janmashtami | portrait | playful | Marathi | krishna govinda pot friends pyramid
-krishna | Flute and feather | Janmashtami | square | luxury | English, Hindi | krishna peacock moon night
 `,
   ),
   ...set(
@@ -220,25 +186,6 @@ gurpurab | Gurpurab lights | Gurpurab | portrait | luxury | Punjabi, English | g
     () => import("./faith"),
     `
 buddha | Buddha Purnima | Buddha Purnima | portrait | minimal | Hindi, English | vesak buddha jayanti lotus bodhi leaf
-`,
-  ),
-  ...set(
-    "India, Pakistan, Bangladesh",
-    () => import("./eid"),
-    `
-eidMoon | Eid moon | Eid | portrait | luxury | Hindi, Urdu, English | eid mubarak ramadan mosque lantern night
-eidTiles | Eid Mubarak tiles | Eid | square | traditional | Urdu, English | ramadan geometric star pattern
-`,
-  ),
-  ...set(
-    "India",
-    () => import("./nation"),
-    `
-republic | Republic Day | Republic Day | portrait | editorial | English, Hindi | 26 january gate tricolour ribbon doves
-republicCalm | Republic Day dove | Republic Day | square | minimal | English | 26 january peace modern
-freedomType | Freedom | Independence Day | square | bold | English, Hindi | 15 august tricolour brush big type
-freedomKites | 15 August kites | Independence Day | story | playful | Hindi, English | tricolour sky
-freedomPhoto | My Independence Day | Independence Day | square | civic | English, Hindi | 15 august photo frame name status
 `,
   ),
 ];

@@ -58,24 +58,6 @@ export function lingam() {
   return c.ops;
 }
 
-// peacock feathers from edge to edge with one line of old letters
-export function feathers() {
-  const c = card(1080, 1080, "#06121a");
-  c.scene("Photo", "feather-close", [0, 0, 1080, 1080], [0.66, 0.5, 1]);
-  c.draw("Shade", "M0 0H1080V1080H0Z", {
-    colors: ["#06121ae6", "#06121a00", "#06121a00"],
-    angle: 90,
-  });
-  c.write("Title", "जय श्री\nकृष्ण", "Amita", 150, [60, 250, 620], "#f2e2b0", {
-    align: "left",
-    lineHeight: 1.1,
-  });
-  c.write("Wish", "Happy\nJanmashtami", "Cormorant Garamond", 70, [60, 890, 620], "#ffffff", {
-    ...{ align: "left", lineHeight: 0.98, italic: true },
-  });
-  return c.ops;
-}
-
 // the bird fills the page; the card sits in its tail
 export function bird() {
   const c = card(1080, 1350, "#0e2a33");
@@ -103,10 +85,10 @@ export function bird() {
 export function devi() {
   const c = card(1080, 1350, { colors: ["#ffb400", "#f0620d"], angle: 180 });
   c.surface("grain", 0.45);
-  c.write("Title", "जय माता दी", "Baloo 2", 236, [540, 250, 1080], "#b3081f", {
+  c.write("Title", "जय माता दी", "Baloo 2", 188, [486, 226, 1080], "#b3081f", {
     lineHeight: 0.92,
   });
-  c.cut("Goddess", "devi", [530, 870], 1100, {
+  c.cut("Goddess", "devi", [530, 880], 1100, {
     shadow: { x: 0, y: 10, blur: 50, color: "#7a1a0066" },
   });
   c.draw("Shade at the foot", "M0 1050H1080V1350H0Z", {

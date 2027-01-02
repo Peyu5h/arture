@@ -31,10 +31,10 @@ export function news() {
   ] as const)
     c.draw("Rule", box(50, y, 1140, h), INK);
   c.write("Place", "Ward 14, Nagpur", "Lora", 28, [58, 224, 400], INK, { align: "left" });
-  c.write("Day", "Sunday 15 August 2027", "Lora", 28, [620, 224, 500], INK);
+  c.write("Day", "15 August", "Lora", 28, [620, 224, 500], INK);
   c.write("Price", "Price: one salute", "Lora", 28, [1182, 224, 400], INK, { align: "right" });
-  c.write("Headline", "EIGHTY YEARS FREE", "Anton", 164, [620, 424, 1180], INK, { lineHeight: 1 });
-  c.write("Hindi", "आज़ादी के अस्सी साल, और हम सब साथ", "Rozha One", 56, [620, 530, 1140], INK);
+  c.write("Headline", "FREE SINCE 1947", "Anton", 164, [620, 424, 1180], INK, { lineHeight: 1 });
+  c.write("Hindi", "आज़ादी की सुबह, और हम सब साथ", "Rozha One", 56, [620, 530, 1140], INK);
   c.draw("Picture ground", box(50, 580, 1140, 700), { colors: ["#9fb9c4", "#dfe3da"], angle: 180 });
   c.cut("Flag", "flag", [650, 992], 670, {});
   c.draw("Foot of the picture", box(50, 1280, 1140, 474), "#efe8d8");

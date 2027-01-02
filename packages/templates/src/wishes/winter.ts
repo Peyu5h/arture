@@ -1,7 +1,7 @@
-import { bauble, bells, paperStar, tree, wheel } from "@arture/assets/festive";
-import { box, dice, oval, poly, round, times } from "@arture/assets/pen";
+import { bauble, bells, paperStar, tree } from "@arture/assets/festive";
+import { box, oval, round } from "@arture/assets/pen";
 import { CUT, card } from "../festive/card";
-import { firework, specks } from "./parts";
+import { specks } from "./parts";
 
 const hills = (c: ReturnType<typeof card>, w: number, y: number, h: number, fills: string[]) =>
   c.group("Snow hills", () => {
@@ -71,92 +71,5 @@ export function starPhoto() {
     italic: true,
   });
   c.write("Name", "With love from Rohan", "Geist", 42, [540, 1034, 900], "#ffd98a");
-  return c.ops;
-}
-
-// the year as four doors of colour
-export function yearBold() {
-  const c = card(1080, 1080, "#111111");
-  const tiles: [string, string, string, number, number][] = [
-    ["2", "#e23d1b", "#ffe9d6", 0, 0],
-    ["0", "#ffd23f", "#111111", 540, 0],
-    ["2", "#1f5fd0", "#ffffff", 0, 540],
-    ["8", "#11805f", "#fff3d6", 540, 540],
-  ];
-  for (const [digit, ground, ink, x, y] of tiles) {
-    c.draw("Tile", box(x, y, 540, 540), ground);
-    c.write("Digit", digit, "Archivo Black", 540, [x + 270, y + 462, 540], ink);
-  }
-  c.draw("Label", oval(540, 540, 150), "#111111");
-  c.write("Title", "HAPPY\nNEW YEAR", "Archivo Black", 40, [540, 530, 280], "#ffffff", {
-    lineHeight: 1.12,
-  });
-  return c.ops;
-}
-
-// fireworks over water
-export function yearNight() {
-  const c = card(1080, 1920, { colors: ["#070b1f", "#1a1747", "#4a2a6b"], angle: 180 });
-  c.draw("Stars", specks([0, 0, 1080, 1100], 90, 4, 17), "#cfd5ff");
-  for (const [x, y, r, color] of [
-    [300, 420, 250, "#ffc24a"],
-    [800, 300, 190, "#ff6f91"],
-    [830, 780, 160, "#7fe0d4"],
-    [180, 880, 130, "#ffffff"],
-  ] as const)
-    firework(c, x, y, r, color, 22);
-  const d = dice(8);
-  c.draw(
-    "City",
-    times(16, (i) => {
-      const h = d.from(120, 380);
-      return box(i * 70 - 10, 1380 - h, 74, h);
-    }).flat(),
-    "#0d0f2b",
-  );
-  c.draw(
-    "Lit windows",
-    times(90, () => box(d.from(0, 1070), d.from(1090, 1360), 7, 11)).flat(),
-    "#ffd98a",
-    { opacity: 0.8 },
-  );
-  c.draw("Water", box(0, 1380, 1080, 540), "#0a0d26");
-  c.draw(
-    "Reflections",
-    times(26, (i) => box(d.from(0, 900), 1400 + i * 19, d.from(40, 200), 4)).flat(),
-    "#ffc24a",
-    { opacity: 0.28 },
-  );
-  c.write("Title", "2028", "Unbounded", 250, [540, 1640, 1060], "#ffffff", { weight: 800 });
-  c.write("Wish", "Happy new year", "Instrument Serif", 92, [540, 1760, 900], "#ffc24a", {
-    italic: true,
-  });
-  return c.ops;
-}
-
-// a name and a wish for the office
-export function yearHindi() {
-  const c = card(1080, 1350, "#f7f1e4");
-  c.draw("Sun", oval(540, 640, 300), "#f2711c");
-  c.draw("Horizon", box(0, 640, 1080, 710), "#f7f1e4");
-  c.draw(
-    "Rays",
-    wheel(17, poly([-7, -350], [7, -350], [3, -470], [-3, -470]), {
-      x: 540,
-      y: 640,
-      from: -84,
-      over: 178.5,
-    }),
-    "#f2711c",
-  );
-  c.draw(
-    "Water lines",
-    times(7, (i) => box(240 + i * 42, 664 + i * 30, 600 - i * 84, 8)).flat(),
-    "#f2711c",
-  );
-  c.write("Title", "नव वर्ष\nमंगलमय हो", "Rozha One", 156, [540, 1010, 1020], "#3a1410", {
-    lineHeight: 1.1,
-  });
-  c.write("Wish", "A new sun, a clean page", "Fraunces", 46, [540, 1270, 900], "#9c4a1c");
   return c.ops;
 }

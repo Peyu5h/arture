@@ -4,7 +4,6 @@ import {
   fanous,
   hennaHand,
   minar,
-  rays,
   star,
   tiles,
   truckFlower,

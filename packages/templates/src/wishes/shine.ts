@@ -1,4 +1,3 @@
-import { crescent } from "@arture/assets/festive";
 import { box, dice, hole, oval, poly, put, times } from "@arture/assets/pen";
 import { card } from "../festive/card";
 
@@ -60,48 +59,6 @@ export function karwa() {
   );
   c.write("Title", "करवा चौथ", "Yatra One", 168, [540, 1156, 1000], "#ffe2a6");
   c.write("Wish", "चाँद निकल आया है", DEVA, 54, [540, 1244, 900], "#f6c9a8");
-  return c.ops;
-}
-
-// one long lamp from the top of the page and the evening behind it
-export function lamp() {
-  const c = card(1080, 1920, { colors: ["#0d2c4f", "#8a4a78", "#c55a3c"], angle: 180 });
-  c.surface("grain", 0.55);
-  c.draw("New moon", put(crescent(0, 0, 90, 0.22), { x: 220, y: 300, turn: -24 }), "#fff1cf");
-  c.draw("Light", oval(690, 900, 560), { colors: ["#ffc95ab3", "#ffc95a00"], radial: true });
-  c.cut("Lantern", "brass-lamp", [690, 760], 620);
-  c.write("Title", "Eid\nMubarak", "Abril Fatface", 210, [64, 1500, 960], "#fff6e2", {
-    align: "left",
-    lineHeight: 0.92,
-  });
-  c.write(
-    "Wish",
-    "May your door stay open and your table full.",
-    SERIF,
-    48,
-    [70, 1776, 900],
-    "#fff6e2",
-    { align: "left" },
-  );
-  c.write("Urdu", "عید مبارک", "Noto Nastaliq Urdu", 58, [66, 520, 300], "#fff1cf", {
-    align: "left",
-    lineHeight: 2.2,
-  });
-  return c.ops;
-}
-
-// white space, one feather
-export function plume() {
-  const c = card(1080, 1080, "#eef1ec");
-  c.surface("paper", 0.5);
-  c.cut("Feather", "feather", [590, 688], 1010, {
-    shadow: { x: 18, y: 40, blur: 30, color: "#1d3b3a40" },
-  });
-  c.write("Title", "Happy\nJanmashtami", "Instrument Serif", 118, [60, 150, 800], "#123c3a", {
-    align: "left",
-    lineHeight: 0.96,
-  });
-  c.write("Hindi", "श्री कृष्ण जन्माष्टमी", DEVA, 40, [64, 330, 420], "#123c3a", { align: "left" });
   return c.ops;
 }
 

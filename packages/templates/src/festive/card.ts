@@ -63,7 +63,7 @@ const FACES = {
   "Kaisei Tokumin": [1.16, 0.288, 400],
   "Noto Sans Thai": [1.061, 0.45, 600],
   Mitr: [1.15, 0.42, 600],
-  Charm: [1.115, 0.434, 700],
+  Charm: [1.115, Math.LOG10E, 700],
   "Noto Sans Sinhala": [1.011, 0.293, 600],
   "Abhaya Libre": [0.84, 0.34, 800],
   "Reem Kufi": [1.1, 0.4, 700],
@@ -72,6 +72,19 @@ const FACES = {
   Lora: [1.006, 0.274, 600],
   "Dancing Script": [0.92, 0.28, 700],
   "Space Grotesk": [0.984, 0.292, 600],
+  "Gajraj One": [1.065, 0.4, 400],
+  Jaini: [1.048, 0.266, 400],
+  Ranga: [1, 0.463, 700],
+  Tillana: [1.158, 0.484, 800],
+  Khand: [1.05, 0.479, 700],
+  Alkatra: [1.095, 0.589, 700],
+  Atma: [1.101, 0.518, 700],
+  Mogra: [0.75, 0.25, 400],
+  "Kumar One": [1.137, 0.642, 400],
+  Coiny: [0.75, 0.25, 400],
+  Langar: [0.739, 0.2, 400],
+  Gulzar: [1.5, 1.2, 400],
+  Rakkas: [1.046, 0.445, 400],
 } as const;
 export type FaceName = keyof typeof FACES;
 

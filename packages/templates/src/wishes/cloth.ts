@@ -1,16 +1,5 @@
 import { beads, leaf, wheel } from "@arture/assets/festive";
-import {
-  box,
-  dice,
-  hole,
-  type Ink,
-  oval,
-  type Pt,
-  poly,
-  put,
-  stroke,
-  times,
-} from "@arture/assets/pen";
+import { box, dice, hole, type Ink, oval, poly, put, times } from "@arture/assets/pen";
 import { card } from "../festive/card";
 import { loops } from "../festive/kolam";
 

@@ -57,8 +57,8 @@ it("finds a wish by its day, the country that keeps it and the language on it", 
   const diwali = TEMPLATES.filter((t) => t.wish?.day === "Diwali");
   expect(first("", { day: "Diwali" }).sort()).toEqual(diwali.map((t) => t.slug).sort());
   expect(first("", { country: "Bangladesh", language: "Bengali" })).toHaveLength(3);
-  expect(first("deepavali photo frame")[0]).toBe("diwali-from-our-family");
-  expect(first("15 august status").slice(0, 3)).toContain("my-independence-day");
+  expect(first("deepavali lamps lettering")[0]).toBe("diwali-written-in-lamps");
+  expect(first("15 august status").slice(0, 3)).toContain("jai-hind-on-the-hill");
   expect(first("bihu assamese")[0]).toBe("bohag-bihu");
 });
 

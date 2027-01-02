@@ -47,7 +47,7 @@ export function grid() {
       ...{ align: "left", lineHeight: 1.35 },
     },
   );
-  c.write("Day", "23.03", "Archivo Black", 62, [52, 1020, 262], "#d81e5b", { align: "left" });
+  c.write("Day", "Gulal", "Archivo Black", 62, [52, 1020, 262], "#d81e5b", { align: "left" });
   c.draw("Rule", "M52 1062H290V1068H52Z", "#1d1b20");
   return c.ops;
 }

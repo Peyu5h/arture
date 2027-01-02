@@ -70,31 +70,6 @@ export function fifteen() {
   return c.ops;
 }
 
-// colour left to run: soft clouds, film grain, a word in the corner
-export function haze() {
-  const c = card(1080, 1350, "#ffb38a");
-  const clouds: [x: number, y: number, r: number, c: string][] = [
-    [160, 180, 420, "#ff4f9a"],
-    [900, 260, 460, "#7b5cff"],
-    [1000, 820, 420, "#18c1c9"],
-    [420, 700, 380, "#ffd33d"],
-    [120, 1120, 460, "#ff5a3c"],
-    [780, 1260, 420, "#ff3d86"],
-  ];
-  for (const [x, y, r, fill] of clouds)
-    c.draw("Colour", oval(x, y, r), { colors: [fill, `${fill}00`], radial: true });
-  c.surface("grain", 0.9);
-  c.write("Title", "holi", "Instrument Serif", 520, [40, 1180, 1000], "#fff9f0", {
-    align: "left",
-    italic: true,
-    lineHeight: 1,
-  });
-  c.write("Hindi", "रंगों में कोई पराया नहीं", "Tiro Devanagari Hindi", 48, [62, 1270, 900], "#fff9f0", {
-    align: "left",
-  });
-  return c.ops;
-}
-
 // a picture cut in lino: two inks and every gouge showing
 export function lino() {
   const c = card(1080, 1350, "#f1e6cf");
