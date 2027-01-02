@@ -9,7 +9,8 @@
     "./colour": "./src/colour.ts",
     "./types": "./src/types.ts",
     "./compose": "./scripts/compose.ts",
-    "./pen": "./drawn/pen.ts"
+    "./pen": "./drawn/pen.ts",
+    "./festive": "./drawn/festive/index.ts"
   },
   "scripts": {
     "build:library": "node scripts/build.ts",
