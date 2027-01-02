@@ -1,3 +1,4 @@
+import { TEMPLATES } from "@arture/templates";
 import { expect } from "@playwright/test";
 import { test } from "./settings-open";
 
@@ -110,9 +111,11 @@ test("festival posters narrow down by day, country, language and style", async (
   const rail = page.getByRole("region", { name: "Templates" });
   await rail.getByRole("button", { name: "Festivals", exact: true }).click();
   await rail.getByLabel("Festival", { exact: true }).selectOption("Diwali");
-  await expect(rail.getByRole("listitem")).toHaveCount(4);
+  const diwali = TEMPLATES.filter((t) => t.wish?.day === "Diwali");
+  await expect(rail.getByRole("listitem")).toHaveCount(diwali.length);
   await rail.getByLabel("Style").selectOption("Bold");
-  await expect(rail.getByRole("listitem")).toHaveCount(1);
+  const bold = diwali.filter((t) => t.look === "bold");
+  await expect(rail.getByRole("listitem")).toHaveCount(bold.length);
   await expect(rail.getByRole("button", { name: /^Happy Diwali/ })).toBeVisible();
   // each list offers only what the others leave
   await expect(rail.getByLabel("Festival", { exact: true }).locator("option")).not.toHaveCount(4);
