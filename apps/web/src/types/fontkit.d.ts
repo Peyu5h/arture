@@ -26,8 +26,17 @@ declare module "fontkit/core" {
 declare module "fontkit/formats/WOFF2Font" {
   export const WOFF2Font: unknown;
 }
+declare module "fontkit/shapers/ArabicShaper" {
+  export const ArabicShaper: unknown;
+}
+declare module "fontkit/shapers/HebrewShaper" {
+  export const HebrewShaper: unknown;
+}
 declare module "fontkit/shapers/IndicShaper" {
   export const IndicShaper: unknown;
+}
+declare module "fontkit/shapers/ThaiShaper" {
+  export const ThaiShaper: unknown;
 }
 declare module "fontkit/shapers/UniversalShaper" {
   export const UniversalShaper: unknown;

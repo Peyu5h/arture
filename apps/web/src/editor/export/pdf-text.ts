@@ -1,13 +1,16 @@
 import { create, type Font, registerFormat, registerShaper } from "fontkit/core";
 import { WOFF2Font } from "fontkit/formats/WOFF2Font";
+import { ArabicShaper } from "fontkit/shapers/ArabicShaper";
+import { HebrewShaper } from "fontkit/shapers/HebrewShaper";
 import { IndicShaper } from "fontkit/shapers/IndicShaper";
+import { ThaiShaper } from "fontkit/shapers/ThaiShaper";
 import { UniversalShaper } from "fontkit/shapers/UniversalShaper";
 import { type FontFile, fallbackFiles, fontFiles, isOurs } from "@/lib/font-files";
 
 registerFormat(WOFF2Font);
-// core ships only the default shaper; indian scripts need reordering and conjuncts
-registerShaper(UniversalShaper);
-registerShaper(IndicShaper);
+// core ships only the default shaper; other scripts need joining, reordering and conjuncts
+for (const s of [UniversalShaper, IndicShaper, ArabicShaper, HebrewShaper, ThaiShaper])
+  registerShaper(s);
 
 const files = new Map<string, Promise<Font | null>>();
 const faces = new Map<string, Promise<Font | null>>();
