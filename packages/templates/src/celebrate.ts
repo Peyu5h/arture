@@ -66,7 +66,7 @@ export const CELEBRATE: TemplateDef[] = [
         align: "center",
       });
       k.text({
-        text: "RSVP  ·  MEERA SHARMA  ·  98290 41122",
+        text: "RSVP  ·  MEERA SHARMA  ·  YOUR NUMBER",
         font: "clean",
         x: 140,
         y: 1170,

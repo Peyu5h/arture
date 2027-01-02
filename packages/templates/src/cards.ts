@@ -177,7 +177,7 @@ export const CARDS: TemplateDef[] = [
       line(k, "Sunday 16 Feb · 9 am to 1 pm · Alappuzha", "clean", [84, 890, 630, 34], 22, soft);
       line(
         k,
-        "Kairali Residents Association · 94470 12345",
+        "Kairali Residents Association · നിങ്ങളുടെ നമ്പർ",
         "clean",
         [56, 1010, 682, 34],
         22,

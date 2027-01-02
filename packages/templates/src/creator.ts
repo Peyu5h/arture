@@ -151,7 +151,7 @@ export const CREATOR: TemplateDef[] = [
         valign: "middle",
       });
       k.text({
-        text: "Pragati Classes\n98765 12345 · Kota",
+        text: "Pragati Classes\nYour number · Kota",
         font: "jakarta",
         weight: 600,
         x: 640,

@@ -79,7 +79,7 @@ export const INDIA_MENUS: TemplateDef[] = [
           k.rect({ name: "Rule", x: 80, y: y + 124, w: 920, h: 1, fill: cream, opacity: 0.2 });
       });
       k.text({
-        text: "ఇంటికి డెలివరీ · 98765 43210",
+        text: "ఇంటికి డెలివరీ · మీ నంబర్",
         font: "telugu",
         x: 80,
         y: 1210,

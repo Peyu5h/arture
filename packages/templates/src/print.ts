@@ -100,7 +100,7 @@ export const PRINT: TemplateDef[] = [
         line(k, value!, "hindiBanner", [430, 922 + i * 115, 580, 60], 44, ink);
       });
       line(k, "एक रक्तदान, तीन जीव", "hindiBanner", [80, 1330, 963, 80], 56, red, C);
-      line(k, "Kothrud Yuva Mandal · 98220 45678", "clean", [80, 1450, 963, 44], 28, "#555555", C);
+      line(k, "Kothrud Yuva Mandal · your number", "clean", [80, 1450, 963, 44], 28, "#555555", C);
     },
   },
   {
