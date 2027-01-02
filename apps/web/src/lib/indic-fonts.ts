@@ -129,6 +129,13 @@ ARIMA.faces.push({
   range: SCRIPTS.malayalam.range,
 });
 
+const ALKATRA = font("Alkatra", "alkatra", "devanagari", "display", "700");
+ALKATRA.faces.push({
+  family: "Alkatra",
+  file: "ind-alkatra-bengali",
+  range: SCRIPTS.bengali.range,
+});
+
 // baloo is rounded and friendly (menus, festivals); anek is firm and even (banners, body);
 // the rest give each region a serif, a brush or a hand so indian designs are not all baloo
 export const INDIC: readonly IndicFont[] = [
@@ -164,6 +171,19 @@ export const INDIC: readonly IndicFont[] = [
   font("Modak", "modak", "devanagari", "display", "400"),
   font("Shrikhand", "shrikhand", "gujarati", "display", "400"),
   ARIMA,
+  font("Gajraj One", "gajraj-one", "devanagari", "display", "400"),
+  font("Jaini", "jaini", "devanagari", "display", "400"),
+  font("Ranga", "ranga", "devanagari", "display", "700"),
+  font("Tillana", "tillana", "devanagari", "display", "800"),
+  font("Khand", "khand", "devanagari", "display", "700"),
+  ALKATRA,
+  font("Atma", "atma", "bengali", "display", "700"),
+  font("Mogra", "mogra", "gujarati", "display", "400"),
+  font("Kumar One", "kumar-one", "gujarati", "display", "400"),
+  font("Coiny", "coiny", "tamil", "display", "400"),
+  font("Langar", "langar", "gurmukhi", "display", "400"),
+  font("Gulzar", "gulzar", "arabic", "display", "400"),
+  font("Rakkas", "rakkas", "arabic", "display", "400"),
   font("Tiro Bangla", "tiro-bangla", "bengali", "text"),
   font("Tiro Gurmukhi", "tiro-gurmukhi", "gurmukhi", "text"),
   font("Noto Nastaliq Urdu", "noto-nastaliq-urdu", "arabic", "fallback", "400 700"),

@@ -10,7 +10,7 @@ Arture is MIT licensed (see `LICENSE`). It ships or depends on the third-party w
 | Instrument Serif (Instrument) | SIL Open Font License 1.1 | marketing pages, via `next/font/google` |
 | Anton, Outfit, Shantell Sans, Amita and Tiro Devanagari Hindi, only the letters shown, from Google Fonts | SIL Open Font License 1.1 | posters and sketches on the landing page |
 | Catalogue fonts (`cat-*.woff2`: Inter, Manrope, Lora and the rest of `lib/font-catalogue.ts`), from Fontsource | SIL Open Font License 1.1 (Inter and others), one Apache 2.0 | `apps/web/public/fonts` |
-| Baloo 2 family (Ek Type), Anek family (Ek Type), Rozha One, Yatra One, Kalam, Tiro Devanagari Hindi, Tiro Tamil, Tiro Telugu, Tiro Kannada, Kavivanar, Ramaraja, Manjari, Galada, Rasa, Amita, Modak, Shrikhand, Arima, Tiro Bangla, Tiro Gurmukhi, Noto Nastaliq Urdu, Reem Kufi, Aref Ruqaa, Lalezar, Noto Sans Thai, Mitr, Charm, Noto Sans Sinhala, Abhaya Libre, for Indian scripts, Urdu, Arabic, Thai and Sinhala, from Fontsource | SIL Open Font License 1.1 | `apps/web/public/fonts/ind-*.woff2` |
+| Baloo 2 family (Ek Type), Anek family (Ek Type), Rozha One, Yatra One, Kalam, Tiro Devanagari Hindi, Tiro Tamil, Tiro Telugu, Tiro Kannada, Kavivanar, Ramaraja, Manjari, Galada, Rasa, Amita, Modak, Shrikhand, Gajraj One, Jaini, Ranga, Tillana, Khand, Alkatra, Atma, Mogra, Kumar One, Coiny, Langar, Gulzar, Rakkas, Arima, Tiro Bangla, Tiro Gurmukhi, Noto Nastaliq Urdu, Reem Kufi, Aref Ruqaa, Lalezar, Noto Sans Thai, Mitr, Charm, Noto Sans Sinhala, Abhaya Libre, for Indian scripts, Urdu, Arabic, Thai and Sinhala, from Fontsource | SIL Open Font License 1.1 | `apps/web/public/fonts/ind-*.woff2` |
 | Noto Sans SC, Ma Shan Zheng, ZCOOL KuaiLe, Noto Sans JP, Kaisei Tokumin, Noto Sans KR and Black Han Sans, Chinese, Japanese and Korean, copied at build from Fontsource | SIL Open Font License 1.1 | `apps/web/public/fonts/world` |
 | Photos in the festival invitations and posters: Ganesha idol by Sonika Agarwal and ink clouds by Pawel Czerwinski (Unsplash), Durga idol by Shawon Dutta and Golden Temple by Nav Photography (Pexels), all cut out, cropped or recoloured | Unsplash Licence, Pexels Licence | `apps/web/public/templates/{ganesh,holi,durga,gurpurab}.webp` |
 | Sample photos in the video templates: Jaxon Matthew Willis, Jakub Krystkiewicz, Alexa Fernando, Hilal Diken, Zumrad Normatova, Olga Lioncat, Natan Karnushin, Zen Chung, Kaboompics, Noland Live, Vizi Kata, Sound On, Monika Ludvigsen, Ulle Haddock, Francesco Ungaro, Katrin Bolovtsova, Alexandre Boucher, Stein Egil Liland, Carsten Ruthemann, Shivara Studios, Taiye Salawu (Pexels), cropped, one greyed; links in `packages/video/src/library/templates/photos.ts` | Pexels Licence | `apps/web/public/assets/videos` |
@@ -45,33 +45,41 @@ All from Unsplash, under the [Unsplash Licence](https://unsplash.com/license), m
 | File | Photographer | Page |
 |---|---|---|
 | `cut/biryani.webp` | Shreyak Singh | https://unsplash.com/photos/cooked-food-on-white-ceramic-plate-0j4bisyPo3M |
-| `cut/brass-lamp.webp` | Artur Opala | https://unsplash.com/photos/a-lit-lantern-with-a-candle-inside-gktGupSzUkg |
-| `cut/curry.webp` | Mohammad Fahim | https://unsplash.com/photos/a-bowl-of-creamy-chicken-tikka-masala-with-mint-leaves-GOw8q6bRTRM |
-| `cut/cut-mango.webp` | Avinash Kumar | https://unsplash.com/photos/sliced-cheese-beside-green-leaves-TIGDsyy0TK4 |
+| `cut/burst-blue.webp` | David Becker | https://unsplash.com/photos/person-throwing-colored-powder-YCF34YywBrs |
+| `cut/burst-green.webp` | David Becker | https://unsplash.com/photos/person-throwing-colored-powder-YCF34YywBrs |
+| `cut/burst-pink.webp` | David Becker | https://unsplash.com/photos/person-throwing-colored-powder-YCF34YywBrs |
+| `cut/burst-yellow.webp` | David Becker | https://unsplash.com/photos/person-throwing-colored-powder-YCF34YywBrs |
 | `cut/devi.webp` | Sonika Agarwal | https://unsplash.com/photos/durga-devi-statue-in-mumbai-2n20iG7hO_s |
 | `photos/diya-hands.webp` | Umesh Soni | https://unsplash.com/photos/lighted-candle-on-brown-round-holder-H4ilfu3vftk |
 | `photos/diya-tray.webp` | Udayaditya Barua | https://unsplash.com/photos/lit-oil-lamps-on-decorative-tray-xisPXJqwQkA |
 | `photos/durga-gold.webp` | Souvik laha | https://unsplash.com/photos/a-close-up-of-a-statue-of-a-woman-bFFwCv_EtHs |
 | `photos/durga-profile.webp` | Umesh Soni | https://unsplash.com/photos/a-close-up-of-a-statue-of-a-woman-wearing-a-headdress-qiB01y0XTxA |
 | `cut/earrings.webp` | fatemeh zakeri | https://unsplash.com/photos/a-pair-of-red-and-white-earrings-sitting-on-top-of-a-wooden-table-KA_Inf531b8 |
-| `cut/feather.webp` | Amit Talwar | https://unsplash.com/photos/green-and-blue-peacock-feather-wBhoO5hMlC4 |
-| `photos/feather-close.webp` | Sandip Karangiya | https://unsplash.com/photos/peacock-feather-in-close-up-photography-jbHJXI2Vi5Q |
 | `cut/flag.webp` | Naveed Ahmed | https://unsplash.com/photos/national-flag-of-india-waving-9Dt4WutvwDs |
+| `photos/flag-hill.webp` | Shubham Dhage | https://unsplash.com/photos/india-flag-on-grassy-hill-TSi9yqpT5aE |
 | `photos/ganesh-face.webp` | Jayanth Muppaneni | https://unsplash.com/photos/ganesha-statue-with-golden-crown-aTPeCFMdv88 |
 | `cut/ganesh-red.webp` | Mohnish Landge | https://unsplash.com/photos/three-lord-ganesha-statuettes-BjEKmyBGl8g |
 | `cut/ganesh-royal.webp` | Sonika Agarwal | https://unsplash.com/photos/ganesha-idol-in-mumbai-o1go1RVs9F8 |
+| `cut/ganesh-swing.webp` | aaron boris | https://unsplash.com/photos/ganesha-statue-with-floral-garlands-3VcdpOY-lW0 |
 | `photos/holi-bowls.webp` | Kamakshi subramani | https://unsplash.com/photos/three-bowls-of-colorful-powders-on-vibrant-background-oTXn3qq1ycw |
 | `photos/holi-crowd.webp` | John Thomas | https://unsplash.com/photos/crowd-throwing-colorful-powder-at-festival-LtE6W_JVTGc |
 | `photos/holi-smoke.webp` | Alex Braga | https://unsplash.com/photos/bue-yellow-and-pink-powders-in-the-air-during-daytime-hoaVeN2XZak |
 | `photos/jalebi.webp` | Gaurav Kumar | https://unsplash.com/photos/a-metal-bowl-filled-with-food-on-top-of-a-table-nfDfOrX678A |
 | `cut/kaju-katli.webp` | Prchi Palwe | https://unsplash.com/photos/a-plate-of-food-on-a-wooden-table-8kiJZwQvxXY |
-| `cut/krishna.webp` | Paragg Girish Gaikwad | https://unsplash.com/photos/a-bronze-statue-of-a-man-playing-a-flute--jeARsrDO1c |
-| `cut/laddu-plate.webp` | Gaurav Kumar | https://unsplash.com/photos/a-person-holding-a-plate-of-food-on-a-table-RvQ4cSpm6xQ |
 | `photos/leaf-meal.webp` | Saktheeswaran Govindarajan | https://unsplash.com/photos/traditional-south-indian-meal-on-leaf-yCIcDyKm440 |
 | `photos/lingam.webp` | Vishal Nirmalkar | https://unsplash.com/photos/shiva-lingam-with-water-and-flowers-JxJ15qeVisk |
 | `cut/marigold.webp` | Viktoriia Yatsentiuk | https://unsplash.com/photos/a-close-up-of-an-orange-and-yellow-flower-YbL9KaeIAEw |
 | `cut/moon.webp` | Leandra Rieger | https://unsplash.com/photos/full-moon-in-the-night-sky-wk966Ouqces |
+| `photos/moon-dusk.webp` | DL314 Lin | https://unsplash.com/photos/crescent-moon-in-a-dusky-sky-with-clouds-TuyMQ3uI7yo |
+| `photos/mosque-arch.webp` | Daniel Jankovic | https://unsplash.com/photos/a-white-building-with-a-domed-roof-inZWGoA_WnU |
 | `photos/peacock-tail.webp` | ricardo frantz | https://unsplash.com/photos/photo-of-blue-and-green-peacock-GvyyGV2uWns |
+| `photos/radha-krishna.webp` | Aditya Lonkar | https://unsplash.com/photos/krishna-and-radha-statues-in-temple-F6Xn1Fwb0XU |
+| `photos/rakhi-thread.webp` | Paras Kaushal | https://unsplash.com/photos/a-close-up-of-rice-on-a-black-surface-hn-LhWqrMv8 |
 | `cut/rakhi-tray.webp` | Sumit Kumar | https://unsplash.com/photos/rakhi-festival-setup-with-sweets-dry-fruits-and-decorative-bracelets-TsozR0t2kwo |
 | `cut/shiva.webp` | Vaibhav Surana | https://unsplash.com/photos/a-large-blue-statue-of-lord-shiva-meditating-r2Hps5R78TY |
+| `photos/sparkler-hand.webp` | Picnu | https://unsplash.com/photos/a-hand-holding-a-sparkler-in-the-dark-wqPTulHkhW4 |
 | `cut/thali.webp` | Suryagayathri C.K | https://unsplash.com/photos/kerala-meal-with-fried-fish-ahAnlX43EYg |
+| `cut/friend.webp` | drawn by us | a stand-in for your own photo |
+| `cut/lady.webp` | drawn by us | a stand-in for your own photo |
+| `cut/scarf.webp` | drawn by us | a stand-in for your own photo |
+| `cut/woman.webp` | drawn by us | a stand-in for your own photo |
