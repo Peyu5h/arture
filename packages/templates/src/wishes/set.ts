@@ -17,6 +17,9 @@ const split = (list: string, at: string) =>
     .filter(Boolean);
 const slugOf = (title: string) =>
   title
+    .normalize("NFD")
+    .replace(/đ/gi, "d")
+    .replace(/\p{M}/gu, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");

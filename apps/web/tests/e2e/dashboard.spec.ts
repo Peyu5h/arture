@@ -109,15 +109,15 @@ test("festival posters narrow down by day, country, language and style", async (
   await page.goto("/app");
   const rail = page.getByRole("region", { name: "Templates" });
   await rail.getByRole("button", { name: "Festivals", exact: true }).click();
-  await rail.getByLabel("Day").selectOption("Diwali");
+  await rail.getByLabel("Festival", { exact: true }).selectOption("Diwali");
   await expect(rail.getByRole("listitem")).toHaveCount(4);
   await rail.getByLabel("Style").selectOption("Bold");
   await expect(rail.getByRole("listitem")).toHaveCount(1);
   await expect(rail.getByRole("button", { name: /^Happy Diwali/ })).toBeVisible();
   // each list offers only what the others leave
-  await expect(rail.getByLabel("Day").locator("option")).not.toHaveCount(4);
+  await expect(rail.getByLabel("Festival", { exact: true }).locator("option")).not.toHaveCount(4);
   await rail.getByRole("button", { name: "All", exact: true }).click();
-  await expect(rail.getByLabel("Day")).toHaveCount(0);
+  await expect(rail.getByLabel("Festival", { exact: true })).toHaveCount(0);
 });
 
 test("a landing template link opens that template once", async ({ page }) => {

@@ -127,6 +127,23 @@ test("indian script templates export as vectors with their fonts", async ({ page
   expect(errors).toEqual([]);
 });
 
+for (const [slug, words, family] of [
+  ["year-of-the-goat", "羊年大吉", "Ma Shan Zheng"],
+  ["jashn-e-azadi", "جشنِ آزادی مبارک", "Noto Nastaliq Urdu"],
+  ["songkran-splash", "สุขสันต์วันสงกรานต์", "Mitr"],
+] as const)
+  test(`${family} keeps its letters in an svg and a pdf`, async ({ page }) => {
+    await page.goto(`/app?template=${slug}`);
+    await page.waitForURL(/\/app\/d\/.+/);
+    const svg = (await exportAs(page, "SVG")).bytes.toString("utf8");
+    const said = svg.replace(/<style>.*?<\/style>|<[^>]+>/gs, "");
+    for (const word of words.split(" ")) expect(said.includes(word), word).toBe(true);
+    expect(svg).toContain(`font-family:"${family}"`);
+    await page.keyboard.press("Escape");
+    const pdf = await exportAs(page, "PDF");
+    expect(pdf.bytes.toString("latin1")).not.toContain("/Subtype /Image");
+  });
+
 test("a design exports as a presentation, a slide for every page", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));

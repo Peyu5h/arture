@@ -98,7 +98,7 @@ export function spray() {
     { opacity: 0.85 },
   );
   c.art("Water gun", pichkari(SUN).slice(1), { x: -50, y: 1690, size: 0.62, turn: -58 });
-  c.write("Title", "रंग\nबरसे", "Modak", 330, [40, 360, 1000], "#ffffff", {
+  c.write("Title", "रंग\nबरसे", "Modak", 224, [54, 290, 800], "#ffffff", {
     align: "left",
     lineHeight: 0.84,
   });

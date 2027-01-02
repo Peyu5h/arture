@@ -78,7 +78,7 @@ export function ugadi() {
 export function baisakhi() {
   const c = card(1080, 1350, { colors: ["#ffd35c", "#ffb02e"], angle: 180 });
   c.draw("Sun", oval(540, 760, 330), "#fff1c4");
-  c.art("Fields", fields(1080, 560, ["#e59a12", "#c97f0d", "#8a5a0b"]), { y: 830 });
+  c.art("Fields", fields(1080, 560, ["#e59a12", "#c97f0d", "#6e4406"]), { y: 830 });
   c.art("Left sheaf", sheaf(), { x: -130, y: 520, size: 0.62 });
   c.art("Right sheaf", sheaf(), { x: 590, y: 520, size: 0.62 });
   c.art("Drum", dhol(), { x: 210, y: 690, size: 0.55, turn: -10 });

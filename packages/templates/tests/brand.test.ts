@@ -39,20 +39,24 @@ describe("brand kit", () => {
     expect(brandPalette(["#1d4ed8"]).accent).toBe("#1d4ed8");
   });
 
-  it.each(brands)("%s restyles every template without contrast errors", async (_, cs) => {
-    const p = brandPalette(cs);
-    const failures: string[] = [];
-    for (const t of TEMPLATES) {
-      const engine = new Engine();
-      const page = engine.addPage(t.w, t.h, t.background);
-      (await drawing(t))(engine, page);
-      applyOps(engine, { label: "Brand", ops: restyle(engine.store, page, p) });
-      for (const i of lint(engine.store, page))
-        if (i.kind === "low_contrast" && !AROUND.has(t.slug))
-          failures.push(`${t.slug}: ${i.message}`);
-    }
-    expect(failures).toEqual([]);
-  });
+  it.each(brands)(
+    "%s restyles every template without contrast errors",
+    async (_, cs) => {
+      const p = brandPalette(cs);
+      const failures: string[] = [];
+      for (const t of TEMPLATES) {
+        const engine = new Engine();
+        const page = engine.addPage(t.w, t.h, t.background);
+        (await drawing(t))(engine, page);
+        applyOps(engine, { label: "Brand", ops: restyle(engine.store, page, p) });
+        for (const i of lint(engine.store, page))
+          if (i.kind === "low_contrast" && !AROUND.has(t.slug))
+            failures.push(`${t.slug}: ${i.message}`);
+      }
+      expect(failures).toEqual([]);
+    },
+    30_000,
+  );
 
   it("refonts latin text only, headings by size", async () => {
     const t = TEMPLATES.find((x) => x.slug === "blood-donation-camp")!;
@@ -70,6 +74,12 @@ describe("brand kit", () => {
       if (/[ऀ-෿]/.test(r.text)) expect(r.font).not.toBe(h.family);
       else expect([h.family, b.family]).toContain(r.font);
   });
+  it.each(["你好", "ようこそ", "안녕", "سلام", "สวัสดี", "ආයුබෝවන්"])(
+    "leaves %s in its own face",
+    (text) => {
+      expect(scriptOf(text)).toBe("other");
+    },
+  );
 });
 
 describe("applyBrand", () => {

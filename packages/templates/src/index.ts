@@ -152,9 +152,14 @@ const ORDER: [string, Look][] = [
   ["chai-tapri", "playful"],
   ["budget-setup-thumbnail", "bold"],
 ];
+const curated = ORDER.map(([slug, look]) => ({ ...ALL.find((t) => t.slug === slug)!, look }));
+// the first screen ends with a dozen festivals from all over the world
+const [OPENING, FESTIVALS] = [28, 12];
 export const TEMPLATES: readonly Template[] = [
-  ...ORDER.map(([slug, look]) => ({ ...ALL.find((t) => t.slug === slug)!, look })),
-  ...WISHES,
+  ...curated.slice(0, OPENING),
+  ...WISHES.slice(0, FESTIVALS),
+  ...curated.slice(OPENING),
+  ...WISHES.slice(FESTIVALS),
 ];
 
 export function getTemplate(slug: string) {

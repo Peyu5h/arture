@@ -145,7 +145,7 @@ export function buddha() {
     "Cormorant Garamond",
     56,
     [540, 1286, 960],
-    "#8a4a2a",
+    "#6b2a1a",
   );
   return c.ops;
 }

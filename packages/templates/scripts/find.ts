@@ -71,7 +71,7 @@ async function written(t: Template) {
 
 export async function describe(t: Template) {
   const { day = "", where = [], lang = [] } = t.wish ?? {};
-  const wish = t.wish ? ["wishes greeting card poster status", day] : [];
+  const wish = t.wish ? ["wishes greeting card status", day] : [];
   const [purpose = "", occasion = "", trade = "", mood = "", shows = ""] =
     about.get(t.slug) ?? wish;
   const { data, info } = await sharp(`${THUMBS}${t.slug}.webp`)

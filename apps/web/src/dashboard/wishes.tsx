@@ -2,7 +2,7 @@ import type { Card } from "@/components/cards";
 import { Filter } from "@/editor/insert/heading";
 
 const PARTS = {
-  Day: (c: Card) => (c.wish ? [c.wish.day] : []),
+  Festival: (c: Card) => (c.wish ? [c.wish.day] : []),
   Country: (c: Card) => c.wish?.where ?? [],
   Language: (c: Card) => c.wish?.lang ?? [],
   Style: (c: Card) => (c.wish ? [c.look[0]!.toUpperCase() + c.look.slice(1)] : []),
@@ -13,7 +13,7 @@ const NAMES = Object.keys(PARTS) as (keyof typeof PARTS)[];
 export const fits = (card: Card, picked: Picked, except?: string) =>
   NAMES.every((n) => n === except || !picked[n] || PARTS[n](card).includes(picked[n]));
 
-// festival posters by day, country, language and style. each list holds only what the others
+// festival posters by festival, country, language and style. each list holds only what the others
 // leave, so no choice comes back empty
 export function WishFilters({
   cards,

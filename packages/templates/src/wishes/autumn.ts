@@ -121,11 +121,11 @@ export function rakhiPair() {
   c.photo("woman", [68, 158, 484, 484], CUT.round, "#ffe2b0");
   c.photo("youth", [528, 158, 484, 484], CUT.round, "#f7a8b2");
   c.art("Rakhi", rakhi(["#e4344a", "#ffc94a", "#0d5c63", "#fff6e4"]), {
-    x: 92,
-    y: 470,
-    size: 0.64,
+    x: 153,
+    y: 462,
+    size: 0.56,
   });
-  c.write("Title", "Happy\nRaksha Bandhan", "DM Serif Display", 112, [540, 976, 1000], "#fff6e4", {
+  c.write("Title", "Happy\nRaksha Bandhan", "DM Serif Display", 112, [540, 1010, 1000], "#fff6e4", {
     lineHeight: 1.02,
   });
   c.write("Hindi", "रक्षाबंधन की हार्दिक शुभकामनाएँ", HINDI, 52, [540, 1210, 960], "#ffc94a");
