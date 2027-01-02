@@ -8,7 +8,17 @@ import { ABOUT } from "../src/find/about";
 import { SYNONYMS } from "../src/find/synonyms";
 
 const THUMBS = fileURLToPath(new URL("../../../apps/web/public/thumbs/", import.meta.url));
-const WEIGHTS = { title: 8, for: 7, occasion: 7, trade: 6, shows: 5, tags: 5, mood: 4 };
+const WEIGHTS = {
+  title: 8,
+  for: 7,
+  occasion: 7,
+  trade: 6,
+  shows: 5,
+  tags: 5,
+  mood: 4,
+  where: 4,
+  language: 5,
+};
 const DESIGN = { look: 5, colour: 6, accents: 3, format: 5, shape: 3, words: 2 };
 // the most telling words of a long deck are its largest
 const MOST = 24;
@@ -60,7 +70,10 @@ async function written(t: Template) {
 }
 
 export async function describe(t: Template) {
-  const [purpose = "", occasion = "", trade = "", mood = "", shows = ""] = about.get(t.slug) ?? [];
+  const { day = "", where = [], lang = [] } = t.wish ?? {};
+  const wish = t.wish ? ["wishes greeting card poster status", day] : [];
+  const [purpose = "", occasion = "", trade = "", mood = "", shows = ""] =
+    about.get(t.slug) ?? wish;
   const { data, info } = await sharp(`${THUMBS}${t.slug}.webp`)
     .resize(64, 64, { fit: "inside", kernel: "nearest" })
     .raw()
@@ -79,6 +92,8 @@ export async function describe(t: Template) {
       shows,
       tags: t.tags,
       mood,
+      where: [...where],
+      language: [...lang],
       look: t.look,
       colour: colours[0] ?? "",
       accents: colours.slice(1),
@@ -92,6 +107,7 @@ export async function describe(t: Template) {
       look: t.look,
       colour: colours,
       shape,
+      ...(t.wish && { day, country: [...where], language: [...lang] }),
       pages: (t.pages ?? 1) > 1 ? "several" : "one",
     },
   };

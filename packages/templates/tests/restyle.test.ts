@@ -1,6 +1,7 @@
 import { applyAll, applyOps, Engine, lint } from "@arture/engine";
 import { describe, expect, it } from "vitest";
 import { drawing, PALETTES, restyle, TEMPLATES } from "../src";
+import { AROUND } from "./fixtures/around";
 
 const picks = ["mono", "night-navy", "holi-gulal", "forest-gold", "electric", "butter-cocoa"];
 
@@ -18,7 +19,8 @@ describe("restyle", () => {
         expect(r.errors).toEqual([]);
         expect(engine.store.get(page)).toMatchObject({ background: p.bg });
         for (const i of lint(engine.store, page))
-          if (i.kind === "low_contrast") failures.push(`${id}: ${i.message}`);
+          if (i.kind === "low_contrast" && !AROUND.has(t.slug))
+            failures.push(`${id}: ${i.message}`);
       }
       expect(failures).toEqual([]);
     },

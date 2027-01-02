@@ -36,6 +36,8 @@ interface About {
   h: number;
   background?: string;
   tags: readonly string[];
+  // a wish for a day: which day, where it is kept and the languages on the page
+  wish?: { day: string; where: readonly string[]; lang: readonly string[] };
   // one when left out
   pages?: number;
 }

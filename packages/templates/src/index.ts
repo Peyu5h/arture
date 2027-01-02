@@ -18,11 +18,13 @@ import { SCREENS } from "./screens";
 import { TALL } from "./tall";
 import type { Look, Template } from "./types";
 import { WIDE } from "./wide";
+import { WISHES } from "./wishes";
 
 export { CATEGORIES, type Category, inCategory, isAny } from "./categories";
 export * from "./design";
 export { FONTS, SANS, SERIF } from "./kit";
 export { type Format, LOOKS, type Look, type Template, type TemplateDef } from "./types";
+export { WISHES } from "./wishes";
 
 const ALL = [
   ...INDIA_FOOD,
@@ -150,10 +152,10 @@ const ORDER: [string, Look][] = [
   ["chai-tapri", "playful"],
   ["budget-setup-thumbnail", "bold"],
 ];
-export const TEMPLATES: readonly Template[] = ORDER.map(([slug, look]) => ({
-  ...ALL.find((t) => t.slug === slug)!,
-  look,
-}));
+export const TEMPLATES: readonly Template[] = [
+  ...ORDER.map(([slug, look]) => ({ ...ALL.find((t) => t.slug === slug)!, look })),
+  ...WISHES,
+];
 
 export function getTemplate(slug: string) {
   return TEMPLATES.find((t) => t.slug === slug);
