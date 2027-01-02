@@ -75,4 +75,5 @@ export const EditPhoto = z.object({ id: z.string(), ...PhotoEdit.shape });
 // the step in a photo's address that leaves only its subject. a layer is a cut-out for as long as
 // it shows such a photo, so replacing or undoing needs nothing cleared
 export const CUTOUT = "e_background_removal";
-export const isCutout = (n: Node) => n.type === "image" && n.asset.includes(CUTOUT);
+export const isCutout = (n: Node) =>
+  n.type === "image" && (n.asset.includes(CUTOUT) || n.asset.startsWith("/templates/cut/"));

@@ -1,6 +1,7 @@
 import type { Paint } from "@arture/assets/festive";
 import { type Ink, type Pt, path, put } from "@arture/assets/pen";
 import type { Op } from "@arture/schema";
+import { CUTS, type PHOTOS } from "../photos";
 
 export type Fill = string | { colors: string[]; angle?: number; radial?: true; at?: number[] };
 type More = Record<string, unknown>;
@@ -159,6 +160,33 @@ export function card(w: number, h: number, background: Fill) {
     },
     picture: (name: string, asset: string, [x, y, pw, ph]: number[], more: More = {}) =>
       add("image", name, { x, y, w: pw, h: ph, asset, fit: "fill", ...more }),
+    // a thing with nothing behind it, by its middle and its width; its shadow falls from its own edge
+    cut: (name: string, file: keyof typeof CUTS, [x, y]: Pt, width: number, more: More = {}) => {
+      const [pw, ph] = CUTS[file];
+      const tall = Math.round((width * ph) / pw);
+      return add("image", name, {
+        ...{ x: Math.round(x - width / 2), y: Math.round(y - tall / 2), w: width, h: tall },
+        ...{ asset: `/templates/cut/${file}.webp`, fit: "fit", ...more },
+      });
+    },
+    // a whole photo filling a box; focus is the point of it kept in view and how far in
+    scene: (
+      name: string,
+      file: keyof typeof PHOTOS,
+      [x, y, pw, ph]: number[],
+      [fx, fy, zoom]: [x: number, y: number, zoom: number] = [0.5, 0.5, 1],
+      more: More = {},
+    ) =>
+      add("image", name, {
+        ...{ x, y, w: pw, h: ph, asset: `/templates/photos/${file}.webp`, fit: "crop" },
+        ...{ crop: { x: fx, y: fy, zoom }, ...more },
+      }),
+    // a surface over all that is drawn so far
+    surface: (kind: "grain" | "paper", opacity: number, blend = "overlay") =>
+      add("image", kind === "grain" ? "Film grain" : "Paper", {
+        ...{ x: 0, y: 0, w, h, asset: `/templates/${kind}.webp`, fit: "fill" },
+        ...{ opacity, blend, locked: true },
+      }),
   };
 }
 export type Card = ReturnType<typeof card>;

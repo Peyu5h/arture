@@ -36,3 +36,42 @@ Arture is MIT licensed (see `LICENSE`). It ships or depends on the third-party w
 MIT or Apache-2.0: typescript, turbo, @biomejs/biome, vitest, @playwright/test, wrangler, drizzle-kit.
 
 Full licence texts are in each package under `node_modules/<name>/LICENSE`.
+
+## Photos in the festival and everyday posters
+
+All from Unsplash, under the [Unsplash Licence](https://unsplash.com/license), made smaller. Those in
+`apps/web/public/templates/cut` have had their backgrounds removed by us.
+
+| File | Photographer | Page |
+|---|---|---|
+| `cut/biryani.webp` | Shreyak Singh | https://unsplash.com/photos/cooked-food-on-white-ceramic-plate-0j4bisyPo3M |
+| `cut/brass-lamp.webp` | Artur Opala | https://unsplash.com/photos/a-lit-lantern-with-a-candle-inside-gktGupSzUkg |
+| `cut/curry.webp` | Mohammad Fahim | https://unsplash.com/photos/a-bowl-of-creamy-chicken-tikka-masala-with-mint-leaves-GOw8q6bRTRM |
+| `cut/cut-mango.webp` | Avinash Kumar | https://unsplash.com/photos/sliced-cheese-beside-green-leaves-TIGDsyy0TK4 |
+| `cut/devi.webp` | Sonika Agarwal | https://unsplash.com/photos/durga-devi-statue-in-mumbai-2n20iG7hO_s |
+| `photos/diya-hands.webp` | Umesh Soni | https://unsplash.com/photos/lighted-candle-on-brown-round-holder-H4ilfu3vftk |
+| `photos/diya-tray.webp` | Udayaditya Barua | https://unsplash.com/photos/lit-oil-lamps-on-decorative-tray-xisPXJqwQkA |
+| `photos/durga-gold.webp` | Souvik laha | https://unsplash.com/photos/a-close-up-of-a-statue-of-a-woman-bFFwCv_EtHs |
+| `photos/durga-profile.webp` | Umesh Soni | https://unsplash.com/photos/a-close-up-of-a-statue-of-a-woman-wearing-a-headdress-qiB01y0XTxA |
+| `cut/earrings.webp` | fatemeh zakeri | https://unsplash.com/photos/a-pair-of-red-and-white-earrings-sitting-on-top-of-a-wooden-table-KA_Inf531b8 |
+| `cut/feather.webp` | Amit Talwar | https://unsplash.com/photos/green-and-blue-peacock-feather-wBhoO5hMlC4 |
+| `photos/feather-close.webp` | Sandip Karangiya | https://unsplash.com/photos/peacock-feather-in-close-up-photography-jbHJXI2Vi5Q |
+| `cut/flag.webp` | Naveed Ahmed | https://unsplash.com/photos/national-flag-of-india-waving-9Dt4WutvwDs |
+| `photos/ganesh-face.webp` | Jayanth Muppaneni | https://unsplash.com/photos/ganesha-statue-with-golden-crown-aTPeCFMdv88 |
+| `cut/ganesh-red.webp` | Mohnish Landge | https://unsplash.com/photos/three-lord-ganesha-statuettes-BjEKmyBGl8g |
+| `cut/ganesh-royal.webp` | Sonika Agarwal | https://unsplash.com/photos/ganesha-idol-in-mumbai-o1go1RVs9F8 |
+| `photos/holi-bowls.webp` | Kamakshi subramani | https://unsplash.com/photos/three-bowls-of-colorful-powders-on-vibrant-background-oTXn3qq1ycw |
+| `photos/holi-crowd.webp` | John Thomas | https://unsplash.com/photos/crowd-throwing-colorful-powder-at-festival-LtE6W_JVTGc |
+| `photos/holi-smoke.webp` | Alex Braga | https://unsplash.com/photos/bue-yellow-and-pink-powders-in-the-air-during-daytime-hoaVeN2XZak |
+| `photos/jalebi.webp` | Gaurav Kumar | https://unsplash.com/photos/a-metal-bowl-filled-with-food-on-top-of-a-table-nfDfOrX678A |
+| `cut/kaju-katli.webp` | Prchi Palwe | https://unsplash.com/photos/a-plate-of-food-on-a-wooden-table-8kiJZwQvxXY |
+| `cut/krishna.webp` | Paragg Girish Gaikwad | https://unsplash.com/photos/a-bronze-statue-of-a-man-playing-a-flute--jeARsrDO1c |
+| `cut/laddu-plate.webp` | Gaurav Kumar | https://unsplash.com/photos/a-person-holding-a-plate-of-food-on-a-table-RvQ4cSpm6xQ |
+| `photos/leaf-meal.webp` | Saktheeswaran Govindarajan | https://unsplash.com/photos/traditional-south-indian-meal-on-leaf-yCIcDyKm440 |
+| `photos/lingam.webp` | Vishal Nirmalkar | https://unsplash.com/photos/shiva-lingam-with-water-and-flowers-JxJ15qeVisk |
+| `cut/marigold.webp` | Viktoriia Yatsentiuk | https://unsplash.com/photos/a-close-up-of-an-orange-and-yellow-flower-YbL9KaeIAEw |
+| `cut/moon.webp` | Leandra Rieger | https://unsplash.com/photos/full-moon-in-the-night-sky-wk966Ouqces |
+| `photos/peacock-tail.webp` | ricardo frantz | https://unsplash.com/photos/photo-of-blue-and-green-peacock-GvyyGV2uWns |
+| `cut/rakhi-tray.webp` | Sumit Kumar | https://unsplash.com/photos/rakhi-festival-setup-with-sweets-dry-fruits-and-decorative-bracelets-TsozR0t2kwo |
+| `cut/shiva.webp` | Vaibhav Surana | https://unsplash.com/photos/a-large-blue-statue-of-lord-shiva-meditating-r2Hps5R78TY |
+| `cut/thali.webp` | Suryagayathri C.K | https://unsplash.com/photos/kerala-meal-with-fried-fish-ahAnlX43EYg |
