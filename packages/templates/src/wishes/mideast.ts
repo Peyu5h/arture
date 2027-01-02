@@ -91,7 +91,7 @@ export function eidArabic() {
   c.draw("Moon", put(crescent(0, 0, 360, 0.16), { x: 540, y: 480, turn: -50 }), "#c98a2a");
   c.draw("Star", khatim(790, 250, 66), "#0f5c5c");
   c.write("Title", "عيد\nمبارك", "Reem Kufi", 210, [520, 460, 540], "#0f5c5c", { lineHeight: 1.0 });
-  c.write("Wish", "كل عام وأنتم بخير", "Reem Kufi", 76, [540, 970, 900], "#8a5a14", {
+  c.write("Wish", "كل عام وأنتم بخير", "Reem Kufi", 112, [540, 980, 980], "#8a5a14", {
     lineHeight: 1.4,
   });
   return c.ops;

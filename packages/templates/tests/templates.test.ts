@@ -1,4 +1,6 @@
+import { readFileSync, statSync } from "node:fs";
 import { Engine, lint } from "@arture/engine";
+import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import {
   CATEGORIES,
@@ -8,8 +10,11 @@ import {
   inCategory,
   LOOKS,
   TEMPLATES,
-  WISHES,
+  templatesOn,
+  wishesOn,
 } from "../src";
+import { CUTS, PHOTOS } from "../src/photos";
+import { nextDay } from "../src/wishes/days";
 import { AROUND } from "./fixtures/around";
 
 // finished designs may run off the page on purpose
@@ -80,7 +85,7 @@ describe("templates", () => {
 describe("catalogue", () => {
   it("lists every template exactly once", () => {
     expect(TEMPLATES.every(Boolean)).toBe(true);
-    expect(TEMPLATES).toHaveLength(104 + WISHES.length);
+    expect(TEMPLATES).toHaveLength(104 + wishesOn(new Date()).length);
   });
 
   it("spreads across looks", () => {
@@ -89,13 +94,58 @@ describe("catalogue", () => {
       expect(n, look).toBeGreaterThanOrEqual(2);
       expect(n / TEMPLATES.length, look).toBeLessThanOrEqual(0.25);
     }
-    // wishes stand by their day, each in looks of its own
-    for (let i = 1; i < TEMPLATES.length - WISHES.length; i++)
+    for (let i = 1; i < 60; i++)
       expect(TEMPLATES[i]!.look, TEMPLATES[i]!.slug).not.toBe(TEMPLATES[i - 1]!.look);
+  });
+
+  it("brings the coming festivals up first, mostly of India", () => {
+    const first = (day: string) => wishesOn(new Date(day)).slice(0, 12);
+    const days = (day: string) => first(day).map((t) => t.wish!.day);
+    expect(days("2027-10-20").slice(0, 3)).toEqual(
+      expect.arrayContaining(["Dhanteras", "Diwali", "Bhai Dooj"]),
+    );
+    expect(days("2027-12-20")).toContain("Christmas");
+    // past the last one of the year it starts again at the top
+    expect(days("2027-12-28")).toContain("Lohri");
+    expect(first("2027-07-01").filter((t) => t.wish!.where.includes("India"))).toHaveLength(9);
+    // one of each before a second of any
+    expect(new Set(days("2027-03-01")).size).toBeGreaterThan(10);
+  });
+
+  it("knows when every festival it has a poster for falls", () => {
+    const today = new Date("2027-01-02");
+    const lost = wishesOn(today).filter((t) => nextDay(t.wish!.day, today) === 365);
+    expect([...new Set(lost.map((t) => t.wish!.day))]).toEqual([]);
+  });
+
+  it("holds the same ones whatever the day", () => {
+    const slugs = (day: string) =>
+      templatesOn(new Date(day))
+        .map((t) => t.slug)
+        .sort();
+    expect(slugs("2027-10-20")).toEqual(slugs("2027-02-03"));
   });
 
   it("fills every rail filter", () => {
     for (const c of Object.keys(CATEGORIES) as Category[])
       expect(TEMPLATES.filter((t) => inCategory(t, c)).length).toBeGreaterThanOrEqual(3);
   });
+});
+
+describe("photos of the posters", () => {
+  const open = (path: string) => new URL(`../../../${path}`, import.meta.url);
+  const notice = readFileSync(open("NOTICE.txt"), "utf8");
+  const kinds = [
+    ["cut", CUTS],
+    ["photos", PHOTOS],
+  ] as const;
+  for (const [dir, all] of kinds)
+    for (const [name, size] of Object.entries(all))
+      it(`${name} is there, light, and says who took it`, async () => {
+        const file = open(`apps/web/public/templates/${dir}/${name}.webp`);
+        expect(statSync(file).size).toBeLessThan(500_000);
+        const { width, height } = await sharp(readFileSync(file)).metadata();
+        expect([width, height]).toEqual(size);
+        expect(notice).toContain(`\`${dir}/${name}.webp\` | `);
+      });
 });

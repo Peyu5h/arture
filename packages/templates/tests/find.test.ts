@@ -54,7 +54,8 @@ it("reads size, pages and colours from the design", () => {
 it("finds a wish by its day, the country that keeps it and the language on it", () => {
   const first = (q: string, filters?: Record<string, string>) =>
     findTemplates(q, { filters }).hits.map((h) => h.id);
-  expect(first("", { day: "Diwali" })).toHaveLength(4);
+  const diwali = TEMPLATES.filter((t) => t.wish?.day === "Diwali");
+  expect(first("", { day: "Diwali" }).sort()).toEqual(diwali.map((t) => t.slug).sort());
   expect(first("", { country: "Bangladesh", language: "Bengali" })).toHaveLength(3);
   expect(first("deepavali photo frame")[0]).toBe("diwali-from-our-family");
   expect(first("15 august status").slice(0, 3)).toContain("my-independence-day");

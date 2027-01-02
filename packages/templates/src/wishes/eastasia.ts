@@ -72,7 +72,7 @@ export function kodomo() {
     [
       [80, 260, 1],
       [720, 170, 0.8],
-      [620, 1020, 1.1],
+      [760, 890, 0.9],
     ].flatMap(([x, y, s]) =>
       [soft(0, 40, 300, 60, 30), oval(110, 40, 60), oval(190, 46, 46)].flatMap((ink) =>
         put(ink, { x: x!, y: y!, size: s! }),

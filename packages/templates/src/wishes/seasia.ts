@@ -32,7 +32,8 @@ export function songkran() {
     "#ffffff",
   );
   c.write("Title", "สุขสันต์วันสงกรานต์", "Mitr", 104, [540, 180, 1040], "#ffffff");
-  c.write("English", "HAPPY SONGKRAN", "Archivo Black", 54, [540, 1024, 900], "#062b4a", {
+  c.draw("Band", "M0 962H1080V1080H0Z", "#d8265f");
+  c.write("English", "HAPPY SONGKRAN", "Archivo Black", 54, [540, 1040, 900], "#ffffff", {
     spacing: 6,
   });
   return c.ops;

@@ -18,13 +18,13 @@ import { SCREENS } from "./screens";
 import { TALL } from "./tall";
 import type { Look, Template } from "./types";
 import { WIDE } from "./wide";
-import { WISHES } from "./wishes";
+import { wishesOn } from "./wishes";
 
 export { CATEGORIES, type Category, inCategory, isAny } from "./categories";
 export * from "./design";
 export { FONTS, SANS, SERIF } from "./kit";
 export { type Format, LOOKS, type Look, type Template, type TemplateDef } from "./types";
-export { WISHES } from "./wishes";
+export { wishesOn } from "./wishes";
 
 const ALL = [
   ...INDIA_FOOD,
@@ -153,14 +153,29 @@ const ORDER: [string, Look][] = [
   ["budget-setup-thumbnail", "bold"],
 ];
 const curated = ORDER.map(([slug, look]) => ({ ...ALL.find((t) => t.slug === slug)!, look }));
-// the first screen ends with a dozen festivals from all over the world
-const [OPENING, FESTIVALS] = [28, 12];
-export const TEMPLATES: readonly Template[] = [
-  ...curated.slice(0, OPENING),
-  ...WISHES.slice(0, FESTIVALS),
-  ...curated.slice(OPENING),
-  ...WISHES.slice(FESTIVALS),
-];
+// two of the same look are moved apart where one of the next few can stand between them
+function apart(list: Template[]) {
+  const left = [...list];
+  const out: Template[] = [];
+  while (left.length) {
+    const other = left.slice(0, 8).findIndex((t) => t.look !== out.at(-1)?.look);
+    out.push(...left.splice(Math.max(0, other), 1));
+  }
+  return out;
+}
+
+// all there are, the coming festivals high up: a few of our best, then a page of those
+const [OPENING, FESTIVALS] = [16, 24];
+export function templatesOn(today: Date): Template[] {
+  const wishes = wishesOn(today);
+  return apart([
+    ...curated.slice(0, OPENING),
+    ...wishes.slice(0, FESTIVALS),
+    ...curated.slice(OPENING),
+    ...wishes.slice(FESTIVALS),
+  ]);
+}
+export const TEMPLATES: readonly Template[] = templatesOn(new Date("2027-01-02"));
 
 export function getTemplate(slug: string) {
   return TEMPLATES.find((t) => t.slug === slug);
