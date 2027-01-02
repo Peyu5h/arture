@@ -2,7 +2,7 @@ import { type Entry, SHAPES } from "@arture/assets";
 import { toast } from "@arture/ui";
 import type { TimelineOpInput } from "@arture/video";
 import { rowsFor } from "@arture/video/library";
-import { loadChunk, loadLibrary, svgUrl } from "@/editor/insert/library";
+import { fileUrl, loadChunk, loadLibrary } from "@/editor/insert/library";
 import { type Drop, read } from "../add-media";
 import type { Session } from "../session";
 import { put } from "./put";
@@ -65,7 +65,9 @@ async function path(e: Entry, size: number) {
 }
 
 async function picture(e: Entry, name: string) {
-  const svg = await (await fetch(svgUrl(e))).text();
+  const file = await fetch(fileUrl(e));
+  if (e.photo) return new File([await file.blob()], `${name}.webp`, { type: "image/webp" });
+  const svg = await file.text();
   const doc = new DOMParser().parseFromString(svg, "image/svg+xml").documentElement;
   const [, , vw, vh] = (doc.getAttribute("viewBox") ?? "").split(/[\s,]+/).map(Number);
   const [w, h] = [

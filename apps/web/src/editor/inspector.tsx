@@ -4,6 +4,7 @@ import type { Engine } from "@arture/engine";
 import type { Node } from "@arture/schema";
 import { DesignCheck } from "./design-check";
 import { FillControl } from "./fill";
+import { FinishProps, isRendered } from "./finish-props";
 import { Framing, ImageProps } from "./image-props";
 import { Blur, editing, Look } from "./look-props";
 import { nameOf } from "./name-of";
@@ -48,6 +49,7 @@ export function Inspector({
   const fill = "fills" in n && n.fills[0]?.t !== "image" ? n.fills[0] : undefined;
   return (
     <>
+      {n.type === "image" && isRendered(n) && <FinishProps key={n.id} n={n} edit={edit} />}
       {n.type === "image" && <ImageProps key={n.id} n={n} onCommit={edit.set} />}
       {n.type === "text" && (
         <Section title="Text">

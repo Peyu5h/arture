@@ -49,4 +49,8 @@ export function loadChunk(set: string, n: number) {
   return hit;
 }
 
-export const svgUrl = (e: Entry) => `${BASE}/svg/${e.set}/${e.name}.svg`;
+export const fileUrl = (e: Entry) =>
+  e.photo ? `${BASE}/pictures/${e.set}/${e.name}.webp` : `${BASE}/svg/${e.set}/${e.name}.svg`;
+// what a tile shows: a small copy of a picture, a drawing itself
+export const smallUrl = (e: Entry) =>
+  e.photo ? `${BASE}/small/${e.set}/${e.name}.webp` : fileUrl(e);

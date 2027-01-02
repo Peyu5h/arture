@@ -187,8 +187,8 @@ function clipImage(ctx: Ctx, n: NodeOf<"image">) {
 
 // one paint is enough to cast a shadow; images use their box so a rounded clip cannot cut it
 function silhouette(ctx: Ctx, n: Node, image?: ImageSource) {
-  // a photo casts the shadow of its frame, a cut-out its own
-  if (n.type === "image" && !isCutout(n)) {
+  // a photo casts the shadow of its frame, a cut-out or a drawing its own
+  if (n.type === "image" && !isCutout(n) && !n.asset.endsWith(".svg")) {
     ctx.fillStyle = "#000";
     if (n.mask) ctx.fill(maskPath(n));
     else {

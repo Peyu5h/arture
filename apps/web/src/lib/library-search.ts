@@ -1,6 +1,6 @@
 import { type Drawing, shapeHint } from "@arture/ai-client";
 import { choose, type Entry, entries } from "@arture/assets";
-import { loadChunk, loadLibrary, svgUrl } from "@/editor/insert/library";
+import { fileUrl, loadChunk, loadLibrary } from "@/editor/insert/library";
 import { boxFor } from "@/editor/insert/ops";
 import { relatedTo } from "./related";
 
@@ -10,7 +10,7 @@ const shown = new Map<string, { id: string; art: Drawing }>();
 export const drawingOf = (name: string) => shown.get(name)?.art;
 
 async function drawing(e: Entry, vb: number): Promise<Drawing> {
-  if (e.style === "color") return { asset: svgUrl(e) };
+  if (e.style === "color") return { asset: fileUrl(e), from: e.from };
   const [mode, d, width, evenodd, w = vb, h = vb] = (await loadChunk(e.set, e.chunk))[e.name]!;
   return { d, box: [w, h], evenodd: evenodd === 1, stroke: mode === "s" ? width : 0 };
 }
@@ -40,7 +40,7 @@ export async function findDrawings(query: string, page: { w: number; h: number }
         ...(placed && { at: [x, y] }),
         // ink at full strength would drown the words over it
         ...(e.use === "background texture" && "d" in art && { opacity: 0.12 }),
-        colours: e.style === "color" ? e.colours : ("any" as const),
+        colours: e.style === "color" && !e.from ? e.colours : ("any" as const),
       };
     }),
   );

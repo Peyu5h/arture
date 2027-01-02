@@ -1,8 +1,9 @@
-import { type Entry, type Kind, Style, search } from "@arture/assets";
+import { type Collection, type Entry, type Kind, Style, search } from "@arture/assets";
 import { Input } from "@arture/ui";
 import { Search } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useRelated } from "@/lib/use-related";
+import { Shelf } from "./collections";
 import { ShapeGroups } from "./groups";
 import { Filter, Heading } from "./heading";
 import type { Lib } from "./library";
@@ -11,9 +12,9 @@ import { Tile } from "./tile";
 const TABS = {
   elements: {
     title: "Elements",
-    kinds: ["shape", "illustration"],
+    kinds: ["shape", "illustration", "object"],
     // an idea is worth a sticker too, though browsing them has its own tab
-    searched: ["shape", "illustration", "sticker"],
+    searched: ["shape", "illustration", "object", "sticker"],
     cols: 4,
     lead: [],
   },
@@ -27,7 +28,7 @@ const TABS = {
   stickers: {
     title: "Stickers",
     kinds: ["sticker"],
-    searched: ["sticker"],
+    searched: ["sticker", "object"],
     cols: 4,
     lead: ["heart", "fire", "party", "star", "sun", "flower", "food", "travel", "cat", "happy"],
   },
@@ -51,6 +52,7 @@ export function Browse({
   const [style, setStyle] = useState<Style | undefined>();
   const [set, setSet] = useState<string | undefined>();
   const [shown, setShown] = useState(STEP);
+  const [shelf, setShelf] = useState<Collection | null>(null);
   const q = useDeferredValue(query.trim());
   const { related, pending } = useRelated(q);
   const scroller = useRef<HTMLDivElement>(null);
@@ -77,6 +79,11 @@ export function Browse({
   const reset = () => {
     setShown(STEP);
     scroller.current?.scrollTo({ top: 0 });
+  };
+
+  const open = (c: Collection | null) => {
+    setShelf(c);
+    reset();
   };
 
   useEffect(() => {
@@ -168,7 +175,11 @@ export function Browse({
           grid([], cfg.cols * 6)
         ) : !q ? (
           tab === "elements" ? (
-            <ShapeGroups hits={hits} shown={shown} sets={lib.sets} onPick={onPick} />
+            shelf ? (
+              <Shelf of={shelf} lib={lib} onBack={() => open(null)} onPick={onPick} />
+            ) : (
+              <ShapeGroups hits={hits} shown={shown} lib={lib} onOpen={open} onPick={onPick} />
+            )
           ) : (
             <>
               <Heading side={filters}>{filtered ? "All" : "Popular"}</Heading>

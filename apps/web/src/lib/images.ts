@@ -1,5 +1,6 @@
 import type { Engine } from "@arture/engine";
 import { blobs, LOCAL_PREFIX } from "./blobs";
+import { tintedFrom, tintOf } from "./tinted";
 
 // decoded images for the canvas, keyed by asset ref; listeners redraw when one arrives
 const cache = new Map<string, HTMLImageElement | null>();
@@ -34,6 +35,11 @@ async function source(ref: string) {
 
 export const images = {
   get(ref: string): CanvasImageSource | undefined {
+    const tint = tintOf(ref);
+    if (tint) {
+      const plain = images.get(tint.file);
+      return plain && tintedFrom(ref, tint, plain);
+    }
     const hit = cache.get(ref);
     if (hit !== undefined) return hit ?? undefined;
     cache.set(ref, null);
@@ -49,14 +55,14 @@ export const images = {
   // the same, once it has loaded; undefined when it could not be
   async load(ref: string) {
     images.get(ref);
-    await settled.get(ref);
+    await settled.get(tintOf(ref)?.file ?? ref);
     return images.get(ref);
   },
   // resolves once every image in the design has loaded or failed, for exports
   async ready(engine: Engine) {
     const refs = [...engine.store.all()].flatMap((n) => (n.type === "image" ? [n.asset] : []));
     for (const r of refs) images.get(r);
-    await Promise.all(refs.map((r) => settled.get(r)));
+    await Promise.all(refs.map((r) => settled.get(tintOf(r)?.file ?? r)));
   },
   // reuse the decoded local image under its cloud url, so swapping refs never flashes
   alias(from: string, to: string) {

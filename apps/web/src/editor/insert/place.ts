@@ -1,14 +1,14 @@
 import type { Entry } from "@arture/assets";
 import type { Engine } from "@arture/engine";
 import type { Viewport } from "../viewport";
-import { loadChunk, loadLibrary, svgUrl } from "./library";
+import { fileUrl, loadChunk, loadLibrary } from "./library";
 import { type Box, behind, boxFor, insertOps, nameOf } from "./ops";
 import { pieces } from "./pieces";
 
 // a coloured drawing of ours comes apart to be recoloured. a scene behind the page stays a picture
 async function coloured(e: Entry, box: Box, pageId: string) {
   if (e.set !== "arture" || e.style !== "color" || behind(e)) return null;
-  const svg = await fetch(svgUrl(e)).then(
+  const svg = await fetch(fileUrl(e)).then(
     (r) => (r.ok ? r.text() : ""),
     () => "",
   );

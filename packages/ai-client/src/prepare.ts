@@ -7,10 +7,11 @@ import { FACES, ONE_WEIGHT } from "./faces";
 export type Measure = Parameters<typeof lint>[2];
 // turns the short id of a photo the agent was shown into its address
 export type PhotoOf = (id: string) => string | undefined;
-// one drawing of the library: a path to colour, or a picture in its own colours
+// one drawing of the library: a path to colour, or a picture in its own colours, one of
+// which can be changed when it says from what
 export type Drawing =
   | { d: string; box: [number, number]; evenodd?: boolean; stroke?: number | undefined }
-  | { asset: string };
+  | { asset: string; from?: string | undefined };
 // what the place running the tools can offer: a canvas to measure on, the photos and drawings
 // shown so far, and the layers the agent made itself
 export type Host = {

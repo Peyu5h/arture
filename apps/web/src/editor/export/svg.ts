@@ -13,6 +13,7 @@ import { blobs, LOCAL_PREFIX } from "@/lib/blobs";
 import { fallbackFiles, fontFiles } from "@/lib/font-files";
 import { images } from "@/lib/images";
 import { FALLBACK_FAMILIES } from "@/lib/indic-fonts";
+import { tintOf } from "@/lib/tinted";
 import { dataUrl, type Out } from "./files";
 import { boxPath, ellipsePath } from "./shapes";
 
@@ -29,6 +30,8 @@ function colour(attr: "fill" | "stroke" | "stop-color" | "flood-color", c: strin
 }
 
 async function imageHref(ref: string) {
+  // another colour is not in the file, only on the canvas
+  if (tintOf(ref)) return ((await images.load(ref)) as HTMLCanvasElement).toDataURL("image/png");
   try {
     const blob = ref.startsWith(LOCAL_PREFIX)
       ? (await blobs.get(ref.slice(LOCAL_PREFIX.length)))?.blob

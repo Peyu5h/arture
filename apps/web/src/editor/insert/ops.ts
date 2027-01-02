@@ -1,5 +1,5 @@
 import { type Chunk, type Entry, type SetInfo, SHAPES } from "@arture/assets";
-import { svgUrl } from "./library";
+import { fileUrl } from "./library";
 
 export const INK = "#1f1d1a";
 type Mono = Chunk[string];
@@ -15,6 +15,7 @@ export const nameOf = (e: Entry) =>
 function widthOf(e: Entry, page: { w: number; h: number }) {
   if (behind(e)) return Math.max(page.w, page.h * e.ratio);
   const longest = Math.min(page.w, page.h) * Math.min(1, e.ratio);
+  if (e.kind === "object") return longest * 0.42;
   if (e.set !== "arture") return longest * (e.kind === "icon" ? 0.18 : 0.3);
   if (e.use.startsWith("border")) return page.w;
   if (e.use === "frame") return 0.92 * Math.min(page.w, page.h * e.ratio);
@@ -64,7 +65,7 @@ export function insertOps(e: Entry, box: Box, pageId: string, set?: SetInfo, mon
     ];
   }
   if (e.style === "color")
-    return [{ ...base, type: "image", props: { ...props, asset: svgUrl(e), fit: "fit" } }];
+    return [{ ...base, type: "image", props: { ...props, asset: fileUrl(e), fit: "fit" } }];
   if (!mono || !set) return [];
   const [mode, d, width, evenodd, w = set.vb, h = set.vb] = mono;
   const paint = { t: "solid", color: INK };

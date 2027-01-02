@@ -1,6 +1,8 @@
-import { type Entry, type SetInfo, SHAPES, type ShapeCat } from "@arture/assets";
+import { type Collection, type Entry, SHAPES, type ShapeCat } from "@arture/assets";
 import { cn } from "@arture/ui";
 import { useState } from "react";
+import { Collections } from "./collections";
+import type { Lib } from "./library";
 import { Tile } from "./tile";
 
 const WIDE = "Garlands and borders";
@@ -36,12 +38,14 @@ const FOLDED = 8;
 export function ShapeGroups({
   hits,
   shown,
-  sets,
+  lib,
+  onOpen,
   onPick,
 }: {
   hits: readonly Entry[];
   shown: number;
-  sets: Map<string, SetInfo>;
+  lib: Lib;
+  onOpen: (c: Collection) => void;
   onPick: (e: Entry) => void;
 }) {
   const [open, setOpen] = useState<string[]>([]);
@@ -54,7 +58,9 @@ export function ShapeGroups({
   ]);
   groups.splice(1, 0, ["People", hits.filter((e) => e.set === "doodles")]);
   groups.splice(12, 0, ["Silhouettes", hits.filter((e) => e.set === "game-icons")]);
-  const rest = hits.filter((e) => e.kind !== "shape" && !APART.has(e.set)).slice(0, shown);
+  const rest = hits
+    .filter((e) => e.kind !== "shape" && !e.photo && !APART.has(e.set))
+    .slice(0, shown);
 
   const section = (title: string, list: readonly Entry[], total = list.length) => (
     <section key={title} aria-label={title} className="pb-4">
@@ -76,7 +82,14 @@ export function ShapeGroups({
       </div>
       <div className={cn("grid gap-1", title === WIDE ? "grid-cols-2" : "grid-cols-4")}>
         {list.map((e) => (
-          <Tile key={e.id} e={e} set={sets.get(e.set)} big wide={title === WIDE} onPick={onPick} />
+          <Tile
+            key={e.id}
+            e={e}
+            set={lib.sets.get(e.set)}
+            big
+            wide={title === WIDE}
+            onPick={onPick}
+          />
         ))}
       </div>
     </section>
@@ -84,6 +97,7 @@ export function ShapeGroups({
 
   return (
     <>
+      <Collections lib={lib} onOpen={onOpen} />
       {groups.map(
         ([title, list]) =>
           list.length > 0 &&

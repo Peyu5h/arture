@@ -1,4 +1,5 @@
 import { choose, entries, SHAPES } from "@arture/assets";
+import { tinted } from "@arture/assets/tint";
 import { applyAll, type Engine, folded, outline } from "@arture/engine";
 import {
   AddElement,
@@ -162,9 +163,10 @@ export function runTool(
     const box = { name: shape[0]!.toUpperCase() + shape.slice(1), x, y, w, h, rotation, opacity };
     const paint = { t: "solid" as const, color };
     const op = { op: "create" as const, id: "tmp_element", parentId: pageId };
+    const asset = "asset" in art && (art.from ? tinted(art.asset, color, art.from) : art.asset);
     return apply(`Add ${shape}`, [
       "asset" in art
-        ? { ...op, type: "image", props: { ...box, asset: art.asset, fit: "fit" } }
+        ? { ...op, type: "image", props: { ...box, asset, fit: "fit" } }
         : {
             ...op,
             type: "path",

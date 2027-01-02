@@ -39,7 +39,8 @@ const LABEL: Record<Kind, string> = {
   enhance: "Enhance photo",
 };
 // library drawings are image layers too, and there is no photo in them to edit
-export const isPhoto = (n: NodeOf<"image">) => !/\.svg$|^data:image\/svg/.test(n.asset);
+export const isPhoto = (n: NodeOf<"image">) =>
+  !/\.svg$|^data:image\/svg|^\/assets\/library\//.test(n.asset);
 
 const no = (error: string) => ({ ok: false as const, error });
 

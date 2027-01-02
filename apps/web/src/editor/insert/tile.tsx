@@ -4,7 +4,7 @@ import { type Chunk, type Entry, type SetInfo, SHAPES } from "@arture/assets";
 import { cn } from "@arture/ui";
 import { useEffect, useState } from "react";
 import { DRAG_TYPE } from "./drag";
-import { loadChunk, svgUrl } from "./library";
+import { loadChunk, smallUrl } from "./library";
 
 function useChunk(e: Entry) {
   const [chunk, setChunk] = useState<Chunk | null>(null);
@@ -44,7 +44,7 @@ function Preview({ e, vb, cover }: { e: Entry; vb: number; cover: boolean }) {
     return (
       // biome-ignore lint/performance/noImgElement: static svg files, next/image adds nothing
       <img
-        src={svgUrl(e)}
+        src={smallUrl(e)}
         alt=""
         loading="lazy"
         decoding="async"
@@ -83,7 +83,7 @@ export function Tile({
   onPick: (e: Entry) => void;
 }) {
   const label = e.name.replaceAll("-", " ");
-  const cover = e.set === "arture" && e.use.startsWith("background");
+  const cover = e.style === "color" && e.use.startsWith("background");
   return (
     <button
       type="button"
