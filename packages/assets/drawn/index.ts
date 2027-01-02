@@ -1,4 +1,5 @@
 import { BOTANICALS } from "./botanicals.ts";
+import { FESTIVE } from "./festive/art.ts";
 import { FLORALS } from "./florals.ts";
 import { FRAMES } from "./frames.ts";
 import { LABELS } from "./labels.ts";
@@ -15,6 +16,7 @@ export const ART: Art[] = [
   ...FLORALS,
   ...BOTANICALS,
   ...PARTY,
+  ...FESTIVE,
   ...FRAMES,
   ...THINGS,
   ...LABELS,
