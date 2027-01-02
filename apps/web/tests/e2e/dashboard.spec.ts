@@ -96,12 +96,28 @@ test("a template opens as an editable design", async ({ page }) => {
   await page.goto("/app");
   const rail = page.getByRole("region", { name: "Templates" });
   await expect(rail.locator("img").first()).toBeVisible();
+  await rail.getByRole("button", { name: "Business", exact: true }).click();
   await rail.getByRole("button", { name: /Quarterly review/ }).click();
   await expect(page).toHaveURL(/\/app\/d\/[\w-]+$/);
   await expect(page.getByLabel("Design title")).toHaveValue("Quarterly review");
   await expect(page.getByLabel("Inspector").getByLabel("W", { exact: true })).toHaveValue("1920");
   await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
   expect(errors).toEqual([]);
+});
+
+test("festival posters narrow down by day, country, language and style", async ({ page }) => {
+  await page.goto("/app");
+  const rail = page.getByRole("region", { name: "Templates" });
+  await rail.getByRole("button", { name: "Festivals", exact: true }).click();
+  await rail.getByLabel("Day").selectOption("Diwali");
+  await expect(rail.getByRole("listitem")).toHaveCount(4);
+  await rail.getByLabel("Style").selectOption("Bold");
+  await expect(rail.getByRole("listitem")).toHaveCount(1);
+  await expect(rail.getByRole("button", { name: /^Happy Diwali/ })).toBeVisible();
+  // each list offers only what the others leave
+  await expect(rail.getByLabel("Day").locator("option")).not.toHaveCount(4);
+  await rail.getByRole("button", { name: "All", exact: true }).click();
+  await expect(rail.getByLabel("Day")).toHaveCount(0);
 });
 
 test("a landing template link opens that template once", async ({ page }) => {
