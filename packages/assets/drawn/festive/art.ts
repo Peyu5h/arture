@@ -1,37 +1,17 @@
-import { type Ink, put } from "../pen.ts";
 import type { Art } from "../types.ts";
 import { banana, lotus, strings, toran } from "./flowers.ts";
 import { cane, gudi, pongal, sheaf } from "./harvest.ts";
 import { palms, sadya, snakeBoat } from "./kerala.ts";
 import { feather, flute, matki } from "./krishna.ts";
 import { diya, fire, lampRow, lantern, samai, sparkler } from "./lamps.ts";
-import type { Paint } from "./leaf.ts";
 import { crescent, dates, fanous, mosque } from "./moon.ts";
 import { balloons, brush, dove, gate, ribbon } from "./nation.ts";
+import { garland, spot } from "./piece.ts";
 import { bonfire, dandiya, dhol, gulal, handprint, kite, pichkari, splash, spool } from "./play.ts";
 import { kolam, petals, pookalam, star } from "./rangoli.ts";
 import { bell, bowArrow, modaks, rakhi, trishul } from "./rites.ts";
 import { conch, kalash } from "./sacred.ts";
 import { bauble, bells, flake, paperStar, tree } from "./winter.ts";
-
-// a drawing on a page of its own size, a little air round it
-function piece(name: string, tags: string, use: Art["use"], paint: Paint, air = 12): Art {
-  let [x, y, right, foot] = [Infinity, Infinity, -Infinity, -Infinity];
-  for (const { at, to } of paint.flatMap(([, ink]) => ink))
-    for (const [px, py] of [at, ...to.map((c) => c[2])]) {
-      [x, y] = [Math.min(x, px), Math.min(y, py)];
-      [right, foot] = [Math.max(right, px), Math.max(foot, py)];
-    }
-  const by = { x: air - x, y: air - y };
-  const moved = paint.map(([fill, ink]): [string, Ink] => [fill, put(ink, by)]);
-  const [w, h] = [Math.ceil(right - x + 2 * air), Math.ceil(foot - y + 2 * air)];
-  return { name, tags, use, w, h, paint: moved };
-}
-
-const spot = (name: string, tags: string, paint: Paint) =>
-  piece(name, tags, "spot illustration", paint);
-const garland = (name: string, tags: string, paint: Paint) =>
-  piece(name, tags, "border or garland", paint);
 
 // what festivals are drawn with, in their own colours. the words are the ones people type,
 // english and the common indian names
