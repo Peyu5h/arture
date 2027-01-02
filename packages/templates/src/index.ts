@@ -4,6 +4,7 @@ import { BOLD } from "./bold";
 import { CARDS } from "./cards";
 import { CELEBRATE } from "./celebrate";
 import { CREATOR } from "./creator";
+import { DAILY } from "./daily";
 import { FESTIVE } from "./festive";
 import { INDIA_CIVIC } from "./india-civic";
 import { INDIA_ELECTION } from "./india-election";
@@ -165,12 +166,14 @@ function apart(list: Template[]) {
 }
 
 // all there are, the coming festivals high up: a few of our best, then a page of those
-const [OPENING, FESTIVALS] = [16, 24];
+const [OPENING, FESTIVALS, BEST] = [10, 24, 8];
 export function templatesOn(today: Date): Template[] {
   const wishes = wishesOn(today);
   return apart([
     ...curated.slice(0, OPENING),
+    ...DAILY.slice(0, BEST),
     ...wishes.slice(0, FESTIVALS),
+    ...DAILY.slice(BEST),
     ...curated.slice(OPENING),
     ...wishes.slice(FESTIVALS),
   ]);

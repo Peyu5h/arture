@@ -3,6 +3,22 @@ import { set } from "./set";
 export const INDIA = [
   ...set(
     "India",
+    () => import("./marks"),
+    `
+tilak | A tilak for my brother | Bhai Dooj | portrait | minimal | Hindi | bhai dooj sister brother rice kumkum simple
+footprints | Lakshmi's footprints | Dhanteras | portrait | minimal | Hindi | dhanteras lakshmi pag door gold home
+arrowLine | Ram Navami on the arrow | Ram Navami | portrait | bold | Hindi | ram navami bow dhanush lettering mandir
+curd | Govinda aala re | Janmashtami | portrait | playful | Marathi | dahi handi matki govinda krishna lettering
+gamosa | Bihu woven in red | Bihu | portrait | traditional | Assamese | bohag bihu rongali gamosa cloth lettering
+pookalam | Marigold pookalam | Onam | portrait | traditional | Malayalam, English | kerala flowers photo rangoli
+tastes | Six tastes of Ugadi | Ugadi | portrait | playful | Telugu | pachadi yugadi bowls food
+shiuli | Shiuli on red | Durga Puja | portrait | traditional | Bengali | sharodiya durga pujo flowers sheuli
+lastPage | Last page of the year | New Year | portrait | bold | English | calendar 31 december 1 january
+kitePage | The whole page a kite | Uttarayan | square | playful | Gujarati | kite patang makar sankranti kai po che
+`,
+  ),
+  ...set(
+    "India",
     () => import("./night"),
     `
 sparkler | New Year with a sparkler | New Year | portrait | editorial | English | 2028 photo night light written

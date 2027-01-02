@@ -1,8 +1,8 @@
 import type { Op } from "@arture/schema";
 import type { Format, Look, Template } from "../types";
 
-type Page = Record<string, () => Op[]>;
-const SIZE: Partial<Record<Format, [w: number, h: number]>> = {
+export type Page = Record<string, () => Op[]>;
+export const SIZE: Partial<Record<Format, [w: number, h: number]>> = {
   square: [1080, 1080],
   portrait: [1080, 1350],
   story: [1080, 1920],
@@ -15,7 +15,7 @@ const split = (list: string, at: string) =>
     .split(at)
     .map((x) => x.trim())
     .filter(Boolean);
-const slugOf = (title: string) =>
+export const slugOf = (title: string) =>
   title
     .normalize("NFD")
     .replace(/đ/gi, "d")

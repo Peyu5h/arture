@@ -6,6 +6,8 @@ export const CATEGORIES = {
   Slides: ["slides"],
   Music: ["music"],
   Festivals: ["festive"],
+  Birthdays: ["birthday"],
+  "Bad on purpose": ["joke"],
   Food: ["food", "menu", "cafe"],
   Elections: ["election"],
   Events: ["event", "invitation", "wedding"],
