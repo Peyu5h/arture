@@ -116,7 +116,7 @@ test("festival posters narrow down by day, country, language and style", async (
   await rail.getByLabel("Style").selectOption("Bold");
   const bold = diwali.filter((t) => t.look === "bold");
   await expect(rail.getByRole("listitem")).toHaveCount(bold.length);
-  await expect(rail.getByRole("button", { name: /^Happy Diwali/ })).toBeVisible();
+  await expect(rail.getByRole("button", { name: /^Diwali written in lamps/ })).toBeVisible();
   // each list offers only what the others leave
   await expect(rail.getByLabel("Festival", { exact: true }).locator("option")).not.toHaveCount(4);
   await rail.getByRole("button", { name: "All", exact: true }).click();
