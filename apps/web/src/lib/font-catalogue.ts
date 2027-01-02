@@ -1,15 +1,24 @@
 import { clearTextLayouts, setFontFallbacks } from "@arture/engine";
 import { CANVAS_FACES } from "./canvas-fonts";
-import { FALLBACK_FAMILIES, INDIC, SCRIPT_FALLBACK, SCRIPTS, scriptsIn } from "./indic-fonts";
+import { extrasOf, touches } from "./font-extras";
+import {
+  FALLBACK_FAMILIES,
+  INDIC,
+  SCRIPT_FALLBACK,
+  SCRIPTS,
+  type Script,
+  scriptsIn,
+} from "./indic-fonts";
+import { CUT_FONTS, cutsOf, isCut, loadCuts } from "./world-fonts";
 
 export type FontCategory = "Sans" | "Serif" | "Display" | "Script" | "Mono" | "World";
-type Face = readonly [file: string, weight: string, style?: string, range?: string];
+export type Face = readonly [file: string, weight: string, style?: string, range?: string];
 export type CatalogueFont = {
   family: string;
   cat: FontCategory;
   weight: number;
   faces: readonly Face[];
-  // the indian script it writes and a word in it, shown in the picker
+  // the script it writes and a word in it, shown in the picker
   note?: string;
   sample?: string;
 };
@@ -27,7 +36,7 @@ const s = (family: string, cat: FontCategory, slug: string, weights: number[]): 
   faces: weights.map((w) => [`cat-${slug}-${w}`, String(w)] as const),
 });
 
-// open licence families (OFL, one Apache 2.0) from Fontsource, latin only, fetched when first used
+// open licence families (OFL, one Apache 2.0) from Fontsource, fetched when first used
 export const CATALOGUE: readonly CatalogueFont[] = [
   v("Inter", "Sans", "inter"),
   v("Manrope", "Sans", "manrope", 500),
@@ -65,13 +74,21 @@ export const CATALOGUE: readonly CatalogueFont[] = [
     sample: SCRIPTS[f.script].sample,
     faces: f.faces.map((x) => [x.file, f.weights, "normal", x.range] as const),
   })),
+  ...CUT_FONTS.map((f) => ({
+    family: f.family,
+    cat: "World" as const,
+    weight: f.weights.includes(" ") ? 700 : Number(f.weights),
+    note: SCRIPTS[f.script].label,
+    sample: SCRIPTS[f.script].sample,
+    faces: [],
+  })),
 ];
 
 const loads = new Map<string, Promise<boolean>>();
 const listeners = new Set<() => void>();
 const faces = new Map<string, FontFace>();
 
-const facesOf = (family: string): readonly Face[] => {
+export const facesOf = (family: string): readonly Face[] => {
   const own = CANVAS_FACES.filter((f) => f.family === family);
   return own.length
     ? own.map((f) => [f.file, f.weight, f.style] as const)
@@ -111,44 +128,76 @@ function loaded() {
   for (const l of listeners) l();
 }
 
-// loads what draws the characters a run's own font lacks, so canvas and export agree: geist, and
-// the fallback face of every indian script in the texts
-export function ensureScripts(texts: Iterable<string>) {
+// families somebody asked for, so their rarer letters can be fetched when a text holds one
+const inUse = new Set<string>();
+
+// the files of a family that wait for a letter they hold
+const lateOf = async (family: string): Promise<readonly Face[]> => [
+  ...facesOf(family).flatMap(([file, weight, style]) =>
+    extrasOf(file).map((x) => [x.file, weight, style, x.range] as const),
+  ),
+  ...(await loadCuts(family)).map((c) => [c.file, c.weights, "normal", c.range] as const),
+];
+
+// loads what draws the characters a run's own font lacks, so canvas and export agree: geist, the
+// fallback family of every script in the texts, and the rarer letters of each family in use
+export async function ensureScripts(texts: Iterable<string>) {
   const text = [...texts].join("");
-  if (!text) return Promise.resolve(true);
-  const pending = scriptsIn(text)
-    .map((s) => {
-      const f = SCRIPT_FALLBACK[s];
-      return fontFace(f.family, f.file, "100 800", "normal", f.range);
-    })
-    .filter((f) => f.status !== "loaded");
-  return Promise.all([ensureFont("Geist"), load(pending)]).then((ok) => ok.every(Boolean));
+  if (!text) return true;
+  const ok = await Promise.all([ensureFont("Geist"), ...scriptsIn(text).map(standIn)]);
+  const late = (await Promise.all([...inUse].map(async (f) => [f, await lateOf(f)] as const)))
+    .flatMap(([family, all]) => all.map((f) => [family, f] as const))
+    .filter(([, f]) => touches(f[3]!, text))
+    .map(([family, [file, weight, style, range]]) => fontFace(family, file, weight, style, range));
+  return (await load(late)) && ok.every(Boolean);
 }
 
-const load = (files: FontFace[]) =>
-  Promise.all(files.map((f) => f.load())).then(
+// of a family that stands in for others only the file with its script, as geist has the latin
+async function standIn(script: Script) {
+  const family = SCRIPT_FALLBACK[script];
+  // the families asked for in the same breath are counted first
+  await null;
+  if (isCut(family)) {
+    // text set in a chinese face has its letters there; the browser fetches any it lacks
+    const has = CUT_FONTS.some((f) => f.script === script && inUse.has(f.family));
+    return has ? registerFont(family).then(() => true) : ensureFont(family);
+  }
+  const { range } = SCRIPTS[script];
+  const own = facesOf(family).filter((f) => f[3] === range);
+  return load(own.map(([file, weight]) => fontFace(family, file, weight, "normal", range)));
+}
+
+function load(files: FontFace[]) {
+  const wanted = files.filter((f) => f.status !== "loaded");
+  return Promise.all(wanted.map((f) => f.load())).then(
     () => {
-      if (files.length) loaded();
+      if (wanted.length) loaded();
       return true;
     },
     () => false,
   );
+}
 
 // makes a family usable by dom text without fetching it; the browser pulls only the ranges it draws
-export function registerFont(family: string) {
+export async function registerFont(family: string) {
   for (const [file, weight, style, range] of facesOf(family))
+    fontFace(family, file, weight, style, range);
+  for (const [file, weight, style, range] of await lateOf(family))
     fontFace(family, file, weight, style, range);
 }
 
-// resolves true once every face of the family is here; unknown families are left to the browser
+// resolves true once the family can be drawn with: its first files are here, and the rest are
+// known to the browser. unknown families are left to the browser
 export function ensureFont(family: string) {
   let hit = loads.get(family);
   if (!hit) {
-    hit = load(
-      facesOf(family).map(([file, weight, style, range]) =>
-        fontFace(family, file, weight, style, range),
-      ),
-    ).then((ok) => {
+    inUse.add(family);
+    const known = registerFont(family).then(() => !isCut(family) || cutsOf(family).length > 0);
+    const first = facesOf(family).map(([file, weight, style, range]) =>
+      fontFace(family, file, weight, style, range),
+    );
+    hit = Promise.all([load(first), known]).then(([here, listed]) => {
+      const ok = here && listed;
       if (!ok) loads.delete(family);
       return ok;
     });
@@ -164,7 +213,7 @@ export const loadCanvasFonts = () =>
 setFontFallbacks(FALLBACK_FAMILIES);
 if (typeof document !== "undefined") {
   // a face nobody waited for is fetched by the text that needs it, which is then drawn again
-  for (const f of BUILT_IN) if (f !== "Geist") registerFont(f);
+  for (const f of BUILT_IN) if (f !== "Geist") void registerFont(f);
   document.fonts.addEventListener("loadingdone", loaded);
 }
 
@@ -173,58 +222,4 @@ export function onFontLoad(l: () => void) {
   return () => {
     listeners.delete(l);
   };
-}
-
-export type FontFile = { url: string; weight: string; italic: boolean; range?: string };
-export type FallbackFile = FontFile & { family: string };
-
-// the woff2 files that draw a family at a weight (several when split by unicode range);
-// a weight like "100 900" is a variable file
-export function fontFiles(family: string, weight: number, italic = false): FontFile[] {
-  const own = CANVAS_FACES.filter((f) => f.family === family);
-  if (own.length) {
-    const styled = own.filter((f) => (f.style === "italic") === italic);
-    const pool = styled.length ? styled : own;
-    const f = pool.find((x) => covers(x.weight, weight)) ?? pool[0]!;
-    return [{ url: `/fonts/${f.file}.woff2`, weight: f.weight, italic: f.style === "italic" }];
-  }
-  const c = CATALOGUE.find((x) => x.family === family);
-  if (!c) return [];
-  const ranged = c.faces.filter((f) => f[3]);
-  const picked = ranged.length
-    ? ranged
-    : [c.faces.find(([, w]) => w.includes(" ")) ?? nearest(c.faces, weight)];
-  return picked.flatMap((f) =>
-    f
-      ? [
-          {
-            url: `/fonts/${f[0]}.woff2`,
-            weight: f[1],
-            italic: false,
-            ...(f[3] ? { range: f[3] } : {}),
-          },
-        ]
-      : [],
-  );
-}
-
-// files tried after a run's own font for the scripts in its text, ending with the rupee carrier
-export function fallbackFiles(text: string): FallbackFile[] {
-  const out: FallbackFile[] = scriptsIn(text).map((s) => {
-    const f = SCRIPT_FALLBACK[s];
-    const url = `/fonts/${f.file}.woff2`;
-    return { family: f.family, url, weight: "100 800", italic: false, range: f.range };
-  });
-  return [...out, ...fontFiles("Geist", 400).map((f) => ({ ...f, family: "Geist" }))];
-}
-
-function covers(range: string, w: number) {
-  const [lo = 0, hi = lo] = range.split(" ").map(Number);
-  return w >= lo && w <= hi;
-}
-
-function nearest(faces: readonly Face[], weight: number) {
-  return [...faces].sort(
-    (a, b) => Math.abs(Number(a[1]) - weight) - Math.abs(Number(b[1]) - weight),
-  )[0];
 }

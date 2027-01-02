@@ -73,13 +73,46 @@ it("text brings Geist, which has the rupee sign, and the script it is written in
   expect(fetched.sort()).toEqual(["Geist-Variable", "ind-anek-tamil-tamil"]);
 });
 
+it("brings a family's rarer letters only for a text that holds them", async () => {
+  const { ensureFont, ensureScripts } = await open();
+  await Promise.all([ensureFont("Lora"), ensureScripts(["Café"])]);
+  expect(fetched.sort()).toEqual(["Geist-Variable", "cat-lora"]);
+  await ensureScripts(["Chúc mừng năm mới"]);
+  expect(fetched.slice(2).sort()).toEqual(["cat-lora-ext", "cat-lora-vi"]);
+  await ensureScripts(["Привет"]);
+  expect(fetched.slice(4)).toEqual(["cat-lora-cy"]);
+});
+
+it("fetches only the cuts of chinese a text touches, and lists them again after a failure", async () => {
+  const lists: string[] = [];
+  let online = false;
+  vi.stubGlobal("fetch", async (url: string) => {
+    lists.push(url);
+    if (!online) throw new Error("offline");
+    return { ok: true, json: async () => ["U+4E00-4EFF", "U+5B89", "U+65B0"] };
+  });
+  const { ensureFont, ensureScripts } = await open();
+  expect(await ensureFont("Ma Shan Zheng")).toBe(false);
+  online = true;
+  const ok = await Promise.all([ensureFont("Ma Shan Zheng"), ensureScripts(["新年"])]);
+  expect(ok).toEqual([true, true]);
+  // the brush alone; the plain face that could stand in for it is only listed
+  expect(fetched.sort()).toEqual(["2", "Geist-Variable"]);
+  expect(lists.at(-1)).toBe("/fonts/world/noto-sans-sc/ranges.json");
+  const { fontFiles } = await import("../../src/lib/font-files");
+  expect(fontFiles("Ma Shan Zheng", 400, false, "平安").map((f) => f.url)).toEqual([
+    "/fonts/world/ma-shan-zheng/1.woff2",
+  ]);
+});
+
 it("a font that failed can be asked for again", async () => {
   const { ensureFont } = await open();
   down.add("Anton-Regular");
+  const before = families();
   expect(await ensureFont("Anton")).toBe(false);
   down.clear();
   expect(await ensureFont("Anton")).toBe(true);
-  expect(families().filter((f) => f === "Anton")).toHaveLength(1);
+  expect(families()).toHaveLength(before.length);
 });
 
 it("tells the canvas when the browser has fetched a face by itself", async () => {

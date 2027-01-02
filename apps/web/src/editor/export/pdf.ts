@@ -25,7 +25,7 @@ import {
   stroke,
 } from "pdf-lib";
 import { svgPathToOperators } from "pdf-lib/es/api/svgPath";
-import { fontFiles } from "@/lib/font-catalogue";
+import { fontFiles } from "@/lib/font-files";
 import { images } from "@/lib/images";
 import { sample, seeThrough } from "@/lib/pixels";
 import { printOf } from "@/lib/presets";

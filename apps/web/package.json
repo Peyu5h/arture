@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "library": "node --experimental-strip-types ../../packages/assets/scripts/build.ts public/assets/library",
+    "library": "node --experimental-strip-types ../../packages/assets/scripts/build.ts public/assets/library && node scripts/world-fonts.mjs",
     "predev": "pnpm library",
     "dev": "next dev --port 3000",
     "prebuild": "pnpm library && pnpm --filter @arture/db migrate",
@@ -80,6 +80,13 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@fontsource-variable/noto-sans-jp": "6.0.2",
+    "@fontsource-variable/noto-sans-kr": "6.0.2",
+    "@fontsource-variable/noto-sans-sc": "6.0.2",
+    "@fontsource/black-han-sans": "6.0.1",
+    "@fontsource/kaisei-tokumin": "6.0.1",
+    "@fontsource/ma-shan-zheng": "6.0.1",
+    "@fontsource/zcool-kuaile": "6.0.1",
     "@playwright/test": "1.65.2",
     "@tailwindcss/turbopack": "4.3.5",
     "@types/node": "26.6.11",

@@ -1,5 +1,7 @@
-// indian script families from fontsource (OFL): each ships a script file and a latin file,
-// registered under one family with unicode ranges so the browser picks per character
+// families for scripts other than latin, from fontsource (OFL): each ships a script file and a
+// latin file, registered under one family with unicode ranges so the browser picks per character.
+// chinese and korean come in cuts instead (world-fonts.ts)
+import { CUT_FONTS } from "./world-fonts";
 
 const LATIN =
   "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD";
@@ -62,6 +64,30 @@ export const SCRIPTS = {
     label: "Urdu, Arabic",
     test: /[\u0600-\u06ff\u0750-\u077f\ufb50-\ufdff\ufe70-\ufeff]/,
     range: "U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200F,U+25CC,U+FB50-FDFF,U+FE70-FEFF",
+  },
+  thai: {
+    sample: "สวัสดี",
+    label: "Thai",
+    test: /[\u0e00-\u0e7f]/,
+    range: "U+0E01-0E5B,U+200C-200D,U+25CC",
+  },
+  sinhala: {
+    sample: "ආයුබෝවන්",
+    label: "Sinhala",
+    test: /[\u0d80-\u0dff]/,
+    range: "U+0964-0965,U+0D81-0DF4,U+1CF2,U+200C-200D,U+25CC,U+111E1-111F4",
+  },
+  han: {
+    sample: "你好",
+    label: "Chinese, Japanese",
+    test: /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\u3000-\u303f\uff01-\uff60]/u,
+    range: "",
+  },
+  hangul: {
+    sample: "안녕",
+    label: "Korean",
+    test: /\p{Script=Hangul}/u,
+    range: "",
   },
 } as const;
 export type Script = keyof typeof SCRIPTS;
@@ -141,15 +167,25 @@ export const INDIC: readonly IndicFont[] = [
   font("Tiro Bangla", "tiro-bangla", "bengali", "text"),
   font("Tiro Gurmukhi", "tiro-gurmukhi", "gurmukhi", "text"),
   font("Noto Nastaliq Urdu", "noto-nastaliq-urdu", "arabic", "fallback", "400 700"),
+  font("Reem Kufi", "reem-kufi", "arabic", "display", "700"),
+  font("Aref Ruqaa", "aref-ruqaa", "arabic", "display", "700"),
+  font("Lalezar", "lalezar", "arabic", "display", "400"),
+  font("Noto Sans Thai", "noto-sans-thai", "thai", "fallback", "100 900"),
+  font("Mitr", "mitr", "thai", "display", "600"),
+  font("Charm", "charm", "thai", "display", "700"),
+  font("Noto Sans Sinhala", "noto-sans-sinhala", "sinhala", "fallback", "100 900"),
+  font("Abhaya Libre", "abhaya-libre", "sinhala", "display", "800"),
 ];
 
-// the face that draws a script when a run's own font has no glyphs for it
-export const SCRIPT_FALLBACK = Object.fromEntries(
-  INDIC.filter((f) => f.role === "fallback").map((f) => [f.script, f.faces[0]!]),
-) as Record<Script, IndicFace>;
+// the family that draws a script when a run's own font has no glyphs for it: the one marked so,
+// or the first in cuts
+export const SCRIPT_FALLBACK = Object.fromEntries([
+  ...CUT_FONTS.toReversed().map((f) => [f.script, f.family]),
+  ...INDIC.filter((f) => f.role === "fallback").map((f) => [f.script, f.family]),
+]) as Record<Script, string>;
 
 // geist carries the rupee sign that most latin families lack
-export const FALLBACK_FAMILIES = ["Geist", ...Object.values(SCRIPT_FALLBACK).map((f) => f.family)];
+export const FALLBACK_FAMILIES = ["Geist", ...Object.values(SCRIPT_FALLBACK)];
 
 // the same chain for dom text (the editor overlay) as the canvas uses
 export const fallbackCss = (family: string) =>

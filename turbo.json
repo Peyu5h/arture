@@ -5,7 +5,13 @@
     "build": {
       "dependsOn": ["^build"],
       "env": ["DATABASE_URL"],
-      "outputs": [".next/**", "!.next/cache/**", "dist/**"]
+      "outputs": [
+        ".next/**",
+        "!.next/cache/**",
+        "dist/**",
+        "public/assets/library/**",
+        "public/fonts/world/**"
+      ]
     },
     "dev": { "cache": false, "persistent": true },
     "typecheck": { "dependsOn": ["^typecheck"] },

@@ -6,7 +6,7 @@ export type Measure = Parameters<typeof layoutText>[0];
 type Script = Pairing["script"];
 export type Faces = { heading: Face; body: Face; script?: Script; latin?: Face | undefined };
 
-const SCRIPTS: [Script, RegExp][] = [
+const SCRIPTS: [Script | "other", RegExp][] = [
   ["devanagari", /[ऀ-ॿ]/],
   ["bengali", /[ঀ-৿]/],
   ["gurmukhi", /[਀-੿]/],
@@ -15,8 +15,14 @@ const SCRIPTS: [Script, RegExp][] = [
   ["telugu", /[ఀ-౿]/],
   ["kannada", /[ಀ-೿]/],
   ["malayalam", /[ഀ-ൿ]/],
+  // no pairing holds these, so they keep the face they came with
+  [
+    "other",
+    /[\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Thai}\p{Script=Sinhala}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u,
+  ],
 ];
-export const scriptOf = (s: string): Script => SCRIPTS.find(([, re]) => re.test(s))?.[0] ?? "latin";
+export const scriptOf = (s: string): Script | "other" =>
+  SCRIPTS.find(([, re]) => re.test(s))?.[0] ?? "latin";
 
 export const pairingFaces = (p: Pairing): Faces => ({
   heading: p.display,
@@ -79,7 +85,7 @@ export function refont(
 
 // the pairings that suit a page: latin ones, and those for the other scripts on it
 export function pairingsFor(store: DocStore, pageId: string) {
-  const scripts = new Set<Script>(["latin"]);
+  const scripts = new Set<Script | "other">(["latin"]);
   for (const id of store.descendants(pageId)) {
     const n = store.get(id);
     if (n?.type === "text") for (const r of n.runs) scripts.add(scriptOf(r.text));

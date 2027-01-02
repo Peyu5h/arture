@@ -8,7 +8,7 @@ import {
   sourceSize,
 } from "@arture/engine";
 import type { Node, NodeOf, TextRun } from "@arture/schema";
-import { fontFiles } from "@/lib/font-catalogue";
+import { fontFiles } from "@/lib/font-files";
 import { images } from "@/lib/images";
 import { seeThrough } from "@/lib/pixels";
 import { pathSegs, pieces, type Seg } from "./path";

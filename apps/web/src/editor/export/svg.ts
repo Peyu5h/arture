@@ -10,7 +10,7 @@ import {
 } from "@arture/engine";
 import { mirrored, type Node, type NodeOf, type Paint } from "@arture/schema";
 import { blobs, LOCAL_PREFIX } from "@/lib/blobs";
-import { fallbackFiles, fontFiles } from "@/lib/font-catalogue";
+import { fallbackFiles, fontFiles } from "@/lib/font-files";
 import { images } from "@/lib/images";
 import { FALLBACK_FAMILIES } from "@/lib/indic-fonts";
 import { dataUrl, type Out } from "./files";
@@ -124,7 +124,7 @@ export async function svgPage(engine: Engine, pageId: string, name: string): Pro
       for (const p of line.pieces) {
         const r = p.run;
         const files = [
-          ...fontFiles(r.font, r.weight, !!r.italic).map((f) => ({ ...f, family: r.font })),
+          ...fontFiles(r.font, r.weight, !!r.italic, p.text).map((f) => ({ ...f, family: r.font })),
           ...fallbackFiles(p.text),
         ];
         for (const f of files)

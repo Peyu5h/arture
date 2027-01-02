@@ -2,7 +2,7 @@ import { create, type Font, registerFormat, registerShaper } from "fontkit/core"
 import { WOFF2Font } from "fontkit/formats/WOFF2Font";
 import { IndicShaper } from "fontkit/shapers/IndicShaper";
 import { UniversalShaper } from "fontkit/shapers/UniversalShaper";
-import { type FontFile, fallbackFiles, fontFiles } from "@/lib/font-catalogue";
+import { type FontFile, fallbackFiles, fontFiles, isOurs } from "@/lib/font-files";
 
 registerFormat(WOFF2Font);
 // core ships only the default shaper; indian scripts need reordering and conjuncts
@@ -40,13 +40,13 @@ function variant(src: FontFile, weight: number) {
 
 // the fonts that draw a run: its own files, then the fallbacks for what they lack
 export async function fonts(family: string, weight: number, italic: boolean, text: string) {
-  const srcs = [...fontFiles(family, weight, italic), ...fallbackFiles(text)];
+  const srcs = [...fontFiles(family, weight, italic, text), ...fallbackFiles(text)];
   const all = await Promise.all(srcs.map((s) => variant(s, weight)));
   return all.filter((f): f is Font => !!f);
 }
 
 // a family we ship outlines for; others are rasterised
-export const outlined = (family: string) => fontFiles(family, 400).length > 0;
+export const outlined = isOurs;
 
 // consecutive characters drawn by the same font; marks and joiners stay with what came before
 function pieces(chain: Font[], text: string) {

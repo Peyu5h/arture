@@ -93,13 +93,21 @@ const SCRIPTS: readonly TextPreset[] = [
   { label: "Bengali", text: "স্বাগতম", ...f("bengali"), size: 112, w: 760 },
   { label: "Gujarati", text: "સ્વાગત છે", family: "Baloo Bhai 2", weight: 700, size: 112, w: 760 },
   { label: "Punjabi", text: "ਜੀ ਆਇਆਂ ਨੂੰ", family: "Baloo Paaji 2", weight: 700, size: 104, w: 860 },
+  { label: "Urdu", text: "خوش آمدید", family: "Noto Nastaliq Urdu", weight: 700, size: 88, w: 760 },
+  { label: "Arabic", text: "أهلا وسهلا", family: "Reem Kufi", weight: 700, size: 104, w: 760 },
+  { label: "Vietnamese", text: "Chào mừng", family: "Pacifico", weight: 400, size: 104, w: 760 },
+  { label: "Chinese", text: "欢迎光临", family: "Ma Shan Zheng", weight: 400, size: 128, w: 760 },
+  { label: "Japanese", text: "ようこそ", family: "Kaisei Tokumin", weight: 400, size: 112, w: 760 },
+  { label: "Korean", text: "환영합니다", family: "Black Han Sans", weight: 400, size: 112, w: 760 },
+  { label: "Thai", text: "ยินดีต้อนรับ", family: "Mitr", weight: 600, size: 96, w: 760 },
+  { label: "Sinhala", text: "සාදරයෙන් පිළිගනිමු", family: "Abhaya Libre", weight: 800, size: 80, w: 860 },
 ];
 const ALL = [...BASICS, ...STYLES];
 
 export function TextPresets({ onPick }: { onPick: (p: TextPreset) => void }) {
   useEffect(() => {
     for (const p of ALL) void ensureFont(p.family);
-    for (const p of SCRIPTS) registerFont(p.family);
+    for (const p of SCRIPTS) void registerFont(p.family);
   }, []);
   return (
     <div className="p-2">

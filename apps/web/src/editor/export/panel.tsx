@@ -48,13 +48,13 @@ function saved(): Opts {
 }
 
 export async function runExport(engine: Engine, pageId: string, title: string, o: Opts) {
-  const [{ ensureFont }, { download, safeName }] = await Promise.all([
-    import("@/lib/font-catalogue"),
+  const [{ fontsReady }, { download, safeName }] = await Promise.all([
+    import("../present/ready"),
     import("./files"),
   ]);
   const ids = o.pages === "all" ? engine.store.pages().map((p) => p.id) : [pageId];
   const name = safeName(title);
-  await Promise.all(usedFonts(engine).map(ensureFont));
+  await fontsReady(engine);
   await document.fonts.ready;
   if (o.format === "pdf") {
     const { pdfPages } = await import("./pdf");
