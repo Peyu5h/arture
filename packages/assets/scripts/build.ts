@@ -8,6 +8,7 @@ import { MORE } from "../data/more.gen.ts";
 import { COLOURS, mainColours } from "../src/colour.ts";
 import { toMono } from "../src/svg-path.ts";
 import type { Chunk, Library, SetInfo } from "../src/types.ts";
+import { photos } from "./photos.ts";
 import { icons, SETS } from "./sets.ts";
 
 const out = process.argv[2];
@@ -87,6 +88,7 @@ SETS.forEach((set, si) => {
   for (const [i, c] of chunks.entries())
     writeFileSync(join(out, "icons", set.id, `${i}.json`), JSON.stringify(c));
 });
+await photos(out, sets, items);
 await Promise.all(tinted);
 
 // the first tags are the ones most designers agree on; the rest only help the vectors

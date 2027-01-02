@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const Kind = z.enum(["icon", "sticker", "illustration", "shape"]);
+export const Kind = z.enum(["icon", "sticker", "illustration", "shape", "object"]);
 export const Style = z.enum(["line", "fill", "color"]);
 export const STYLES = Style.options;
 
@@ -12,11 +12,15 @@ export const SetInfo = z.object({
   kind: Kind,
   vb: z.number().positive(),
   cats: z.array(z.string()).optional(),
+  // its files are pictures with a small one of each beside them, not drawings
+  photo: z.boolean().optional(),
+  // the colours its files were rendered in
+  from: z.array(z.string()).optional(),
 });
 
 // one row per item: name, set index, style index, chunk index (icons) or -1 (svg files), then
 // what is known of it: category index in its set's cats or -1, width over height in hundredths,
-// main colours as a bit each in the order of COLOURS
+// main colours as a bit each in the order of COLOURS, index of what it was rendered in or -1
 export const Library = z.object({
   v: z.literal(1),
   sets: z.array(SetInfo),

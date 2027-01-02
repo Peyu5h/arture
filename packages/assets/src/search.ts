@@ -27,6 +27,9 @@ export type Entry = {
   ratio: number;
   // main colours; none when it takes the colour you give it
   colours: Colour[];
+  // a picture rather than a drawing, and the colour it was rendered in where that can change
+  photo: boolean;
+  from?: string | undefined;
   rank: number;
 };
 export type Options = {
@@ -64,17 +67,18 @@ export function entries(lib: Library): Entry[] {
     use: SHAPE_USE[s.cat],
     ratio: 1,
     colours: PLAIN,
+    photo: false,
     rank: i,
   }));
   const tags = new Map(Object.entries(lib.tags ?? {}).map(([idea, t]) => [idea, split(t)]));
   const groups = lib.sets.map((s) => s.cats?.map(split) ?? []);
-  for (const [name, si, st, chunk, cat = -1, ratio = 100, mask = 0] of lib.items) {
+  for (const [name, si, st, chunk, cat = -1, ratio = 100, mask = 0, from = -1] of lib.items) {
     const set = lib.sets[si]!;
     const read = readName(name);
     out.push({
       ...read,
       // one drawing in another colouring is no lesser version of it
-      plain: read.plain || set.id === "arture",
+      plain: read.plain || set.id === "arture" || Boolean(set.photo),
       id: `${set.id}:${name}`,
       name,
       set: set.id,
@@ -84,10 +88,12 @@ export function entries(lib: Library): Entry[] {
       tags: tags.get(read.idea) ?? NONE,
       group: groups[si]![cat] ?? NONE,
       use:
-        (set.id === "arture" && set.cats?.[cat]) ||
+        ((set.id === "arture" || set.photo) && set.cats?.[cat]) ||
         (set.id === "doodles" ? "drawing of people" : KIND_USE[set.kind]),
       ratio: ratio / 100,
       colours: mask ? COLOURS.filter((_, i) => (mask >> i) & 1) : PLAIN,
+      photo: Boolean(set.photo),
+      from: set.from?.[from],
       rank: SHAPES.length + si,
     });
   }

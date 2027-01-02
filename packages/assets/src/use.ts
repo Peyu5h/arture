@@ -8,6 +8,7 @@ export const KIND_USE: Record<Kind, string> = {
   icon: "icon beside words",
   sticker: "playful accent",
   illustration: "spot illustration",
+  object: "3d object",
 };
 export const SHAPE_USE: Record<ShapeCat, string> = {
   basic: "geometric shape",

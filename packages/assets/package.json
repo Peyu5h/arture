@@ -8,6 +8,7 @@
     "./semantic": "./src/semantic.ts",
     "./colour": "./src/colour.ts",
     "./types": "./src/types.ts",
+    "./tint": "./src/tint.ts",
     "./compose": "./scripts/compose.ts",
     "./pen": "./drawn/pen.ts",
     "./festive": "./drawn/festive/index.ts"

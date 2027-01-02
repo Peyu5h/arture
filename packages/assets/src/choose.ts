@@ -17,6 +17,7 @@ const PLACES: [asked: RegExp, use: RegExp][] = [
 const FORM = /\b(illustrations?|drawings?|graphics?|elements?|images?|icons?)\b/g;
 // how well a set holds up large on a page: 0 is best. small signs for screens come last
 const LARGE: Record<string, number> = {
+  solid: 0,
   arture: 0,
   shapes: 1,
   "fluent-emoji": 2,
