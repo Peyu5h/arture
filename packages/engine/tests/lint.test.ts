@@ -113,6 +113,20 @@ describe("lint", () => {
     expect(kinds(light)).toContain("low_contrast");
   });
 
+  it("reads only the top one of letters stacked to look deep", () => {
+    const words = (x: number, color: string) => ({
+      ...{ x, y: 400 + x / 10, w: 880, h: 200, runs: [run("SALE", 160, color)] },
+    });
+    const stack = [
+      ["rect", { x: 0, y: 0, w: 1080, h: 1080, fills: [{ t: "solid", color: "#7a1434" }] }],
+      ["text", words(112, "#6d0838")],
+      ["text", words(106, "#6d0838")],
+      ["text", words(100, "#ffd23f")],
+    ] as Parameters<typeof page>[0];
+    expect(kinds(page(stack))).toEqual([]);
+    expect(kinds(page(stack.slice(0, 3)))).toContain("low_contrast");
+  });
+
   it("judges contrast against the shape behind the text", () => {
     const p = page([
       ["rect", { x: 0, y: 800, w: 1080, h: 280, fills: [{ t: "solid", color: "#111111" }] }],

@@ -83,6 +83,13 @@ function content(n: NodeOf<"text">, at: Box, ctx?: Ctx) {
   };
 }
 
+// letters laid just behind the same letters, as the side or shadow of them: only the top ones are read
+const underlay = (n: NodeOf<"text">, over: Node | undefined, size: number) =>
+  over?.type === "text" &&
+  over.parentId === n.parentId &&
+  Math.hypot(over.x - n.x, over.y - n.y) < size * 0.1 &&
+  over.runs.map((r) => r.text).join("") === n.runs.map((r) => r.text).join("");
+
 export function lint(store: DocStore, pageId: string, ctx?: Ctx): LintIssue[] {
   const page = store.get(pageId);
   if (page?.type !== "page") return [];
@@ -140,6 +147,7 @@ export function lint(store: DocStore, pageId: string, ctx?: Ctx): LintIssue[] {
     }
     const size = Math.max(...n.runs.map((r) => r.size));
     for (const r of n.runs) fonts.add(r.font);
+    if (underlay(n, store.get(order[i + 1] ?? ""), size)) return;
     const c = content(n, at, ctx);
     if (decor) return;
     for (const r of n.runs) colours.add(hex(r.color));
