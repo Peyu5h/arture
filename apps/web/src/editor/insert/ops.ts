@@ -3,10 +3,13 @@ import { svgUrl } from "./library";
 
 export const INK = "#1f1d1a";
 type Mono = Chunk[string];
-type Box = { x: number; y: number; w: number; h: number };
+export type Box = { x: number; y: number; w: number; h: number };
 
 // drawn to fill a page, not to sit on it
-const behind = (e: Entry) => e.kind !== "shape" && e.use.startsWith("background");
+export const behind = (e: Entry) => e.kind !== "shape" && e.use.startsWith("background");
+
+export const nameOf = (e: Entry) =>
+  (e.name[0]?.toUpperCase() + e.name.slice(1)).replaceAll("-", " ");
 
 // how wide a thing goes in
 function widthOf(e: Entry, page: { w: number; h: number }) {
@@ -42,8 +45,7 @@ export function insertOps(e: Entry, box: Box, pageId: string, set?: SetInfo, mon
     op: "create" as const,
     ...(behind(e) && { at: "first" as const }),
   };
-  const n = e.name.replaceAll("-", " ");
-  const props = { name: n[0]?.toUpperCase() + n.slice(1), ...box };
+  const props = { name: nameOf(e), ...box };
   if (e.kind === "shape") {
     const s = SHAPES.find((x) => x.name === e.name)!;
     return [

@@ -1,8 +1,20 @@
 import type { Entry } from "@arture/assets";
 import type { Engine } from "@arture/engine";
 import type { Viewport } from "../viewport";
-import { loadChunk, loadLibrary } from "./library";
-import { boxFor, insertOps } from "./ops";
+import { loadChunk, loadLibrary, svgUrl } from "./library";
+import { type Box, behind, boxFor, insertOps, nameOf } from "./ops";
+import { pieces } from "./pieces";
+
+// a coloured drawing of ours comes apart to be recoloured. a scene behind the page stays a picture
+async function coloured(e: Entry, box: Box, pageId: string) {
+  if (e.set !== "arture" || e.style !== "color" || behind(e)) return null;
+  const svg = await fetch(svgUrl(e)).then(
+    (r) => (r.ok ? r.text() : ""),
+    () => "",
+  );
+  const ops = pieces(svg, box, nameOf(e), pageId);
+  return ops.length ? ops : null;
+}
 
 // adds one library item centred on a point (the visible centre by default) and selects it
 export async function place(
@@ -28,7 +40,8 @@ export async function place(
     box.x += 24;
     box.y += 24;
   }
-  const r = vp.apply(`Add ${e.name.replaceAll("-", " ")}`, insertOps(e, box, pageId, set, mono));
+  const ops = (await coloured(e, box, pageId)) ?? insertOps(e, box, pageId, set, mono);
+  const r = vp.apply(`Add ${nameOf(e).toLowerCase()}`, ops);
   const id = r.ids.tmp_1;
   if (id) {
     vp.setTool("select");
